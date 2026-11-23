@@ -77,4 +77,25 @@ await t('poids du corps : 3 séries au plafond -> variante plus dure proposée',
   LADDERS.flat().forEach(id => assert.ok(mvById(id), id));
 });
 
+await t('objectifs : pyramides et exercices adaptés au maximum', () => {
+  S().tests = [{ date: '2026-01-01', res: { pompes: 20, tractions: 1 } }]; S().sessions = [];
+  const pp = PROGRAMS.find(p => p.id === 'objpompes'), s1 = objAdjust(JSON.parse(JSON.stringify(pp.weeks[0][0])));
+  const py = s1.items.find(i => i.pyrReps); assert.deepEqual(py.pyrReps, [5, 8, 11, 14, 11, 8, 5]);
+  const s2 = objAdjust(JSON.parse(JSON.stringify(pp.weeks[0][1]))).items.map(i => i.mv);
+  assert.ok(s2.includes('pompediam') && !s2.includes('pompeleste') && !s2.includes('pompeneg'), s2.join());
+  const tp = PROGRAMS.find(p => p.id === 'objtractions'), t1 = objAdjust(JSON.parse(JSON.stringify(tp.weeks[0][0]))).items.map(i => i.mv);
+  assert.ok(t1.includes('traciso') && t1.includes('negtraction') && !t1.includes('tractions'), t1.join());
+  ['objpompes', 'objtractions', 'objcourse'].forEach(id => PROGRAMS.find(p => p.id === id).weeks.flat().forEach(se => (se.items || []).forEach(it => assert.ok(mvById(it.mv), id + ' ' + it.mv))));
+  S().tests = [];
+});
+await t('statistiques de séance : volume, repos réels, muscles, records', () => {
+  const t0 = 1.7e12, mk = (kg, reps, k) => ({ kg, reps, done: true, t: t0 + k * 120000 });
+  S().sessions = [{ id: 'old', date: '2026-01-01', ts: 1, sport: 'muscu', rpe: 7, dur: 40, items: [{ mv: 'dc', rest: 90, sets: [mk(60, 8, 0), mk(60, 8, 1)] }] }];
+  const s = { id: 'new', date: '2026-01-08', ts: 2, sport: 'muscu', rpe: 8, dur: 30, items: [{ mv: 'dc', rest: 90, target: 8, sets: [{ kg: 40, reps: 10, done: true, t: t0 - 120000, w: 'E' }, mk(65, 8, 0), mk(65, 8, 1), mk(65, 7, 2)] }] };
+  const st = sessStats(s);
+  assert.equal(st.sets, 3); assert.equal(st.vol, 65 * 23); assert.ok(st.prs.length >= 1, 'record attendu');
+  assert.ok(st.restRatio > .8 && st.restRatio < 1.3, 'repos ' + st.restRatio); assert.ok(st.musc.Pectoraux === 3);
+  assert.ok(st.score > 0 && st.score <= 100 && st.tips.length); S().sessions = [];
+});
+
 console.log(`\n${ok} tests réussis`);

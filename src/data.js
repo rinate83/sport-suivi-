@@ -31,7 +31,7 @@ M('muscu', 'dips', 'Dips', 'Pectoraux', 'Barres parallèles', 3, 'Triceps, bas d
 M('muscu', 'ecarte', 'Écarté à la poulie', 'Pectoraux', 'Poulie ou haltères', 1, 'Pectoraux',
   ['Bras légèrement fléchis, ouvrez en arc de cercle.', 'Ramenez les mains devant la poitrine comme pour serrer un arbre.', 'Gardez le même angle de coude tout le mouvement.'],
   ['Transformer le mouvement en développé', 'Charge trop lourde'], 'Mouvement d’isolation : la sensation prime sur la charge.', '3 × 12–15');
-M('muscu', 'tractions', 'Tractions', 'Dos', 'Barre fixe', 3, 'Grand dorsal, biceps',
+M('muscu', 'tractions', 'Tractions pronation', 'Dos', 'Barre fixe', 3, 'Grand dorsal, biceps',
   ['Suspendu, mains en pronation un peu plus larges que les épaules.', 'Tirez les coudes vers les hanches jusqu’au menton au-dessus de la barre.', 'Redescendez lentement bras tendus.'],
   ['Demi-amplitude', 'Élan avec les jambes'], 'Pas encore de traction ? Tractions négatives (5 s de descente) ou avec élastique.', '4 × max − 1');
 M('muscu', 'rowb', 'Rowing barre', 'Dos', 'Barre', 2, 'Dos, arrière d’épaule, biceps',
@@ -356,6 +356,395 @@ M('mobilite', 'diaphragme', 'Respiration diaphragmatique', 'Retour au calme', 'T
   ['Hausser les épaules', 'Forcer l’inspiration'], 'Idéal en fin de séance pour faire redescendre le cœur et le stress.', '2–5 min');
 const IMG = {"dc":["webp",2],"dih":["webp",2],"pompe":["webp",2],"dips":["webp",2],"ecarte":["webp",2],"tractions":["webp",2],"rowb":["webp",2],"rowh":["webp",2],"tirage":["webp",2],"sdt":["webp",2],"sdtr":["webp",2],"squat":["webp",2],"goblet":["webp",2],"fentes":["webp",2],"presse":["webp",2],"hipthrust":["webp",2],"legcurl":["webp",2],"mollets":["webp",2],"dm":["webp",2],"elev":["webp",2],"facepull":["webp",2],"curl":["webp",2],"marteau":["webp",2],"triceps":["webp",2],"gainage":["webp",2],"gainlat":["webp",2],"releve":["webp",2],"swing":["webp",2],"ef":["webp",2],"fc":["webp",2],"fl":["webp",2],"seuil":["webp",2],"sl":["webp",2],"cotes":["svg",2],"talons":["webp",2],"skipping":["webp",2],"bondissantes":["webp",2],"chasses":["svg",2],"lignes":["svg",2],"technique":["webp",2],"z2":["svg",2],"sweet":["webp",2],"sprints":["svg",2],"velocite":["webp",2],"danseuse":["svg",2],"reglage":["svg",1],"crawl":["svg",2],"brasse":["svg",2],"dos":["svg",2],"papillon":["svg",2],"rattrape":["svg",2],"planche":["svg",2],"pull":["svg",2],"resp3":["svg",2],"burpee":["svg",2],"jj":["webp",2],"mc":["webp",2],"squatjump":["webp",2],"thruster":["webp",2],"boxjump":["webp",2],"corde":["webp",2],"fentesaut":["webp",2],"commando":["svg",2],"wallball":["svg",2],"rameur":["webp",2],"chien":["svg",1],"cobra":["svg",1],"enfant":["webp",2],"guerrier1":["svg",1],"guerrier2":["svg",1],"pigeon":["svg",1],"chatvache":["webp",2],"fentebasse":["webp",2],"ischios":["webp",2],"thoracique":["webp",2],"9090":["svg",1],"pont":["webp",2],"active":["svg",2],"nordique":["svg",2],"montee":["svg",2],"test_squat":["webp",2],"test_souplesse":["webp",2],"bandpa":["webp",2],"rotext":["webp",2],"oiseauel":["webp",2],"pallof":["webp",2],"kickback":["webp",2],"deadbug":["webp",2],"superman":["webp",2],"russian":["webp",2],"nordic":["webp",2],"molletexc":["webp",2],"medrot":["webp",2],"cou":["webp",2],"poignet":["webp",2],"glutepont1":["webp",2],"worlds":["webp",2],"hipcircles":["webp",2],"chevilles":["webp",2],"quadetir":["webp",2],"pecsetir":["webp",2],"molletsetir":["webp",2],"couetir":["webp",2],"epaulesmob":["webp",2],"torsion":["webp",2],"monster":["svg",2],"clam":["svg",2],"ytw":["svg",2],"birddog":["svg",2],"hollow":["svg",2],"shtaps":["svg",2],"copenhague":["svg",2],"equilibre":["svg",2],"stepdown":["svg",2],"chaise":["svg",1],"extdoigts":["svg",2],"tenue":["svg",1],"cossack":["svg",2],"squatprof":["svg",1],"sleeper":["svg",2],"etirpoignet":["svg",1]};
 Object.assign(IMG, { pompemur: ['svg', 2], dipschaise: ['svg', 2], squatchaise: ['svg', 2], bulgare: ['svg', 2], pikepush: ['svg', 2], pompearch: ['svg', 2], diaphragme: ['svg', 2] });
+// ---- Bibliothèque étendue (v4.0) : photos free-exercise-db (domaine public)
+M('muscu', 'tracsup', 'Tractions supination', 'Dos', 'Barre fixe', 2, 'Grand dorsal, biceps',
+  ['Suspendu, paumes vers vous, mains largeur d’épaules.', 'Tirez les coudes vers les côtes jusqu’au menton au-dessus de la barre.', 'Redescendez lentement jusqu’aux bras tendus.'],
+  ['Demi-amplitude', 'Balancer les jambes'], 'La version la plus accessible : les biceps aident beaucoup.', '4 × max − 1');
+M('muscu', 'tracneutre', 'Tractions prise neutre', 'Dos', 'Barre fixe + poignée V ou barre parallèle', 2, 'Grand dorsal, brachial, biceps',
+  ['Paumes face à face (poignée en V ou barres parallèles).', 'Tirez la poitrine vers les poignées, coudes près du corps.', 'Contrôlez la descente 2 s.'],
+  ['Épaules qui montent aux oreilles', 'Cou tendu vers l’avant'], 'La prise la plus douce pour les épaules et les coudes.', '4 × 6–10');
+M('muscu', 'traclarge', 'Tractions prise large', 'Dos', 'Barre fixe', 3, 'Grand dorsal (largeur), grand rond',
+  ['Mains 1,5 fois la largeur des épaules, paumes vers l’avant.', 'Tirez la poitrine vers la barre en ouvrant les coudes.', 'Redescendez sans relâcher brutalement les épaules.'],
+  ['Tirer derrière la nuque', 'Amplitude écourtée'], 'Gardez la tête devant la barre : jamais derrière la nuque.', '4 × 5–8');
+M('muscu', 'tracscap', 'Tractions scapulaires', 'Dos', 'Barre fixe', 1, 'Trapèzes inférieurs, dentelés, grand dorsal',
+  ['Suspendu bras tendus.', 'Sans plier les coudes, abaissez les épaules pour monter de quelques centimètres.', 'Relâchez lentement.'],
+  ['Plier les coudes', 'Mouvement saccadé'], 'Excellent pour apprendre les tractions et protéger les épaules.', '3 × 8–12');
+M('muscu', 'tracassist', 'Tractions assistées (élastique)', 'Dos', 'Barre fixe + élastique', 1, 'Grand dorsal, biceps',
+  ['Accrochez l’élastique à la barre et placez un pied ou un genou dedans.', 'Tirez jusqu’au menton au-dessus de la barre.', 'Redescendez lentement ; changez pour un élastique plus fin quand c’est facile.'],
+  ['Rebondir sur l’élastique en bas', 'Élastique trop épais trop longtemps'], 'Passez à un élastique plus fin dès que vous faites 3 × 10.', '4 × 6–10');
+M('muscu', 'muscleup', 'Muscle-up', 'Dos', 'Barre fixe ou anneaux', 3, 'Grand dorsal, pectoraux, triceps',
+  ['Traction explosive en tirant la barre vers les hanches.', 'Basculez la poitrine au-dessus de la barre en avançant les coudes.', 'Poussez jusqu’aux bras tendus comme un dips.'],
+  ['Bras tordu (un côté passe avant l’autre)', 'Kipping incontrôlé'], 'Prérequis : 10 tractions strictes et 10 dips propres.', '5 × 1–3');
+M('muscu', 'cordeclimb', 'Montée de corde', 'Dos', 'Corde lisse', 3, 'Grand dorsal, biceps, avant-bras',
+  ['Agrippez la corde, pieds en pince autour.', 'Tirez avec les bras puis poussez avec les pieds.', 'Redescendez main par main, jamais en glissant.'],
+  ['Descendre en glissant (brûlures)', 'Grimper uniquement avec les bras'], 'Commencez assis, en vous relevant avec les bras.', '4 × 1 montée');
+M('muscu', 'tirageserre', 'Tirage vertical prise serrée', 'Dos', 'Poulie haute', 1, 'Grand dorsal, biceps',
+  ['Mains à 20–30 cm, prise en pronation.', 'Tirez la barre au haut de la poitrine, buste légèrement incliné.', 'Remontez lentement bras tendus.'],
+  ['Se balancer en arrière', 'Tirer avec les avant-bras'], 'Pensez à ramener les coudes dans les poches.', '3 × 10–12');
+M('muscu', 'tiragesup', 'Tirage vertical supination', 'Dos', 'Poulie haute', 1, 'Grand dorsal bas, biceps',
+  ['Paumes vers vous, mains largeur d’épaules.', 'Tirez la barre sous le menton, coudes vers les hanches.', 'Contrôlez la remontée.'],
+  ['Pencher le buste à 45°', 'Hausser les épaules'], 'Bonne alternative aux tractions supination.', '3 × 10–12');
+M('muscu', 'tirageV', 'Tirage vertical prise neutre', 'Dos', 'Poulie haute + poignée V', 1, 'Grand dorsal, brachial',
+  ['Poignée en V, paumes face à face.', 'Tirez la poignée vers le sternum.', 'Remontez en laissant les épaules s’étirer.'],
+  ['Mouvement trop court', 'Charge trop lourde qui fait tricher'], 'Idéal pour sentir le bas du dos-latéral.', '3 × 10–12');
+M('muscu', 'tirage1bras', 'Tirage vertical un bras', 'Dos', 'Poulie haute + poignée', 2, 'Grand dorsal',
+  ['Assis, une poignée au-dessus de la tête.', 'Tirez le coude vers la hanche en tournant légèrement la paume.', 'Remontez jusqu’à l’étirement complet.'],
+  ['Tourner le buste', 'Tirer avec le biceps'], 'Corrige les déséquilibres gauche/droite.', '3 × 10–12 par bras');
+M('muscu', 'pulldownbt', 'Tirage bras tendus (pull-down)', 'Dos', 'Poulie haute + barre ou corde', 1, 'Grand dorsal, grand rond',
+  ['Debout, buste légèrement penché, bras tendus devant.', 'Descendez la barre jusqu’aux cuisses en gardant les bras tendus.', 'Remontez lentement à hauteur des yeux.'],
+  ['Plier les coudes', 'Creuser le dos'], 'Parfait pour « sentir » le dos avant les tirages.', '3 × 12–15');
+M('muscu', 'pullover', 'Pull-over haltère', 'Dos', 'Haltère + banc', 2, 'Grand dorsal, pectoraux, dentelés',
+  ['Allongé en travers ou le long du banc, haltère tenu à deux mains au-dessus de la poitrine.', 'Descendez l’haltère derrière la tête, bras légèrement fléchis.', 'Ramenez au-dessus de la poitrine en serrant le dos.'],
+  ['Descendre trop bas (épaules)', 'Plier les bras pendant le mouvement'], 'Respirez profondément pendant la descente.', '3 × 10–12');
+M('muscu', 'tirhoriz', 'Tirage horizontal à la poulie', 'Dos', 'Poulie basse + poignée', 1, 'Milieu du dos, grand dorsal, biceps',
+  ['Assis, pieds calés, dos droit, bras tendus.', 'Tirez la poignée vers le nombril en sortant la poitrine.', 'Serrez les omoplates 1 s puis revenez lentement.'],
+  ['Se balancer d’avant en arrière', 'Arrondir le dos en revenant'], 'Gardez le buste immobile : seuls les bras et les omoplates bougent.', '4 × 10–12');
+M('muscu', 'tirhoriz1', 'Tirage horizontal un bras', 'Dos', 'Poulie basse + poignée', 1, 'Grand dorsal, rhomboïdes',
+  ['Assis, une poignée en main, bras tendu.', 'Tirez le coude vers l’arrière en tournant légèrement le buste.', 'Revenez en laissant l’épaule avancer.'],
+  ['Tirer avec le biceps', 'Buste qui se couche'], 'Laissez l’omoplate glisser vers l’avant pour plus d’amplitude.', '3 × 10–12 par bras');
+M('muscu', 'rowT', 'Rowing T-bar', 'Dos', 'Barre T ou landmine', 2, 'Épaisseur du dos, trapèzes, grand dorsal',
+  ['Pieds de chaque côté de la barre, buste penché à 45°, dos plat.', 'Tirez la poignée vers le bas de la poitrine.', 'Redescendez sans arrondir le dos.'],
+  ['Dos rond', 'Se redresser à chaque répétition'], 'Une prise neutre serrée cible le milieu du dos.', '4 × 8–10');
+M('muscu', 'rowTcouche', 'Rowing T-bar poitrine appuyée', 'Dos', 'Machine T-bar', 1, 'Milieu du dos, arrière d’épaule',
+  ['Poitrine contre le support, bras tendus.', 'Tirez les poignées en serrant les omoplates.', 'Revenez lentement.'],
+  ['Décoller la poitrine du support', 'Mouvement trop rapide'], 'Le support protège le bas du dos : idéal en fin de séance.', '3 × 10–12');
+M('muscu', 'row2h', 'Rowing deux haltères', 'Dos', 'Haltères', 2, 'Grand dorsal, rhomboïdes, arrière d’épaule',
+  ['Buste penché à 45°, dos plat, haltères bras tendus.', 'Tirez les haltères vers les hanches.', 'Redescendez en contrôlant.'],
+  ['Dos rond', 'Coudes trop écartés'], 'Les haltères laissent une trajectoire plus libre que la barre.', '4 × 8–12');
+M('muscu', 'rowsup', 'Rowing barre supination (Yates)', 'Dos', 'Barre', 2, 'Grand dorsal bas, biceps',
+  ['Prise paumes vers le haut, buste penché à 30–45°.', 'Tirez la barre vers le bas du ventre.', 'Redescendez sans relâcher le gainage.'],
+  ['Trop se redresser', 'Coudes qui s’écartent'], 'Gardez les coudes près du corps.', '4 × 8–10');
+M('muscu', 'rowincl', 'Rowing haltères sur banc incliné', 'Dos', 'Haltères + banc incliné', 1, 'Milieu du dos, arrière d’épaule',
+  ['Allongé face au banc incliné à 30–45°.', 'Tirez les haltères en serrant les omoplates.', 'Redescendez bras tendus.'],
+  ['Décoller la poitrine', 'Hausser les épaules'], 'Zéro contrainte sur le bas du dos.', '3 × 10–12');
+M('muscu', 'rowmachine', 'Rowing machine assis', 'Dos', 'Machine à rowing', 1, 'Milieu du dos, grand dorsal',
+  ['Poitrine contre l’appui, mains sur les poignées.', 'Tirez en serrant les omoplates, coudes près du corps.', 'Revenez jusqu’à l’étirement.'],
+  ['Tirer avec le dos en arrière', 'Amplitude réduite'], 'Testez prise neutre et prise pronation : elles ne ciblent pas tout à fait la même zone.', '3 × 10–12');
+M('muscu', 'shrugb', 'Shrugs barre', 'Dos', 'Barre', 1, 'Trapèzes supérieurs',
+  ['Debout, barre tenue bras tendus devant les cuisses.', 'Montez les épaules vers les oreilles.', 'Tenez 1 s en haut puis redescendez lentement.'],
+  ['Rouler les épaules', 'Plier les coudes'], 'Pas de rotation : un mouvement vertical simple.', '3 × 12–15');
+M('muscu', 'shrugh', 'Shrugs haltères', 'Dos', 'Haltères', 1, 'Trapèzes supérieurs',
+  ['Debout, un haltère dans chaque main, bras le long du corps.', 'Haussez les épaules le plus haut possible.', 'Redescendez lentement.'],
+  ['Mouvement trop rapide', 'Pencher la tête'], 'Les haltères permettent une meilleure amplitude que la barre.', '3 × 12–15');
+M('muscu', 'hyperext', 'Extensions lombaires (banc à 45°)', 'Chaîne postérieure', 'Banc à lombaires', 1, 'Lombaires, fessiers, ischios',
+  ['Hanches calées sur l’appui, buste dans le vide.', 'Descendez le buste en gardant le dos plat.', 'Remontez jusqu’à l’alignement, sans cambrer.'],
+  ['Hyper-cambrer en haut', 'Mouvement brusque'], 'Serrez les fessiers en remontant pour protéger le bas du dos.', '3 × 12–15');
+M('muscu', 'goodmorning', 'Good morning', 'Chaîne postérieure', 'Barre', 3, 'Ischios, lombaires, fessiers',
+  ['Barre sur les trapèzes, genoux légèrement fléchis.', 'Basculez le buste vers l’avant en reculant les hanches, dos plat.', 'Remontez en poussant les hanches vers l’avant.'],
+  ['Dos rond', 'Charge trop lourde'], 'Commencez très léger : c’est un exercice technique.', '3 × 8–10');
+M('muscu', 'sdtsumo', 'Soulevé de terre sumo', 'Chaîne postérieure', 'Barre', 2, 'Fessiers, adducteurs, quadriceps, dos',
+  ['Pieds très écartés, pointes vers l’extérieur, mains entre les jambes.', 'Poitrine sortie, poussez le sol en écartant les genoux.', 'Verrouillez hanches et genoux en haut.'],
+  ['Genoux qui rentrent', 'Hanches qui montent avant les épaules'], 'Moins de contrainte sur le bas du dos que le soulevé classique.', '4 × 4–6');
+M('muscu', 'sdtjt', 'Soulevé de terre jambes tendues', 'Chaîne postérieure', 'Barre', 2, 'Ischios, fessiers, lombaires',
+  ['Jambes presque tendues, barre devant les cuisses.', 'Descendez la barre en reculant les hanches, dos plat.', 'Remontez en contractant ischios et fessiers.'],
+  ['Dos rond en bas', 'Barre trop loin des jambes'], 'Arrêtez la descente dès que le dos veut s’arrondir.', '3 × 8–10');
+M('muscu', 'sdtrh', 'Soulevé de terre roumain haltères', 'Chaîne postérieure', 'Haltères', 1, 'Ischios, fessiers',
+  ['Debout, haltères devant les cuisses, genoux souples.', 'Reculez les hanches en glissant les haltères le long des jambes.', 'Remontez en poussant les hanches vers l’avant.'],
+  ['Plier les genoux comme un squat', 'Regarder en l’air'], 'Sentez l’étirement des ischios : c’est le signal pour remonter.', '3 × 10–12');
+M('muscu', 'sdt1j', 'Soulevé de terre une jambe', 'Chaîne postérieure', 'Kettlebell ou haltère', 2, 'Ischios, fessiers, équilibre',
+  ['Debout sur une jambe, charge dans la main opposée.', 'Penchez le buste en levant la jambe arrière, bassin à plat.', 'Revenez debout sans poser le pied.'],
+  ['Bassin qui s’ouvre', 'Dos rond'], 'Fixez un point au sol pour l’équilibre.', '3 × 8–10 par jambe');
+M('muscu', 'sdthex', 'Soulevé de terre trap bar', 'Chaîne postérieure', 'Barre hexagonale', 1, 'Quadriceps, fessiers, dos',
+  ['Debout au centre de la barre, mains sur les poignées latérales.', 'Hanches basses, poussez le sol pour vous redresser.', 'Redescendez en contrôlant.'],
+  ['Dos rond', 'Genoux bloqués'], 'La version la plus sûre du soulevé de terre pour débuter.', '4 × 5–8');
+M('muscu', 'rackpull', 'Rack pull (soulevé partiel)', 'Chaîne postérieure', 'Barre + rack', 2, 'Dos, trapèzes, fessiers',
+  ['Barre posée sur les sécurités à hauteur des genoux.', 'Dos plat, poussez les hanches pour verrouiller.', 'Reposez la barre sans la lâcher.'],
+  ['Hyper-cambrer en haut', 'Hausser les épaules'], 'Utile pour renforcer le haut du soulevé de terre.', '4 × 4–6');
+M('muscu', 'pullthrough', 'Pull-through à la poulie', 'Chaîne postérieure', 'Poulie basse + corde', 1, 'Fessiers, ischios',
+  ['Dos à la poulie, corde entre les jambes.', 'Reculez les hanches en laissant passer la corde.', 'Poussez les hanches vers l’avant en serrant les fessiers.'],
+  ['Tirer avec les bras', 'Plier les genoux comme un squat'], 'Super exercice pour apprendre la charnière de hanche.', '3 × 12–15');
+M('muscu', 'revhyper', 'Reverse hyperextension', 'Chaîne postérieure', 'Banc ou machine', 2, 'Fessiers, lombaires, ischios',
+  ['Buste allongé sur le banc, jambes dans le vide.', 'Montez les jambes tendues jusqu’à l’horizontale.', 'Redescendez lentement.'],
+  ['Élan', 'Cambrer excessivement'], 'Soulage le bas du dos après les soulevés.', '3 × 12–15');
+M('muscu', 'dcincl', 'Développé incliné barre', 'Pectoraux', 'Barre + banc incliné', 2, 'Haut des pectoraux, épaules, triceps',
+  ['Banc à 30°, omoplates serrées.', 'Descendez la barre sous les clavicules.', 'Poussez en expirant jusqu’aux bras tendus.'],
+  ['Banc trop incliné', 'Fesses qui décollent'], '30° suffisent : au-delà, les épaules prennent le relais.', '4 × 6–10');
+M('muscu', 'dcdecl', 'Développé décliné barre', 'Pectoraux', 'Barre + banc décliné', 2, 'Bas des pectoraux, triceps',
+  ['Jambes calées, banc décliné de 15–30°.', 'Descendez la barre vers le bas des pectoraux.', 'Poussez jusqu’aux bras tendus.'],
+  ['Rebond sur la poitrine', 'Sans pareur sur charge lourde'], 'Toujours avec un partenaire ou des sécurités.', '3 × 8–10');
+M('muscu', 'dch', 'Développé couché haltères', 'Pectoraux', 'Haltères + banc', 1, 'Pectoraux, triceps, épaules avant',
+  ['Allongé, haltères au-dessus de la poitrine.', 'Descendez jusqu’à ce que les coudes passent sous le banc.', 'Remontez en rapprochant les haltères.'],
+  ['Coudes à 90° du buste', 'Haltères qui s’entrechoquent'], 'Plus d’amplitude qu’à la barre : descendez bien.', '4 × 8–12');
+M('muscu', 'dcserre', 'Développé couché prise serrée', 'Bras', 'Barre + banc', 2, 'Triceps, pectoraux',
+  ['Mains largeur d’épaules sur la barre.', 'Descendez la barre au bas des pectoraux, coudes près du corps.', 'Poussez jusqu’au verrouillage.'],
+  ['Mains trop serrées (poignets)', 'Coudes qui s’écartent'], 'Le meilleur exercice de masse pour les triceps.', '4 × 6–10');
+M('muscu', 'dcneutre', 'Développé haltères prise neutre', 'Pectoraux', 'Haltères + banc', 1, 'Pectoraux, triceps',
+  ['Haltères parallèles, paumes face à face.', 'Descendez le long du buste.', 'Poussez en serrant les pectoraux.'],
+  ['Descente trop rapide', 'Cambrer fortement'], 'Version douce pour les épaules sensibles.', '3 × 10–12');
+M('muscu', 'dcsol', 'Développé au sol haltères', 'Pectoraux', 'Haltères', 1, 'Pectoraux, triceps',
+  ['Allongé au sol, genoux pliés.', 'Descendez jusqu’à poser les coudes au sol.', 'Poussez en expirant.'],
+  ['Rebondir avec les coudes', 'Écarter les coudes à 90°'], 'Parfait à la maison sans banc.', '3 × 10–12');
+M('muscu', 'ecarteh', 'Écarté couché haltères', 'Pectoraux', 'Haltères + banc', 1, 'Pectoraux',
+  ['Allongé, haltères au-dessus de la poitrine, coudes légèrement fléchis.', 'Ouvrez les bras en arc de cercle jusqu’à l’étirement.', 'Refermez comme pour serrer un arbre.'],
+  ['Bras tendus (coudes)', 'Descendre trop bas'], 'Charge légère, mouvement lent.', '3 × 12–15');
+M('muscu', 'ecarteincl', 'Écarté incliné haltères', 'Pectoraux', 'Haltères + banc incliné', 1, 'Haut des pectoraux',
+  ['Banc à 30°, haltères au-dessus du haut des pectoraux.', 'Ouvrez les bras lentement.', 'Refermez en contractant.'],
+  ['Charge trop lourde', 'Plier fortement les coudes'], 'Pensez « étirer » puis « serrer ».', '3 × 12–15');
+M('muscu', 'pecdeck', 'Pec deck (butterfly)', 'Pectoraux', 'Machine', 1, 'Pectoraux',
+  ['Assis, dos plaqué, avant-bras ou mains sur les poignées.', 'Rapprochez les bras devant la poitrine.', 'Revenez lentement jusqu’à l’étirement.'],
+  ['Avancer les épaules', 'Mouvement saccadé'], 'Tenez 1 s bras fermés pour plus d’effet.', '3 × 12–15');
+M('muscu', 'crossbas', 'Écarté poulie basse (vers le haut)', 'Pectoraux', 'Poulies', 1, 'Haut des pectoraux',
+  ['Poignées en poulie basse, buste droit.', 'Montez les mains en arc vers le haut des pectoraux.', 'Redescendez lentement.'],
+  ['Tirer avec les bras', 'Cambrer'], 'Cible le haut des pectoraux sans banc.', '3 × 12–15');
+M('muscu', 'dcmachine', 'Développé assis machine', 'Pectoraux', 'Machine', 1, 'Pectoraux, triceps',
+  ['Assis, poignées à hauteur de poitrine.', 'Poussez jusqu’aux bras presque tendus.', 'Revenez sans laisser la charge toucher.'],
+  ['Décoller le dos', 'Verrouiller brutalement'], 'Idéal pour débuter ou finir une séance en sécurité.', '3 × 10–12');
+M('muscu', 'dcsmith', 'Développé couché Smith machine', 'Pectoraux', 'Smith machine + banc', 1, 'Pectoraux, triceps',
+  ['Banc placé pour que la barre descende sur le bas des pectoraux.', 'Déverrouillez et descendez contrôlé.', 'Poussez puis reverrouillez.'],
+  ['Banc mal placé', 'Oublier de verrouiller'], 'Permet de pousser lourd sans pareur.', '4 × 8–10');
+M('muscu', 'dipsmachine', 'Dips machine', 'Bras', 'Machine', 1, 'Triceps, pectoraux',
+  ['Assis, mains sur les poignées à côté du corps.', 'Poussez vers le bas jusqu’aux bras tendus.', 'Remontez lentement.'],
+  ['Hausser les épaules', 'Amplitude trop courte'], 'Étape avant les dips aux barres.', '3 × 10–12');
+M('muscu', 'svend', 'Svend press', 'Pectoraux', 'Disque', 1, 'Pectoraux (intérieur)',
+  ['Disque serré entre les paumes devant la poitrine.', 'Poussez les bras devant en serrant fort le disque.', 'Revenez lentement.'],
+  ['Ne pas serrer le disque', 'Bras trop hauts'], 'Finisher léger pour la contraction.', '3 × 15');
+M('muscu', 'dcspot', 'Développé couché machine guidée', 'Pectoraux', 'Machine', 1, 'Pectoraux, triceps',
+  ['Allongé sous les poignées.', 'Poussez jusqu’aux bras tendus.', 'Revenez contrôlé.'],
+  ['Rebond en bas', 'Fesses qui décollent'], 'Bonne transition avant la barre libre.', '3 × 10–12');
+M('muscu', 'arnold', 'Développé Arnold', 'Épaules', 'Haltères + banc', 2, 'Épaules (avant et milieu), triceps',
+  ['Assis, haltères devant le visage, paumes vers vous.', 'Poussez en tournant les paumes vers l’avant.', 'Redescendez en inversant la rotation.'],
+  ['Cambrer le bas du dos', 'Rotation trop rapide'], 'Rotation fluide sur toute la montée.', '3 × 8–12');
+M('muscu', 'dmh', 'Développé épaules haltères assis', 'Épaules', 'Haltères + banc', 1, 'Épaules, triceps',
+  ['Assis dos calé, haltères à hauteur d’oreilles.', 'Poussez au-dessus de la tête sans cogner les haltères.', 'Redescendez à hauteur d’oreilles.'],
+  ['Dos qui décolle', 'Descendre trop bas'], 'Gardez les avant-bras verticaux.', '4 × 8–10');
+M('muscu', 'dmassis', 'Développé militaire assis barre', 'Épaules', 'Barre + banc', 2, 'Épaules, triceps',
+  ['Assis, barre au niveau des clavicules.', 'Poussez verticalement en passant la tête sous la barre.', 'Redescendez aux clavicules.'],
+  ['Cambrer', 'Barre trop en avant'], 'Gainez les abdos tout le long.', '4 × 6–10');
+M('muscu', 'dmmachine', 'Développé épaules machine', 'Épaules', 'Machine', 1, 'Épaules, triceps',
+  ['Assis, poignées à hauteur d’épaules.', 'Poussez jusqu’aux bras presque tendus.', 'Revenez lentement.'],
+  ['Hausser les épaules', 'Décoller le dos'], 'Sûr pour pousser jusqu’à l’effort.', '3 × 10–12');
+M('muscu', 'pushpress', 'Push press', 'Épaules', 'Barre', 3, 'Épaules, triceps, jambes',
+  ['Barre sur les clavicules, pieds largeur de hanches.', 'Petite flexion des genoux puis impulsion des jambes.', 'Finissez la poussée avec les bras, barre au-dessus de la tête.'],
+  ['Flexion trop profonde', 'Cambrer en fin de poussée'], 'Permet de manier plus lourd que le développé strict.', '5 × 3–5');
+M('muscu', 'elevfront', 'Élévations frontales', 'Épaules', 'Haltères', 1, 'Épaules avant',
+  ['Debout, haltères devant les cuisses.', 'Montez un bras tendu jusqu’à hauteur des yeux.', 'Redescendez lentement, alternez.'],
+  ['Se balancer', 'Monter au-dessus de la tête'], 'Souvent inutile si vous faites déjà des développés.', '3 × 12');
+M('muscu', 'elevpoulie', 'Élévations latérales à la poulie', 'Épaules', 'Poulie basse', 1, 'Épaules (milieu)',
+  ['De profil à la poulie, poignée dans la main opposée.', 'Montez le bras sur le côté jusqu’à l’horizontale.', 'Redescendez lentement.'],
+  ['Hausser l’épaule', 'Plier fortement le coude'], 'La poulie garde une tension constante, même en bas.', '3 × 12–15 par bras');
+M('muscu', 'elev1bras', 'Élévation latérale un bras', 'Épaules', 'Haltère', 1, 'Épaules (milieu)',
+  ['Une main sur un support, buste légèrement penché.', 'Montez l’haltère sur le côté, coude souple.', 'Redescendez en 2–3 s.'],
+  ['Élan du buste', 'Petit doigt plus haut que le pouce'], 'Un bras à la fois = plus de concentration.', '3 × 12–15');
+M('muscu', 'oiseau', 'Oiseau (arrière d’épaule) haltères', 'Épaules', 'Haltères + banc', 1, 'Arrière d’épaule, rhomboïdes',
+  ['Buste penché, front posé sur un banc incliné.', 'Ouvrez les bras sur les côtés, coudes légèrement fléchis.', 'Redescendez lentement.'],
+  ['Serrer les omoplates à fond', 'Charge trop lourde'], 'Pensez « écarter les mains », pas « serrer le dos ».', '3 × 15');
+M('muscu', 'oiseaumachine', 'Oiseau machine (reverse pec deck)', 'Épaules', 'Machine', 1, 'Arrière d’épaule',
+  ['Face à la machine, bras tendus devant.', 'Ouvrez les bras vers l’arrière.', 'Revenez lentement.'],
+  ['Mouvement trop ample derrière', 'Hausser les épaules'], 'Indispensable pour l’équilibre des épaules.', '3 × 12–15');
+M('muscu', 'oiseaupoulie', 'Oiseau à la poulie (croisé)', 'Épaules', 'Poulies', 2, 'Arrière d’épaule',
+  ['Câbles croisés, bras tendus devant à hauteur d’épaule.', 'Écartez les bras vers l’arrière.', 'Revenez en croisant.'],
+  ['Tirer avec le dos', 'Plier les coudes'], 'Tension constante sur l’arrière d’épaule.', '3 × 15');
+M('muscu', 'rowmenton', 'Tirage menton (prise large)', 'Épaules', 'Barre', 2, 'Épaules (milieu), trapèzes',
+  ['Prise plus large que les épaules.', 'Montez la barre jusqu’au bas de la poitrine, coudes en premier.', 'Redescendez lentement.'],
+  ['Prise serrée et barre trop haute (épaules)', 'Élan'], 'Arrêtez à la poitrine pour protéger les épaules.', '3 × 10–12');
+M('muscu', 'landmine', 'Développé landmine', 'Épaules', 'Barre + landmine', 1, 'Épaules, haut des pectoraux, gainage',
+  ['Extrémité de la barre tenue à hauteur d’épaule.', 'Poussez en diagonale vers l’avant et le haut.', 'Redescendez contrôlé.'],
+  ['Cambrer', 'Tourner le buste'], 'Excellent quand le développé au-dessus de la tête fait mal.', '3 × 8–10 par bras');
+M('muscu', 'curlbarre', 'Curl barre', 'Bras', 'Barre', 1, 'Biceps',
+  ['Debout, barre en supination, bras tendus.', 'Montez la barre en gardant les coudes fixes.', 'Redescendez lentement.'],
+  ['Balancer le buste', 'Coudes qui avancent'], 'Contrôlez la descente : c’est là que ça travaille.', '3 × 8–12');
+M('muscu', 'curlez', 'Curl barre EZ', 'Bras', 'Barre EZ', 1, 'Biceps, brachial',
+  ['Prise sur les parties inclinées de la barre.', 'Montez jusqu’aux épaules sans bouger les coudes.', 'Redescendez en 2–3 s.'],
+  ['Élan', 'Demi-amplitude'], 'Plus confortable pour les poignets que la barre droite.', '3 × 10–12');
+M('muscu', 'curlpupitre', 'Curl pupitre', 'Bras', 'Pupitre + barre EZ', 1, 'Biceps (bas)',
+  ['Bras posés sur le pupitre, aisselles au bord.', 'Montez la barre jusqu’à la contraction.', 'Redescendez sans tendre brutalement les bras.'],
+  ['Laisser tomber la barre en bas', 'Décoller les coudes'], 'Ne verrouillez pas en bas : tendon du biceps fragile.', '3 × 10–12');
+M('muscu', 'curlconc', 'Curl concentré', 'Bras', 'Haltère', 1, 'Biceps',
+  ['Assis, coude calé à l’intérieur de la cuisse.', 'Montez l’haltère en tournant la paume vers vous.', 'Redescendez lentement.'],
+  ['Bouger l’épaule', 'Charge trop lourde'], 'Serrez fort 1 s en haut.', '3 × 10–12 par bras');
+M('muscu', 'curlincl', 'Curl incliné haltères', 'Bras', 'Haltères + banc incliné', 2, 'Biceps (longue portion)',
+  ['Allongé sur un banc à 45°, bras pendants.', 'Montez les haltères sans avancer les coudes.', 'Redescendez jusqu’à l’étirement complet.'],
+  ['Avancer les épaules', 'Charge trop lourde'], 'L’étirement maximal stimule beaucoup le biceps.', '3 × 8–12');
+M('muscu', 'curlpoulie', 'Curl à la poulie', 'Bras', 'Poulie basse + barre', 1, 'Biceps',
+  ['Face à la poulie, barre en supination.', 'Montez en gardant les coudes collés au corps.', 'Redescendez lentement.'],
+  ['Se pencher en arrière', 'Coudes qui reculent'], 'Tension constante, idéal en fin de séance.', '3 × 12–15');
+M('muscu', 'marteaucorde', 'Curl marteau à la corde', 'Bras', 'Poulie basse + corde', 1, 'Brachial, avant-bras',
+  ['Corde en prise neutre, bras tendus.', 'Montez en gardant les pouces vers le haut.', 'Redescendez contrôlé.'],
+  ['Élan', 'Coudes qui s’écartent'], 'Donne de l’épaisseur au bras.', '3 × 12');
+M('muscu', 'curlinv', 'Curl inversé (pronation)', 'Bras', 'Barre ou barre EZ', 1, 'Avant-bras, brachial',
+  ['Barre tenue paumes vers le bas.', 'Montez la barre en gardant les poignets droits.', 'Redescendez lentement.'],
+  ['Poignets cassés', 'Charge trop lourde'], 'Renforce les avant-bras pour les tractions et la prise.', '3 × 12');
+M('muscu', 'curlspider', 'Spider curl', 'Bras', 'Barre EZ ou haltères + banc incliné', 2, 'Biceps (contraction)',
+  ['Allongé face contre un banc incliné, bras pendants.', 'Montez la charge jusqu’à la contraction maximale.', 'Redescendez lentement.'],
+  ['Balancer', 'Amplitude écourtée'], 'Impossible de tricher : sensations garanties.', '3 × 10–12');
+M('muscu', 'zottman', 'Curl Zottman', 'Bras', 'Haltères', 2, 'Biceps, avant-bras',
+  ['Montez en supination comme un curl classique.', 'En haut, tournez les paumes vers le bas.', 'Redescendez lentement en pronation.'],
+  ['Descente trop rapide', 'Coudes qui bougent'], 'Deux exercices en un : biceps à la montée, avant-bras à la descente.', '3 × 10');
+M('muscu', 'curlmachine', 'Curl machine', 'Bras', 'Machine', 1, 'Biceps',
+  ['Bras sur le pupitre, poignées en main.', 'Montez jusqu’à la contraction.', 'Redescendez sans relâcher.'],
+  ['Décoller les coudes', 'Mouvement saccadé'], 'Pratique pour des séries dégressives.', '3 × 12');
+M('muscu', 'barrefront', 'Barre au front (skull crusher)', 'Bras', 'Barre EZ + banc', 2, 'Triceps',
+  ['Allongé, barre au-dessus du visage, bras tendus.', 'Pliez les coudes pour amener la barre vers le front.', 'Tendez les bras sans écarter les coudes.'],
+  ['Coudes qui s’ouvrent', 'Charge trop lourde (coudes)'], 'Descendez la barre derrière la tête pour plus d’étirement.', '3 × 8–12');
+M('muscu', 'extcorde', 'Extension triceps corde au-dessus de la tête', 'Bras', 'Poulie + corde', 1, 'Triceps (longue portion)',
+  ['Dos à la poulie, corde derrière la tête.', 'Tendez les bras vers l’avant et le haut.', 'Revenez lentement jusqu’à l’étirement.'],
+  ['Coudes qui s’écartent', 'Cambrer'], 'La position bras au-dessus de la tête étire le triceps : très efficace.', '3 × 10–15');
+M('muscu', 'exth', 'Extension triceps haltère (nuque)', 'Bras', 'Haltère', 1, 'Triceps',
+  ['Haltère tenu à deux mains au-dessus de la tête.', 'Descendez l’haltère derrière la nuque.', 'Tendez les bras en gardant les coudes serrés.'],
+  ['Cambrer le dos', 'Coudes très écartés'], 'Assis avec dossier, c’est plus stable.', '3 × 10–12');
+M('muscu', 'kickbackh', 'Kickback haltère', 'Bras', 'Haltère + banc', 1, 'Triceps',
+  ['Buste penché, coude collé au corps à 90°.', 'Tendez le bras vers l’arrière.', 'Revenez lentement à 90°.'],
+  ['Coude qui descend', 'Balancer l’haltère'], 'Charge légère, contraction de 1 s bras tendu.', '3 × 12–15');
+M('muscu', 'pushdownbarre', 'Extension triceps poulie barre', 'Bras', 'Poulie haute + barre', 1, 'Triceps',
+  ['Face à la poulie, coudes collés au corps.', 'Poussez la barre jusqu’aux bras tendus.', 'Remontez jusqu’aux avant-bras à l’horizontale.'],
+  ['Coudes qui avancent', 'Pencher le buste sur la barre'], 'Seuls les avant-bras bougent.', '3 × 10–15');
+M('muscu', 'pushdownv', 'Extension triceps poulie poignée V', 'Bras', 'Poulie haute + poignée V', 1, 'Triceps',
+  ['Poignée en V, coudes au corps.', 'Poussez jusqu’à l’extension complète.', 'Remontez contrôlé.'],
+  ['Épaules qui roulent vers l’avant', 'Élan'], 'Variez les poignées pour solliciter tout le triceps.', '3 × 12');
+M('muscu', 'pushdowninv', 'Extension triceps poulie supination', 'Bras', 'Poulie haute + barre', 2, 'Triceps (portion interne)',
+  ['Barre tenue paumes vers le haut.', 'Poussez vers le bas, coudes fixes.', 'Remontez lentement.'],
+  ['Poignets cassés', 'Charge trop lourde'], 'Charge plus légère que la prise classique.', '3 × 12');
+M('muscu', 'dipsbanc', 'Dips sur banc', 'Bras', 'Banc', 1, 'Triceps',
+  ['Mains sur le bord d’un banc, jambes devant.', 'Descendez jusqu’aux coudes à 90°.', 'Remontez en poussant.'],
+  ['Descendre trop bas', 'Hausser les épaules'], 'Pieds sur un 2e banc pour durcir.', '3 × 10–15');
+M('muscu', 'dipstri', 'Dips buste droit (triceps)', 'Bras', 'Barres parallèles', 3, 'Triceps',
+  ['Corps vertical, coudes près du corps.', 'Descendez jusqu’aux coudes à 90°.', 'Remontez en verrouillant les bras.'],
+  ['Pencher le buste (pectoraux)', 'Descendre trop bas'], 'Gardez le corps droit pour cibler les triceps.', '3 × 8–12');
+M('muscu', 'extmachine', 'Extension triceps machine', 'Bras', 'Machine', 1, 'Triceps',
+  ['Assis, coudes posés sur l’appui.', 'Tendez les bras.', 'Revenez lentement.'],
+  ['Décoller les coudes', 'Mouvement court'], 'Pratique pour finir les triceps en sécurité.', '3 × 12');
+M('muscu', 'poignetsup', 'Flexion des poignets', 'Bras', 'Barre ou haltères', 1, 'Fléchisseurs de l’avant-bras',
+  ['Avant-bras posés sur les cuisses, paumes vers le haut.', 'Enroulez la barre en pliant les poignets.', 'Redescendez en laissant rouler la barre dans les doigts.'],
+  ['Soulever les avant-bras', 'Charge trop lourde'], 'Renforce la prise pour les tirages et le soulevé.', '3 × 15–20');
+M('muscu', 'poignetpro', 'Extension des poignets', 'Bras', 'Barre ou haltères', 1, 'Extenseurs de l’avant-bras',
+  ['Avant-bras sur les cuisses, paumes vers le bas.', 'Relevez le dos des mains.', 'Redescendez lentement.'],
+  ['Charge trop lourde', 'Mouvement saccadé'], 'Prévient les douleurs au coude (épicondylite).', '3 × 15–20');
+M('muscu', 'squatfront', 'Squat avant (front squat)', 'Jambes', 'Barre + rack', 3, 'Quadriceps, fessiers, gainage',
+  ['Barre sur l’avant des épaules, coudes hauts.', 'Descendez buste droit, genoux vers l’avant.', 'Remontez en gardant les coudes hauts.'],
+  ['Coudes qui tombent', 'Talons qui décollent'], 'Buste plus droit qu’au squat classique : moins de contrainte au dos.', '4 × 5–8');
+M('muscu', 'hacksquat', 'Hack squat', 'Jambes', 'Machine', 1, 'Quadriceps, fessiers',
+  ['Dos contre le dossier, pieds largeur d’épaules.', 'Descendez jusqu’aux cuisses parallèles.', 'Poussez sans verrouiller les genoux.'],
+  ['Talons qui décollent', 'Amplitude courte'], 'Pieds bas = plus de quadriceps ; pieds hauts = plus de fessiers.', '4 × 8–12');
+M('muscu', 'squatsmith', 'Squat Smith machine', 'Jambes', 'Smith machine', 1, 'Quadriceps, fessiers',
+  ['Barre sur les trapèzes, pieds légèrement devant.', 'Descendez en contrôlant.', 'Poussez dans les talons.'],
+  ['Pieds trop en arrière (genoux)', 'Oublier les sécurités'], 'Utile pour apprendre la descente sans peur de chuter.', '4 × 8–10');
+M('muscu', 'squatbox', 'Box squat', 'Jambes', 'Barre + box', 2, 'Fessiers, ischios, quadriceps',
+  ['Box derrière vous, à hauteur de genoux.', 'Asseyez-vous sur la box en reculant les hanches.', 'Repoussez sans rebondir.'],
+  ['Se laisser tomber sur la box', 'Relâcher le gainage assis'], 'Apprend à pousser avec les hanches.', '4 × 5');
+M('muscu', 'squath', 'Squat haltères', 'Jambes', 'Haltères', 1, 'Quadriceps, fessiers',
+  ['Haltères le long du corps, pieds largeur d’épaules.', 'Descendez dos droit.', 'Remontez en poussant le sol.'],
+  ['Dos rond', 'Genoux qui rentrent'], 'Facile à installer à la maison.', '3 × 10–12');
+M('muscu', 'fentesmarchees', 'Fentes marchées', 'Jambes', 'Barre ou haltères', 2, 'Quadriceps, fessiers',
+  ['Faites un grand pas, genou arrière près du sol.', 'Poussez sur la jambe avant pour avancer l’autre jambe.', 'Enchaînez en marchant.'],
+  ['Pas trop court', 'Buste qui penche'], 'Excellent pour les fessiers et l’équilibre.', '3 × 10 pas par jambe');
+M('muscu', 'fentesarr', 'Fentes arrière', 'Jambes', 'Haltères', 1, 'Fessiers, quadriceps',
+  ['Debout, haltères en main.', 'Reculez une jambe et descendez le genou vers le sol.', 'Revenez en poussant sur le talon avant.'],
+  ['Genou avant qui dépasse beaucoup', 'Perte d’équilibre'], 'Plus douce pour les genoux que les fentes avant.', '3 × 10 par jambe');
+M('muscu', 'splitsquat', 'Split squat haltères', 'Jambes', 'Haltères', 1, 'Quadriceps, fessiers',
+  ['Position fente fixe, haltères en main.', 'Descendez verticalement.', 'Remontez sans bouger les pieds.'],
+  ['Pieds alignés (instable)', 'Buste penché'], 'Étape avant la fente bulgare.', '3 × 10 par jambe');
+M('muscu', 'legext', 'Leg extension', 'Jambes', 'Machine', 1, 'Quadriceps',
+  ['Assis, genoux alignés avec l’axe de la machine.', 'Tendez les jambes.', 'Redescendez en 2–3 s.'],
+  ['Élan', 'Décoller les fesses'], 'Tenez 1 s jambes tendues.', '3 × 12–15');
+M('muscu', 'legext1', 'Leg extension une jambe', 'Jambes', 'Machine', 1, 'Quadriceps',
+  ['Une seule jambe sous le boudin.', 'Tendez la jambe.', 'Redescendez lentement.'],
+  ['Charge trop lourde', 'Mouvement rapide'], 'Rééquilibre une jambe plus faible.', '3 × 12 par jambe');
+M('muscu', 'legcurlassis', 'Leg curl assis', 'Jambes', 'Machine', 1, 'Ischios',
+  ['Assis, boudin au-dessus des chevilles.', 'Pliez les genoux en ramenant les talons sous le siège.', 'Revenez lentement.'],
+  ['Décoller les cuisses', 'Amplitude courte'], 'Version assise = plus d’étirement des ischios.', '3 × 10–12');
+M('muscu', 'molletsassis', 'Mollets assis', 'Jambes', 'Machine', 1, 'Soléaire (mollet profond)',
+  ['Assis, genoux sous l’appui, avant des pieds sur la marche.', 'Montez sur la pointe des pieds.', 'Descendez jusqu’à l’étirement.'],
+  ['Rebond en bas', 'Amplitude courte'], 'Pause de 2 s en bas pour vraiment travailler.', '4 × 12–15');
+M('muscu', 'molletspresse', 'Mollets à la presse', 'Jambes', 'Presse à cuisses', 1, 'Mollets',
+  ['Avant des pieds sur le bas du plateau, jambes tendues.', 'Poussez avec les orteils.', 'Revenez jusqu’à l’étirement.'],
+  ['Plier les genoux', 'Pieds qui glissent'], 'Gardez les sécurités à portée de main.', '4 × 12–15');
+M('muscu', 'adducteurs', 'Adducteurs machine', 'Jambes', 'Machine', 1, 'Adducteurs (intérieur des cuisses)',
+  ['Assis, jambes écartées contre les appuis.', 'Resserrez les jambes.', 'Revenez lentement.'],
+  ['Mouvement brusque', 'Charge trop lourde'], 'Prévient les blessures à l’aine (football, sports de combat).', '3 × 15');
+M('muscu', 'abducteurs', 'Abducteurs machine', 'Jambes', 'Machine', 1, 'Moyen fessier',
+  ['Assis, jambes serrées contre les appuis.', 'Écartez les jambes.', 'Revenez lentement.'],
+  ['Se pencher en arrière', 'Élan'], 'Buste penché en avant = plus de fessiers.', '3 × 15');
+M('muscu', 'stepup', 'Montées sur banc (step-up)', 'Jambes', 'Banc + haltères', 1, 'Quadriceps, fessiers',
+  ['Pied entier posé sur le banc.', 'Montez en poussant sur la jambe du haut.', 'Redescendez lentement.'],
+  ['Pousser avec le pied du bas', 'Banc trop haut'], 'Fonctionnel : comme monter des escaliers.', '3 × 10 par jambe');
+M('muscu', 'pontbarre', 'Pont fessier barre', 'Chaîne postérieure', 'Barre', 1, 'Fessiers',
+  ['Allongé au sol, barre sur les hanches (avec mousse).', 'Poussez les hanches vers le haut.', 'Tenez 1 s en serrant les fessiers.'],
+  ['Cambrer', 'Pousser avec les lombaires'], 'Plus simple à installer que le hip thrust.', '3 × 10–15');
+M('muscu', 'kickbackfess', 'Kickback fessier', 'Chaîne postérieure', 'Poulie ou poids du corps', 1, 'Fessiers',
+  ['À quatre pattes ou debout à la poulie.', 'Poussez la jambe vers l’arrière.', 'Revenez sans cambrer.'],
+  ['Cambrer le dos', 'Tourner le bassin'], 'Le mouvement part de la hanche, pas du dos.', '3 × 15 par jambe');
+M('muscu', 'presseserree', 'Presse pieds serrés', 'Jambes', 'Presse à cuisses', 1, 'Quadriceps',
+  ['Pieds rapprochés au milieu du plateau.', 'Descendez jusqu’à 90°.', 'Poussez sans verrouiller.'],
+  ['Bas du dos qui décolle', 'Genoux verrouillés'], 'Cible davantage les quadriceps.', '3 × 10–12');
+M('muscu', 'machinesquat', 'Pendulum / squat machine', 'Jambes', 'Machine', 1, 'Quadriceps, fessiers',
+  ['Épaules sous les appuis, pieds largeur d’épaules.', 'Descendez profondément.', 'Remontez en poussant le sol.'],
+  ['Amplitude courte', 'Talons qui décollent'], 'Permet d’aller à l’échec en sécurité.', '3 × 10–12');
+M('muscu', 'crunch', 'Crunch', 'Abdos / gainage', 'Aucun', 1, 'Grand droit de l’abdomen',
+  ['Allongé, genoux pliés, mains près des tempes.', 'Enroulez le haut du dos en rapprochant côtes et bassin.', 'Redescendez lentement.'],
+  ['Tirer sur la nuque', 'Monter trop haut (élan)'], 'Expirez en montant.', '3 × 15–20');
+M('muscu', 'crunchpoulie', 'Crunch à la poulie', 'Abdos / gainage', 'Poulie haute + corde', 2, 'Grand droit de l’abdomen',
+  ['À genoux, corde près des tempes.', 'Enroulez le buste vers le bas, coudes vers les genoux.', 'Revenez lentement.'],
+  ['Tirer avec les bras', 'S’asseoir sur les talons'], 'Les abdos se travaillent aussi avec de la charge.', '3 × 12–15');
+M('muscu', 'crunchdecl', 'Crunch décliné', 'Abdos / gainage', 'Banc décliné', 2, 'Grand droit de l’abdomen',
+  ['Pieds calés sur un banc décliné.', 'Enroulez le buste vers les genoux.', 'Redescendez contrôlé.'],
+  ['Élan', 'Dos qui claque sur le banc'], 'Ajoutez un disque contre la poitrine pour progresser.', '3 × 12–15');
+M('muscu', 'crunchmachine', 'Crunch machine', 'Abdos / gainage', 'Machine', 1, 'Grand droit de l’abdomen',
+  ['Assis, poignées en main.', 'Enroulez le buste vers l’avant.', 'Revenez lentement.'],
+  ['Tirer avec les bras', 'Charge trop lourde'], 'Facile pour mesurer sa progression.', '3 × 15');
+M('muscu', 'relevesusp', 'Relevés de jambes suspendu', 'Abdos / gainage', 'Barre fixe', 3, 'Abdominaux bas, fléchisseurs de hanche',
+  ['Suspendu à la barre, corps immobile.', 'Montez les jambes tendues jusqu’à l’horizontale (ou plus).', 'Redescendez sans balancer.'],
+  ['Balancer', 'Cambrer en bas'], 'Genoux pliés pour débuter.', '3 × 8–12');
+M('muscu', 'relevegenoux', 'Relevés de genoux (chaise romaine)', 'Abdos / gainage', 'Chaise romaine', 1, 'Abdominaux bas',
+  ['Avant-bras sur les appuis, dos contre le dossier.', 'Montez les genoux vers la poitrine en enroulant le bassin.', 'Redescendez lentement.'],
+  ['Balancer les jambes', 'Ne pas enrouler le bassin'], 'Pensez « bassin vers le nombril ».', '3 × 12–15');
+M('muscu', 'roue', 'Roue abdominale', 'Abdos / gainage', 'Roue abdominale', 2, 'Abdominaux, gainage profond',
+  ['À genoux, mains sur la roue.', 'Roulez vers l’avant en gardant le dos plat.', 'Revenez en contractant les abdos.'],
+  ['Creuser le bas du dos', 'Aller trop loin trop tôt'], 'Allez seulement jusqu’où le dos reste plat.', '3 × 8–12');
+M('muscu', 'velocrunch', 'Crunch vélo', 'Abdos / gainage', 'Aucun', 1, 'Obliques, grand droit',
+  ['Allongé, mains près des tempes, jambes levées.', 'Amenez un coude vers le genou opposé en tendant l’autre jambe.', 'Alternez lentement.'],
+  ['Tirer sur la nuque', 'Aller trop vite'], 'Lenteur = efficacité.', '3 × 20');
+M('muscu', 'woodchop', 'Bûcheron à la poulie', 'Abdos / gainage', 'Poulie', 1, 'Obliques, gainage rotatif',
+  ['De profil, poignée en haut à deux mains.', 'Tirez en diagonale vers la hanche opposée en pivotant sur les pieds.', 'Revenez lentement.'],
+  ['Tirer avec les bras', 'Arrondir le dos'], 'Utile pour tous les sports de lancer et de frappe.', '3 × 12 par côté');
+M('muscu', 'legpullin', 'Rentrés de genoux assis', 'Abdos / gainage', 'Aucun', 1, 'Abdominaux bas',
+  ['Assis, mains derrière vous, jambes tendues décollées.', 'Ramenez les genoux vers la poitrine.', 'Retendez les jambes sans les poser.'],
+  ['Dos rond', 'Poser les pieds'], 'Simple et efficace à la maison.', '3 × 15');
+M('muscu', 'obliquecrunch', 'Crunch poulie avec rotation', 'Abdos / gainage', 'Poulie haute + corde', 2, 'Obliques, grand droit',
+  ['À genoux face à la poulie, corde près des tempes.', 'Enroulez en amenant un coude vers le genou opposé.', 'Revenez et alternez.'],
+  ['Tirer avec les bras', 'Mouvement brusque'], 'Rotation contrôlée.', '3 × 10 par côté');
+M('muscu', 'powerclean', 'Épaulé (power clean)', 'Puissance', 'Barre', 3, 'Corps entier, fessiers, trapèzes',
+  ['Barre au sol, position de soulevé de terre.', 'Tirez puis extension explosive des hanches.', 'Réceptionnez la barre sur les épaules en demi-squat, coudes hauts.'],
+  ['Tirer avec les bras trop tôt', 'Réception bras tendus'], 'Apprenez avec un coach ou une barre vide.', '5 × 2–3');
+M('muscu', 'hangclean', 'Épaulé depuis les cuisses (hang clean)', 'Puissance', 'Barre', 3, 'Corps entier',
+  ['Barre au niveau des cuisses, dos plat.', 'Extension explosive des hanches et haussement d’épaules.', 'Réceptionnez sur les épaules.'],
+  ['Pas d’extension complète', 'Barre loin du corps'], 'Plus simple à apprendre que depuis le sol.', '5 × 3');
+M('muscu', 'epauljete', 'Épaulé-jeté', 'Puissance', 'Barre', 3, 'Corps entier',
+  ['Épaulez la barre sur les épaules.', 'Petite flexion puis impulsion des jambes.', 'Réceptionnez bras tendus en fente avant.'],
+  ['Pousser avec les bras uniquement', 'Fente trop courte'], 'Discipline olympique : à apprendre progressivement.', '5 × 1–2');
+M('muscu', 'arrache', 'Arraché', 'Puissance', 'Barre', 3, 'Corps entier',
+  ['Prise très large, barre au sol.', 'Extension explosive des hanches.', 'Passez sous la barre et réceptionnez bras tendus en squat.'],
+  ['Barre qui s’éloigne', 'Bras pliés en réception'], 'Le mouvement le plus technique : commencez au bâton.', '5 × 1–2');
+M('muscu', 'kbclean', 'Épaulé kettlebell', 'Puissance', 'Kettlebell', 2, 'Fessiers, dos, épaules',
+  ['Kettlebell entre les pieds.', 'Extension des hanches et tirage proche du corps.', 'Réceptionnez en position rack, coudes près du corps.'],
+  ['La kettlebell tape l’avant-bras', 'Tirer avec les bras'], 'Laissez la kettlebell tourner autour de la main.', '4 × 6–8');
+M('muscu', 'kbwindmill', 'Moulin kettlebell', 'Puissance', 'Kettlebell', 2, 'Obliques, épaules, ischios',
+  ['Kettlebell au-dessus de la tête, bras tendu.', 'Penchez-vous sur le côté en regardant la kettlebell.', 'Revenez en gardant le bras vertical.'],
+  ['Bras qui penche', 'Plier la jambe arrière'], 'Excellent pour la mobilité et la stabilité de l’épaule.', '3 × 5 par côté');
+M('muscu', 'traineau', 'Poussée de traîneau', 'Puissance', 'Traîneau', 1, 'Quadriceps, fessiers, cardio',
+  ['Mains sur les poignées, corps incliné.', 'Poussez avec des pas courts et puissants.', 'Gardez le dos plat.'],
+  ['Dos rond', 'Pas trop longs'], 'Très peu traumatisant pour les articulations.', '6 × 20 m');
+M('muscu', 'pneu', 'Retournement de pneu', 'Puissance', 'Pneu', 3, 'Corps entier',
+  ['Mains sous le pneu, hanches basses.', 'Poussez avec les jambes en soulevant le pneu.', 'Basculez-le en poussant avec les bras.'],
+  ['Tirer avec le dos rond', 'Bras tendus sous le pneu (biceps)'], 'Comme un soulevé de terre : ce sont les jambes qui poussent.', '5 × 3');
+M('muscu', 'pompeiso', 'Pompe isométrique (tenue basse)', 'Pectoraux', 'Aucun', 2, 'Pectoraux, triceps, gainage',
+  ['Position de pompe, descendez à 3–5 cm du sol.', 'Tenez la position immobile, corps gainé, coudes à 45°.', 'Remontez seulement à la fin du temps.'],
+  ['Bassin qui s’affaisse', 'Bloquer la respiration'], 'Renforce le point le plus dur de la pompe (le bas).', '4 × 10–30 s');
+M('muscu', 'pompeneg', 'Pompes négatives (descente 5 s)', 'Pectoraux', 'Aucun', 1, 'Pectoraux, triceps',
+  ['Partez bras tendus, corps gainé.', 'Descendez en 5 secondes jusqu’au sol.', 'Reposez les genoux pour remonter, puis recommencez.'],
+  ['Descente trop rapide', 'Coudes à 90°'], 'La phase de descente construit la force même si vous ne pouvez pas encore remonter.', '4 × 4–6');
+M('muscu', 'pompeleste', 'Pompes lestées', 'Pectoraux', 'Sac à dos chargé ou disque', 3, 'Pectoraux, triceps, épaules avant',
+  ['Sac à dos chargé bien serré (ou disque sur le haut du dos tenu par un partenaire).', 'Pompes complètes, corps gainé.', 'Notez la charge ajoutée dans la colonne kg.'],
+  ['Dos creusé par la charge', 'Amplitude réduite'], 'À partir de 25–30 pompes propres : ajoutez 5 à 10 % de votre poids.', '4 × 6–12');
+M('muscu', 'traciso', 'Tenue menton au-dessus de la barre', 'Dos', 'Barre fixe', 1, 'Grand dorsal, biceps, avant-bras',
+  ['Montez au-dessus de la barre (avec un saut ou une chaise).', 'Tenez le menton au-dessus de la barre, coudes serrés.', 'Descendez lentement à la fin du temps.'],
+  ['Laisser tomber les épaules', 'Jambes qui gigotent'], 'Isométrie au point haut : idéal tant que vous faites moins de 3 tractions.', '4 × 10–30 s');
+M('muscu', 'tracleste', 'Tractions lestées', 'Dos', 'Barre fixe + ceinture de lest ou sac', 3, 'Grand dorsal, biceps',
+  ['Ajoutez la charge (ceinture, sac à dos, haltère entre les pieds).', 'Tractions strictes, menton au-dessus de la barre.', 'Notez la charge dans la colonne kg.'],
+  ['Kipping', 'Demi-amplitude'], 'À partir de 10–12 tractions strictes : commencez avec 5 % de votre poids.', '5 × 3–6');
+M('muscu', 'tracdemi', 'Tractions partielles hautes', 'Dos', 'Barre fixe', 1, 'Grand dorsal, biceps',
+  ['Partez bras à moitié pliés, menton à hauteur des mains.', 'Montez jusqu’au menton au-dessus de la barre.', 'Redescendez à mi-hauteur seulement.'],
+  ['Rebondir', 'Élan des jambes'], 'Construit la force du haut du mouvement, étape vers la traction complète.', '4 × 5–8');
+Object.assign(IMG, {"tracsup": ["webp", 2], "tracneutre": ["webp", 2], "traclarge": ["webp", 2], "tracscap": ["webp", 2], "tracassist": ["webp", 2], "muscleup": ["webp", 2], "cordeclimb": ["webp", 2], "tirageserre": ["webp", 2], "tiragesup": ["webp", 2], "tirageV": ["webp", 2], "tirage1bras": ["webp", 2], "pulldownbt": ["webp", 2], "pullover": ["webp", 2], "tirhoriz": ["webp", 2], "tirhoriz1": ["webp", 2], "rowT": ["webp", 2], "rowTcouche": ["webp", 2], "row2h": ["webp", 2], "rowsup": ["webp", 2], "rowincl": ["webp", 2], "rowmachine": ["webp", 2], "shrugb": ["webp", 2], "shrugh": ["webp", 2], "hyperext": ["webp", 2], "goodmorning": ["webp", 2], "sdtsumo": ["webp", 2], "sdtjt": ["webp", 2], "sdtrh": ["webp", 2], "sdt1j": ["webp", 2], "sdthex": ["webp", 2], "rackpull": ["webp", 2], "pullthrough": ["webp", 2], "revhyper": ["webp", 2], "dcincl": ["webp", 2], "dcdecl": ["webp", 2], "dch": ["webp", 2], "dcserre": ["webp", 2], "dcneutre": ["webp", 2], "dcsol": ["webp", 2], "ecarteh": ["webp", 2], "ecarteincl": ["webp", 2], "pecdeck": ["webp", 2], "crossbas": ["webp", 2], "dcmachine": ["webp", 2], "dcsmith": ["webp", 2], "dipsmachine": ["webp", 2], "svend": ["webp", 2], "dcspot": ["webp", 2], "arnold": ["webp", 2], "dmh": ["webp", 2], "dmassis": ["webp", 2], "dmmachine": ["webp", 2], "pushpress": ["webp", 2], "elevfront": ["webp", 2], "elevpoulie": ["webp", 2], "elev1bras": ["webp", 2], "oiseau": ["webp", 2], "oiseaumachine": ["webp", 2], "oiseaupoulie": ["webp", 2], "rowmenton": ["webp", 2], "landmine": ["webp", 2], "curlbarre": ["webp", 2], "curlez": ["webp", 2], "curlpupitre": ["webp", 2], "curlconc": ["webp", 2], "curlincl": ["webp", 2], "curlpoulie": ["webp", 2], "marteaucorde": ["webp", 2], "curlinv": ["webp", 2], "curlspider": ["webp", 2], "zottman": ["webp", 2], "curlmachine": ["webp", 2], "barrefront": ["webp", 2], "extcorde": ["webp", 2], "exth": ["webp", 2], "kickbackh": ["webp", 2], "pushdownbarre": ["webp", 2], "pushdownv": ["webp", 2], "pushdowninv": ["webp", 2], "dipsbanc": ["webp", 2], "dipstri": ["webp", 2], "extmachine": ["webp", 2], "poignetsup": ["webp", 2], "poignetpro": ["webp", 2], "squatfront": ["webp", 2], "hacksquat": ["webp", 2], "squatsmith": ["webp", 2], "squatbox": ["webp", 2], "squath": ["webp", 2], "fentesmarchees": ["webp", 2], "fentesarr": ["webp", 2], "splitsquat": ["webp", 2], "legext": ["webp", 2], "legext1": ["webp", 2], "legcurlassis": ["webp", 2], "molletsassis": ["webp", 2], "molletspresse": ["webp", 2], "adducteurs": ["webp", 2], "abducteurs": ["webp", 2], "stepup": ["webp", 2], "pontbarre": ["webp", 2], "kickbackfess": ["webp", 2], "presseserree": ["webp", 2], "machinesquat": ["webp", 2], "crunch": ["webp", 2], "crunchpoulie": ["webp", 2], "crunchdecl": ["webp", 2], "crunchmachine": ["webp", 2], "relevesusp": ["webp", 2], "relevegenoux": ["webp", 2], "roue": ["webp", 2], "velocrunch": ["webp", 2], "woodchop": ["webp", 2], "legpullin": ["webp", 2], "obliquecrunch": ["webp", 2], "powerclean": ["webp", 2], "hangclean": ["webp", 2], "epauljete": ["webp", 2], "arrache": ["webp", 2], "kbclean": ["webp", 2], "kbwindmill": ["webp", 2], "traineau": ["webp", 2], "pneu": ["webp", 2], "pompeiso": ["webp", 2], "pompeneg": ["webp", 2], "pompeleste": ["webp", 2], "traciso": ["webp", 2], "tracleste": ["webp", 2], "tracdemi": ["webp", 2]});
 
 // ===================== RENFORCEMENT : ÉLASTIQUES, GAINAGE, PRÉVENTION =====================
 M('muscu', 'bandpa', 'Écartés à l’élastique (pull-apart)', 'Élastiques', 'Élastique', 1, 'Arrière d’épaule, haut du dos',
@@ -839,3 +1228,61 @@ const LADDERS = [
 ];
 const LADDER_CAP = { pistol: 8, pompearch: 10, tractions: 12, negtraction: 6, hspu: 8, dips: 15, gainage: 60, hollow: 45 };
 const TEMPO = { lent: ['⏬', 'Descente lente (3 s), remontée normale'], pause: ['⏸', 'Pause 1 s en position contractée'], explosif: ['⚡', 'Montée explosive, réception contrôlée'] };
+
+// ===================== PROGRAMMES « OBJECTIF » (pompes, tractions, course) =====================
+// Les répétitions sont exprimées en fraction de votre maximum actuel (test ou meilleure série récente) :
+// le programme suit automatiquement vos progrès. ifMax = exercice réservé à une plage de niveau.
+const P = (mv, pyr, rest = 45, extra = {}) => Object.assign({ mv, sets: pyr.length, reps: 0, pyr, rest }, extra);
+const PCT = (mv, sets, pct, rest = 75, extra = {}) => Object.assign({ mv, sets, reps: 0, pct, rest }, extra);
+const MAXT = (mv, extra = {}) => Object.assign({ mv, sets: 1, reps: 0, test: true, rest: 120 }, extra);
+const wk = (n, fn) => Array.from({ length: n }, (_, w) => fn(w + 1));
+const PYR = (top, f) => { const up = [.25, .4, .55, .7, .85].slice(0, top).map(x => +(x * f).toFixed(3)); return up.concat(up.slice(0, -1).reverse()); };
+const DELOAD = w => w === 4 ? .7 : 1 + (w > 4 ? w - 2 : w - 1) * .04;
+PROGRAMS.push(
+  { id: 'objpompes', nom: 'Objectif pompes', obj: 'muscle', niv: 1, sem: 6, freq: 3, mat: 'aucun', ic: '💥', base: 'pompe',
+    desc: 'Augmenter votre maximum de pompes : pyramides, isométrie, descentes lentes, puis pompes lestées. Les séries s’adaptent à votre maximum actuel.',
+    prog: 'Chaque séance est calculée sur votre meilleur score récent : plus vous progressez, plus les pyramides montent. Semaine 4 allégée, tests de maximum en semaines 3 et 6. Lest à partir de 30 pompes.',
+    weeks: wk(6, w => { const f = DELOAD(w), base = { of: 'pompe' }; return [
+      { nom: `Sem. ${w} · Pyramide`, sport: 'muscu', week: w, key: `p${w}a`, items: [T('jj', 1, 60, 20), T('epaulesmob', 1, 45, 15),
+        P('pompe', PYR(w >= 5 ? 5 : 4, f), 45, base), T('pompeiso', 3, 10 + 5 * Math.min(w, 4), 60), T('gainage', 2, 40, 30), T('diaphragme', 1, 90, 0)] },
+      { nom: `Sem. ${w} · Force & technique`, sport: 'muscu', week: w, key: `p${w}b`, items: [T('jj', 1, 60, 20),
+        I('pompeneg', 4, 5, 90, { of: 'pompe', ifMax: [0, 12] }), PCT('pompe', 5, .5 * f, 90, { of: 'pompe', ifMax: [6, 999], tempo: 'lent' }),
+        PCT('pompediam', 3, .35 * f, 75, { of: 'pompe', ifMax: [15, 999] }), PCT('pompedecl', 3, .4 * f, 75, { of: 'pompe', ifMax: [22, 999] }),
+        I('pompeleste', 4, 8, 120, { of: 'pompe', ifMax: [30, 999] }), I('dipschaise', 3, 10, 60), T('hollow', 3, 25, 30)] },
+      w === 3 || w === 6
+        ? { nom: `Sem. ${w} · Test du maximum`, sport: 'muscu', week: w, key: `p${w}c`, items: [T('jj', 2, 45, 30), I('pompe', 2, 5, 60), MAXT('pompe', { of: 'pompe' }), T('pecsetir', 1, 45, 0)] }
+        : { nom: `Sem. ${w} · Volume en échelle`, sport: 'muscu', week: w, key: `p${w}c`, items: [T('jj', 1, 60, 20),
+          P('pompe', [.2, .3, .4, .2, .3, .4, .2, .3, .4].map(x => +(x * f).toFixed(3)), 30, base), PCT('pikepush', 3, .3, 75, { of: 'pompe', ifMax: [10, 999] }), T('pompeiso', 2, 20, 45), T('pecsetir', 1, 45, 0)] }
+    ]; }) },
+  { id: 'objtractions', nom: 'Objectif tractions', obj: 'force', niv: 1, sem: 8, freq: 3, mat: 'aucun', ic: '🧗', base: 'tractions',
+    desc: 'De zéro à vos premières tractions, ou de 5 à 15 et plus : tenues isométriques, négatives, pyramides, puis tractions lestées. Barre de traction nécessaire.',
+    prog: 'Moins de 3 tractions : isométrie, négatives et tractions assistées. Dès 3 : pyramides et volume. À partir de 10 : lest. Tests en semaines 4 et 8.',
+    weeks: wk(8, w => { const f = DELOAD(w), base = { of: 'tractions' }; return [
+      { nom: `Sem. ${w} · Pyramide`, sport: 'muscu', week: w, key: `t${w}a`, items: [T('epaulesmob', 1, 45, 15), I('tracscap', 2, 8, 60),
+        T('traciso', 4, 10 + 3 * Math.min(w, 5), 90, ), I('negtraction', 4, 3, 120, { of: 'tractions', ifMax: [0, 4], tempo: 'lent' }),
+        P('tractions', PYR(w >= 5 ? 5 : 4, f), 75, { of: 'tractions', ifMax: [3, 999] }), I('rowinv', 3, 10, 75), T('suspjambes', 2, 20, 45)].map(it => it.mv === 'traciso' ? Object.assign(it, { of: 'tractions', ifMax: [0, 5] }) : it) },
+      { nom: `Sem. ${w} · Force`, sport: 'muscu', week: w, key: `t${w}b`, items: [T('epaulesmob', 1, 45, 15),
+        I('tracassist', 4, 6, 90, { of: 'tractions', ifMax: [0, 4] }), I('tracdemi', 4, 5, 90, { of: 'tractions', ifMax: [0, 6] }),
+        PCT('tracneutre', 4, .55 * f, 120, { of: 'tractions', ifMax: [3, 999] }), I('tracleste', 5, 4, 150, { of: 'tractions', ifMax: [10, 999] }),
+        I('tirhoriz', 3, 10, 75), I('marteau', 3, 10, 60), T('hollow', 3, 25, 30)] },
+      w === 4 || w === 8
+        ? { nom: `Sem. ${w} · Test du maximum`, sport: 'muscu', week: w, key: `t${w}c`, items: [T('epaulesmob', 1, 45, 15), I('tracscap', 2, 6, 60), MAXT('tractions', { of: 'tractions' }), T('pecsetir', 1, 45, 0)] }
+        : { nom: `Sem. ${w} · Volume`, sport: 'muscu', week: w, key: `t${w}c`, items: [T('epaulesmob', 1, 45, 15),
+          PCT('tracsup', 6, .4 * f, 90, { of: 'tractions', ifMax: [3, 999] }), I('negtraction', 3, 3, 120, { of: 'tractions', ifMax: [0, 8], tempo: 'lent' }),
+          T('traciso', 3, 20, 90, ), I('rowinv', 3, 12, 60), I('tracscap', 2, 10, 45)].map(it => it.mv === 'traciso' ? Object.assign(it, { of: 'tractions', ifMax: [0, 7] }) : it) }
+    ]; }) },
+  { id: 'objcourse', nom: 'Objectif course — plus vite, plus loin', obj: 'endurance', niv: 2, sem: 8, freq: 3, mat: 'aucun', ic: '⚡',
+    desc: 'Pour courir déjà 30 min sans s’arrêter et vouloir progresser : fractionné court puis long, seuil, sortie longue, renforcement du coureur. Allures calculées à partir de votre VMA.',
+    prog: 'Le fractionné passe des 30/30 aux 400 puis 800 m, le seuil s’allonge, la sortie longue gagne 5 min par semaine. Semaine 4 allégée, test 5 km en semaines 4 et 8.',
+    weeks: wk(8, w => {
+      const frac = [null, '2 × 6 × 30/30 à VMA, 3 min de récup entre les blocs', '2 × 8 × 30/30 à VMA, 3 min de récup entre les blocs', '2 × 10 × 30/30 à VMA, 3 min de récup entre les blocs', null, '6 × 400 m à VMA, récup 1 min 30 trottinée', '8 × 400 m à VMA, récup 1 min 30 trottinée', '5 × 800 m à 95 % VMA, récup 2 min'][w];
+      const seuil = [null, '3 × 6 min à allure seuil, récup 2 min', '3 × 8 min à allure seuil, récup 2 min', '2 × 12 min à allure seuil, récup 3 min', '20 min en endurance + 4 lignes droites', '2 × 15 min à allure seuil, récup 3 min', '3 × 10 min à allure seuil, récup 2 min', '25 min continu à allure seuil'][w];
+      const long = [null, 45, 50, 55, 40, 60, 65, 70, 45][w];
+      return [
+        w === 4 || w === 8
+          ? { nom: `Sem. ${w} · Test 5 km`, sport: 'course', ref: 'fc', week: w, key: `c${w}a`, blocks: [B('Échauffement', '15 min footing + gammes + 3 accélérations progressives'), B('Test', '5 km chrono à fond mais régulier : partez à votre allure 10 km et accélérez sur le dernier km'), B('Retour au calme', '10 min footing lent')] }
+          : { nom: `Sem. ${w} · Fractionné`, sport: 'course', ref: 'fc', week: w, key: `c${w}a`, blocks: [B('Échauffement', '20 min footing + gammes (talons-fesses, skipping, montées de genoux) + 3 accélérations'), B('Corps', frac), B('Retour au calme', '10 min footing lent')] },
+        { nom: `Sem. ${w} · Seuil + renfo`, sport: 'course', ref: 'seuil', week: w, key: `c${w}b`, blocks: [B('Échauffement', '15 min en endurance fondamentale'), B('Corps', seuil), B('Renfo coureur', '2 tours : 12 fentes par jambe, 15 montées sur la pointe des pieds par jambe, 30 s de gainage, 10 sauts sur place')] },
+        { nom: `Sem. ${w} · Sortie longue`, sport: 'course', ref: 'sl', week: w, key: `c${w}c`, blocks: [B('Corps', `${long} min en endurance fondamentale${w >= 5 && w !== 8 ? ', les 10 dernières minutes à allure 10 km' : ''}`)] }
+      ]; }) }
+);
