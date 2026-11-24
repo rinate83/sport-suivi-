@@ -292,3 +292,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .mrow{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:13.5px}
 .mrow>span:first-child{width:92px;flex:none}.mrow>b{width:28px;text-align:right}
 .tipx{padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:13.5px;line-height:1.45;margin-top:6px}
+
+/* v4.1 : la page derrière une fenêtre ne bouge plus */
+html,body{overscroll-behavior-y:none}
+.sheet,.live{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sheet-bg{overscroll-behavior:contain}
