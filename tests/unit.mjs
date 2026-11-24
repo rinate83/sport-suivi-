@@ -6,7 +6,7 @@ globalThis.window = globalThis; globalThis.__TEST__ = true;
 globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
 globalThis.document = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], createElement: el, body: el(), documentElement: el() };
 globalThis.matchMedia = () => ({ matches: false }); globalThis.addEventListener = () => {}; globalThis.innerWidth = 390; globalThis.innerHeight = 844;
-const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 (0, eval)(src.replace(/^(const|let) /gm, 'var ') + '\nglobalThis.__ctx = { get S() { return S; }, set S(v) { S = v; } };');
 let ok = 0; const t = (name, f) => Promise.resolve().then(f).then(() => { ok++; console.log('✓', name); }).catch(e => { console.error('✗', name, '\n ', e.message); process.exitCode = 1; });
 const S = () => __ctx.S;
@@ -16,7 +16,14 @@ await t('données : toutes les séances de sport utilisent des exercices existan
   for (const [k, s] of Object.entries(SPEC)) s.seances.forEach(se => se.slots.forEach(sl => sl.v.forEach(it => assert.ok(ids.has(it.mv), k + ':' + it.mv))));
   PROGRAMS.filter(p => !p.spec).forEach(p => (p.weeks ? p.weeks.flat() : p.seances).forEach(s => (s.items || []).forEach(it => assert.ok(ids.has(it.mv), p.id + ':' + it.mv))));
 });
-await t('données : chaque exercice a une image', () => LIB.forEach(m => assert.ok(IMG[m.id], 'image ' + m.id)));
+await t('données : chaque exercice a une image (sauf 3 sans photo dans la base libre)', () => { LIB.filter(m => !m.ext).forEach(m => assert.ok(IMG[m.id], 'image ' + m.id)); assert.ok(LIB.filter(m => m.ext && !IMG[m.id]).length <= 3); });
+await t('bibliothèque v5 : ~1000 exercices, ids uniques, tous rangés dans un dossier', () => {
+  assert.ok(LIB.length >= 990, LIB.length); assert.equal(new Set(LIB.map(m => m.id)).size, LIB.length);
+  const T = libTree(), all = new Set(); LX.eq = 'all'; LX.niv = 0; LX.sec = false; T.kids.forEach(n => nodeItems(n, LIB).forEach(m => all.add(m.id)));
+  assert.equal(all.size, LIB.length, 'exercices hors dossier : ' + JSON.stringify(LIB.filter(m => !all.has(m.id)).map(m => [m.id, m.n, m.cat, m.pk])));
+  const pecs = nodeItems({ f: m => m.pk.includes('pecs') }, LIB); assert.ok(pecs.length > 50 && pecs.some(m => m.id === 'dc'));
+  LX.eq = 'aucun'; assert.ok(libBase().every(m => /^aucun|tapis|sol\b/i.test(m.mat))); LX.eq = 'all';
+});
 await t('niveaux : 3 niveaux par séance de sport', () => { for (const k of Object.keys(SPEC)) for (let l = 1; l <= 3; l++) assert.ok(specSession(k, 0, l).items.length >= 4); });
 await t('niveaux : un point faible au test rend l’exercice plus facile', () => {
   S().tests = [{ date: today(), scores: { force_haut: 5, force_bas: 3, gainage: 1, souplesse: 3, cardio: 3 }, level: 2, levelTxt: 'Intermédiaire', res: {} }];
@@ -98,4 +105,30 @@ await t('statistiques de séance : volume, repos réels, muscles, records', () =
   assert.ok(st.score > 0 && st.score <= 100 && st.tips.length); S().sessions = [];
 });
 
+await t('supersets : enchaînement sans repos puis repos après le dernier exercice', () => {
+  globalThis.L = { items: [{ mv: 'dc', rest: 90, ss: true, sets: [{ reps: 8 }, { reps: 8 }] }, { mv: 'rowh', rest: 60, sets: [{ reps: 8 }, { reps: 8 }] }, { mv: 'squat', rest: 120, sets: [{ reps: 5 }] }] };
+  assert.deepEqual(grpOf(0), [0, 1]); assert.equal(ssTag(0), 'A1'); assert.equal(ssTag(1), 'A2'); assert.equal(ssTag(2), '');
+  assert.deepEqual(nextSet(0, 0), [1, 0]); L.items[0].sets[0].done = L.items[1].sets[0].done = true;
+  assert.deepEqual(nextSet(1, 0), [0, 1]); L.items[0].sets[1].done = L.items[1].sets[1].done = true; assert.deepEqual(nextSet(1, 1), [2, 0]);
+  globalThis.L = null;
+});
+await t('disques : 100 kg sur barre de 20 = 25 + 15 par côté ; charge impossible signalée', () => {
+  assert.deepEqual(platesFor(100, 20, PLATES).out, [25, 15]); assert.equal(platesFor(101, 20, PLATES).rest, 1); assert.deepEqual(platesFor(62.5, 20, PLATES).out, [20, 1.25]);
+});
+await t('nutrition : Mifflin-St Jeor, déficit en perte de poids, protéines 2 g/kg', () => {
+  Object.assign(S().profile, { age: 30, sexe: 'h', poids: 80, taille: 180, obj: 'poids', jours: 3 }); const N = nutPlan();
+  assert.equal(N.bmr, 1780); assert.ok(N.kcal < N.tdee); assert.equal(N.prot, 160); assert.ok(Math.abs(N.prot * 4 + N.fat * 9 + N.carb * 4 - N.kcal) < 10);
+  S().profile.obj = 'muscle'; assert.ok(nutPlan().kcal > nutPlan().tdee);
+});
+await t('forme du jour et carte des muscles', () => {
+  const r = readiness(); assert.ok(r.score >= 0 && r.score <= 100);
+  S().sessions.push({ id: 'zz', date: today(), sport: 'muscu', items: [{ mv: 'dc', sets: [{ reps: 8, kg: 60, done: true }, { reps: 8, kg: 60, done: true }, { reps: 8, kg: 60, done: true, w: 'E' }] }] });
+  const Z = weekZones(); assert.equal(Z.pecs, 2); assert.ok(Z.triceps >= 1); S().sessions = S().sessions.filter(x => x.id !== 'zz');
+});
+await t('défis : le classement voyage dans le lien compressé', async () => {
+  const o = { i: 'abc123', n: 'Max de pompes', k: 'reps', m: 'pompe', a: today(), f: today(), b: 'Léa', s: { 'Léa': { v: 32, d: today() }, 'Tom': { v: 40, d: today() } } };
+  const back = await unpack(await pack(o)); assert.deepEqual(back, o);
+  assert.deepEqual(defiRank({ kind: 'reps', scores: o.s }).map(x => x[0]), ['Tom', 'Léa']); assert.deepEqual(defiRank({ kind: 'chrono', scores: o.s }).map(x => x[0]), ['Léa', 'Tom']);
+});
 console.log(`\n${ok} tests réussis`);
+
