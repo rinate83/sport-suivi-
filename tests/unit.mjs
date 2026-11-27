@@ -6,7 +6,7 @@ globalThis.window = globalThis; globalThis.__TEST__ = true;
 globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
 globalThis.document = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], createElement: el, body: el(), documentElement: el() };
 globalThis.matchMedia = () => ({ matches: false }); globalThis.addEventListener = () => {}; globalThis.innerWidth = 390; globalThis.innerHeight = 844;
-const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v51.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v53.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v54.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v56.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v57.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v58.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v59.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v51.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v53.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v54.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v56.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v57.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v58.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v59.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v60.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 (0, eval)(src.replace(/^(const|let) /gm, 'var ') + '\nglobalThis.__ctx = { get S() { return S; }, set S(v) { S = v; } };');
 let ok = 0; const t = (name, f) => Promise.resolve().then(f).then(() => { ok++; console.log('✓', name); }).catch(e => { console.error('✗', name, '\n ', e.message); process.exitCode = 1; });
 const S = () => __ctx.S;
@@ -192,6 +192,20 @@ await t('v5.9 : 10 programmes de rééducation, phases et accord du kiné', () =
   assert.ok(!recommend().some(x => x.p && x.p.reh), 'jamais proposé sans le demander');
   const c = R.find(p => p.id === 'reh_cesar'); assert.ok(!c.weeks.slice(0, 8).flat().some(s => (s.items || []).some(it => /crunch|jump|saut|burpee/.test(it.mv))));
   assert.ok(painTxt(1).startsWith('🟢') && painTxt(4).startsWith('🟠') && painTxt(8).startsWith('🔴'));
+});
+await t('v6.0 : audit des programmes (durée, niveau des exercices) et réglage de difficulté', () => {
+  customProgInstall();
+  PROGRAMS.filter(p => !p.spec).forEach(p => { const all = (p.weeks ? p.weeks.flat() : p.seances).filter(x => x.items);
+    all.forEach(x => { assert.ok(estDur(x.items) <= (p.niv === 1 ? 60 : 75), `${p.id} trop long : ${estDur(x.items)} min`);
+      if (!/^obj/.test(p.id)) x.items.forEach(it => { const m = mvById(it.mv); assert.ok((m.niv || 1) <= p.niv + 1, `${p.id} : ${it.mv} niveau ${m.niv} trop dur`); }); }); });
+  const base = { items: [{ mv: 'pompe', sets: 3, reps: 10, rest: 60 }, { mv: 'gainage', sets: 3, sec: 40, rest: 30 }] };
+  const e = applyDiff(JSON.parse(JSON.stringify(base)), -2), h = applyDiff(JSON.parse(JSON.stringify(base)), 2);
+  assert.equal(e.items[0].mv, 'pompeincl'); assert.equal(e.items[0].sets, 2); assert.equal(e.items[0].reps, 7); assert.equal(e.items[0].rest, 90);
+  assert.equal(h.items[0].mv, 'pompediam'); assert.equal(h.items[0].sets, 4); assert.equal(h.items[0].reps, 12); assert.equal(h.items[1].mv, 'hollow');
+  const sv = S().sessions, d = k => { const x = new Date(); x.setDate(x.getDate() - k); return ymd(x); };
+  S().sessions = [5, 3, 1].map((k, i) => ({ id: 'c' + i, date: d(k), prog: 'premiers', rpe: 4, items: [{ mv: 'pompe', sets: [{ reps: 10, done: true, feel: 'f' }, { reps: 10, done: true, feel: 'f' }] }] }));
+  assert.equal(coachDiff('premiers').dir, 1, 'trop facile → monter');
+  S().sessions.forEach(x => { x.rpe = 10; x.items[0].sets[1].done = false; x.items[0].sets[0].feel = 'd'; }); assert.equal(coachDiff('premiers').dir, -1, 'trop dur → baisser'); S().sessions = sv;
 });
 console.log(`\n${ok} tests réussis`);
 

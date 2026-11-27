@@ -359,3 +359,6 @@ html,body{overscroll-behavior-y:none}
 .ru-q{color:#e5e7eb;font-size:16px;animation:fadein .5s .9s both}.ru-in .btn{margin-top:14px;min-width:200px;animation:fadein .5s 1.2s both}
 .bdg{position:relative;overflow:hidden}.bdg .bp{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,#22c55e,#a3e635)}
 .painline{display:flex;gap:5px;align-items:center;margin-top:8px;flex-wrap:wrap}.pd{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#0b1020}.pd.g{background:#4ade80}.pd.o{background:#fbbf24}.pd.r{background:#f87171}
+.diffrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}.diffrow button{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 2px;color:var(--tx);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.diffrow button span{font-size:22px}.diffrow button small{font-size:10.5px;line-height:1.15;text-align:center}.diffrow button.on{border-color:#22c55e;background:rgba(34,197,94,.14)}.diffrow button.sug{border-style:dashed;border-color:#f59e0b;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 4px rgba(245,158,11,.2)}}.chipb.warn{border-color:#f59e0b;color:#fbbf24}

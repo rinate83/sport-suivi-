@@ -376,6 +376,9 @@ html,body{overscroll-behavior-y:none}
 .ru-q{color:#e5e7eb;font-size:16px;animation:fadein .5s .9s both}.ru-in .btn{margin-top:14px;min-width:200px;animation:fadein .5s 1.2s both}
 .bdg{position:relative;overflow:hidden}.bdg .bp{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,#22c55e,#a3e635)}
 .painline{display:flex;gap:5px;align-items:center;margin-top:8px;flex-wrap:wrap}.pd{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#0b1020}.pd.g{background:#4ade80}.pd.o{background:#fbbf24}.pd.r{background:#f87171}
+.diffrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}.diffrow button{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 2px;color:var(--tx);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.diffrow button span{font-size:22px}.diffrow button small{font-size:10.5px;line-height:1.15;text-align:center}.diffrow button.on{border-color:#22c55e;background:rgba(34,197,94,.14)}.diffrow button.sug{border-style:dashed;border-color:#f59e0b;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 4px rgba(245,158,11,.2)}}.chipb.warn{border-color:#f59e0b;color:#fbbf24}
 
 </style>
 </head>
@@ -2612,8 +2615,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '5.9', APP_DATE = '2026-11-27';
+const APP_VERSION = '6.0', APP_DATE = '2026-11-27';
 const CHANGELOG = [
+  ['6.0', '27/11/2026', 'Difficulté réglable sur 5 crans pour chaque programme, coach qui conseille de monter ou baisser (et avis IA si activée), programmes vérifiés'],
   ['5.9', '27/11/2026', 'Rééducation : 10 programmes (ligament croisé, genou, cheville, Achille, épaule, dos, césarienne, coude, fractures) avec phases, accord du kiné et suivi de la douleur'],
   ['5.8', '27/11/2026', '10 rangs à débloquer (XP), 70 succès en 6 familles, mode débutant, programmes Premiers pas, Je cours 30 min, Remise en forme au féminin, Reprise après bébé, suivi du cycle'],
   ['5.7', '27/11/2026', 'Course et vélo : zones, prédictions de temps, plans sur mesure (5 km → marathon, FTP), volume hebdo ; niveau Élite pour les athlètes très forts'],
@@ -3274,7 +3278,7 @@ PROGRAMS.push(
     'Quand votre chirurgien et votre kiné l’autorisent (souvent 4 à 8 semaines après l’opération). Course : pas avant environ 4 mois et des tests validés ; sports avec pivots ou contacts : 9 à 12 mois.', [
     ['Activation', 3, 'Genou qui se tend complètement, élévation jambe tendue sans que le genou plie, peu de gonflement.', (k) => [S1('Quadriceps', [I('quadset', 3, 10, 30), I('slr', 3, RW(k / 2, 8, 12), 45), I('heelslide', 2, 15, 30), I('pont', 3, 12, 45), I('mollets', 3, 15, 45)]), S1('Équilibre et marche', [T('equilibre', 3, RW(k / 2, 20, 40), 30), I('tke', 3, 15, 30), T('active', 1, 900 + k * 300, 0)])]],
     ['Renforcement', 4, 'Mini-squat et montée de marche sans douleur ni boiterie, équilibre 45 s sur la jambe opérée.', (k) => [S1('Jambes', [I('minisquat', 3, RW(k / 3, 10, 15), 60), I('stepup', 3, RW(k / 3, 8, 12), 60), I('glutepont1', 3, 10, 45), I('tke', 3, 15, 30), T('chaise', 3, RW(k / 3, 20, 45), 60)]), S1('Stabilité', [T('equilibre', 3, 45, 30), I('monster', 3, 10, 45), I('clam', 3, 15, 30), I('mollets', 3, 20, 45), T('active', 1, 1500, 0)])]],
-    ['Reconstruction', 5, 'Force de la jambe opérée proche de l’autre (test chez le kiné), pas de gonflement après l’effort : retour à la course possible avec l’accord du chirurgien.', (k) => [S1('Force', [I('goblet', 4, RW(k / 4, 10, 8), 90), I('stepdown', 3, RW(k / 4, 8, 12), 60), I('fentes', 3, 10, 60), I('nordic', 2, RW(k / 4, 3, 6), 90), I('mollets', 3, 15, 45)]), S1('Contrôle', [T('equilibre', 3, 45, 30), I('bulgare', 3, 8, 60), I('monster', 3, 12, 45), T('copenhague', 2, 20, 45), T('active', 1, 1800, 0)])]]]),
+    ['Reconstruction', 5, 'Force de la jambe opérée proche de l’autre (test chez le kiné), pas de gonflement après l’effort : retour à la course possible avec l’accord du chirurgien.', (k) => [S1('Force', [I('goblet', 4, RW(k / 4, 10, 8), 90), I('stepdown', 3, RW(k / 4, 8, 12), 60), I('fentes', 3, 10, 60), I('sdtrh', 3, RW(k / 4, 10, 8), 90), I('mollets', 3, 15, 45)]), S1('Contrôle', [T('equilibre', 3, 45, 30), I('bulgare', 3, 8, 60), I('monster', 3, 12, 45), T('gainlat', 3, 30, 30), T('active', 1, 1800, 0)])]]]),
   rehProg('reh_genou', '🦿', 'Genou douloureux (rotule, tendinite rotulienne)', 'Genou', 8, 3, 'Douleur à l’avant du genou (syndrome fémoro-patellaire, tendinopathie rotulienne) : isométrie pour calmer, puis charge lente et progressive.', 'Après avis médical si la douleur est récente, a fait gonfler le genou ou vient d’une chute.', [
     ['Calmer', 2, 'Chaise au mur 5 × 45 s avec une douleur ≤ 3/10.', (k) => [S1('Isométrie', [T('chaise', 5, 45, 90), I('pont', 3, 15, 45), I('clam', 3, 15, 30), T('equilibre', 3, 30, 30)])]],
     ['Charger', 4, 'Descente de marche lente sans douleur > 3/10, pas de douleur le lendemain.', (k) => [S1('Charge lente', [I('squatchaise', 4, RW(k / 3, 8, 12), 90), I('stepdown', 3, RW(k / 3, 6, 10), 60), I('tke', 3, 15, 30), I('monster', 3, 10, 45), T('chaise', 3, 45, 60)])]],
@@ -3345,6 +3349,73 @@ function rehCard() {
     ${ph ? `<div class="mu small" style="margin-top:4px">Phase : <b>${esc(ph[0])}</b> · objectif : ${esc(ph[2])}</div>` : ''}
     ${L0.length ? `<div class="painline">${L0.map(s => `<span class="pd ${s.pain <= 2 ? 'g' : s.pain <= 5 ? 'o' : 'r'}" title="${fmtDate(s.date, { day: 'numeric', month: 'short' })}">${s.pain}</span>`).join('')}<span class="mu tiny">douleur des dernières séances</span></div>` : ''}
     ${last && last.pain > 5 ? `<div class="tip" style="margin-top:8px">🔴 Dernière séance douloureuse (${last.pain}/10). <a onclick="rehBack()">Refaire la semaine</a></div>` : ''}</div>`;
+}
+
+// =====================================================================
+// ApexFit v6.0 : difficulté réglable pour chaque programme (5 crans) + coach qui analyse vos séances
+// (séries réussies, ressenti, « facile / à fond », douleur) et conseille de monter, garder ou baisser.
+// Avis de l’IA en plus si elle est activée (clé personnelle, Profil › Coach).
+// =====================================================================
+const DIFF = { '-2': ['🐢', 'Très allégé', 'Variantes plus faciles, une série de moins, 30 % de répétitions en moins, repos +30 s'], '-1': ['🌿', 'Allégé', '15 % de répétitions en moins, repos +15 s'],
+  '0': ['⚖️', 'Normal', 'Le programme tel qu’il a été conçu pour votre niveau'], '1': ['🔥', 'Renforcé', '15 % de répétitions en plus (ou une série), repos -15 s'], '2': ['🚀', 'Très renforcé', 'Variantes plus difficiles, une série de plus, 20 % de répétitions en plus'] };
+function harderOf(mv) { for (const L0 of LADDERS) { const i = L0.indexOf(mv); if (i >= 0 && i < L0.length - 1) return L0[i + 1]; } return null; }
+const diffOf = id => clamp(+((S.diff || {})[id] || 0), -2, 2);
+function applyDiff(s, d) {
+  if (!d || !s) return s; const f = { '-2': .7, '-1': .85, '1': 1.15, '2': 1.2 }[d];
+  if (s.items) s.items = s.items.map(it0 => {
+    let it = { ...it0 }; const mv2 = d <= -2 ? easierOf(it.mv) : d >= 2 ? harderOf(it.mv) : null; if (mv2 && mvById(mv2)) it.mv = mv2;
+    if (typeof it.sets === 'number') { if (d <= -2) it.sets = Math.max(1, it.sets - 1); if (d >= 2 || (d === 1 && it.sets < 3)) it.sets = Math.min(6, it.sets + 1); }
+    if (it.reps && !it.pyrReps && !it.test) it.reps = Math.max(1, Math.round(it.reps * f));
+    if (it.sec) it.sec = Math.max(10, Math.round(it.sec * f / 5) * 5);
+    if (it.pyrReps) it.pyrReps = it.pyrReps.map(r => Math.max(1, Math.round(r * f)));
+    if (it.rest != null) it.rest = clamp(it.rest + (d < 0 ? (d === -2 ? 30 : 15) : -15), 15, 300);
+    return it;
+  });
+  if (s.blocks) s.blocks = s.blocks.map((b, i) => i === 0 ? { ...b, d: b.d + (d < 0 ? ` — ${DIFF[d][1].toLowerCase()} : faites environ ${Math.round(f * 100)} % (durée ou répétitions), plus lentement.` : ` — ${DIFF[d][1].toLowerCase()} : ajoutez environ ${Math.round((f - 1) * 100)} % (une répétition ou quelques minutes), allure inchangée.`) } : b);
+  s.diff = d; return s;
+}
+// ---------- le coach : analyse des 3 dernières séances du programme ----------
+function coachDiff(pid) {
+  const L0 = S.sessions.filter(s => s.prog === pid && s.items).slice(-3), d = diffOf(pid), why = [];
+  if (!L0.length) return { dir: 0, n: 0, why: ['Faites 2 ou 3 séances : le coach pourra alors juger si le niveau vous convient.'] };
+  const plan = L0.reduce((a, s) => a + s.items.reduce((b, it) => b + it.sets.length, 0), 0), done = L0.reduce((a, s) => a + s.items.reduce((b, it) => b + it.sets.filter(z => z.done).length, 0), 0), comp = plan ? done / plan : 1;
+  const rpe = L0.filter(s => s.rpe).map(s => +s.rpe), avgR = rpe.length ? rpe.reduce((a, b) => a + b, 0) / rpe.length : null;
+  const feels = L0.flatMap(s => s.items.flatMap(it => it.sets.map(z => z.feel).filter(Boolean))), easy = feels.filter(x => x === 'f').length, hard = feels.filter(x => x === 'd').length;
+  const pain = L0.filter(s => s.pain != null).map(s => s.pain), maxPain = pain.length ? Math.max(...pain) : null, R = readiness();
+  let score = 0;
+  if (comp < .75) { score -= 2; why.push(`Seulement ${Math.round(comp * 100)} % des séries réussies sur les ${L0.length} dernières séances.`); } else if (comp >= .95) { score += 1; why.push(`${Math.round(comp * 100)} % des séries réussies : vous terminez tout.`); }
+  if (avgR != null) { if (avgR >= 9) { score -= 2; why.push(`Ressenti moyen ${avgR.toFixed(1).replace('.', ',')}/10 : c’est très dur à chaque fois.`); } else if (avgR <= 5.5) { score += 1; why.push(`Ressenti moyen ${avgR.toFixed(1).replace('.', ',')}/10 : il reste de la marge.`); } else why.push(`Ressenti moyen ${avgR.toFixed(1).replace('.', ',')}/10 : zone idéale (6 à 8).`); }
+  if (feels.length >= 3) { if (easy / feels.length >= .5) { score += 1; why.push(`Séries notées « facile » ${easy} fois sur ${feels.length}.`); } if (hard / feels.length >= .4) { score -= 1; why.push(`Séries notées « à fond » ${hard} fois sur ${feels.length}.`); } }
+  if (maxPain != null && maxPain > 5) { score -= 3; why.push(`Douleur jusqu’à ${maxPain}/10 : on protège la blessure.`); } else if (maxPain != null && maxPain <= 2 && pain.length >= 2) { score += 1; why.push('Aucune douleur notable : la zone tolère bien la charge.'); }
+  if (R.score < 45) { score -= 1; why.push(`Forme du jour basse (${R.score}/100) : récupération à privilégier.`); }
+  const dir = L0.length < 2 && Math.abs(score) < 3 ? 0 : score >= 3 ? 1 : score <= -2 ? -1 : 0;
+  const ok = (dir > 0 && d >= 2) || (dir < 0 && d <= -2) ? 0 : dir;
+  return { dir: ok, n: L0.length, comp, avgR, why, score };
+}
+function coachLine(pid) {
+  const c = coachDiff(pid), d = diffOf(pid);
+  return c.dir > 0 ? `🤖 Le coach conseille de <b>monter d’un cran</b> (vers « ${DIFF[d + 1][1]} ») : le programme semble trop facile.` : c.dir < 0 ? `🤖 Le coach conseille de <b>baisser d’un cran</b> (vers « ${DIFF[d - 1][1]} ») : le programme semble trop dur en ce moment.` : c.n < 2 ? '🤖 Le coach observe vos premières séances.' : '🤖 Le niveau vous convient : gardez ce réglage.';
+}
+function diffSheet() {
+  if (!S.prog) return toast('Lancez d’abord un programme'); const p = PROGRAMS.find(x => x.id === S.prog.id); if (!p) return; const d = diffOf(p.id), c = coachDiff(p.id);
+  sheet(`<h2>🎚️ Difficulté du programme</h2><p class="mu small">${p.ic} ${esc(p.nom)}</p>
+    <div class="diffrow">${[-2, -1, 0, 1, 2].map(k => `<button class="${k === d ? 'on' : ''} ${c.dir && k === d + c.dir ? 'sug' : ''}" onclick="diffSet('${p.id}',${k})"><span>${DIFF[k][0]}</span><small>${DIFF[k][1]}</small></button>`).join('')}</div>
+    <div class="mu small" style="margin:6px 2px 12px">${DIFF[d][2]}.</div>
+    <div class="card"><div class="small" style="line-height:1.5">${coachLine(p.id)}</div>${c.why.length ? `<ul class="mu small" style="margin:6px 0 0;padding-left:18px;line-height:1.5">${c.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
+    ${c.dir ? `<button class="btn pri w" style="margin-top:10px" onclick="diffSet('${p.id}',${d + c.dir})">${c.dir > 0 ? '⬆️ Monter' : '⬇️ Baisser'} d’un cran</button>` : ''}</div>
+    <h3 class="sec">Repères</h3><div class="mu small" style="line-height:1.6">• Bon niveau : vous finissez toutes les séries avec 1 à 3 répétitions « en réserve », ressenti 6 à 8 sur 10.<br>• Trop facile : tout est réussi, ressenti ≤ 5, envie d’en faire plus → montez.<br>• Trop dur : séries ratées, ressenti 9-10, courbatures fortes plus de 3 jours ou douleur → baissez.${p.reh ? '<br>• Rééducation : la douleur décide. Au-dessus de 5/10, on baisse toujours.' : ''}</div>
+    ${aiOn() ? `<button class="btn w" style="margin-top:12px" onclick="diffAI('${p.id}')">🤖 Demander l’avis détaillé de l’IA</button><div id="diffAI"></div>` : `<p class="mu tiny" style="margin-top:12px">Pour un avis rédigé par l’IA, activez-la dans Profil › Coach (facultatif). Le coach intégré fonctionne sans.</p>`}`);
+}
+function diffSet(pid, k) { S.diff = S.diff || {}; S.diff[pid] = clamp(k, -2, 2); save(); closeSheet(); render(); toast(`🎚️ Difficulté : ${DIFF[S.diff[pid]][0]} ${DIFF[S.diff[pid]][1]} (appliquée dès la prochaine séance)`, 3500); }
+async function diffAI(pid) {
+  const out = $('#diffAI'), p = PROGRAMS.find(x => x.id === pid), c = coachDiff(pid); if (!out) return; out.innerHTML = '<div class="aiload"><i></i><i></i><i></i> L’IA analyse…</div>';
+  try { const txt = await aiCall(AI_SYS, `Données (JSON) :\n${aiContext()}\n\nProgramme suivi : ${p.nom} (niveau ${NIV[p.niv]}${p.reh ? ', rééducation ' + p.reh : ''}), réglage de difficulté actuel : ${DIFF[diffOf(pid)][1]}. Analyse du coach intégré : ${c.why.join(' ')}\n\nDemande : ce programme est-il adapté à mon niveau (trop facile, trop dur, bien) ? Dis s’il faut monter, garder ou baisser la difficulté, pourquoi, et donne 3 conseils concrets pour les prochaines séances.`);
+    out.innerHTML = `<div class="aibox" style="margin-top:10px">${mdLite(txt)}</div>`; } catch (e) { out.innerHTML = `<div class="tip">⚠️ ${esc(e.message)}</div>`; }
+}
+function diffChip() { if (!S.prog) return ''; const p = PROGRAMS.find(x => x.id === S.prog.id); if (!p) return ''; const d = diffOf(p.id), c = coachDiff(p.id); return `<button class="chipb ${c.dir ? 'warn' : ''}" onclick="diffSheet()">🎚️ ${DIFF[d][1]}${c.dir ? (c.dir > 0 ? ' · ⬆️' : ' · ⬇️') : ''}</button>`; }
+function diffAfterSave(s) {
+  if (!s.prog) return; const c = coachDiff(s.prog); if (!c.dir || S.diffNote === s.prog + c.dir + c.n) return; S.diffNote = s.prog + c.dir + c.n; save();
+  setTimeout(() => toast(c.dir > 0 ? '🤖 Coach : ce programme a l’air trop facile pour vous. Touchez « 🎚️ » sur l’accueil pour monter d’un cran.' : '🤖 Coach : ce programme semble trop dur en ce moment. Touchez « 🎚️ » sur l’accueil pour l’alléger.', 6000), 2200);
 }
 
 </script>
@@ -4167,7 +4238,7 @@ function vHome() {
     const sub = doneToday.length ? doneToday.map(x => esc(x.nom || SPORTS[x.sport].nom)).join(' · ') + (streak() > 1 ? ` · 🔥 ${streak()} jours d’affilée` : '') : nx ? `${SPORTS[nx.s.sport].ic} ${esc(nx.s.nom)} · ${esc(sessDesc(nx.s))}` : 'Choisissez une séance ou un programme.';
     h += `<div class="card today"><div class="mu tiny" style="text-transform:uppercase;letter-spacing:.08em;font-weight:800">${title}</div><div style="font-size:16px;font-weight:700;margin-top:6px;line-height:1.35">${sub}</div>
       ${nx && !doneToday.length ? `<div class="pbar" style="margin:10px 0 4px"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><div class="mu tiny">${esc(nx.p.nom)} · ${nx.done}/${nx.total} séances${ph ? ' · ' + PH[ph.k][0] + ' ' + PH[ph.k][1] : ''}</div>` : ''}
-      <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="chipb ${r ? 'ok' : ''}" onclick="readyForm()">${r ? MODE[r.mode][0] + ' ' + MODE[r.mode][1] : '📝 Forme du jour'}</button>${activePain().length ? `<button class="chipb bad" onclick="painForm()">🩹 ${activePain().map(z => ZONES[z]).join(', ')}</button>` : ''}<button class="chipb" onclick="openCoach()">🤖 Coach</button></div>
+      <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="chipb ${r ? 'ok' : ''}" onclick="readyForm()">${r ? MODE[r.mode][0] + ' ' + MODE[r.mode][1] : '📝 Forme du jour'}</button>${diffChip()}${activePain().length ? `<button class="chipb bad" onclick="painForm()">🩹 ${activePain().map(z => ZONES[z]).join(', ')}</button>` : ''}<button class="chipb" onclick="openCoach()">🤖 Coach</button></div>
       ${doneToday.length ? '' : `<div class="grid2" style="margin-top:12px"><button class="btn pri" style="grid-column:1/-1" onclick="dayPlanSheet()">⚡ Séance du jour (20 · 40 · 60 min)</button>${nx ? `<button class="btn" onclick="startAdapted()">${ic('play')}${r && r.mode !== 'go' ? 'Séance adaptée' : 'Programme'}</button><button class="btn" onclick="startProgSession(1)">⏱ Express</button>` : `<button class="btn pri" onclick="plusMenu()">${ic('plus')}Nouvelle séance</button><button class="btn" onclick="go('programmes')">📋 Programmes</button>`}</div>`}</div>`;
   }
   h += rehCard() + rankCard() + beginnerCard();
@@ -4847,12 +4918,12 @@ function fiKcal() { const el = $('#fiK'); if (!el || !L) return; const tmp = { i
 function saveLive() {
   const s = { id: uid(), date: today(), ts: Date.now(), sport: L.sport, nom: L.nom, dur: +$('#fiT').value || 0, rpe: +$('#fiR').value, notes: $('#fiN').value.trim() };
   if ($('#fiD') && +$('#fiD').value) s.dist = +$('#fiD').value; if ($('#fiE') && +$('#fiE').value) s.deniv = +$('#fiE').value;
-  if (L.items) s.items = L.items.map(it => ({ mv: it.mv, n: it.n || mvName(it), rest: it.rest, ...(it.ss ? { ss: true } : {}), target: it.target || 0, ...(it.tempo ? { tempo: it.tempo } : {}), sets: it.sets.map(z => ({ reps: z.reps, kg: z.kg, sec: z.sec, done: !!z.done, ...(z.t ? { t: z.t } : {}), ...(z.w ? { w: z.w } : {}) })) }));
+  if (L.items) s.items = L.items.map(it => ({ mv: it.mv, n: it.n || mvName(it), rest: it.rest, ...(it.ss ? { ss: true } : {}), target: it.target || 0, ...(it.tempo ? { tempo: it.tempo } : {}), sets: it.sets.map(z => ({ reps: z.reps, kg: z.kg, sec: z.sec, done: !!z.done, ...(z.feel ? { feel: z.feel } : {}), ...(z.t ? { t: z.t } : {}), ...(z.w ? { w: z.w } : {}) })) }));
   if (L.blocks) s.blocks = L.blocks.map(b => ({ t: b.t, d: b.d, done: b.done }));
   if ($('#fiPain')) s.pain = +$('#fiPain').value;
   if (L.src && L.src.type === 'prog' && S.prog) { s.prog = S.prog.id; S.prog.done.push(L.src.key); }
   if ($('#fiTpl').checked) { const tp = toTemplate(s, s.nom); tp.items && tp.items.forEach(it => it.sets.forEach(z => delete z.done)); S.templates.push(tp); }
-  duoSave(); closeSheet(); endLive(); addSession(s); rehAfterSave(s); confetti(140); haptic([20, 50, 20]);
+  duoSave(); closeSheet(); endLive(); addSession(s); rehAfterSave(s); diffAfterSave(s); confetti(140); haptic([20, 50, 20]);
   if (s.prog) { const nx = nextProgSession(); if (!nx) { S.progFinished = (S.progFinished || 0) + 1; S.progDone = (S.progDone || []).concat(s.prog); save(); } if (!nx) toast('🏆 Programme terminé ! Refaites le test pour mesurer vos progrès.', 5000); }
 }
 
@@ -4862,7 +4933,7 @@ function progSessions(p) { return p.weeks ? p.weeks.flat() : Array.from({ length
 function nextProgSession() {
   if (!S.prog) return null; const p = PROGRAMS.find(x => x.id === S.prog.id); if (!p) return null;
   const all = progSessions(p).map((s, i) => ({ ...s, key: s.key || String(i) })), s = all.find(x => !S.prog.done.includes(x.key));
-  return s ? { p, s: personalize(JSON.parse(JSON.stringify(s))), done: S.prog.done.length, total: all.length } : null;
+  return s ? { p, s: applyDiff(personalize(JSON.parse(JSON.stringify(s))), diffOf(p.id)), done: S.prog.done.length, total: all.length } : null;
 }
 function startProgSession(ex) { const nx = nextProgSession(); if (nx) startLive(ex ? express(nx.s) : nx.s, { src: { type: 'prog', key: nx.s.key } }); }
 function vProgrammes() {
