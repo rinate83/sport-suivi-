@@ -1,0 +1,14 @@
+// Configuration Cloudflare (déploiement automatique depuis GitHub) :
+// le même projet sert l’appli (fichiers statiques) ET le serveur facultatif (/api/… : notifications, sauvegarde chiffrée).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sport-suivi",
+  "main": "serveur/worker.js",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "assets": { "directory": "." },
+  // base de stockage : Cloudflare la crée automatiquement au premier déploiement
+  "kv_namespaces": [{ "binding": "DB" }],
+  // rappels : toutes les 15 minutes
+  "triggers": { "crons": ["*/15 * * * *"] }
+}

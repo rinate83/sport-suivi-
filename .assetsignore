@@ -1,0 +1,10 @@
+.git
+.wrangler
+node_modules
+serveur
+src
+tests
+build.sh
+wrangler.jsonc
+.assetsignore
+*.md

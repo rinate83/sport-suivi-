@@ -74,7 +74,7 @@ export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     if (!env.DB) return json({ ok: false, err: 'Liaison KV « DB » manquante (voir LISEZMOI)' }, 500);
-    const u = new URL(req.url), [, a, b] = u.pathname.split('/');
+    const u = new URL(req.url), [, a, b] = u.pathname.replace(/^\/api(?=\/|$)/, '').split('/'); // accepte /api/… (appli et serveur sur le même projet)
     try {
       if (!a) return json({ ok: true, app: 'ApexFit', v: VERSION });
       if (a === 'vapid') return json({ key: (await vapid(env)).pub });

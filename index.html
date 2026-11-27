@@ -3851,10 +3851,11 @@ function mesMonthly() {
 //  • sauvegarde en ligne CHIFFRÉE sur le téléphone avec un code secret : le serveur ne peut pas lire les données
 // Sans serveur configuré, l’appli fonctionne exactement comme avant (100 % sur le téléphone).
 // =====================================================================
-const SRV = () => (S.server || '').replace(/\/+$/, '');
+const SRV_DEF = typeof location !== 'undefined' && /\.workers\.dev$/.test(location.hostname) ? location.origin : 'https://sport-suivi.rtoukbaev.workers.dev'; // serveur de l’appli (modifiable dans les réglages)
+const SRV = () => (S.server == null ? SRV_DEF : S.server).replace(/\/+$/, '').replace(/\/api$/, '');
 async function srv(path, opt = {}) {
   if (!SRV()) throw new Error('Aucun serveur configuré');
-  const r = await fetch(SRV() + path, opt); if (!r.ok && r.status !== 404) { let e = ''; try { e = (await r.json()).err; } catch (x) {} throw new Error(e || 'Erreur ' + r.status); }
+  const r = await fetch(SRV() + '/api' + (path === '/' ? '' : path), opt); if (!r.ok && r.status !== 404) { let e = ''; try { e = (await r.json()).err; } catch (x) {} throw new Error(e || 'Erreur ' + r.status); }
   return r;
 }
 const rid = (n = 24) => [...crypto.getRandomValues(new Uint8Array(n))].map(b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
@@ -3881,7 +3882,7 @@ async function pushOn() {
 async function pushSend(sub) {
   sub = sub || await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (!sub) throw new Error('Abonnement perdu : réactivez les notifications');
   await srv('/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: S.pushId, sub: sub.toJSON(), plan: pushPlan() }) });
-  try { const c = await caches.open('apexfit-cfg'); await c.put('cfg', new Response(JSON.stringify({ srv: SRV(), id: S.pushId }))); } catch (e) {}
+  try { const c = await caches.open('apexfit-cfg'); await c.put('cfg', new Response(JSON.stringify({ srv: SRV() + '/api', id: S.pushId }))); } catch (e) {}
   S.pushPlan = JSON.stringify(pushPlan());
 }
 async function pushOff() {
@@ -3942,7 +3943,7 @@ async function syncDown(code) {
     if (!o || o.v !== 3) return toast('Sauvegarde illisible');
     if (S.sessions.length && !confirm(`Remplacer les données de ce téléphone (${S.sessions.length} séances) par la sauvegarde en ligne (${(o.sessions || []).length} séances, ${fmtDate(new Date(+r.headers.get('X-Stamp') || Date.now()).toISOString().slice(0, 10), { day: 'numeric', month: 'long' })}) ?`)) return;
     try { await svPut('avant-restauration', JSON.stringify(S)); } catch (e) {}
-    const keep = { server: SRV(), devId: devId(), pushId: S.pushId, pushOn: S.pushOn };
+    const keep = { server: S.server, devId: devId(), pushId: S.pushId, pushOn: S.pushOn };
     S = migrate(Object.assign(blank(), o, keep, { syncCode: normCode(code).match(/.{5}/g).join('-'), syncT: +r.headers.get('X-Stamp') || Date.now() })); SYNC.newer = null; saveNow(); closeSheet(); render();
     toast('☁️ Données récupérées ✅ (les photos restent sur l’ancien téléphone)', 5000);
   } catch (e) { toast('⚠️ ' + e.message, 5000); }
@@ -3962,9 +3963,9 @@ function syncCreate() {
 // ---------- section des réglages ----------
 function serverSection() {
   const on = !!SRV(), ps = S.pushOn ? '🔔 activées' : 'désactivées';
-  return `<div class="card"><label class="f">Adresse du serveur<input class="in" id="srvU" placeholder="https://apexfit.votre-nom.workers.dev" value="${esc(S.server || '')}" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></label>
+  return `<div class="card"><label class="f">Adresse du serveur<input class="in" id="srvU" placeholder="https://apexfit.votre-nom.workers.dev" value="${esc(SRV())}" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></label>
     <div class="grid2"><button class="btn" onclick="srvSave()">Enregistrer</button><button class="btn" onclick="srvTest()">Tester</button></div>
-    <p class="mu tiny" style="margin:8px 0 0">Facultatif. Sans serveur, tout reste sur ce téléphone, comme avant.</p></div>
+    <p class="mu tiny" style="margin:8px 0 0">Rien n’est envoyé tant que vous n’activez pas les notifications ou la sauvegarde en ligne. Champ vide = aucun serveur.</p></div>
     ${on ? `<h3 class="sec">Notifications</h3><div class="card"><div class="small">Rappels de séance (selon vos jours de rappel) et pesée du mois (le ${mesDay()} à 7 h 30) : <b>${ps}</b></div>
       <div class="grid2" style="margin-top:10px">${S.pushOn ? `<button class="btn" onclick="srv('/test/'+S.pushId,{method:'POST'}).then(()=>toast('Notification envoyée')).catch(e=>toast(e.message))">Tester</button><button class="btn dan" onclick="pushOff()">Désactiver</button>` : `<button class="btn pri" style="grid-column:1/-1" onclick="pushOn()">🔔 Activer les notifications</button>`}</div>
       ${IOS && !STANDALONE() ? '<p class="mu tiny" style="margin:8px 0 0">Sur iPhone : ouvrez l’appli depuis son icône sur l’écran d’accueil pour pouvoir activer les notifications.</p>' : ''}</div>

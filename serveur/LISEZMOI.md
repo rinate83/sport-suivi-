@@ -6,7 +6,15 @@ Facultatif. Il ajoute à ApexFit :
 
 Tout tient dans l'offre gratuite de Cloudflare (100 000 requêtes par jour). Aucune clé à créer : le serveur fabrique lui-même ses clés de notification.
 
-## Installation (une seule fois, environ 10 minutes)
+## Installation la plus simple : dépôt GitHub relié à Cloudflare
+
+Le fichier `wrangler.jsonc` à la racine du dépôt configure tout : l'appli, le serveur (adresses `/api/…`), la base de stockage `DB` (créée automatiquement) et les rappels toutes les 15 minutes.
+
+Dans Cloudflare : **Workers & Pages** › **Créer** › **Importer un dépôt** › choisir `sport-suivi-`, puis laisser la commande `npx wrangler deploy`. Chaque modification poussée sur GitHub redéploie le tout.
+
+Vérification : `https://sport-suivi.VOTRE-SOUS-DOMAINE.workers.dev/api` doit afficher `{"ok":true,"app":"ApexFit",...}`.
+
+## Installation manuelle (variante sans GitHub, environ 10 minutes)
 
 1. **Créer le Worker**
    - Tableau de bord Cloudflare : **Compute (Workers)** › **Workers & Pages** › **Créer** › **Commencer par Hello World**.
