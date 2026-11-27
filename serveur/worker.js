@@ -62,7 +62,7 @@ async function tick(env) {
     for (const k of L.keys) {
       const m = k.metadata || {}, id = k.name.slice(4), now = local(m.tz), out = [];
       if (m.md && now.day === m.md && inWin(now.min, hm(m.mt || '07:30'))) out.push(['⚖️ Pesée et mensurations du mois', 'À jeun, avant le petit-déjeuner : 2 minutes pour suivre votre évolution.', './?a=pesee']);
-      if (m.sd && m.sd.includes(now.wd) && inWin(now.min, hm(m.st))) out.push([`💪 Séance du jour${m.n ? ', ' + m.n : ''}`, m.sp || 'C’est l’heure de votre séance ApexFit.', './?a=jour']);
+      if (m.sd && m.sd.includes(now.wd) && inWin(now.min, hm(m.st))) out.push(['💪 Séance du jour', 'C’est l’heure de votre séance ApexFit.', './?a=jour']);
       if (!out.length) continue;
       try { await push(env, id, m.e, { title: out.map(o => o[0]).join(' · '), body: out.map(o => o[1]).join('\n'), url: out[0][2] }, v, cache); sent++; } catch (e) {}
     }
@@ -82,7 +82,7 @@ export default {
       if (a === 'sub' && req.method === 'POST') {
         const o = await req.json(); if (!ID.test(o.id || '') || !/^https:\/\//.test((o.sub || {}).endpoint || '')) return json({ ok: false, err: 'données invalides' }, 400);
         const p = o.plan || {}, meta = { e: o.sub.endpoint, tz: String(p.tz || 'Europe/Paris').slice(0, 40), md: p.md ? Math.min(28, Math.max(1, +p.md)) : 0, mt: p.mt || '07:30',
-          sd: Array.isArray(p.sd) ? p.sd.filter(x => x >= 0 && x <= 6) : null, st: p.st || null, n: String(p.n || '').slice(0, 20), sp: String(p.sp || '').slice(0, 80) };
+          sd: Array.isArray(p.sd) ? p.sd.filter(x => x >= 0 && x <= 6) : null, st: p.st || null };
         if (JSON.stringify(meta).length > 1000) return json({ ok: false, err: 'adresse de notification trop longue' }, 400);
         await env.DB.put('sub:' + o.id, '1', { metadata: meta }); return json({ ok: true });
       }

@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '6.8', APP_DATE = '2026-11-27';
+const APP_VERSION = '6.9', APP_DATE = '2026-11-27';
 const CHANGELOG = [
+  ['6.9', '27/11/2026', 'Confidentialité : page « Vos données », accord demandé avant tout envoi au serveur, plus aucun nom envoyé pour les rappels, santé envoyée à l’IA seulement si vous l’autorisez'],
   ['6.8', '27/11/2026', 'Serveur facultatif (Cloudflare gratuit) : vraies notifications (séances, pesée du mois) et sauvegarde en ligne chiffrée sur le téléphone avec un code secret'],
   ['6.7', '27/11/2026', 'Âge calculé depuis la date de naissance (mis à jour tout seul, anniversaire). Pesée et mensurations proposées chaque mois au même jour, rappel calendrier, guide de mesure, évolution mois par mois'],
   ['6.6', '27/11/2026', 'Nouvelle organisation : Accueil (aujourd’hui), S’entraîner (programmes rangés par familles + outils), Progrès (aperçu, sports, corps, succès), Profil (moi, santé, réglages repliés). Guide « Vos premiers pas » pour les nouveaux'],

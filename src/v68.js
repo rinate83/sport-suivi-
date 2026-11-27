@@ -19,10 +19,11 @@ const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 
 function pushPlan() {
   const P = S.profile, R = S.remind, p = S.prog && PROGRAMS.find(x => x.id === S.prog.id);
   let st = null; if (R && R.days && R.days.length) { const m = (+R.time.split(':')[0]) * 60 + (+R.time.split(':')[1] || 0) - (+R.alert || 0); st = `${pad(Math.floor(((m + 1440) % 1440) / 60))}:${pad((m + 1440) % 60)}`; }
-  return { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, md: S.mesOff ? 0 : mesDay(), mt: '07:30', sd: R && R.days ? R.days : null, st, n: P.prenom || '', sp: p ? 'Programme ' + p.nom : '' };
+  return { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, md: S.mesOff ? 0 : mesDay(), mt: '07:30', sd: R && R.days ? R.days : null, st }; // rien de personnel : ni nom, ni programme, ni santé
 }
 async function pushOn() {
   if (!SRV()) return toast('Indiquez d’abord l’adresse du serveur');
+  if (!consentOk('push')) return;
   if (!pushOk()) return toast(IOS ? 'Sur iPhone, installez d’abord l’appli sur l’écran d’accueil (Partager › Sur l’écran d’accueil), puis ouvrez-la depuis l’icône.' : 'Ce navigateur ne gère pas les notifications', 6000);
   try {
     if (await Notification.requestPermission() !== 'granted') return toast('Notifications refusées : autorisez-les dans les réglages du téléphone', 5000);
@@ -108,6 +109,7 @@ function syncNewerCard() {
 }
 function syncCreate() {
   if (!SRV()) return toast('Indiquez d’abord l’adresse du serveur');
+  if (!consentOk('sync')) return;
   const c = newCode(); S.syncCode = c; save();
   sheet(`<h2>🔐 Votre code secret</h2><p class="small" style="line-height:1.5">Ce code chiffre vos données <b>sur le téléphone</b> avant l’envoi : le serveur ne reçoit que des données illisibles. <b>Notez-le</b> (gestionnaire de mots de passe, papier) : sans lui, personne, pas même vous, ne pourra les récupérer.</p>
     <div class="card" style="text-align:center;font:800 20px ui-monospace,monospace;letter-spacing:.06em;user-select:all">${c}</div>
@@ -118,7 +120,7 @@ function serverSection() {
   const on = !!SRV(), ps = S.pushOn ? '🔔 activées' : 'désactivées';
   return `<div class="card"><label class="f">Adresse du serveur<input class="in" id="srvU" placeholder="https://apexfit.votre-nom.workers.dev" value="${esc(SRV())}" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></label>
     <div class="grid2"><button class="btn" onclick="srvSave()">Enregistrer</button><button class="btn" onclick="srvTest()">Tester</button></div>
-    <p class="mu tiny" style="margin:8px 0 0">Rien n’est envoyé tant que vous n’activez pas les notifications ou la sauvegarde en ligne. Champ vide = aucun serveur.</p></div>
+    <p class="mu tiny" style="margin:8px 0 0">Rien n’est envoyé tant que vous n’activez pas les notifications ou la sauvegarde en ligne. Champ vide = aucun serveur. <a onclick="privacySheet()">Vos données ›</a></p></div>
     ${on ? `<h3 class="sec">Notifications</h3><div class="card"><div class="small">Rappels de séance (selon vos jours de rappel) et pesée du mois (le ${mesDay()} à 7 h 30) : <b>${ps}</b></div>
       <div class="grid2" style="margin-top:10px">${S.pushOn ? `<button class="btn" onclick="srv('/test/'+S.pushId,{method:'POST'}).then(()=>toast('Notification envoyée')).catch(e=>toast(e.message))">Tester</button><button class="btn dan" onclick="pushOff()">Désactiver</button>` : `<button class="btn pri" style="grid-column:1/-1" onclick="pushOn()">🔔 Activer les notifications</button>`}</div>
       ${IOS && !STANDALONE() ? '<p class="mu tiny" style="margin:8px 0 0">Sur iPhone : ouvrez l’appli depuis son icône sur l’écran d’accueil pour pouvoir activer les notifications.</p>' : ''}</div>
@@ -134,3 +136,23 @@ function srvSave() {
   S.server = u; save(); render(); toast(u ? 'Serveur enregistré' : 'Serveur retiré'); if (u) srvTest();
 }
 async function srvTest() { try { const o = await (await srv('/')).json(); toast(o.ok ? `✅ Serveur ApexFit joignable (v${o.v})` : '⚠️ ' + (o.err || 'réponse inattendue'), 4000); } catch (e) { toast('⚠️ Serveur injoignable : ' + e.message, 5000); } }
+
+// ---------- confidentialité : ce qui reste sur le téléphone, ce qui part (et seulement si vous l’activez) ----------
+function privacySheet() {
+  sheet(`<h2>🔒 Vos données</h2><p class="small" style="line-height:1.5">ApexFit n’a pas de compte, pas de publicité, pas de mesure d’audience. Par défaut, <b>tout reste sur ce téléphone</b> (profil, santé, séances, mesures, photos, vidéos).</p>
+    <h3 class="sec">Seulement si vous l’activez</h3>
+    <div class="card small" style="line-height:1.5"><b>☁️ Sauvegarde en ligne</b> : vos données (sans photos ni vidéos), y compris votre profil santé, sont <b>chiffrées sur le téléphone</b> avec votre code secret avant l’envoi. Le serveur ne stocke que des données illisibles ; sans le code, personne ne peut les lire, ni le propriétaire du serveur ni Cloudflare. Vous pouvez les effacer à tout moment (« Arrêter et effacer en ligne »).</div>
+    <div class="card small" style="line-height:1.5"><b>🔔 Notifications</b> : le serveur garde l’adresse technique de notification de votre téléphone, votre fuseau horaire, vos jours et heure de rappel et le jour de pesée. Aucune donnée de santé, aucun nom. « Désactiver » efface tout.</div>
+    <div class="card small" style="line-height:1.5"><b>🤖 Coach IA</b> : si vous ajoutez votre propre clé, vos questions et un résumé de votre entraînement sont envoyés au fournisseur d’IA que vous avez choisi, selon ses propres conditions. Votre profil santé n’est ajouté que si vous l’autorisez :
+      <label class="row tgl" style="margin-top:6px"><span style="flex:1">Inclure mes antécédents de santé dans les questions à l’IA</span><input type="checkbox" ${S.aiHealth ? 'checked' : ''} onchange="S.aiHealth=this.checked;save()"></label></div>
+    <div class="card small" style="line-height:1.5"><b>⌚ Montre / Strava</b> : uniquement des fichiers que vous importez vous-même ; rien n’est envoyé.</div>
+    <h3 class="sec">Hébergement</h3><p class="small mu" style="line-height:1.5">Appli : GitHub Pages et Cloudflare. Serveur facultatif : Cloudflare Workers. Code source ouvert : chacun peut vérifier ce que fait l’appli et installer son propre serveur.</p>
+    <p class="mu tiny">ApexFit donne des conseils généraux de sport et ne remplace pas l’avis d’un médecin ou d’un kinésithérapeute.</p>`);
+}
+// accord explicite avant le premier envoi (les données de santé sont des données sensibles)
+function consentOk(kind) {
+  if ((S.consent || {})[kind]) return true;
+  const t = kind === 'sync' ? 'Vos données, y compris votre profil santé, seront chiffrées sur ce téléphone puis envoyées sur le serveur ApexFit (Cloudflare). Sans votre code secret, elles sont illisibles. Vous pourrez tout effacer à tout moment.\n\nAccepter ?'
+    : 'Le serveur ApexFit (Cloudflare) gardera l’adresse de notification de ce téléphone, votre fuseau horaire et vos jours de rappel. Aucune donnée de santé.\n\nAccepter ?';
+  if (!confirm(t)) return false; S.consent = Object.assign(S.consent || {}, { [kind]: today() }); save(); return true;
+}

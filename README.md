@@ -1,6 +1,6 @@
 # ApexFit — suivi sportif
 
-Application web installable (iPhone : Safari › Partager › Sur l'écran d'accueil). Données 100 % locales.
+Application web installable (iPhone : Safari › Partager › Sur l'écran d'accueil). Données sur le téléphone ; serveur facultatif (notifications, sauvegarde chiffrée de bout en bout), voir [serveur/LISEZMOI.md](serveur/LISEZMOI.md).
 
 - **Accueil** : récap de la semaine, prochaine séance du programme, calendrier mensuel par sport
 - **Pages par sport** (course, muscu, vélo, natation, HIIT, yoga/mobilité, marche, autre) : suivi, records, évolution, historique

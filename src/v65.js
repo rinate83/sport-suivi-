@@ -85,7 +85,7 @@ function obShell(title, body, foot) {
 function onboardClose() { const el = $('#onb'); if (el) el.remove(); OB = null; render(); }
 function onboardRender() {
   const P = S.profile, H = S.health, st = OB.step, back = st ? `<button class="btn" onclick="obSave();OB.step--;onboardRender()">Retour</button>` : '<span></span>', next = l => `<button class="btn pri" onclick="if(obSave()!==false){OB.step++;onboardRender()}">${l || 'Continuer'}</button>`;
-  if (st === 0) return obShell('Bienvenue sur ApexFit 👋', `<p class="mu">Quelques questions (2 minutes) pour un programme vraiment adapté à vous, sans risque de blessure. Tout reste sur votre téléphone.</p>
+  if (st === 0) return obShell('Bienvenue sur ApexFit 👋', `<p class="mu">Quelques questions (2 minutes) pour un programme vraiment adapté à vous, sans risque de blessure. Tout reste sur votre téléphone : rien n’est envoyé sans votre accord.</p>
     <div class="grid2"><label class="f">Prénom<input class="in" id="oP" value="${esc(P.prenom || '')}"></label>${birthInput('oA')}</div>
     <div class="grid3"><label class="f">Sexe<select class="in" id="oS"><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option></select></label><label class="f">Taille (cm)<input class="in" type="number" inputmode="numeric" id="oT" value="${P.taille || ''}"></label><label class="f">Poids (kg)<input class="in" type="number" inputmode="decimal" id="oW" value="${P.poids || ''}"></label></div>`, `${back}${next()}`);
   if (st === 1) return obShell('Votre point de départ', `<label class="f">Aujourd’hui, vous êtes…</label>${Object.entries(STARTS).map(([k, [e, l]]) => `<button class="li ${P.start === k ? 'sel' : ''}" onclick="S.profile.start='${k}';onboardRender()"><span class="em">${e}</span><span class="t"><b>${l}</b></span>${P.start === k ? ic('check') : ''}</button>`).join('')}
@@ -103,7 +103,7 @@ function onboardRender() {
         <div class="grid2"><label class="f">Quand (mois / année)<input class="in" type="month" id="hD" max="${today().slice(0, 7)}"></label><label class="f">Côté<select class="in" id="hS"><option value="">—</option><option>gauche</option><option>droit</option><option>les deux</option></select></label></div>
         <label class="f">État aujourd’hui<select class="in" id="hE">${Object.entries(H_STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
         <button class="btn w" onclick="obAddH()">${ic('plus')}Ajouter</button></details>
-      <p class="mu tiny" style="margin-top:10px">Ces informations restent sur votre téléphone. Elles ne remplacent pas l’avis d’un médecin.</p>`, `${back}${next('Voir mon profil')}`);
+      <p class="mu tiny" style="margin-top:10px">Ces informations restent sur votre téléphone (elles ne partent que chiffrées, si vous activez un jour la sauvegarde en ligne). Elles ne remplacent pas l’avis d’un médecin.</p>`, `${back}${next('Voir mon profil')}`);
   }
   // récapitulatif : ce que l’appli adapte
   const Z = healthZones(), C = H.conds || {}, prot = Object.entries(Z).filter(([, l]) => l), reh = (H.items || []).filter(h => hLevel(h) >= 2).map(rehFor).filter(Boolean), r0 = reh[0] && PROGRAMS.find(p => p.id === reh[0]);
