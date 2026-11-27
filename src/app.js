@@ -809,7 +809,7 @@ function vHome() {
   const w = weekStats(), goal = +S.profile.jours || 3, p = clamp(Math.round(w.days / goal * 100), 0, 100), prev = weekStats(-1);
   const delta = w.min - prev.min, nx = nextProgSession(), lastTest = S.tests.at(-1), r = readyToday(), tp = plannedMap().get(today());
   const doneToday = S.sessions.filter(x => x.date === today()), ph = phase();
-  const nb = isNewbie(); let h = homeBanner() + healthHomeCard() + firstStepsCard();
+  const nb = isNewbie(); let h = homeBanner() + syncNewerCard() + healthHomeCard() + firstStepsCard();
   // ---- carte unique « Aujourd'hui » : séance, forme du jour, douleurs, phase
   {
     const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'} aujourd’hui` : nx ? (tp && tp.express ? '⏱ Aujourd’hui (journée chargée)' : tp ? '🔔 Séance prévue aujourd’hui' : 'Prochaine séance') : 'Aujourd’hui';
@@ -1172,7 +1172,7 @@ function lfSave() {
 }
 function addSession(s) {
   S.sessions.push(s); if (!S.profile.sports.includes(s.sport)) S.profile.sports.push(s.sport);
-  save(); render(); toast(`✅ Séance enregistrée${streak() > 1 ? ` · série de ${streak()} jours 🔥` : ''}`); checkBadges(); checkRank();
+  save(); syncSoon(true); render(); toast(`✅ Séance enregistrée${streak() > 1 ? ` · série de ${streak()} jours 🔥` : ''}`); checkBadges(); checkRank();
 }
 
 // ===================== PROGRESSION AUTOMATIQUE =====================
@@ -1966,7 +1966,7 @@ if (!window.__TEST__) {
 
 $('#nav').innerHTML = `<button data-v="home" onclick="go('home')">${ic('home')}Accueil</button><button data-v="programmes" onclick="go('programmes')">${ic('dumb')}S’entraîner</button>
   <button class="plus" onclick="plusMenu()" aria-label="Nouvelle séance">${ic('plus')}</button><button data-v="sports" onclick="go('sports')">${ic('trend')}Progrès</button><button data-v="profil" onclick="go('profil')">${ic('user')}Profil</button>`;
-save(); ageSync(true); render(); checkBadges(true); addBadges(); ZRE.ventre = /crunch|sit-up|relevé|roue abdo|v-up|jackknife|portefeuille|dragon|hollow/; mvZoneCacheReset(); rescoreTests(); if (S.awakeAll) awakeOn(); if (!S.health && !S.sessions.length && !S.profile.start) setTimeout(() => onboardStart(), 600); urlAction(); storageBoot(); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ ApexFit mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
+save(); ageSync(true); render(); checkBadges(true); addBadges(); ZRE.ventre = /crunch|sit-up|relevé|roue abdo|v-up|jackknife|portefeuille|dragon|hollow/; mvZoneCacheReset(); rescoreTests(); if (S.awakeAll) awakeOn(); if (!S.health && !S.sessions.length && !S.profile.start) setTimeout(() => onboardStart(), 600); urlAction(); storageBoot(); setTimeout(() => { syncCheck(); pushRefresh(); }, 2500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncCheck(); else if (S.syncCode && S.syncT !== S._ts) syncUp(); }); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ ApexFit mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
 window.addEventListener('resize', () => { if (route.v === 'home') weekChart(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

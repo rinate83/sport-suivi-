@@ -41,6 +41,7 @@ function vProfil() {
     + fold('reg', '⚙️ Réglages de l’appli', 'Voix, affichage, écran allumé, mode débutant, cycle', P.affich + P.motiv)
     + fold('rap', '🔔 Rappels et partenaire', 'Jours et heure de séance, s’entraîner à deux', P.rappels + P.duo)
     + fold('con', '⌚ Montre, Strava et coach IA', 'Garmin, Strava, zones cardio, assistant', P.connex)
+    + fold('srv', '☁️ Serveur : notifications et sauvegarde en ligne', 'Facultatif · rappels sur le téléphone, données chiffrées', serverSection())
     + fold('dat', '💾 Sauvegarde et données', 'Exporter, transférer, restaurer', P.data);
   loadThumbs();
 }

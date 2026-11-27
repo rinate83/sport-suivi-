@@ -25,7 +25,8 @@ function saveNow() {
     try { S.sessions.forEach(s => { if (s.hrd && s.hrd.pts) delete s.hrd.pts; }); txt = JSON.stringify(S); localStorage.setItem(KEY, txt); SV.last = S._ts; SV.err = ''; }
     catch (e2) { SV.err = 'plein'; toast('⚠️ Mémoire du navigateur pleine : la copie de secours garde vos données, mais faites une sauvegarde (Profil › Sauvegarder).', 6000); }
   }
-  clearTimeout(SV.t); SV.t = setTimeout(svMirror, 800); // copie de secours un peu après (regroupe les enregistrements rapprochés)
+  clearTimeout(SV.t); SV.t = setTimeout(svMirror, 800);
+  if (typeof syncSoon === 'function') { syncSoon(); pushRefresh(); } // copie de secours un peu après (regroupe les enregistrements rapprochés)
 }
 async function svMirror() {
   try {

@@ -6,10 +6,22 @@ const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'ico
 const IMGS = /*IMGS*/;
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE && x !== IMGC).map(x => caches.delete(x)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE && x !== IMGC && x !== 'apexfit-cfg').map(x => caches.delete(x)))).then(() => self.clients.claim()));
   caches.open(IMGC).then(async c => { for (let i = 0; i < IMGS.length; i += 20) await Promise.all(IMGS.slice(i, i + 20).map(u => c.match(u).then(m => m || c.add(u)).catch(() => {}))); });
 });
 self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
+// notifications (serveur facultatif) : le message est vide, on va chercher le texte sur le serveur
+self.addEventListener('push', e => {
+  e.waitUntil((async () => {
+    let m = { title: 'ApexFit', body: 'Ouvrez l’appli', url: './' };
+    try { const c = await (await caches.open('apexfit-cfg')).match('cfg'), cfg = c && await c.json(); if (cfg) m = await (await fetch(cfg.srv + '/msg/' + cfg.id)).json(); } catch (x) {}
+    return self.registration.showNotification(m.title, { body: m.body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: m.url || './' }, tag: 'apexfit' });
+  })());
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close(); const url = new URL((e.notification.data || {}).url || './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(L => { const w = L.find(c => c.url.startsWith(self.registration.scope)); return w ? w.navigate(url).then(x => (x || w).focus()) : self.clients.openWindow(url); }));
+});
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;

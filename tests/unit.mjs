@@ -6,7 +6,7 @@ globalThis.window = globalThis; globalThis.__TEST__ = true;
 globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
 globalThis.document = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], createElement: el, body: el(), documentElement: el() };
 globalThis.matchMedia = () => ({ matches: false }); globalThis.addEventListener = () => {}; globalThis.innerWidth = 390; globalThis.innerHeight = 844;
-const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v51.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v53.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v54.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v56.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v57.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v58.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v59.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v60.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v62.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v65.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v66.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v67.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v51.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v53.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v54.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v56.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v57.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v58.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v59.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v60.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v62.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v65.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v66.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v67.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v68.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 (0, eval)(src.replace(/^(const|let) /gm, 'var ') + '\nglobalThis.__ctx = { get S() { return S; }, set S(v) { S = v; } };');
 let ok = 0; const t = (name, f) => Promise.resolve().then(f).then(() => { ok++; console.log('✓', name); }).catch(e => { console.error('✗', name, '\n ', e.message); process.exitCode = 1; });
 const S = () => __ctx.S;
@@ -228,6 +228,13 @@ await t('v6.7 : âge depuis la date de naissance et rendez-vous mensuel de pesé
   S().mesDay = 10; assert.equal(mesSlot('2026-03-09'), '2026-02-10'); assert.equal(mesSlot('2026-03-10'), '2026-03-10'); assert.equal(mesSlot('2026-01-05'), '2025-12-10');
   S().body = [{ id: 'x', date: mesSlot(), poids: 70 }]; assert.equal(mesDue(), false); S().body = [{ id: 'x', date: '2000-01-01', poids: 70 }]; assert.equal(mesDue(), true);
   [P.naissance, P.age, S().mesDay, S().body] = sv;
+});
+await t('v6.8 : sauvegarde chiffrée (aller-retour, mauvais code refusé)', async () => {
+  const c = newCode(); assert.match(c, /^([A-Z2-9]{5}-){3}[A-Z2-9]{5}$/);
+  const a = await syncKeys(c), b = await syncKeys(c.toLowerCase().replace(/-/g, ' ')); assert.equal(a.sid, b.sid); assert.match(a.sid, /^[a-f0-9]{40}$/);
+  const o = { v: 3, sessions: [{ id: 'x', nom: 'Séance été' }] }, box = await seal(o, a.key); assert.deepEqual(await unseal(box, b.key), o);
+  const bad = await syncKeys(newCode()); await assert.rejects(() => unseal(box, bad.key));
+  assert.ok(!new TextDecoder().decode(box).includes('Séance'), 'données lisibles en clair');
 });
 console.log(`\n${ok} tests réussis`);
 

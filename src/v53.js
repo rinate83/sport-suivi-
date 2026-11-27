@@ -152,7 +152,7 @@ function quickTimerGo(sec) { clearInterval(window.__qt); awakeOn(); let r = sec;
 function urlAction() {
   const a = new URLSearchParams(location.search).get('a'); if (!a) return;
   try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
-  setTimeout(() => ({ jour: () => dayPlanSheet(), chrono: () => quickTimer(90), seance: () => createSession(), bilan: () => bilanSheet() })[a]?.(), 300);
+  setTimeout(() => ({ jour: () => dayPlanSheet(), chrono: () => quickTimer(90), seance: () => createSession(), bilan: () => bilanSheet(), pesee: () => mesStart() })[a]?.(), 300);
 }
 
 // ---------- 7. pouls de la montre sur une séance ----------

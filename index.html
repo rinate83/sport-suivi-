@@ -2418,7 +2418,7 @@ function quickTimerGo(sec) { clearInterval(window.__qt); awakeOn(); let r = sec;
 function urlAction() {
   const a = new URLSearchParams(location.search).get('a'); if (!a) return;
   try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
-  setTimeout(() => ({ jour: () => dayPlanSheet(), chrono: () => quickTimer(90), seance: () => createSession(), bilan: () => bilanSheet() })[a]?.(), 300);
+  setTimeout(() => ({ jour: () => dayPlanSheet(), chrono: () => quickTimer(90), seance: () => createSession(), bilan: () => bilanSheet(), pesee: () => mesStart() })[a]?.(), 300);
 }
 
 // ---------- 7. pouls de la montre sur une séance ----------
@@ -2544,7 +2544,8 @@ function saveNow() {
     try { S.sessions.forEach(s => { if (s.hrd && s.hrd.pts) delete s.hrd.pts; }); txt = JSON.stringify(S); localStorage.setItem(KEY, txt); SV.last = S._ts; SV.err = ''; }
     catch (e2) { SV.err = 'plein'; toast('⚠️ Mémoire du navigateur pleine : la copie de secours garde vos données, mais faites une sauvegarde (Profil › Sauvegarder).', 6000); }
   }
-  clearTimeout(SV.t); SV.t = setTimeout(svMirror, 800); // copie de secours un peu après (regroupe les enregistrements rapprochés)
+  clearTimeout(SV.t); SV.t = setTimeout(svMirror, 800);
+  if (typeof syncSoon === 'function') { syncSoon(); pushRefresh(); } // copie de secours un peu après (regroupe les enregistrements rapprochés)
 }
 async function svMirror() {
   try {
@@ -2637,8 +2638,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '6.7', APP_DATE = '2026-11-27';
+const APP_VERSION = '6.8', APP_DATE = '2026-11-27';
 const CHANGELOG = [
+  ['6.8', '27/11/2026', 'Serveur facultatif (Cloudflare gratuit) : vraies notifications (séances, pesée du mois) et sauvegarde en ligne chiffrée sur le téléphone avec un code secret'],
   ['6.7', '27/11/2026', 'Âge calculé depuis la date de naissance (mis à jour tout seul, anniversaire). Pesée et mensurations proposées chaque mois au même jour, rappel calendrier, guide de mesure, évolution mois par mois'],
   ['6.6', '27/11/2026', 'Nouvelle organisation : Accueil (aujourd’hui), S’entraîner (programmes rangés par familles + outils), Progrès (aperçu, sports, corps, succès), Profil (moi, santé, réglages repliés). Guide « Vos premiers pas » pour les nouveaux'],
   ['6.5', '27/11/2026', 'Création du profil à la première ouverture, profil santé (antécédents datés, conditions médicales) : test, programmes, séances et exercices adaptés pour éviter les blessures'],
@@ -3713,6 +3715,7 @@ function vProfil() {
     + fold('reg', '⚙️ Réglages de l’appli', 'Voix, affichage, écran allumé, mode débutant, cycle', P.affich + P.motiv)
     + fold('rap', '🔔 Rappels et partenaire', 'Jours et heure de séance, s’entraîner à deux', P.rappels + P.duo)
     + fold('con', '⌚ Montre, Strava et coach IA', 'Garmin, Strava, zones cardio, assistant', P.connex)
+    + fold('srv', '☁️ Serveur : notifications et sauvegarde en ligne', 'Facultatif · rappels sur le téléphone, données chiffrées', serverSection())
     + fold('dat', '💾 Sauvegarde et données', 'Exporter, transférer, restaurer', P.data);
   loadThumbs();
 }
@@ -3841,6 +3844,142 @@ function mesMonthly() {
   B.forEach(b => M[b.date.slice(0, 7)] = b); const L = Object.values(M).slice(-6); if (L.length < 2) return '';
   return `<div class="card"><b>📅 Mois par mois</b>${L.map((b, i) => { const d = i ? b.poids - L[i - 1].poids : 0; return `<div class="row small" style="justify-content:space-between;padding:4px 0;border-top:${i ? '1px solid var(--line)' : '0'}"><span style="text-transform:capitalize">${fmtDate(b.date, { month: 'long', year: 'numeric' })}</span><b>${String(b.poids).replace('.', ',')} kg</b><span style="width:70px;text-align:right;color:${!i ? 'var(--mu)' : d > 0 ? '#f59e0b' : '#4ade80'}">${i ? (d > 0 ? '+' : '') + d.toFixed(1).replace('.', ',') : '—'}</span></div>`; }).join('')}</div>`;
 }
+
+// =====================================================================
+// ApexFit v6.8 : serveur facultatif (Cloudflare Workers gratuit, voir serveur/LISEZMOI.md)
+//  • vraies notifications : rappels de séance et pesée du mois (iPhone : appli installée sur l’écran d’accueil, iOS 16.4+)
+//  • sauvegarde en ligne CHIFFRÉE sur le téléphone avec un code secret : le serveur ne peut pas lire les données
+// Sans serveur configuré, l’appli fonctionne exactement comme avant (100 % sur le téléphone).
+// =====================================================================
+const SRV = () => (S.server || '').replace(/\/+$/, '');
+async function srv(path, opt = {}) {
+  if (!SRV()) throw new Error('Aucun serveur configuré');
+  const r = await fetch(SRV() + path, opt); if (!r.ok && r.status !== 404) { let e = ''; try { e = (await r.json()).err; } catch (x) {} throw new Error(e || 'Erreur ' + r.status); }
+  return r;
+}
+const rid = (n = 24) => [...crypto.getRandomValues(new Uint8Array(n))].map(b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+const devId = () => S.devId || (S.devId = rid(12));
+
+// ---------- notifications ----------
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+function pushPlan() {
+  const P = S.profile, R = S.remind, p = S.prog && PROGRAMS.find(x => x.id === S.prog.id);
+  let st = null; if (R && R.days && R.days.length) { const m = (+R.time.split(':')[0]) * 60 + (+R.time.split(':')[1] || 0) - (+R.alert || 0); st = `${pad(Math.floor(((m + 1440) % 1440) / 60))}:${pad((m + 1440) % 60)}`; }
+  return { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, md: S.mesOff ? 0 : mesDay(), mt: '07:30', sd: R && R.days ? R.days : null, st, n: P.prenom || '', sp: p ? 'Programme ' + p.nom : '' };
+}
+async function pushOn() {
+  if (!SRV()) return toast('Indiquez d’abord l’adresse du serveur');
+  if (!pushOk()) return toast(IOS ? 'Sur iPhone, installez d’abord l’appli sur l’écran d’accueil (Partager › Sur l’écran d’accueil), puis ouvrez-la depuis l’icône.' : 'Ce navigateur ne gère pas les notifications', 6000);
+  try {
+    if (await Notification.requestPermission() !== 'granted') return toast('Notifications refusées : autorisez-les dans les réglages du téléphone', 5000);
+    const reg = await navigator.serviceWorker.ready, { key } = await (await srv('/vapid')).json();
+    let sub = await reg.pushManager.getSubscription(); if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(key) });
+    S.pushId = S.pushId || rid(24); await pushSend(sub); S.pushOn = 1; save(); render();
+    await srv('/test/' + S.pushId, { method: 'POST' }); toast('🔔 Notifications activées : une notification de test arrive', 4000);
+  } catch (e) { toast('⚠️ ' + e.message, 5000); }
+}
+async function pushSend(sub) {
+  sub = sub || await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (!sub) throw new Error('Abonnement perdu : réactivez les notifications');
+  await srv('/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: S.pushId, sub: sub.toJSON(), plan: pushPlan() }) });
+  try { const c = await caches.open('apexfit-cfg'); await c.put('cfg', new Response(JSON.stringify({ srv: SRV(), id: S.pushId }))); } catch (e) {}
+  S.pushPlan = JSON.stringify(pushPlan());
+}
+async function pushOff() {
+  try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (sub) await sub.unsubscribe(); if (S.pushId) await srv('/sub/' + S.pushId, { method: 'DELETE' }); } catch (e) {}
+  S.pushOn = 0; save(); render(); toast('Notifications désactivées');
+}
+// renvoie le planning au serveur quand les rappels changent (jour de pesée, jours de séance…)
+function pushRefresh() { if (S.pushOn && SRV() && S.pushPlan !== JSON.stringify(pushPlan())) pushSend().catch(() => {}); }
+const u8 = s => { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+
+// ---------- sauvegarde chiffrée ----------
+const CODE_AB = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newCode = () => [...crypto.getRandomValues(new Uint8Array(20))].map(b => CODE_AB[b % CODE_AB.length]).join('').match(/.{5}/g).join('-');
+const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+async function syncKeys(code) {
+  const c = normCode(code), enc = new TextEncoder(), h = await crypto.subtle.digest('SHA-256', enc.encode('apexfit-id:' + c));
+  const base = await crypto.subtle.importKey('raw', enc.encode(c), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode('apexfit-sync-v1'), iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  return { sid: [...new Uint8Array(h)].slice(0, 20).map(b => b.toString(16).padStart(2, '0')).join(''), key };
+}
+async function gz(u, inflate) {
+  const s = new Blob([u]).stream().pipeThrough(inflate ? new DecompressionStream('gzip') : new CompressionStream('gzip'));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+async function seal(obj, key) {
+  let data = new TextEncoder().encode(JSON.stringify(obj)), fl = 1; if (typeof CompressionStream === 'function') { data = await gz(data); fl = 2; }
+  const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data));
+  const out = new Uint8Array(13 + ct.length); out[0] = fl; out.set(iv, 1); out.set(ct, 13); return out;
+}
+async function unseal(buf, key) {
+  const u = new Uint8Array(buf); let data = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(1, 13) }, key, u.slice(13)));
+  if (u[0] === 2) data = await gz(data, true); return JSON.parse(new TextDecoder().decode(data));
+}
+let SYNC = { busy: false, t: null, k: null };
+async function syncKey() { if (!SYNC.k || SYNC.k.code !== S.syncCode) SYNC.k = Object.assign(await syncKeys(S.syncCode), { code: S.syncCode }); return SYNC.k; }
+async function syncUp(manual) {
+  if (!S.syncCode || !SRV() || SYNC.busy) return; SYNC.busy = true;
+  try {
+    const { sid, key } = await syncKey(), o = JSON.parse(JSON.stringify(S)); delete o.syncCode; // le code ne voyage jamais
+    const r = await srv('/sync/' + sid, { method: 'PUT', headers: { 'X-Stamp': String(S._ts || Date.now()), 'X-Dev': devId() }, body: await seal(o, key) });
+    if (r.status === 429) { if (manual) toast('Patientez 30 secondes entre deux envois'); return; }
+    S.syncAt = Date.now(); S.syncT = S._ts; localStorage.setItem(KEY, JSON.stringify(S)); if (manual) { toast('☁️ Sauvegarde en ligne à jour'); render(); }
+  } catch (e) { if (manual) toast('⚠️ ' + e.message, 5000); } finally { SYNC.busy = false; }
+}
+// envoi automatique, regroupé : au plus une fois toutes les 10 minutes, et après chaque séance enregistrée
+function syncSoon(now) { if (!S.syncCode || !SRV()) return; clearTimeout(SYNC.t); SYNC.t = setTimeout(syncUp, now ? 2000 : Math.max(5000, 6e5 - (Date.now() - (S.syncAt || 0)))); }
+async function syncCheck() {
+  if (!S.syncCode || !SRV() || !navigator.onLine) return;
+  try { const { sid } = await syncKey(), m = await (await srv('/sync/' + sid + '?meta')).json();
+    if (m.t && m.dev && m.dev !== devId() && m.t > (S.syncT || 0) && m.t > (S._ts || 0) - 1000) { SYNC.newer = m; if (route.v === 'home') render(); }
+  } catch (e) {}
+}
+async function syncDown(code) {
+  code = code || S.syncCode; if (!normCode(code) || normCode(code).length < 20) return toast('Code incomplet (20 caractères)');
+  try {
+    const { sid, key } = await syncKeys(code), r = await srv('/sync/' + sid); if (r.status === 404) return toast('Aucune sauvegarde pour ce code (vérifiez l’adresse du serveur et le code)', 5000);
+    let o; try { o = await unseal(await r.arrayBuffer(), key); } catch (e) { return toast('Code incorrect : impossible de déchiffrer'); }
+    if (!o || o.v !== 3) return toast('Sauvegarde illisible');
+    if (S.sessions.length && !confirm(`Remplacer les données de ce téléphone (${S.sessions.length} séances) par la sauvegarde en ligne (${(o.sessions || []).length} séances, ${fmtDate(new Date(+r.headers.get('X-Stamp') || Date.now()).toISOString().slice(0, 10), { day: 'numeric', month: 'long' })}) ?`)) return;
+    try { await svPut('avant-restauration', JSON.stringify(S)); } catch (e) {}
+    const keep = { server: SRV(), devId: devId(), pushId: S.pushId, pushOn: S.pushOn };
+    S = migrate(Object.assign(blank(), o, keep, { syncCode: normCode(code).match(/.{5}/g).join('-'), syncT: +r.headers.get('X-Stamp') || Date.now() })); SYNC.newer = null; saveNow(); closeSheet(); render();
+    toast('☁️ Données récupérées ✅ (les photos restent sur l’ancien téléphone)', 5000);
+  } catch (e) { toast('⚠️ ' + e.message, 5000); }
+}
+function syncNewerCard() {
+  const m = SYNC.newer; if (!m) return '';
+  return `<div class="card" style="border-color:rgba(56,189,248,.55)"><b>☁️ Version plus récente sur un autre appareil</b><div class="mu small">Enregistrée le ${new Date(m.t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</div>
+    <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="syncDown()">Récupérer</button><button class="btn ghost" onclick="SYNC.newer=null;S.syncT=${m.t};save();render()">Garder ce téléphone</button></div></div>`;
+}
+function syncCreate() {
+  if (!SRV()) return toast('Indiquez d’abord l’adresse du serveur');
+  const c = newCode(); S.syncCode = c; save();
+  sheet(`<h2>🔐 Votre code secret</h2><p class="small" style="line-height:1.5">Ce code chiffre vos données <b>sur le téléphone</b> avant l’envoi : le serveur ne reçoit que des données illisibles. <b>Notez-le</b> (gestionnaire de mots de passe, papier) : sans lui, personne, pas même vous, ne pourra les récupérer.</p>
+    <div class="card" style="text-align:center;font:800 20px ui-monospace,monospace;letter-spacing:.06em;user-select:all">${c}</div>
+    <div class="grid2"><button class="btn" onclick="navigator.clipboard&&navigator.clipboard.writeText('${c}').then(()=>toast('Code copié'))">📋 Copier</button><button class="btn pri" onclick="closeSheet();syncUp(true)">C’est noté, envoyer</button></div>`);
+}
+// ---------- section des réglages ----------
+function serverSection() {
+  const on = !!SRV(), ps = S.pushOn ? '🔔 activées' : 'désactivées';
+  return `<div class="card"><label class="f">Adresse du serveur<input class="in" id="srvU" placeholder="https://apexfit.votre-nom.workers.dev" value="${esc(S.server || '')}" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></label>
+    <div class="grid2"><button class="btn" onclick="srvSave()">Enregistrer</button><button class="btn" onclick="srvTest()">Tester</button></div>
+    <p class="mu tiny" style="margin:8px 0 0">Facultatif. Sans serveur, tout reste sur ce téléphone, comme avant.</p></div>
+    ${on ? `<h3 class="sec">Notifications</h3><div class="card"><div class="small">Rappels de séance (selon vos jours de rappel) et pesée du mois (le ${mesDay()} à 7 h 30) : <b>${ps}</b></div>
+      <div class="grid2" style="margin-top:10px">${S.pushOn ? `<button class="btn" onclick="srv('/test/'+S.pushId,{method:'POST'}).then(()=>toast('Notification envoyée')).catch(e=>toast(e.message))">Tester</button><button class="btn dan" onclick="pushOff()">Désactiver</button>` : `<button class="btn pri" style="grid-column:1/-1" onclick="pushOn()">🔔 Activer les notifications</button>`}</div>
+      ${IOS && !STANDALONE() ? '<p class="mu tiny" style="margin:8px 0 0">Sur iPhone : ouvrez l’appli depuis son icône sur l’écran d’accueil pour pouvoir activer les notifications.</p>' : ''}</div>
+    <h3 class="sec">Sauvegarde en ligne chiffrée</h3><div class="card">${S.syncCode ? `<div class="small">Code : <b style="font-family:ui-monospace,monospace">${esc(S.syncCode)}</b><br><span class="mu">Dernier envoi : ${S.syncAt ? new Date(S.syncAt).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'} · automatique après chaque séance</span></div>
+      <div class="grid2" style="margin-top:10px"><button class="btn" onclick="syncUp(true)">☁️ Envoyer maintenant</button><button class="btn" onclick="syncDown()">⬇️ Récupérer</button></div>
+      <button class="btn ghost w" style="margin-top:6px" onclick="if(confirm('Arrêter la sauvegarde en ligne et l’effacer du serveur ?')){syncKey().then(k=>srv('/sync/'+k.sid,{method:'DELETE'})).catch(()=>{});delete S.syncCode;save();render()}">Arrêter et effacer en ligne</button>`
+      : `<div class="mu small">Retrouvez vos données sur un nouveau téléphone. Chiffrées avant l’envoi : seul votre code permet de les lire.</div>
+      <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="syncCreate()">Activer</button><button class="btn" onclick="syncRestoreForm()">J’ai déjà un code</button></div>`}</div>` : ''}`;
+}
+function syncRestoreForm() { sheet(`<h2>⬇️ Récupérer mes données</h2><p class="mu small">Entrez le code secret affiché sur votre ancien téléphone.</p><label class="f">Code<input class="in" id="syC" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocapitalize="characters" autocorrect="off" spellcheck="false" style="font-family:ui-monospace,monospace"></label><button class="btn pri w" style="margin-top:10px" onclick="syncDown($('#syC').value)">Récupérer</button>`); }
+function srvSave() {
+  let u = $('#srvU').value.trim(); if (u && !/^https:\/\//.test(u)) u = 'https://' + u.replace(/^http:\/\//, '');
+  S.server = u; save(); render(); toast(u ? 'Serveur enregistré' : 'Serveur retiré'); if (u) srvTest();
+}
+async function srvTest() { try { const o = await (await srv('/')).json(); toast(o.ok ? `✅ Serveur ApexFit joignable (v${o.v})` : '⚠️ ' + (o.err || 'réponse inattendue'), 4000); } catch (e) { toast('⚠️ Serveur injoignable : ' + e.message, 5000); } }
 
 </script>
 <script>
@@ -4655,7 +4794,7 @@ function vHome() {
   const w = weekStats(), goal = +S.profile.jours || 3, p = clamp(Math.round(w.days / goal * 100), 0, 100), prev = weekStats(-1);
   const delta = w.min - prev.min, nx = nextProgSession(), lastTest = S.tests.at(-1), r = readyToday(), tp = plannedMap().get(today());
   const doneToday = S.sessions.filter(x => x.date === today()), ph = phase();
-  const nb = isNewbie(); let h = homeBanner() + healthHomeCard() + firstStepsCard();
+  const nb = isNewbie(); let h = homeBanner() + syncNewerCard() + healthHomeCard() + firstStepsCard();
   // ---- carte unique « Aujourd'hui » : séance, forme du jour, douleurs, phase
   {
     const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'} aujourd’hui` : nx ? (tp && tp.express ? '⏱ Aujourd’hui (journée chargée)' : tp ? '🔔 Séance prévue aujourd’hui' : 'Prochaine séance') : 'Aujourd’hui';
@@ -5018,7 +5157,7 @@ function lfSave() {
 }
 function addSession(s) {
   S.sessions.push(s); if (!S.profile.sports.includes(s.sport)) S.profile.sports.push(s.sport);
-  save(); render(); toast(`✅ Séance enregistrée${streak() > 1 ? ` · série de ${streak()} jours 🔥` : ''}`); checkBadges(); checkRank();
+  save(); syncSoon(true); render(); toast(`✅ Séance enregistrée${streak() > 1 ? ` · série de ${streak()} jours 🔥` : ''}`); checkBadges(); checkRank();
 }
 
 // ===================== PROGRESSION AUTOMATIQUE =====================
@@ -5812,7 +5951,7 @@ if (!window.__TEST__) {
 
 $('#nav').innerHTML = `<button data-v="home" onclick="go('home')">${ic('home')}Accueil</button><button data-v="programmes" onclick="go('programmes')">${ic('dumb')}S’entraîner</button>
   <button class="plus" onclick="plusMenu()" aria-label="Nouvelle séance">${ic('plus')}</button><button data-v="sports" onclick="go('sports')">${ic('trend')}Progrès</button><button data-v="profil" onclick="go('profil')">${ic('user')}Profil</button>`;
-save(); ageSync(true); render(); checkBadges(true); addBadges(); ZRE.ventre = /crunch|sit-up|relevé|roue abdo|v-up|jackknife|portefeuille|dragon|hollow/; mvZoneCacheReset(); rescoreTests(); if (S.awakeAll) awakeOn(); if (!S.health && !S.sessions.length && !S.profile.start) setTimeout(() => onboardStart(), 600); urlAction(); storageBoot(); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ ApexFit mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
+save(); ageSync(true); render(); checkBadges(true); addBadges(); ZRE.ventre = /crunch|sit-up|relevé|roue abdo|v-up|jackknife|portefeuille|dragon|hollow/; mvZoneCacheReset(); rescoreTests(); if (S.awakeAll) awakeOn(); if (!S.health && !S.sessions.length && !S.profile.start) setTimeout(() => onboardStart(), 600); urlAction(); storageBoot(); setTimeout(() => { syncCheck(); pushRefresh(); }, 2500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncCheck(); else if (S.syncCode && S.syncT !== S._ts) syncUp(); }); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ ApexFit mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
 window.addEventListener('resize', () => { if (route.v === 'home') weekChart(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
