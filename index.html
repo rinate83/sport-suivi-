@@ -2509,13 +2509,15 @@ function duoSave() {
 }
 function partnersHtml() {
   const P = S.partners || {}, N = Object.keys(P); if (!N.length) return '';
-  return `<h3 class="sec">👥 Partenaires d’entraînement</h3>${N.map(n => { const s = P[n].sessions.at(-1); return `<div class="li" style="cursor:default"><span class="em">👤</span><span class="t"><b>${esc(n)}</b><small>${P[n].sessions.length} séance(s) à deux · dernière le ${fmtDate(s.date, { day: 'numeric', month: 'short' })}</small></span><button class="btn sm ghost" onclick="if(confirm('Effacer l’historique de ${esc(n)} ?')){delete S.partners['${esc(n)}'];save();render()}">${ic('trash')}</button></div>`; }).join('')}`;
+  return `<h3 class="sec">👥 Partenaires d’entraînement</h3>${N.map(n => { const s = P[n].sessions.at(-1); return `<div class="li" style="cursor:default"><span class="em">👤</span><span class="t"><b>${esc(n)}</b><small>${P[n].sessions.length} séance(s) à deux · dernière le ${fmtDate(s.date, { day: 'numeric', month: 'short' })}</small></span><button class="btn sm ghost" onclick="partDel(${N.indexOf(n)})">${ic('trash')}</button></div>`; }).join('')}`;
 }
 
 // décharge demandée sur un exercice qui stagne : -10 % et une série de moins pendant 7 jours
 function applyDeload(items) {
   const D = S.deload || {}; (items || []).forEach(it => { const d = D[it.mv]; if (!d || daysSince(d) > 7) return; it.sets.forEach(z => { if (+z.kg) z.kg = Math.round(+z.kg * .9 / 2.5) * 2.5; }); if (it.sets.length > 2) it.sets.pop(); it.sug = { why: '🔻 Semaine allégée (stagnation) : -10 % et une série de moins', down: 1 }; });
 }
+
+function partDel(i) { const n = Object.keys(S.partners || {})[i]; if (n != null && confirm(`Effacer l’historique de ${n} ?`)) { delete S.partners[n]; save(); render(); } }
 
 // =====================================================================
 // ApexFit v5.4 : sauvegarde fiable de la progression
@@ -2638,8 +2640,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '6.9', APP_DATE = '2026-11-27';
+const APP_VERSION = '6.9.1', APP_DATE = '2026-11-27';
 const CHANGELOG = [
+  ['6.9.1', '27/11/2026', 'Sécurité : serveur durci (services de notification officiels uniquement, limites anti-abus, contrôles des données), en-têtes de sécurité, code de sauvegarde exclu des exports'],
   ['6.9', '27/11/2026', 'Confidentialité : page « Vos données », accord demandé avant tout envoi au serveur, plus aucun nom envoyé pour les rappels, santé envoyée à l’IA seulement si vous l’autorisez'],
   ['6.8', '27/11/2026', 'Serveur facultatif (Cloudflare gratuit) : vraies notifications (séances, pesée du mois) et sauvegarde en ligne chiffrée sur le téléphone avec un code secret'],
   ['6.7', '27/11/2026', 'Âge calculé depuis la date de naissance (mis à jour tout seul, anniversaire). Pesée et mensurations proposées chaque mois au même jour, rappel calendrier, guide de mesure, évolution mois par mois'],
@@ -2917,7 +2920,7 @@ function guideEnd(done) {
 
 // ---------- 9. transfert vers un autre téléphone par QR codes (sans serveur) ----------
 function loadVendor(src) { return new Promise((r, j) => { if (document.querySelector(`script[data-v="${src}"]`)) return r(); const s = document.createElement('script'); s.src = src; s.dataset.v = src; s.onload = r; s.onerror = () => j(new Error('chargement')); document.head.appendChild(s); }); }
-async function packAll() { const txt = JSON.stringify({ ...S, videos: [], _qr: 1 }); const cs = new Blob([txt]).stream().pipeThrough(new CompressionStream('deflate-raw')); const b = new Uint8Array(await new Response(cs).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); }
+async function packAll() { const txt = JSON.stringify({ ...S, syncCode: undefined, pushId: undefined, pushOn: 0, videos: [], _qr: 1 }); const cs = new Blob([txt]).stream().pipeThrough(new CompressionStream('deflate-raw')); const b = new Uint8Array(await new Response(cs).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); }
 async function unpackAll(b64) { const b = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); const ds = new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return JSON.parse(await new Response(ds).text()); }
 let QX = null;
 async function qrSendSheet() {
@@ -4516,7 +4519,7 @@ async function exportData() {
   const ph = {}; try { const all = await idbAll(); for (const [k, v] of Object.entries(all)) { if (/^vid_/.test(k)) continue; const u = await toDataURL(v); if (u) ph[k] = u; } } catch (e) {}
   S.lastBackup = today(); save();
   const name = `apexfit_${(S.profile.prenom || 'sauvegarde').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_')}_${today()}.json`;
-  const file = new File([JSON.stringify({ ...S, _photos: ph })], name, { type: 'application/json' });
+  const file = new File([JSON.stringify({ ...S, syncCode: undefined, _photos: ph })], name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'Sauvegarde ApexFit' }); toast('💾 Sauvegarde prête'); render(); return; } catch (e) { if (e.name === 'AbortError') { render(); return; } }
   }

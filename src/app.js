@@ -507,7 +507,7 @@ async function exportData() {
   const ph = {}; try { const all = await idbAll(); for (const [k, v] of Object.entries(all)) { if (/^vid_/.test(k)) continue; const u = await toDataURL(v); if (u) ph[k] = u; } } catch (e) {}
   S.lastBackup = today(); save();
   const name = `apexfit_${(S.profile.prenom || 'sauvegarde').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_')}_${today()}.json`;
-  const file = new File([JSON.stringify({ ...S, _photos: ph })], name, { type: 'application/json' });
+  const file = new File([JSON.stringify({ ...S, syncCode: undefined, _photos: ph })], name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'Sauvegarde ApexFit' }); toast('💾 Sauvegarde prête'); render(); return; } catch (e) { if (e.name === 'AbortError') { render(); return; } }
   }

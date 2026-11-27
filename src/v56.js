@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '6.9', APP_DATE = '2026-11-27';
+const APP_VERSION = '6.9.1', APP_DATE = '2026-11-27';
 const CHANGELOG = [
+  ['6.9.1', '27/11/2026', 'Sécurité : serveur durci (services de notification officiels uniquement, limites anti-abus, contrôles des données), en-têtes de sécurité, code de sauvegarde exclu des exports'],
   ['6.9', '27/11/2026', 'Confidentialité : page « Vos données », accord demandé avant tout envoi au serveur, plus aucun nom envoyé pour les rappels, santé envoyée à l’IA seulement si vous l’autorisez'],
   ['6.8', '27/11/2026', 'Serveur facultatif (Cloudflare gratuit) : vraies notifications (séances, pesée du mois) et sauvegarde en ligne chiffrée sur le téléphone avec un code secret'],
   ['6.7', '27/11/2026', 'Âge calculé depuis la date de naissance (mis à jour tout seul, anniversaire). Pesée et mensurations proposées chaque mois au même jour, rappel calendrier, guide de mesure, évolution mois par mois'],
@@ -282,7 +283,7 @@ function guideEnd(done) {
 
 // ---------- 9. transfert vers un autre téléphone par QR codes (sans serveur) ----------
 function loadVendor(src) { return new Promise((r, j) => { if (document.querySelector(`script[data-v="${src}"]`)) return r(); const s = document.createElement('script'); s.src = src; s.dataset.v = src; s.onload = r; s.onerror = () => j(new Error('chargement')); document.head.appendChild(s); }); }
-async function packAll() { const txt = JSON.stringify({ ...S, videos: [], _qr: 1 }); const cs = new Blob([txt]).stream().pipeThrough(new CompressionStream('deflate-raw')); const b = new Uint8Array(await new Response(cs).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); }
+async function packAll() { const txt = JSON.stringify({ ...S, syncCode: undefined, pushId: undefined, pushOn: 0, videos: [], _qr: 1 }); const cs = new Blob([txt]).stream().pipeThrough(new CompressionStream('deflate-raw')); const b = new Uint8Array(await new Response(cs).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); }
 async function unpackAll(b64) { const b = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); const ds = new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return JSON.parse(await new Response(ds).text()); }
 let QX = null;
 async function qrSendSheet() {

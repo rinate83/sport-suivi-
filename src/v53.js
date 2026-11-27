@@ -243,10 +243,12 @@ function duoSave() {
 }
 function partnersHtml() {
   const P = S.partners || {}, N = Object.keys(P); if (!N.length) return '';
-  return `<h3 class="sec">👥 Partenaires d’entraînement</h3>${N.map(n => { const s = P[n].sessions.at(-1); return `<div class="li" style="cursor:default"><span class="em">👤</span><span class="t"><b>${esc(n)}</b><small>${P[n].sessions.length} séance(s) à deux · dernière le ${fmtDate(s.date, { day: 'numeric', month: 'short' })}</small></span><button class="btn sm ghost" onclick="if(confirm('Effacer l’historique de ${esc(n)} ?')){delete S.partners['${esc(n)}'];save();render()}">${ic('trash')}</button></div>`; }).join('')}`;
+  return `<h3 class="sec">👥 Partenaires d’entraînement</h3>${N.map(n => { const s = P[n].sessions.at(-1); return `<div class="li" style="cursor:default"><span class="em">👤</span><span class="t"><b>${esc(n)}</b><small>${P[n].sessions.length} séance(s) à deux · dernière le ${fmtDate(s.date, { day: 'numeric', month: 'short' })}</small></span><button class="btn sm ghost" onclick="partDel(${N.indexOf(n)})">${ic('trash')}</button></div>`; }).join('')}`;
 }
 
 // décharge demandée sur un exercice qui stagne : -10 % et une série de moins pendant 7 jours
 function applyDeload(items) {
   const D = S.deload || {}; (items || []).forEach(it => { const d = D[it.mv]; if (!d || daysSince(d) > 7) return; it.sets.forEach(z => { if (+z.kg) z.kg = Math.round(+z.kg * .9 / 2.5) * 2.5; }); if (it.sets.length > 2) it.sets.pop(); it.sug = { why: '🔻 Semaine allégée (stagnation) : -10 % et une série de moins', down: 1 }; });
 }
+
+function partDel(i) { const n = Object.keys(S.partners || {})[i]; if (n != null && confirm(`Effacer l’historique de ${n} ?`)) { delete S.partners[n]; save(); render(); } }
