@@ -5,27 +5,31 @@
 
 // ---------- silhouette musculaire (face / dos), zones cliquables ----------
 // chaque zone : liste de tracés pour le côté gauche (le côté droit est dessiné en miroir)
+// silhouette dessinée sur une grille anatomique commune (centre x = 100) : demi-corps gauche, l’autre moitié en miroir
 const BODY_F = {
-  cou: ['M93 54h7v12h-6z'], trapezes: ['M93 64 74 72l19 2z'], epaules: ['M72 74c-10 1-16 9-15 20 7-4 13-6 18-6l4-12z'],
-  pecs: ['M99 74c-12-2-22 1-24 14-1 11 9 18 24 16z'], biceps: ['M58 98c-6 8-7 22-3 30 5 2 9 0 11-4 2-9 1-19-2-27z'],
-  avantbras: ['M54 132c-5 10-7 24-6 34 4 2 7 1 9-1 3-10 5-21 4-31z'], abdos: ['M88 108h11v58l-10-2c-3-18-3-38-1-56z', 'M76 106l10 4c-2 18-2 36 0 52l-8-8c-3-15-4-32-2-48z'],
-  abducteurs: ['M66 168c-4 8-4 18-1 26l8-10 1-15z'], quadris: ['M76 176c-9 22-9 54-2 84h18c5-28 6-56 3-80z'], adducteurs: ['M95 182l4 2v58l-5 6c1-22 2-44 1-66z'],
-  mollets: ['M74 280c-6 14-5 36 0 52h7c3-16 4-36 0-52z']
+  cou: ['M93 48h7v13h-7z'], trapezes: ['M93 60 74 63l19 4z'], epaules: ['M57 66c-9 3-14 11-14 26 6-3 12-4 19-4 3-9 1-17-5-22z'],
+  pecs: ['M98 67c-12-3-23-1-30 6-6 10-3 21 4 26 9 5 18 4 26 1z'], biceps: ['M47 97c-4 13-3 28 1 38 4 4 9 3 11-1 3-12 3-25-1-37-4-4-8-4-11 0z'],
+  avantbras: ['M45 150c-5 18-4 36 0 54h7c5-17 6-36 5-52-3-4-9-5-12-2z'], abdos: ['M90 104h8v56l-8-2z', 'M73 102l13 4v50l-9-5c-6-15-7-32-4-49z'],
+  abducteurs: ['M69 195c-3 8-3 16-1 23l7-7 1-15z'], quadris: ['M75 200c-9 26-8 54-1 80h16c5-26 5-52 2-76z'], adducteurs: ['M93 206l6 2v42l-5 6c1-17 1-33-1-50z'],
+  mollets: ['M72 300c-4 15-3 30 2 45h7c4-15 4-30 1-45z']
 };
 const BODY_B = {
-  cou: ['M93 52h7v12h-6z'], trapezes: ['M100 58 78 70l-6 6 28 22z'], epaules: ['M71 75c-10 2-15 10-14 20 7-4 13-6 18-6z'],
-  triceps: ['M58 98c-6 8-7 22-3 30 5 2 9 0 11-4 2-9 1-19-2-27z'], avantbras: ['M54 132c-5 10-7 24-6 34 4 2 7 1 9-1 3-10 5-21 4-31z'],
-  milieudos: ['M100 100l-12 4 3 22 9 4z'], dorsaux: ['M86 98c-10 4-12 12-10 24 2 14 10 24 22 30v-20l-10-6-3-24z'], lombaires: ['M89 152l11 2v24l-12-2z'],
-  fessiers: ['M99 180c-14-2-26 4-27 18 0 12 10 18 27 16z'], ischios: ['M75 218c-6 18-4 34 2 48h17c3-16 4-32 2-48z'], mollets: ['M73 276c-7 14-6 34 0 50h9c3-16 3-34-1-50z']
+  cou: ['M93 46h7v14h-7z'], trapezes: ['M100 56 80 63l-16 7 21 4 15 26z'], epaules: ['M57 66c-9 3-14 11-14 26 6-3 12-4 19-4 3-9 1-17-5-22z'],
+  triceps: ['M46 96c-4 14-3 28 1 40 5 5 10 4 12-1 3-13 3-26-1-38-4-4-9-4-12-1z'], avantbras: ['M45 150c-5 18-4 36 0 54h7c5-17 6-36 5-52-3-4-9-5-12-2z'],
+  milieudos: ['M100 78l-14 4 2 30 12 4z'], dorsaux: ['M84 84c-11 5-17 15-18 28 3 20 11 34 22 44h10v-38l-12-6z'], lombaires: ['M89 158l11 1v26l-14-1z'],
+  fessiers: ['M99 191c-12-5-23-4-29 3-7 12-6 26 2 35 9 6 19 5 27 1z'], ischios: ['M72 236c-6 16-5 32 0 46h18c5-15 5-31 3-45z'], mollets: ['M72 296c-7 15-6 31 0 46h14c6-15 6-31 2-46z']
 };
-const BODY_BASE = `<circle cx="100" cy="32" r="18"/><path d="M74 68c8-6 44-6 52 0l12 8c6 22 10 60 12 96l-10 2-8-60-2 70 6 108 2 50h-18l-6-62-6-82h-4l-6 82-6 62H76l2-50 6-108-2-70-8 60-10-2c2-36 6-74 12-96z"/><path d="M44 170l6-2 2 18-6 2zM150 170l6 2-2 18-6-2z"/>`;
+const BODY_BASE = `<circle cx="100" cy="30" r="18"/><rect x="92" y="44" width="16" height="20" rx="4"/><g id="bhalf"><path d="M100 58 72 61c-10 2-17 8-18 19l3 30c3 22 8 40 13 55l-4 30 34 5z"/>
+  <path d="M54 68c-9 3-12 12-12 30l2 42c2 6 9 9 16 5l4-37c0-18-3-32-10-40z"/><path d="M44 144c-6 22-6 44-2 66h11c6-22 8-44 7-62-4-6-11-7-16-4z"/><ellipse cx="47" cy="222" rx="7" ry="11"/>
+  <path d="M66 192c-6 30-4 64 4 96h22c5-30 7-60 7-88z"/><path d="M70 292c-5 25-4 50 4 76h14c6-26 7-51 4-76z"/><path d="M72 368h17l3 14H64z"/></g><use href="#bhalf" transform="translate(200 0) scale(-1 1)"/>`;
 function bodySvg(side, col, click) {
   const Z = side === 'f' ? BODY_F : BODY_B;
-  return `<svg viewBox="40 8 120 352" class="body" role="img" aria-label="Silhouette ${side === 'f' ? 'de face' : 'de dos'}"><g class="bb">${BODY_BASE}</g>${Object.entries(Z).map(([k, ps]) => {
+  return `<svg viewBox="28 6 144 396" class="body" role="img" aria-label="Silhouette ${side === 'f' ? 'de face' : 'de dos'}"><g class="bb">${BODY_BASE.replace('id="bhalf"', `id="bh${side}${++bodySvg.n}"`).replace('href="#bhalf"', `href="#bh${side}${bodySvg.n}"`)}</g>${Object.entries(Z).map(([k, ps]) => {
     const c = col(k) || 'rgba(255,255,255,.07)', p = ps.map(d => `<path d="${d}"/>`).join('');
     return `<g class="mz${click ? ' ck' : ''}" data-z="${k}" fill="${c}" ${click ? `onclick="${click}('${k}')"` : ''}><title>${ZN[k]}</title>${p}<g transform="translate(200 0) scale(-1 1)">${p}</g></g>`;
-  }).join('')}<text x="100" y="356" text-anchor="middle" class="bt">${side === 'f' ? 'FACE' : 'DOS'}</text></svg>`;
+  }).join('')}<text x="100" y="398" text-anchor="middle" class="bt">${side === 'f' ? 'FACE' : 'DOS'}</text></svg>`;
 }
+bodySvg.n = 0;
 const bodyPair = (col, click) => `<div class="bodyp">${bodySvg('f', col, click)}${bodySvg('b', col, click)}</div>`;
 
 // ---------- bibliothèque : état et arbre de dossiers ----------

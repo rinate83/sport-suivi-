@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '6.0', APP_DATE = '2026-11-27';
+const APP_VERSION = '6.1', APP_DATE = '2026-11-27';
 const CHANGELOG = [
+  ['6.1', '27/11/2026', 'Silhouette des muscles redessinée (bien calibrée) et muscles des grands exercices corrigés'],
   ['6.0', '27/11/2026', 'Difficulté réglable sur 5 crans pour chaque programme, coach qui conseille de monter ou baisser (et avis IA si activée), programmes vérifiés'],
   ['5.9', '27/11/2026', 'Rééducation : 10 programmes (ligament croisé, genou, cheville, Achille, épaule, dos, césarienne, coude, fractures) avec phases, accord du kiné et suivi de la douleur'],
   ['5.8', '27/11/2026', '10 rangs à débloquer (XP), 70 succès en 6 familles, mode débutant, programmes Premiers pas, Je cours 30 min, Remise en forme au féminin, Reprise après bébé, suivi du cycle'],

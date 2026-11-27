@@ -20,5 +20,14 @@ LIB.forEach(m => {
   const hits = ZRX.map(([k, re]) => [k, (m.mu || '').search(re)]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   m.pk = hits.slice(0, 1); m.sk = hits.slice(1);
   if (m.pk[0] === 'dorsaux' && /milieu|rhombo|horizontal|rowing/i.test(m.n + m.mu)) m.pk = ['milieudos'];
+  m.sk = [...new Set(m.sk.filter(k => !m.pk.includes(k)))];
   m.cat = ['course', 'velo', 'natation', 'marche'].includes(m.s) ? 'sport' : m.s === 'mobilite' ? 'etir' : m.s === 'hiit' ? (m.g === 'Cardio' ? 'cardio' : 'plio') : m.g === 'Puissance' ? 'plio' : 'force';
 });
+
+// réglages manuels des grands exercices (muscles principaux / secondaires plus justes que la déduction automatique)
+const ZOVR = { squat: [['quadris', 'fessiers'], ['adducteurs', 'lombaires', 'abdos']], goblet: [['quadris', 'fessiers'], ['abdos']], fentes: [['quadris', 'fessiers'], ['adducteurs', 'ischios']], bulgare: [['quadris', 'fessiers'], ['adducteurs']],
+  sdt: [['fessiers', 'ischios', 'lombaires'], ['trapezes', 'quadris', 'avantbras']], sdtr: [['ischios', 'fessiers'], ['lombaires']], hipthrust: [['fessiers'], ['ischios']], swing: [['fessiers', 'ischios'], ['lombaires', 'epaules']],
+  dc: [['pecs'], ['triceps', 'epaules']], pompe: [['pecs', 'triceps'], ['epaules', 'abdos']], dips: [['triceps', 'pecs'], ['epaules']], tractions: [['dorsaux'], ['biceps', 'milieudos', 'avantbras']],
+  rowb: [['milieudos', 'dorsaux'], ['biceps', 'epaules', 'lombaires']], rowh: [['dorsaux', 'milieudos'], ['biceps']], tirage: [['dorsaux'], ['biceps']], dm: [['epaules'], ['triceps', 'trapezes']],
+  burpee: [['quadris', 'pecs'], ['abdos', 'epaules', 'fessiers']], mc: [['abdos'], ['epaules', 'quadris']], squatjump: [['quadris', 'fessiers'], ['mollets']], thruster: [['quadris', 'epaules'], ['fessiers', 'triceps']] };
+Object.entries(ZOVR).forEach(([id, [pk, sk]]) => { const m = LIB.find(x => x.id === id); if (m) { m.pk = pk; m.sk = sk; } });
