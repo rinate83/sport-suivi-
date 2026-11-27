@@ -6,7 +6,7 @@ globalThis.window = globalThis; globalThis.__TEST__ = true;
 globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
 globalThis.document = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], createElement: el, body: el(), documentElement: el() };
 globalThis.matchMedia = () => ({ matches: false }); globalThis.addEventListener = () => {}; globalThis.innerWidth = 390; globalThis.innerHeight = 844;
-const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v51.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v53.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v54.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v56.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v57.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v58.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v51.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v53.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v54.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v56.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v57.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v58.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v59.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 (0, eval)(src.replace(/^(const|let) /gm, 'var ') + '\nglobalThis.__ctx = { get S() { return S; }, set S(v) { S = v; } };');
 let ok = 0; const t = (name, f) => Promise.resolve().then(f).then(() => { ok++; console.log('✓', name); }).catch(e => { console.error('✗', name, '\n ', e.message); process.exitCode = 1; });
 const S = () => __ctx.S;
@@ -16,7 +16,7 @@ await t('données : toutes les séances de sport utilisent des exercices existan
   for (const [k, s] of Object.entries(SPEC)) s.seances.forEach(se => se.slots.forEach(sl => sl.v.forEach(it => assert.ok(ids.has(it.mv), k + ':' + it.mv))));
   PROGRAMS.filter(p => !p.spec).forEach(p => (p.weeks ? p.weeks.flat() : p.seances).forEach(s => (s.items || []).forEach(it => assert.ok(ids.has(it.mv), p.id + ':' + it.mv))));
 });
-await t('données : chaque exercice a une image (sauf 3 sans photo dans la base libre)', () => { LIB.filter(m => !m.ext).forEach(m => assert.ok(IMG[m.id], 'image ' + m.id)); assert.ok(LIB.filter(m => m.ext && !IMG[m.id]).length <= 3); });
+await t('données : chaque exercice a une image (sauf 3 sans photo dans la base libre)', () => { LIB.filter(m => !m.ext && !m.reh).forEach(m => assert.ok(IMG[m.id], 'image ' + m.id)); assert.ok(LIB.filter(m => m.ext && !IMG[m.id]).length <= 3); });
 await t('bibliothèque v5 : ~1000 exercices, ids uniques, tous rangés dans un dossier', () => {
   assert.ok(LIB.length >= 990, LIB.length); assert.equal(new Set(LIB.map(m => m.id)).size, LIB.length);
   const T = libTree(), all = new Set(); LX.eq = 'all'; LX.niv = 0; LX.sec = false; T.kids.forEach(n => nodeItems(n, LIB).forEach(m => all.add(m.id)));
@@ -185,6 +185,13 @@ await t('v5.8 : 70 succès sans erreur, rangs, débutant, programmes féminins, 
   assert.ok(!PROGRAMS.find(x => x.id === 'postpartum').weeks.flat().some(s => (s.items || []).some(it => /crunch|saut|jump|burpee/i.test(it.mv))), 'pas de crunch ni de saut après bébé');
   const d = new Date(); d.setDate(d.getDate() - 2); S().cycle = { start: ymd(d), len: 28 }; assert.equal(cyclePhase().n, 'Règles'); delete S().cycle;
   S().easy = true; Object.assign(S().profile, { obj: 'muscle' }); const sv = S().sessions; S().sessions = []; assert.ok(prescribe('squatchaise').sets <= 2 && prescribe('squatchaise').rest >= 75); S().sessions = sv; S().easy = false;
+});
+await t('v5.9 : 10 programmes de rééducation, phases et accord du kiné', () => {
+  const R = PROGRAMS.filter(p => p.reh); assert.equal(R.length, 10);
+  R.forEach(p => { assert.equal(p.weeks.length, p.sem, p.id); assert.ok(p.phases.every(ph => ph[2].length > 10)); p.weeks.flat().forEach(s => (s.items || []).forEach(it => assert.ok(mvById(it.mv), p.id + ' : ' + it.mv))); });
+  assert.ok(!recommend().some(x => x.p && x.p.reh), 'jamais proposé sans le demander');
+  const c = R.find(p => p.id === 'reh_cesar'); assert.ok(!c.weeks.slice(0, 8).flat().some(s => (s.items || []).some(it => /crunch|jump|saut|burpee/.test(it.mv))));
+  assert.ok(painTxt(1).startsWith('🟢') && painTxt(4).startsWith('🟠') && painTxt(8).startsWith('🔴'));
 });
 console.log(`\n${ok} tests réussis`);
 

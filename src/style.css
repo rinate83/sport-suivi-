@@ -358,3 +358,4 @@ html,body{overscroll-behavior-y:none}
 .ru-n{font-size:42px;font-weight:900;background:linear-gradient(90deg,var(--b),#fff,var(--b));-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% 100%;animation:rshine 3s linear infinite,fadein .5s .7s both;text-shadow:0 0 30px color-mix(in srgb,var(--b) 50%,transparent)}
 .ru-q{color:#e5e7eb;font-size:16px;animation:fadein .5s .9s both}.ru-in .btn{margin-top:14px;min-width:200px;animation:fadein .5s 1.2s both}
 .bdg{position:relative;overflow:hidden}.bdg .bp{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,#22c55e,#a3e635)}
+.painline{display:flex;gap:5px;align-items:center;margin-top:8px;flex-wrap:wrap}.pd{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#0b1020}.pd.g{background:#4ade80}.pd.o{background:#fbbf24}.pd.r{background:#f87171}
