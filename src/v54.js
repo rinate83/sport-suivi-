@@ -98,7 +98,7 @@ async function saveStatusHtml() {
   const st = SV.persisted, sa = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   return `<div class="mu small" style="line-height:1.7">${SV.err === 'plein' ? '⚠️ Mémoire pleine : faites une sauvegarde fichier' : `✅ Progression enregistrée automatiquement${SV.last ? ' (' + new Date(SV.last).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + ')' : ''}`}<br>
     ${SV.mirror || snaps.length ? `✅ Copie de secours sur l’appareil · ${snaps.length} copie(s) datée(s)` : '⏳ Copie de secours en cours'}<br>
-    ${st ? '✅ Stockage protégé : le navigateur ne l’effacera pas' : sa ? 'ℹ️ Appli installée sur l’écran d’accueil : données conservées' : '⚠️ <b>Installez l’appli sur l’écran d’accueil</b> (Safari › Partager › Sur l’écran d’accueil) : sinon Safari peut effacer les données d’un site non visité pendant 7 jours.'}</div>
+    ${st ? '✅ Stockage protégé : le navigateur ne l’effacera pas' : sa ? 'ℹ️ Appli installée sur l’écran d’accueil : données conservées' : (IOS ? '⚠️ <b>Installez l’appli sur l’écran d’accueil</b> (Safari › Partager › Sur l’écran d’accueil) : sinon Safari peut effacer les données d’un site non visité pendant 7 jours.' : '⚠️ <b>Installez l’appli</b> (Chrome › menu ⋮ › Installer l’application) : le stockage sera mieux protégé.')}</div>
     ${snaps.length ? `<details style="margin-top:8px"><summary class="mu small">Revenir à une copie précédente</summary>${snaps.map(k => `<button class="li" onclick="snapRestore('${k}')"><span class="t"><b>${fmtDate(k.slice(5), { weekday: 'long', day: 'numeric', month: 'long' })}</b><small>Copie automatique du jour</small></span>${ic('right')}</button>`).join('')}</details>` : ''}`;
 }
 async function snapRestore(k) {

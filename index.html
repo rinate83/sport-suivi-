@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#070b14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ApexFit">
 <title>ApexFit — Suivi sportif, programmes et test de capacités</title>
@@ -19,7 +20,7 @@
 --ac:#22c55e;--ac2:#4ade80;--in:#818cf8;--warn:#f59e0b;--dan:#f43f5e;--r:20px;--nav:74px;
 --grad:linear-gradient(135deg,#22c55e,#14b8a6)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+html{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Roboto","Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--tx)}
 body{margin:0;min-height:100vh;padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 14px);
 background:radial-gradient(900px 420px at 100% -10%,rgba(34,197,94,.13),transparent 60%),radial-gradient(800px 380px at -10% 0,rgba(129,140,248,.12),transparent 60%),var(--bg);background-attachment:fixed}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -2608,7 +2609,7 @@ async function saveStatusHtml() {
   const st = SV.persisted, sa = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   return `<div class="mu small" style="line-height:1.7">${SV.err === 'plein' ? '⚠️ Mémoire pleine : faites une sauvegarde fichier' : `✅ Progression enregistrée automatiquement${SV.last ? ' (' + new Date(SV.last).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + ')' : ''}`}<br>
     ${SV.mirror || snaps.length ? `✅ Copie de secours sur l’appareil · ${snaps.length} copie(s) datée(s)` : '⏳ Copie de secours en cours'}<br>
-    ${st ? '✅ Stockage protégé : le navigateur ne l’effacera pas' : sa ? 'ℹ️ Appli installée sur l’écran d’accueil : données conservées' : '⚠️ <b>Installez l’appli sur l’écran d’accueil</b> (Safari › Partager › Sur l’écran d’accueil) : sinon Safari peut effacer les données d’un site non visité pendant 7 jours.'}</div>
+    ${st ? '✅ Stockage protégé : le navigateur ne l’effacera pas' : sa ? 'ℹ️ Appli installée sur l’écran d’accueil : données conservées' : (IOS ? '⚠️ <b>Installez l’appli sur l’écran d’accueil</b> (Safari › Partager › Sur l’écran d’accueil) : sinon Safari peut effacer les données d’un site non visité pendant 7 jours.' : '⚠️ <b>Installez l’appli</b> (Chrome › menu ⋮ › Installer l’application) : le stockage sera mieux protégé.')}</div>
     ${snaps.length ? `<details style="margin-top:8px"><summary class="mu small">Revenir à une copie précédente</summary>${snaps.map(k => `<button class="li" onclick="snapRestore('${k}')"><span class="t"><b>${fmtDate(k.slice(5), { weekday: 'long', day: 'numeric', month: 'long' })}</b><small>Copie automatique du jour</small></span>${ic('right')}</button>`).join('')}</details>` : ''}`;
 }
 async function snapRestore(k) {
@@ -2628,8 +2629,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '6.2', APP_DATE = '2026-11-27';
+const APP_VERSION = '6.3', APP_DATE = '2026-11-27';
 const CHANGELOG = [
+  ['6.3', '27/11/2026', 'Android : installation en un geste, bouton retour géré, raccourcis sur l’icône, police Android'],
   ['6.2', '27/11/2026', 'Bouton « Vérifier la mise à jour » en bas de chaque page, vérification automatique à l’ouverture'],
   ['6.1', '27/11/2026', 'Silhouette des muscles redessinée (bien calibrée) et muscles des grands exercices corrigés'],
   ['6.0', '27/11/2026', 'Difficulté réglable sur 5 crans pour chaque programme, coach qui conseille de monter ou baisser (et avis IA si activée), programmes vérifiés'],
@@ -3453,6 +3455,54 @@ function diffAfterSave(s) {
   setTimeout(() => toast(c.dir > 0 ? '🤖 Coach : ce programme a l’air trop facile pour vous. Touchez « 🎚️ » sur l’accueil pour monter d’un cran.' : '🤖 Coach : ce programme semble trop dur en ce moment. Touchez « 🎚️ » sur l’accueil pour l’alléger.', 6000), 2200);
 }
 
+// =====================================================================
+// ApexFit v6.3 : Android (Chrome, Samsung Internet…) aussi bien que l’iPhone
+// - bouton « Installer l’appli » (invite d’installation Android) + mode d’emploi iPhone
+// - bouton retour d’Android : ferme la fenêtre ouverte / revient à l’accueil au lieu de quitter l’appli
+// - raccourcis sur l’icône (appui long sur Android), vibrations, écran allumé natifs
+// =====================================================================
+const ANDROID = /Android/i.test(navigator.userAgent), STANDALONE = () => matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+let INSTALL_EVT = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL_EVT = e; if (typeof render === 'function' && route && ['home', 'profil'].includes(route.v)) render(); });
+window.addEventListener('appinstalled', () => { INSTALL_EVT = null; toast('✅ ApexFit est installée : retrouvez-la sur votre écran d’accueil'); });
+async function installApp() {
+  if (INSTALL_EVT) { INSTALL_EVT.prompt(); const r = await INSTALL_EVT.userChoice.catch(() => ({})); INSTALL_EVT = null; if (r.outcome === 'accepted') toast('📲 Installation en cours…'); render(); return; }
+  sheet(`<h2>📲 Installer ApexFit</h2>${IOS ? `<ol class="how"><li>Dans <b>Safari</b>, touchez le bouton Partager ⬆️ en bas de l’écran.</li><li>Choisissez <b>« Sur l’écran d’accueil »</b> puis « Ajouter ».</li><li>Ouvrez ApexFit depuis la nouvelle icône : plein écran, comme une vraie appli.</li></ol>`
+    : `<ol class="how"><li>Dans <b>Chrome</b>, touchez le menu <b>⋮</b> en haut à droite.</li><li>Choisissez <b>« Installer l’application »</b> (ou « Ajouter à l’écran d’accueil »).</li><li>Samsung Internet : menu ☰ › « Ajouter la page à » › « Écran d’accueil ».</li></ol>`}
+    <p class="mu small">L’appli fonctionne ensuite hors ligne, en plein écran, et garde vos données sur le téléphone.</p>`);
+}
+function installCard() {
+  if (STANDALONE() || S.installHide) return '';
+  return `<div class="card row" style="gap:12px;border-color:rgba(34,197,94,.45)"><span style="font-size:28px">📲</span><div style="flex:1"><b>Installez l’appli</b><div class="mu small">Plein écran, hors ligne, icône sur votre écran d’accueil${ANDROID ? ' (Android)' : IOS ? ' (iPhone)' : ''}.</div></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm pri" onclick="installApp()">Installer</button><button class="btn sm ghost" onclick="S.installHide=1;save();render()">Plus tard</button></div></div>`;
+}
+// ---------- bouton retour (Android) ----------
+const OVERLAY = '.rankup, #guide, #sheetBg, #live';
+const NAVB = { ign: 0, open: false };
+function overlayTop() { for (const sel of ['.rankup', '#sheetBg', '#guide', '#live']) { const e = document.querySelector(sel); if (e) return [sel, e]; } return null; }
+function navSync() {
+  const open = !!document.querySelector(OVERLAY);
+  if (open && !NAVB.open) { if (!(history.state && history.state.m)) history.pushState({ m: 1 }, ''); }
+  else if (!open && NAVB.open && history.state && history.state.m) { NAVB.ign++; history.back(); }
+  NAVB.open = open;
+}
+if (typeof MutationObserver !== 'undefined' && document.body) new MutationObserver(navSync).observe(document.body, { childList: true });
+window.addEventListener('popstate', () => {
+  if (NAVB.ign) { NAVB.ign--; return; }
+  const t = overlayTop();
+  if (t) {
+    const [sel, e] = t;
+    if (sel === '.rankup') e.remove();
+    else if (sel === '#sheetBg') closeSheet();
+    else if (sel === '#guide') { if (confirm('Arrêter la séance guidée ?')) guideEnd(); }
+    else if (sel === '#live') { if (TS) { if (confirm('Quitter le test ?')) endTest(); } else quitLive(); }
+    NAVB.open = false; if (document.querySelector(OVERLAY)) { history.pushState({ m: 1 }, ''); NAVB.open = true; }
+    return;
+  }
+  if (route.v !== 'home') { go(route.v === 'sport' ? 'sports' : 'home'); if (route.v !== 'home') history.pushState({ r: 1 }, ''); }
+});
+// une entrée d’historique par page hors accueil : « retour » revient à l’accueil avant de quitter
+function navPage() { if (route.v !== 'home' && !(history.state && (history.state.r || history.state.m))) history.pushState({ r: 1 }, ''); }
+
 </script>
 <script>
 const APEX_ID = 'apexfit-rinate83-7f3c9e'; // empreinte de l’auteur original
@@ -3528,7 +3578,7 @@ const e1rm = (kg, r) => kg * (1 + r / 30);
 
 // ===================== NAVIGATION =====================
 let route = { v: 'home' }, calMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
-function go(v, p = {}) { if (v === 'sport' && p.sp !== route.sp) { spTab = 'suivi'; libQ = ''; libG = 'Tous'; } route = Object.assign({ v }, p); render(); window.scrollTo(0, 0); }
+function go(v, p = {}) { if (v === 'sport' && p.sp !== route.sp) { spTab = 'suivi'; libQ = ''; libG = 'Tous'; } route = Object.assign({ v }, p); render(); window.scrollTo(0, 0); navPage(); }
 function render() {
   const v = route.v; document.body.classList.toggle('calm', !!S.calm);
   $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || (v === 'sport' && b.dataset.v === 'sports')));
@@ -4276,7 +4326,7 @@ function vHome() {
       <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="chipb ${r ? 'ok' : ''}" onclick="readyForm()">${r ? MODE[r.mode][0] + ' ' + MODE[r.mode][1] : '📝 Forme du jour'}</button>${diffChip()}${activePain().length ? `<button class="chipb bad" onclick="painForm()">🩹 ${activePain().map(z => ZONES[z]).join(', ')}</button>` : ''}<button class="chipb" onclick="openCoach()">🤖 Coach</button></div>
       ${doneToday.length ? '' : `<div class="grid2" style="margin-top:12px"><button class="btn pri" style="grid-column:1/-1" onclick="dayPlanSheet()">⚡ Séance du jour (20 · 40 · 60 min)</button>${nx ? `<button class="btn" onclick="startAdapted()">${ic('play')}${r && r.mode !== 'go' ? 'Séance adaptée' : 'Programme'}</button><button class="btn" onclick="startProgSession(1)">⏱ Express</button>` : `<button class="btn pri" onclick="plusMenu()">${ic('plus')}Nouvelle séance</button><button class="btn" onclick="go('programmes')">📋 Programmes</button>`}</div>`}</div>`;
   }
-  h += rehCard() + rankCard() + beginnerCard();
+  h += installCard() + rehCard() + rankCard() + beginnerCard();
   // ---- semaine + défi du mois
   h += `<div class="card hero"><div class="row" style="position:relative;gap:16px">
     <div class="ring" style="--p:${p}"><div><b>${w.days}/${goal}</b><small>jours</small></div></div>

@@ -3,10 +3,10 @@
 cd "$(dirname "$0")" && python3 - <<'PY'
 import os, json, hashlib
 s=open('src/head.html').read()
-s=s.replace('/*CSS*/',open('src/style.css').read()).replace('/*DATA*/',open('src/data.js').read()+'\n'+open('src/libx.js').read()+'\n'+open('src/v5.js').read()+'\n'+open('src/v51.js').read()+'\n'+open('src/v53.js').read()+'\n'+open('src/v54.js').read()+'\n'+open('src/v56.js').read()+'\n'+open('src/v57.js').read()+'\n'+open('src/v58.js').read()+'\n'+open('src/v59.js').read()+'\n'+open('src/v60.js').read()).replace('/*APP*/',open('src/app.js').read())
+s=s.replace('/*CSS*/',open('src/style.css').read()).replace('/*DATA*/',open('src/data.js').read()+'\n'+open('src/libx.js').read()+'\n'+open('src/v5.js').read()+'\n'+open('src/v51.js').read()+'\n'+open('src/v53.js').read()+'\n'+open('src/v54.js').read()+'\n'+open('src/v56.js').read()+'\n'+open('src/v57.js').read()+'\n'+open('src/v58.js').read()+'\n'+open('src/v59.js').read()+'\n'+open('src/v60.js').read()+'\n'+open('src/v62.js').read()).replace('/*APP*/',open('src/app.js').read())
 open('index.html','w').write(s)
 imgs=sorted('img/'+f for f in os.listdir('img') if not f.startswith('.') and os.path.isfile('img/'+f))
 h=hashlib.sha1((s+''.join(imgs)).encode()).hexdigest()[:10]
 open('sw.js','w').write(open('src/sw.js').read().replace('/*HASH*/',h).replace('/*IMGS*/',json.dumps(imgs)))
 PY
-node --check src/data.js && node --check src/libx.js && node --check src/v5.js && node --check src/v51.js && node --check src/v53.js && node --check src/v54.js && node --check src/v56.js && node --check src/v57.js && node --check src/v58.js && node --check src/v59.js && node --check src/v60.js && node --check src/app.js && node --check sw.js && echo "BUILD OK"
+node --check src/data.js && node --check src/libx.js && node --check src/v5.js && node --check src/v51.js && node --check src/v53.js && node --check src/v54.js && node --check src/v56.js && node --check src/v57.js && node --check src/v58.js && node --check src/v59.js && node --check src/v60.js && node --check src/v62.js && node --check src/app.js && node --check sw.js && echo "BUILD OK"
