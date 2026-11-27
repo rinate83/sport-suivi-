@@ -94,6 +94,7 @@ function prescribe(mv) {
     else if (best) src = ` (d’après votre meilleure série : 1RM ≈ ${Math.round(best)} kg)`;
     if (best) { const step = /haltère|kettlebell/i.test(m.mat) ? 1 : 2.5; kg = rnd(best / (1 + (reps + O.rir) / 30), step); }
   }
+  if (S.easy) { sets = Math.min(sets, S.sessions.length < 9 ? 2 : 3); rest = Math.max(rest, 75); if (kg) kg = rnd(kg * .9, /haltère|kettlebell/i.test(m.mat) ? 1 : 2.5); }
   const why = `${sets} × ${reps}${kg ? ` à ${String(kg).replace('.', ',')} kg` : ''}, repos ${restTxt(rest)} · ${O.n}, niveau ${NIV[lvl].toLowerCase()}${poly ? ', exercice poly-articulaire' : ', exercice d’isolation'}${src}.${!kg && !noKg ? ` Charge : un poids qui permet ${reps} répétitions en en gardant ${O.rir} « en réserve ».` : ''}`;
   return { sets, reps, kg, rest, why };
 }

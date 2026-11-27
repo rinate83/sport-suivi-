@@ -6,7 +6,7 @@ globalThis.window = globalThis; globalThis.__TEST__ = true;
 globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
 globalThis.document = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], createElement: el, body: el(), documentElement: el() };
 globalThis.matchMedia = () => ({ matches: false }); globalThis.addEventListener = () => {}; globalThis.innerWidth = 390; globalThis.innerHeight = 844;
-const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v51.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v53.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v54.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v56.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v57.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v51.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v53.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v54.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v56.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v57.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v58.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 (0, eval)(src.replace(/^(const|let) /gm, 'var ') + '\nglobalThis.__ctx = { get S() { return S; }, set S(v) { S = v; } };');
 let ok = 0; const t = (name, f) => Promise.resolve().then(f).then(() => { ok++; console.log('✓', name); }).catch(e => { console.error('✗', name, '\n ', e.message); process.exitCode = 1; });
 const S = () => __ctx.S;
@@ -177,6 +177,14 @@ await t('v5.7 : course (zones, prédictions, plan), vélo (plan en watts), nivea
   S().perf.ftp = 300; S().profile.poids = 70; const b = buildBikePlan({ goal: 'ftp', weeks: 8, days: 4 }); assert.ok(/27\d W/.test(b.weeks[0][0].blocks[0].d), 'sweet spot ≈ 270 W'); assert.equal(b.niv, 4, '4,3 W/kg = élite');
   Object.assign(S().profile, { sexe: 'h', age: 25 }); const r = scoreTest({ pompes: 70, squats: 75, gainage: 260, tractions: 25, souplesse: 4, cooper: 3400 }); assert.equal(r.level, 4); assert.equal(r.levelTxt, 'Élite');
   S().runPlan = null; S().perf = {};
+});
+await t('v5.8 : 70 succès sans erreur, rangs, débutant, programmes féminins, cycle', () => {
+  addBadges(); assert.ok(BADGES.length >= 70, BADGES.length); BADGES.forEach(b => { const [c, t] = b[4](); assert.ok(Number.isFinite(c) && t > 0, b[0]); assert.ok(BADGE_OF[b[0]], 'famille ' + b[0]); });
+  assert.equal(RANKS.length, 10); assert.equal(rankOf(0).r.n, 'Recrue'); assert.equal(rankOf(1300).r.n, 'Combattant'); assert.equal(rankOf(99999).r.n, 'Légende');
+  assert.equal(easierOf('pompe'), 'pompeincl'); ['premiers', 'courir30', 'feminin', 'postpartum'].forEach(id => { const p = PROGRAMS.find(x => x.id === id); assert.ok(p && p.weeks.length === p.sem, id); });
+  assert.ok(!PROGRAMS.find(x => x.id === 'postpartum').weeks.flat().some(s => (s.items || []).some(it => /crunch|saut|jump|burpee/i.test(it.mv))), 'pas de crunch ni de saut après bébé');
+  const d = new Date(); d.setDate(d.getDate() - 2); S().cycle = { start: ymd(d), len: 28 }; assert.equal(cyclePhase().n, 'Règles'); delete S().cycle;
+  S().easy = true; Object.assign(S().profile, { obj: 'muscle' }); const sv = S().sessions; S().sessions = []; assert.ok(prescribe('squatchaise').sets <= 2 && prescribe('squatchaise').rest >= 75); S().sessions = sv; S().easy = false;
 });
 console.log(`\n${ok} tests réussis`);
 
