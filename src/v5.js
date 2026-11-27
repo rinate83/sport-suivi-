@@ -62,14 +62,16 @@ function libGo(n) { LX.path = LX.path.slice(0, n); libRefresh(); }
 function libOpen(id) { LX.path.push(id); libRefresh(); const b = $('#libip') || $('#libi'); if (b) b.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
 function libInner() {
   const base = libBase(), q = norm(LX.q.trim());
-  let h = `<div class="seg" style="margin:10px 0"><button class="${LX.mode === 'body' && !LX.path.length ? 'on' : ''}" onclick="LX.mode='body';LX.path=[];libRefresh()">🧍 Silhouette</button><button class="${LX.mode === 'tree' || LX.path.length ? 'on' : ''}" onclick="LX.mode='tree';libRefresh()">📁 Dossiers</button></div>
+  const qk = LX.ctx === 'pick' && LX.mode === 'quick' && !LX.path.length;
+  let h = `<div class="seg" style="margin:10px 0">${LX.ctx === 'pick' ? `<button class="${qk ? 'on' : ''}" onclick="LX.mode='quick';LX.path=[];libRefresh()">⚡ Rapide</button>` : ''}<button class="${LX.mode === 'body' && !LX.path.length ? 'on' : ''}" onclick="LX.mode='body';LX.path=[];libRefresh()">🧍 Silhouette</button><button class="${LX.mode === 'tree' || LX.path.length ? 'on' : ''}" onclick="LX.mode='tree';libRefresh()">📁 Dossiers</button></div>
     <div class="chips hs">${EQG.map(([k, l]) => `<button class="chip ${LX.eq === k ? 'on' : ''}" onclick="LX.eq='${k}';libRefresh()">${l}</button>`).join('')}</div>
     <div class="chips hs" style="margin-top:6px">${[[0, 'Tous niveaux'], [1, 'Débutant'], [2, 'Intermédiaire'], [3, 'Avancé']].map(([k, l]) => `<button class="chip ${LX.niv === k ? 'on' : ''}" onclick="LX.niv=${k};libRefresh()">${l}</button>`).join('')}
     <button class="chip ${LX.sec ? 'on' : ''}" onclick="LX.sec=!LX.sec;libRefresh()" title="Inclure les exercices où ce muscle travaille en second">+ muscles secondaires</button></div>`;
   if (q) {
-    const R = libSort(base.filter(m => norm(m.n + ' ' + (m.en || '') + ' ' + m.mu + ' ' + m.mat).includes(q)));
+    const R = libSearch(LX.q, base);
     return h + `<div class="mu small" style="margin:12px 4px 8px">${R.length} résultat${R.length > 1 ? 's' : ''} pour « ${esc(LX.q)} »</div>${R.slice(0, 150).map(libRow).join('') || '<div class="empty">Aucun résultat</div>'}${R.length > 150 ? '<div class="mu tiny" style="text-align:center">Affinez la recherche pour voir la suite</div>' : ''}`;
   }
+  if (qk) return h + quickInner();
   if (LX.mode === 'body' && !LX.path.length) {
     const cnt = {}; Object.keys(ZN).forEach(k => cnt[k] = base.filter(m => (m.pk || []).includes(k) || (LX.sec && (m.sk || []).includes(k))).length);
     const mx = Math.max(1, ...Object.values(cnt));
@@ -94,7 +96,7 @@ function libRefresh() { const pk = $('#libip'); LX.ctx = pk ? 'pick' : 'view'; c
 function vLib() { $('#view').innerHTML = `<h1 class="vt">Exercices</h1><p class="mu small" style="margin:-6px 4px 10px">${LIB.length} mouvements classés par muscle et par type. Photos et consignes pour chacun.</p>${libExplorer('view')}`; }
 // choix d’un exercice pendant une séance (la fenêtre reste ouverte pour en ajouter plusieurs)
 function libPick(id) {
-  if (!L) return; L.items.push(newItem(id)); LX.added++; renderLive(); haptic(10); toast('✅ ' + mvName({ mv: id }) + ' ajouté');
+  if (!L) return; L.items.push(newItem(id)); LX.added++; LX.ids.push(id); libRefresh(); renderLive(); haptic(10); toast('✅ ' + mvName({ mv: id }) + ' ajouté');
   const b = $('#pkDone'); if (b) b.textContent = `Terminé (${LX.added})`;
 }
 

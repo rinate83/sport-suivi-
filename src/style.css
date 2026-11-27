@@ -323,3 +323,5 @@ html,body{overscroll-behavior-y:none}
 .macros b{font-size:18px;display:block}.macros small{color:var(--mu);font-size:11px}
 .podium{padding:8px 4px;border-bottom:1px solid var(--line);gap:10px}.podium:last-child{border:0}.podium .rk{width:28px;text-align:center;font-size:18px}.podium.me b{color:var(--ac2)}
 .mini>div{flex:1}.mzbox .bodyp{max-width:200px;margin:8px auto 4px}
+.bigclock.prep{color:#f59e0b}
+.toast{max-width:min(92vw,520px);line-height:1.4}

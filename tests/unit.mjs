@@ -6,7 +6,7 @@ globalThis.window = globalThis; globalThis.__TEST__ = true;
 globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
 globalThis.document = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], createElement: el, body: el(), documentElement: el() };
 globalThis.matchMedia = () => ({ matches: false }); globalThis.addEventListener = () => {}; globalThis.innerWidth = 390; globalThis.innerHeight = 844;
-const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v51.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 (0, eval)(src.replace(/^(const|let) /gm, 'var ') + '\nglobalThis.__ctx = { get S() { return S; }, set S(v) { S = v; } };');
 let ok = 0; const t = (name, f) => Promise.resolve().then(f).then(() => { ok++; console.log('✓', name); }).catch(e => { console.error('✗', name, '\n ', e.message); process.exitCode = 1; });
 const S = () => __ctx.S;
@@ -129,6 +129,23 @@ await t('défis : le classement voyage dans le lien compressé', async () => {
   const o = { i: 'abc123', n: 'Max de pompes', k: 'reps', m: 'pompe', a: today(), f: today(), b: 'Léa', s: { 'Léa': { v: 32, d: today() }, 'Tom': { v: 40, d: today() } } };
   const back = await unpack(await pack(o)); assert.deepEqual(back, o);
   assert.deepEqual(defiRank({ kind: 'reps', scores: o.s }).map(x => x[0]), ['Tom', 'Léa']); assert.deepEqual(defiRank({ kind: 'chrono', scores: o.s }).map(x => x[0]), ['Léa', 'Tom']);
+});
+await t('v5.1 : Ruffier pris à la montre ou P1 trop bas = score limité ; Confirmé exigeant', () => {
+  Object.assign(S().profile, { age: 30, sexe: 'h' });
+  const fit = scoreTest({ ruffier: [60, 110, 70] }); assert.equal(fit.scores.cardio, 3); assert.equal(scoreTest({ ruffier: [48, 80, 50] }).scores.cardio, 5);
+  assert.equal(scoreTest({ ruffier: [48, 80, 50], montre: true }).scores.cardio, 4);
+  const bad = scoreTest({ ruffier: [70, 85, 72], montre: true }); assert.equal(bad.scores.cardio, 3); assert.ok(bad.warn.length);
+  const r = scoreTest({ pompes: 40, squats: 40, gainage: 60, souplesse: 2, ruffier: [60, 100, 62] }); assert.equal(r.level, 2, 'un point moyen empêche « Confirmé »');
+});
+await t('v5.1 : prescription selon objectif, test et historique', () => {
+  Object.assign(S().profile, { obj: 'force', poids: 80, sexe: 'h' }); S().tests.push({ date: today(), level: 2, res: { pompes: 30, gainage: 80 } });
+  const a = prescribe('squat'); assert.ok(a.reps <= 6 && a.rest >= 150 && a.kg > 40 && a.kg < 120, JSON.stringify(a));
+  const c = prescribe('curl'); assert.ok(c.rest < a.rest && c.reps > a.reps);
+  S().profile.obj = 'poids'; const p = prescribe('pompe'); assert.equal(p.reps, 18); assert.ok(p.rest <= 60);
+  const g = prescribe('gainage'); assert.ok(g.sec >= 30 && g.sec <= 60, JSON.stringify(g)); S().tests.pop();
+});
+await t('v5.1 : recherche tolérante (« dev couché », « bench », mots dans le désordre)', () => {
+  assert.equal(libSearch('dev couché', LIB)[0].id, 'dc'); assert.ok(libSearch('bench', LIB).some(m => m.id === 'dc')); assert.ok(libSearch('haltères développé incliné', LIB).some(m => m.id === 'dih'));
 });
 console.log(`\n${ok} tests réussis`);
 

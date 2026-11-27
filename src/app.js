@@ -1123,10 +1123,14 @@ function startReady(i) { const r = READY[i]; if (r) startLive(personalize(JSON.p
 function quickStart(sport, mv) { startLive({ sport, nom: mvById(mv).n, items: SPORTS[sport].kind === 'cardio' ? null : [newItem(mv)], blocks: SPORTS[sport].kind === 'cardio' ? [{ t: mvById(mv).n, d: mvById(mv).dose || '' }] : null }); }
 function newItem(mv) { const it = newItem0(mv); if (L && !L.tplMode) applySuggestions([it]); return it; }
 function newItem0(mv) {
-  const m = mvById(mv), timed = m && m.t ? true : m && /(\d+)\s*s\b|min/.test(m.dose || '') && /gainage|Postures|Hanches|Dos|Jambes|Cardio|Gainage/.test(m.g) && !/rep/.test(m.dose);
-  const last = lastPerf(mv);
-  if (last) return { mv, rest: 90, sets: last.sets.map(z => ({ reps: z.reps, kg: z.kg, sec: z.sec })) };
-  return { mv, rest: timed ? 30 : 90, sets: (m && m.t === 600 ? [1] : [1, 2, 3]).map(() => timed ? { sec: m && m.t || 30 } : { reps: 10, kg: '' }) };
+  const m = mvById(mv), rx = prescribe(mv), last = lastPerf(mv);
+  if (last) {
+    const L0 = last.sets.filter(z => z.w !== 'E'), ref = L0.at(-1) || last.sets.at(-1), n = rx ? Math.max(rx.sets, 1) : L0.length || 3;
+    const it = { mv, rest: rx ? rx.rest : 90, sets: [...Array(n)].map((_, k) => { const z = L0[k] || ref; return { reps: z.reps, kg: z.kg, sec: z.sec }; }) };
+    if (rx) { it.rx = `🎯 Conseillé : ${rx.sets} séries${rx.sec != null ? '' : ', charge de votre dernière séance (l’appli la fait progresser)'}, repos ${restTxt(rx.rest)} pour votre objectif.`; it.rx0 = rx.rest; } return it;
+  }
+  if (!rx) return { mv, rest: 90, sets: [1, 2, 3].map(() => ({ reps: 10, kg: '' })) };
+  return { mv, rest: rx.rest, rx: '🎯 Conseillé pour vous : ' + rx.why, rx0: rx.rest, sets: [...Array(rx.sets)].map(() => rx.sec != null ? { sec: rx.sec } : { reps: rx.reps, kg: rx.kg === '' ? '' : rx.kg }) };
 }
 function lastPerf(mv) { for (const s of [...S.sessions].sort((a, b) => b.date.localeCompare(a.date))) { const it = (s.items || []).find(i => i.mv === mv && i.sets.some(z => z.done)); if (it) return { date: s.date, sets: it.sets.filter(z => z.done) }; } return null; }
 
@@ -1398,7 +1402,7 @@ function renderLive() {
       return `<div class="ex ${tag ? 'ss' : ''} ${tag && !it.ss ? 'ssend' : ''}">${tag ? `<span class="sstag">🔗 ${tag}</span>` : ''}<div class="eh">${m ? `<span onclick="openMv('${it.mv}',1)" style="cursor:pointer">${mvImg(it.mv, 'thumb')}</span>` : ''}<b onclick="openMv('${it.mv}',1)" style="cursor:pointer">${esc(mvName(it))} <span class="mu">${m ? ic('info', 'i small') : ''}</span></b>
         <button class="btn sm ghost" onclick="L.items.splice(${i},1);renderLive()">${ic('trash')}</button></div>
         <div class="row" style="justify-content:space-between;margin:-2px 0 8px;flex-wrap:wrap;gap:6px">${it.pyr ? '<span class="pill ok">🔺 Pyramide : montez puis redescendez</span>' : it.test ? '<span class="pill warn">🏁 Test : le maximum de répétitions propres</span>' : '<span></span>'}<span class="stepper sm"><span class="mu tiny" style="margin-right:4px">⏱ Repos</span><button onclick="liveRest(${i},-15)">−</button><span id="lr${i}">${restTxt(it.rest || 0)}</span><button onclick="liveRest(${i},15)">+</button></span></div>
-        ${it.sug && !L.tplMode ? `<div class="sug ${it.sug.up ? 'up' : it.sug.down ? 'down' : ''}">${esc(it.sug.why)}${it.sug.next ? ` <button class="btn sm pri" style="margin-left:6px;padding:4px 10px" onclick="switchMv(${i},'${it.sug.next}')">Passer</button>` : ''}</div>` : ''}${it.tempo && TEMPO[it.tempo] ? `<div class="last">${TEMPO[it.tempo][0]} Tempo : ${TEMPO[it.tempo][1]}</div>` : ''}${!L.tplMode && hasKg && it.sets[0] && warmup(it.mv, +it.sets[0].kg) ? `<div class="last">🔥 ${warmup(it.mv, +it.sets[0].kg)}</div>` : ''}
+        ${it.rx && !it.sug ? `<div class="last" style="color:#a5b4fc">${esc(it.rx)}</div>` : ''}${it.sug && !L.tplMode ? `<div class="sug ${it.sug.up ? 'up' : it.sug.down ? 'down' : ''}">${esc(it.sug.why)}${it.sug.next ? ` <button class="btn sm pri" style="margin-left:6px;padding:4px 10px" onclick="switchMv(${i},'${it.sug.next}')">Passer</button>` : ''}</div>` : ''}${it.tempo && TEMPO[it.tempo] ? `<div class="last">${TEMPO[it.tempo][0]} Tempo : ${TEMPO[it.tempo][1]}</div>` : ''}${!L.tplMode && hasKg && it.sets[0] && warmup(it.mv, +it.sets[0].kg) ? `<div class="last">🔥 ${warmup(it.mv, +it.sets[0].kg)}</div>` : ''}
         ${last && !L.tplMode ? `<div class="last">Dernière fois (${fmtDate(last.date, { day: 'numeric', month: 'short' })}) : ${last.sets.map(z => z.sec ? z.sec + ' s' : z.reps + (z.kg ? '×' + z.kg : '')).join(' · ')}</div>` : ''}
         <div class="set ${timed ? 't3' : hasKg ? '' : 't3'}"><span></span>${timed ? '<span class="lab">Durée (s)</span>' : '<span class="lab">Reps</span>' + (hasKg ? `<span class="lab" onclick="plateCalc(+L.items[${i}].sets[0].kg||60)" style="cursor:pointer">Kg 🧮</span>` : '')}<span></span></div>
         ${it.sets.map((z, j) => `<div class="set ${timed || !hasKg ? 't3' : ''} ${z.done ? 'done' : ''}"><span class="n ${z.w ? 'w' + z.w : ''}" onclick="cycleSetType(${i},${j})" title="Type de série">${z.w ? SET_TYPES[z.w][0] : j + 1}</span>
@@ -1421,8 +1425,8 @@ function renderLive() {
 function addSet(i) { const s = L.items[i].sets, p = s.at(-1) || { reps: 10, kg: '' }; s.push(p.sec != null ? { sec: p.sec } : { reps: p.reps, kg: p.kg }); renderLive(); }
 function toggleSet(i, j) {
   const it = L.items[i], z = it.sets[j];
-  if (z.sec != null && !z.done) { const go = () => countdown(z.sec, mvName(it), () => { z.done = true; z.t = Date.now(); renderLive(); setDoneFx(i, j); afterSet(i, j); }); const pr = S.prepSec ?? 5; return pr ? countdown(pr, 'Mettez-vous en place', go) : go(); }
-  z.done = !z.done; if (z.done) z.t = Date.now(); else delete z.t; renderLive(); if (z.done) { setDoneFx(i, j); afterSet(i, j); }
+  if (z.sec != null && !z.done) { const go = () => countdown(z.sec, mvName(it), () => { z.done = true; z.t = Date.now(); renderLive(); setDoneFx(i, j); restCheckLong(i, j); afterSet(i, j); }); const pr = S.prepSec ?? 5; return pr ? countdown(pr, 'Mettez-vous en place', go) : go(); }
+  z.done = !z.done; if (z.done) z.t = Date.now(); else delete z.t; renderLive(); if (z.done) { setDoneFx(i, j); restCheckLong(i, j); afterSet(i, j); }
 }
 function setDoneFx(i, j) {
   haptic(15);
@@ -1444,8 +1448,8 @@ function restStart(sec, i, j) {
   if (!sec) return; restStop(); const end = Date.now() + sec * 1000, tot = sec;
   const b = document.createElement('div'); b.className = 'restbar'; b.id = 'restbar';
   b.innerHTML = `<span class="big" id="restT">${mmss(sec)}</span><div style="flex:1;min-width:0"><b>Repos</b><div class="mu tiny" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ensuite : ${esc(nextLabel(i, j))}</div></div>
-    <button class="btn sm" onclick="rest.end+=15000">+15</button><button class="btn sm pri" onclick="restStop()">Passer</button><span class="prog" id="restP"></span>`;
-  document.body.appendChild(b); rest = { end, t: null, s10: false }; say('Repos ' + sayDur(sec));
+    <button class="btn sm" onclick="rest.end+=15000">+15</button><button class="btn sm pri" onclick="restSkip()">Passer</button><span class="prog" id="restP"></span>`;
+  document.body.appendChild(b); rest = { end, t: null, s10: false, start: Date.now(), i, j, tot: sec }; say('Repos ' + sayDur(sec));
   rest.t = setInterval(() => { const r = Math.max(0, (rest.end - Date.now()) / 1000); $('#restT').textContent = mmss(Math.ceil(r)); $('#restP').style.width = (100 - r / tot * 100) + '%'; const rb = $('#restbar'); rb && rb.classList.toggle('last', r <= 3); if (r <= 3 && r > 2.8) beep(660, 120); if (r <= 10 && !rest.s10 && tot > 15) { rest.s10 = true; say('Dix secondes'); } if (r <= 0) { beep(990, 400); const ns = nextSet(i, j); restStop(); if (ns) { announce(ns[0], ns[1], 'C’est reparti. '); focusSet(ns[0], ns[1]); } else say('Toutes les séries sont faites, bravo !'); } }, 200);
 }
 function restDone() { const d = rest && rest.done; restStop(); if (d) d(); }
@@ -1456,7 +1460,7 @@ function countdown(sec, label, done) {
   document.body.appendChild(b); beep(880, 150); say(label + ', ' + sayDur(sec)); rest = { done, t: setInterval(() => { r--; if (r === 10 && sec > 20) say('Dix secondes'); const t = $('#restT'); if (t) t.textContent = mmss(Math.max(0, r)); if (r === 3 || r === 2 || r === 1) beep(660, 100); if (r <= 0) { beep(990, 450); say('Terminé'); restDone(); } }, 1000) };
 }
 function pickExo() {
-  LX.added = 0;
+  LX.added = 0; LX.ids = []; LX.q = ''; LX.mode = 'quick'; LX.path = []; LX.qz = 'all'; LX.more = false;
   sheet(`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Ajouter des exercices</h2><button class="btn sm pri" id="pkDone" onclick="closeSheet()">Terminé</button></div>
     <p class="mu tiny" style="margin:4px 2px 0">Touchez autant d’exercices que vous voulez : ils s’ajoutent à la séance.</p>${libExplorer('pick')}
     <button class="li" style="margin-top:10px" onclick="const n=prompt('Nom de l’exercice :');if(n){L.items.push({mv:'perso_'+uid(),n,rest:90,sets:[{reps:10,kg:''},{reps:10,kg:''},{reps:10,kg:''}]});closeSheet();renderLive()}"><span class="em">✍️</span><span class="t"><b>Exercice personnalisé</b><small>Hors bibliothèque</small></span>${ic('plus')}</button>`);
@@ -1556,20 +1560,21 @@ function renderTest() {
     `<span></span><button class="btn pri" onclick="saveTestProfile()">Continuer</button>`);
   if (st === 1) return testShell('Échauffement — 6 minutes', `<p class="mu">Indispensable avant de pousser au maximum. Suivez le minuteur.</p>
       ${[['Marche sur place puis trottinement', '1 min'], ['Jumping jacks', '1 min'], ['Rotations d’épaules et de hanches', '1 min'], ['10 squats lents + 10 fentes', '1 min 30'], ['5 pompes faciles (genoux)', '30 s'], ['Montées de genoux', '1 min']].map(([a, b]) => `<div class="block"><span class="ck"></span><div style="flex:1"><b>${a}</b><div class="mu small">${b}</div></div></div>`).join('')}
-      <div class="bigclock" id="tC">06:00</div><button class="btn w" onclick="testTimer(360,'tC')">${ic('play')}Lancer le minuteur</button>`,
+      <div class="tip" style="margin-top:10px">📋 <b>Déroulé :</b> les tests se font dans l’ordre, <b>sans les enchaîner</b>. Chacun est un effort maximal : l’appli vous indique le temps de récupération avant chaque test (1 à 3 min) avec un minuteur. Chaque chrono démarre après 5 s de préparation.</div><div class="bigclock" id="tC">06:00</div><button class="btn w" onclick="testTimer(360,'tC',1)">${ic('play')}Lancer le minuteur</button>`,
     `${back}<button class="btn pri" onclick="TS.step++;renderTest()">Je suis échauffé</button>`);
   const ti = st - 2;
   if (ti < TESTS.length) {
     const t = TESTS[ti], m = mvById(t.mv), v = TS.res[t.id];
-    let body = `${mvImg(t.img || t.mv, 'big')}<p>${esc(t.how)}</p>${m && !t.img ? `<button class="btn sm" onclick="openMv('${m.id}',1)">${ic('info')}Technique : ${esc(m.n)}</button>` : ''}${t.f_note && P.sexe === 'f' ? `<p class="mu small">${t.f_note}</p>` : ''}`;
+    let body = `${testRestHTML(t, ti)}${mvImg(t.img || t.mv, 'big')}<p>${esc(t.how)}</p>${m && !t.img ? `<button class="btn sm" onclick="openMv('${m.id}',1)">${ic('info')}Technique : ${esc(m.n)}</button>` : ''}${t.f_note && P.sexe === 'f' ? `<p class="mu small">${t.f_note}</p>` : ''}`;
     if (t.choices) body += `<div class="choice">${t.choices.map((c, i) => `<button class="btn ${v === i ? 'on' : ''}" onclick="TS.res.${t.id}=${i};renderTest()">${c}</button>`).join('')}</div>`;
     else if (t.cardio) {
       body += `<div class="seg" style="margin-top:14px"><button class="${TS.cardio === 'cooper' ? 'on' : ''}" onclick="TS.cardio='cooper';renderTest()">🏃 Cooper 12 min</button><button class="${TS.cardio === 'ruffier' ? 'on' : ''}" onclick="TS.cardio='ruffier';renderTest()">❤️ Ruffier (maison)</button></div>`;
       body += TS.cardio === 'cooper' ? `<p class="mu small">Sur une piste ou un parcours mesuré (montre GPS), courez à allure régulière le plus loin possible en 12 minutes. Marcher est autorisé.</p><div class="bigclock" id="tC">12:00</div><button class="btn w" onclick="testTimer(720,'tC')">${ic('play')}Lancer 12 min</button>
           <label class="f">Distance parcourue (mètres)<input class="in" type="number" inputmode="numeric" id="tV" value="${TS.res.cooper || ''}" placeholder="2300"></label>`
-        : `<ol class="how"><li>Allongé 5 min au calme, puis prenez votre pouls sur 15 s × 4 → <b>P0</b>.</li><li>Faites 30 squats complets en 45 secondes.</li><li>Debout aussitôt : pouls sur 15 s × 4 → <b>P1</b>.</li><li>Allongé, 1 minute après la fin : pouls → <b>P2</b>.</li></ol>
-          <div class="bigclock" id="tC">00:45</div><button class="btn w" onclick="testTimer(45,'tC')">${ic('play')}Minuteur 45 s</button>
-          <div class="grid3"><label class="f">P0<input class="in" type="number" id="r0" value="${(TS.res.ruffier || [])[0] || ''}"></label><label class="f">P1<input class="in" type="number" id="r1" value="${(TS.res.ruffier || [])[1] || ''}"></label><label class="f">P2<input class="in" type="number" id="r2" value="${(TS.res.ruffier || [])[2] || ''}"></label></div>`;
+        : `<ol class="how"><li>Allongé 5 min au calme, comptez votre pouls 15 s puis × 4 → <b>P0</b>.</li><li>Debout, 30 squats complets en 45 s (un au bip toutes les 1,5 s).</li><li>Aussitôt, debout : pouls 15 s × 4 → <b>P1</b>.</li><li>Allongé, 1 minute après la fin des squats : pouls 15 s × 4 → <b>P2</b>.</li></ol>
+          <div class="card" style="text-align:center"><div class="bigclock" id="rgStart" style="font-size:22px;margin:0 0 8px">Test guidé pas à pas</div><div id="rgBox"></div><button class="btn pri w" style="margin-top:8px" onclick="ruffierGuide()">${ic('play')}Démarrer le test guidé (bips + minuteurs)</button></div>
+          <div class="grid3"><label class="f">P0 (repos)<input class="in" type="number" inputmode="numeric" id="r0" placeholder="ex. 68" value="${(TS.res.ruffier || [])[0] || ''}"></label><label class="f">P1 (après)<input class="in" type="number" inputmode="numeric" id="r1" placeholder="ex. 124" value="${(TS.res.ruffier || [])[1] || ''}"></label><label class="f">P2 (1 min)<input class="in" type="number" inputmode="numeric" id="r2" placeholder="ex. 88" value="${(TS.res.ruffier || [])[2] || ''}"></label></div>
+          <label class="row" style="gap:8px;margin:6px 2px"><input type="checkbox" id="rW" ${TS.res.montre ? 'checked' : ''}> <span class="small">J’ai pris P1 / P2 avec une montre connectée</span></label>${RUFFIER_WATCH}${RUFFIER_WHAT}`;
     } else {
       if (t.timer) body += `<div class="bigclock" id="tC">${mmss(t.timer)}</div><button class="btn w" onclick="testTimer(${t.timer},'tC')">${ic('play')}Lancer ${t.timer} s</button>`;
       if (t.stopwatch) body += `<div class="bigclock" id="tC">00:00</div><div class="grid2"><button class="btn" onclick="testWatch('tC')">${ic('play')}Départ</button><button class="btn" onclick="testWatchStop()">${ic('check')}Stop</button></div>`;
@@ -1588,13 +1593,13 @@ function saveTestProfile() {
 }
 function saveTestValue(ti) {
   const t = TESTS[ti];
-  if (t.cardio) { if (TS.cardio === 'cooper') { const v = +$('#tV').value; if (!v) return toast('Indiquez la distance (ou passez au test Ruffier)'); TS.res.cooper = v; delete TS.res.ruffier; } else { const a = [+$('#r0').value, +$('#r1').value, +$('#r2').value]; if (a.some(x => !x)) return toast('Indiquez les 3 mesures de pouls'); TS.res.ruffier = a; delete TS.res.cooper; } }
+  if (t.cardio) { if (TS.cardio === 'cooper') { const v = +$('#tV').value; if (!v) return toast('Indiquez la distance (ou passez au test Ruffier)'); TS.res.cooper = v; delete TS.res.ruffier; } else { const a = [+$('#r0').value, +$('#r1').value, +$('#r2').value]; if (a.some(x => !x)) return toast('Indiquez les 3 mesures de pouls'); TS.res.ruffier = a; TS.res.montre = $('#rW').checked; delete TS.res.cooper; } }
   else if (!t.choices) { const v = $('#tV').value; if (v === '' && !t.optional) return toast('Indiquez votre résultat'); if (v !== '') TS.res[t.id] = +v; else delete TS.res[t.id]; }
   else if (TS.res[t.id] == null) return toast('Choisissez une réponse');
   TS.step++; renderTest();
 }
-function testTimer(sec, id) { clearInterval(TS.t); let r = sec; beep(880, 150); TS.t = setInterval(() => { r--; const e = $('#' + id); if (!e) return clearInterval(TS.t); e.textContent = mmss(Math.max(0, r)); if (r <= 3 && r > 0) beep(660, 100); if (r <= 0) { clearInterval(TS.t); beep(990, 500); } }, 1000); }
-function testWatch(id) { clearInterval(TS.t); const t0 = Date.now(); beep(880, 150); TS.t = setInterval(() => { const e = $('#' + id); if (!e) return clearInterval(TS.t); e.textContent = mmss((Date.now() - t0) / 1000); TS.w = Math.round((Date.now() - t0) / 1000); }, 250); }
+function testTimer(sec, id, noPrep) { clearInterval(TS.t); if (!noPrep) return testPrep(id, () => testTimer(sec, id, 1)); let r = sec; beep(880, 150); TS.t = setInterval(() => { r--; const e = $('#' + id); if (!e) return clearInterval(TS.t); e.textContent = mmss(Math.max(0, r)); if (r <= 3 && r > 0) beep(660, 100); if (r <= 0) { clearInterval(TS.t); beep(990, 500); } }, 1000); }
+function testWatch(id, go) { clearInterval(TS.t); if (!go) return testPrep(id, () => testWatch(id, 1)); const t0 = Date.now(); beep(880, 150); TS.t = setInterval(() => { const e = $('#' + id); if (!e) return clearInterval(TS.t); e.textContent = mmss((Date.now() - t0) / 1000); TS.w = Math.round((Date.now() - t0) / 1000); }, 250); }
 function testWatchStop() { clearInterval(TS.t); beep(990, 300); if (TS.w) $('#tV').value = TS.w; }
 // barèmes : seuils [faible, moyen, bon, très bon] -> score 1..5, ajustés avec l'âge
 function band(v, th) { let s = 1; th.forEach(t => { if (v >= t) s++; }); return s; }
@@ -1607,19 +1612,25 @@ function scoreTest(res) {
   if (res.gainage != null) sc.gainage = band(res.gainage, adj(T('gainage')[sx]));
   if (res.souplesse != null) sc.souplesse = res.souplesse + 1;
   if (res.cooper) { sc.cardio = band(res.cooper, COOPER[sx].map(v => v - Math.round(100 * Math.max(0, (age - 30) / 10)))); info.vo2 = Math.max(10, (res.cooper - 504.9) / 44.73); info.vma = res.cooper / 200 * 1.05; }
-  if (res.ruffier) { const [a, b, c] = res.ruffier, ix = (a + b + c - 200) / 10; info.ruffier = ix; sc.cardio = ix < 0 ? 5 : ix < 5 ? 4 : ix < 10 ? 3 : ix < 15 ? 2 : 1; }
+  const warn = [];
+  if (res.ruffier) {
+    const [a, b, c] = res.ruffier, ix = (a + b + c - 200) / 10, dk = ((b - 70) + 2 * (c - a)) / 10; info.ruffier = ix; info.dickson = dk;
+    const s1 = ix <= 0 ? 5 : ix <= 5 ? 4 : ix <= 10 ? 3 : ix <= 15 ? 2 : 1, s2 = dk <= 0 ? 5 : dk <= 2 ? 4 : dk <= 4 ? 3 : dk <= 6 ? 2 : 1; sc.cardio = s2 < s1 - 1 ? s1 - 1 : s1; // Ruffier, corrigé si Dickson (moins sensible au pouls de repos) est nettement moins bon
+    if (b - a < 25) { sc.cardio = Math.min(sc.cardio, 3); warn.push(`Pouls après les squats (P1 = ${b}) seulement ${b - a} au-dessus du repos : c’est inhabituellement bas. Squats complets et cadence respectée ? Pouls pris tout de suite ?${res.montre ? ' Avec une montre, la valeur est souvent en retard.' : ''} Score cardio limité à « Moyen » par prudence.`); }
+    else if (res.montre) { sc.cardio = Math.min(sc.cardio, 4); warn.push('P1 et P2 pris avec une montre : souvent trop bas juste après l’effort, donc un indice trop flatteur. Score cardio limité à « Bon » ; refaites le test en comptant vous-même pour un résultat sûr.'); }
+  }
   const vals = Object.values(sc), avg = vals.reduce((a, b) => a + b, 0) / (vals.length || 1);
-  const level = avg < 2.4 ? 1 : avg < 3.6 ? 2 : 3;
+  const mn = Math.min(...vals), level = avg >= 3.9 && mn >= 3 && vals.length >= 4 ? 3 : avg >= 2.8 ? 2 : 1;
   if (P.poids && P.taille) info.imc = P.poids / (P.taille / 100) ** 2;
-  return { scores: sc, avg, level, levelTxt: NIV[level], info, res: { ...res } };
+  return { scores: sc, avg, level, levelTxt: NIV[level], info, warn, res: { ...res }, v51: 1 };
 }
 function testResultHTML(r, fresh) {
-  const sc = r.scores, weak = Object.entries(sc).sort((a, b) => a[1] - b[1])[0], strong = Object.entries(sc).sort((a, b) => b[1] - a[1])[0], word = ['', 'À travailler', 'Faible', 'Moyen', 'Bon', 'Excellent'];
-  let h = `<div class="card hero" style="text-align:center"><div class="mu small">Niveau global</div><div style="font-size:30px;font-weight:800;margin:4px 0">${r.levelTxt}</div><div class="mu small">Score moyen ${r.avg.toFixed(1)} / 5</div></div>
-    <div class="card"><canvas id="radar" class="ch" height="300"></canvas>${Object.entries(QUAL).filter(([k]) => sc[k]).map(([k, v]) => `<div class="score"><span>${v}</span><div class="pbar"><i style="width:${sc[k] * 20}%"></i></div><b style="width:78px;text-align:right;font-size:13px">${word[sc[k]]}</b></div>`).join('')}</div>`;
+  const sc = r.scores, weak = Object.entries(sc).sort((a, b) => a[1] - b[1])[0], strong = Object.entries(sc).sort((a, b) => b[1] - a[1])[0], word = ['', 'Insuffisant', 'Faible', 'Moyen', 'Bon', 'Très bon'];
+  let h = `<div class="card hero" style="text-align:center"><div class="mu small">Niveau global</div><div style="font-size:30px;font-weight:800;margin:4px 0">${r.levelTxt}</div><div class="mu small">Score moyen ${r.avg.toFixed(1)} / 5</div><div class="mu tiny" style="margin-top:6px;line-height:1.45">Repères : la population générale de votre âge et de votre sexe (pas des sportifs entraînés). « Confirmé » demande au moins 4 tests et aucun point faible.</div></div>
+    <div class="card"><canvas id="radar" class="ch" height="300"></canvas>${Object.entries(QUAL).filter(([k]) => sc[k]).map(([k, v]) => `<div class="score"><span>${v}</span><div class="pbar"><i style="width:${sc[k] * 20}%"></i></div><b style="width:78px;text-align:right;font-size:13px">${word[sc[k]]}</b></div><div class="mu tiny" style="margin:-4px 0 6px">${PCTL[sc[k]]}</div>`).join('')}</div>${(r.warn || []).map(w => `<div class="tip" style="border-color:rgba(245,158,11,.5)">⚠️ ${w}</div>`).join('')}`;
   const I = r.info, R = r.res;
   h += `<div class="card"><b>Vos mesures</b><div class="mu small" style="margin-top:6px;line-height:1.7">${R.pompes != null ? `Pompes : <b>${R.pompes}</b> · ` : ''}${R.squats != null ? `Squats/min : <b>${R.squats}</b> · ` : ''}${R.gainage != null ? `Gainage : <b>${R.gainage} s</b> · ` : ''}${R.tractions != null ? `Tractions : <b>${R.tractions}</b> · ` : ''}${R.souplesse != null ? `Souplesse : <b>${TESTS.find(t => t.id === 'souplesse').choices[R.souplesse]}</b>` : ''}
-    ${R.cooper ? `<br>Cooper : <b>${R.cooper} m</b> → VO₂max estimée <b>${I.vo2.toFixed(0)}</b> ml/kg/min · VMA ≈ <b>${I.vma.toFixed(1)} km/h</b>` : ''}${I.ruffier != null ? `<br>Indice de Ruffier : <b>${I.ruffier.toFixed(1)}</b>` : ''}${I.imc ? `<br>IMC : <b>${I.imc.toFixed(1)}</b>` : ''}</div></div>`;
+    ${R.cooper ? `<br>Cooper : <b>${R.cooper} m</b> → VO₂max estimée <b>${I.vo2.toFixed(0)}</b> ml/kg/min · VMA ≈ <b>${I.vma.toFixed(1)} km/h</b>` : ''}${I.ruffier != null ? `<br>Indice de Ruffier : <b>${I.ruffier.toFixed(1)}</b> (repère : 0 à 5 bon, 5 à 10 moyen, plus de 10 faible)${I.dickson != null ? ` · Dickson : <b>${I.dickson.toFixed(1)}</b>` : ''} — pouls ${R.ruffier.join(' / ')}${R.montre ? ' (montre)' : ''}` : ''}${I.imc ? `<br>IMC : <b>${I.imc.toFixed(1)}</b>` : ''}</div></div>`;
   if (I.vma) h += `<div class="card"><b>🏃 Vos allures d’entraînement</b><div class="mu small" style="margin-top:6px;line-height:1.8">Endurance fondamentale (70 % VMA) : <b>${pace(60 / (I.vma * .7))}/km</b><br>Seuil (85 %) : <b>${pace(60 / (I.vma * .85))}/km</b><br>Fractionné court (100 %) : <b>${pace(60 / I.vma)}/km</b> · 400 m en <b>${mmss(400 / (I.vma / 3.6))}</b></div></div>`;
   h += `<div class="card"><b>💡 Analyse</b><p class="small" style="line-height:1.55">Point fort : <b>${QUAL[strong[0]]}</b>. À améliorer en priorité : <b>${QUAL[weak[0]]}</b>.
     ${weak[0] === 'cardio' ? 'Ajoutez 2 séances d’endurance fondamentale par semaine.' : weak[0] === 'souplesse' ? 'Ajoutez 10 min de mobilité après chaque séance (programme Mobilité).' : weak[0] === 'gainage' ? 'Terminez chaque séance par 3 séries de gainage.' : 'Les séances de renforcement de votre programme cibleront ce point.'}</p></div>`;
@@ -1741,7 +1752,7 @@ function vProfil() {
   h += `<h3 class="sec">Tests de capacités</h3>${testEvo()}${retestDue() ? '<div class="tip" style="margin-bottom:8px">🧪 Votre dernier test date de plus de 6 semaines : refaites-le pour mesurer vos progrès.</div>' : ''}${S.tests.length ? S.tests.map((t, i) => `<button class="li" onclick="showTest(${i})"><span class="em">🧪</span><span class="t"><b>${t.levelTxt} · ${t.avg.toFixed(1)}/5</b><small>${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>${ic('right')}</button>`).reverse().join('') : ''}<button class="btn w" style="margin-top:8px" onclick="startTest()">${ic('test')}${S.tests.length ? 'Refaire le test (conseillé toutes les 6 semaines)' : 'Faire le test'}</button>`;
   h += `<h3 class="sec">Données</h3><div class="card"><p class="mu small" style="margin-top:0">Vos données restent sur cet appareil. Sauvegardez-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div class="grid2"><button class="btn" onclick="exportData()">⬇️ Sauvegarder</button><label class="btn" style="cursor:pointer">⬆️ Restaurer<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label></div>
     <button class="btn dan w" style="margin-top:8px" onclick="if(confirm('Effacer toutes les données ?')&&confirm('Vraiment tout effacer ?')){localStorage.removeItem(KEY);localStorage.removeItem('apexfit_state');S=blank();save();render()}">Tout effacer</button></div>
-    <p class="mu tiny" style="text-align:center;margin:18px 0">ApexFit v5.0 · données 100 % locales<br>Photos d’exercices : free-exercise-db (domaine public)</p>`;
+    <p class="mu tiny" style="text-align:center;margin:18px 0">ApexFit v5.1 · données 100 % locales<br>Photos d’exercices : free-exercise-db (domaine public)</p>`;
   $('#view').innerHTML = h;
   bodyChart(); loadThumbs(); drawTestEvo();
 }
@@ -1934,7 +1945,7 @@ if (!window.__TEST__) {
 
 $('#nav').innerHTML = `<button data-v="home" onclick="go('home')">${ic('home')}Accueil</button><button data-v="sports" onclick="go('sports')">${ic('grid')}Sports</button>
   <button class="plus" onclick="plusMenu()" aria-label="Nouvelle séance">${ic('plus')}</button><button data-v="programmes" onclick="go('programmes')">${ic('list')}Programmes</button><button data-v="profil" onclick="go('profil')">${ic('user')}Profil</button>`;
-save(); render(); checkBadges(true); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
+save(); render(); checkBadges(true); rescoreTests(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
 window.addEventListener('resize', () => { if (route.v === 'home') weekChart(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
