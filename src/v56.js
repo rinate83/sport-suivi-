@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '6.3', APP_DATE = '2026-11-27';
+const APP_VERSION = '6.4', APP_DATE = '2026-11-27';
 const CHANGELOG = [
+  ['6.4', '27/11/2026', 'Nouvelle planche anatomique (vrais muscles : pectoraux, obliques, deltoïdes, vastes, ischios, soléaires…) pour la carte des muscles et la bibliothèque'],
   ['6.3', '27/11/2026', 'Android : installation en un geste, bouton retour géré, raccourcis sur l’icône, police Android'],
   ['6.2', '27/11/2026', 'Bouton « Vérifier la mise à jour » en bas de chaque page, vérification automatique à l’ouverture'],
   ['6.1', '27/11/2026', 'Silhouette des muscles redessinée (bien calibrée) et muscles des grands exercices corrigés'],
