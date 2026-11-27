@@ -114,9 +114,10 @@ function mvProgressHtml(mv) {
   const first = H.find(x => x[k]), last = H.at(-1), best = Math.max(...H.map(x => x[k])), gain = first && first[k] ? Math.round((last[k] - first[k]) / first[k] * 100) : 0;
   window.__mvc = { pts: H.filter(x => x[k]).map(x => [x.date, Math.round(x[k] * 10) / 10]), lab };
   return `<h3 class="sec">📈 Ma progression</h3><div class="card"><div class="grid3"><div class="kpi"><div class="l">Séances</div><div class="v" style="font-size:20px">${H.length}</div></div><div class="kpi"><div class="l">Record</div><div class="v" style="font-size:20px">${Math.round(best * 10) / 10}</div></div><div class="kpi"><div class="l">Évolution</div><div class="v" style="font-size:20px;color:${gain >= 0 ? 'var(--ac2)' : 'var(--dan)'}">${gain >= 0 ? '+' : ''}${gain} %</div></div></div>
-    <canvas class="ch" id="mvChart" height="180" style="margin-top:10px"></canvas><div class="mu tiny">${lab}, par séance</div>
+    <canvas class="ch" id="mvChart" height="180" style="margin-top:10px"></canvas><div class="mu tiny">${lab}, par séance${k === 'rm' ? ` · <a onclick="closeSheet();CH.sel=['${mv}'];go('charges')">courbes détaillées ›</a>` : ''}</div>
     <div class="mu tiny" style="margin-top:8px">Dernière fois (${fmtDate(last.date, { day: 'numeric', month: 'short' })}) : ${last.sets.map(z => z.sec ? z.sec + ' s' : z.reps + (z.kg ? '×' + z.kg : '')).join(' · ')}</div></div>`;
 }
+function mvExtraHtml(mv) { return recordsHtml(mv) + videosHtml(mv); }
 function mvChartDraw() { const c = $('#mvChart'); if (c && window.__mvc) drawLine(c, window.__mvc.pts, '#818cf8', false, true); }
 const trUrl = t => 'https://translate.google.com/?sl=en&tl=fr&op=translate&text=' + encodeURIComponent(t);
 
@@ -188,7 +189,8 @@ function readiness() {
   let ld = 80; if (L7.ratio != null && L7.hist) ld = L7.ratio > 1.5 ? 35 : L7.ratio > 1.3 ? 60 : L7.ratio < .6 ? 85 : 100; parts.push(['Charge des 7 derniers jours vs 4 semaines', ld]);
   const last = [...S.sessions].sort((a, b) => b.date.localeCompare(a.date))[0], ds = last ? daysSince(last.date) : 9;
   const hard = last && (+last.rpe || 6) >= 8, rec = ds === 0 ? (hard ? 45 : 70) : ds === 1 ? (hard ? 65 : 85) : 100; parts.push(['Récupération depuis la dernière séance', rec]);
-  const score = Math.round(q != null ? q * .55 + ld * .25 + rec * .2 : ld * .55 + rec * .45);
+  const sl = sleepToday(); if (sl) parts.push([`Sommeil (${String(sl).replace('.', ',')} h)`, sleepScore(sl)]);
+  let score = Math.round(q != null ? q * .55 + ld * .25 + rec * .2 : ld * .55 + rec * .45); if (sl) score = Math.round(score * .8 + sleepScore(sl) * .2);
   const adv = score >= 80 ? 'Feu vert : bonne journée pour viser un record ou une séance intense.' : score >= 60 ? 'Séance normale, sans forcer les records.' : score >= 45 ? 'Séance allégée conseillée : moins de séries, effort modéré.' : 'Priorité à la récupération : mobilité, marche, sommeil.';
   return { score, parts, adv, known: !!r };
 }
@@ -200,7 +202,7 @@ function readinessSheet() {
   const R = readiness();
   sheet(`<h2>Forme du jour</h2><div style="display:grid;place-items:center;margin:8px 0">${ring(R.score)}</div><p class="small" style="text-align:center">${R.adv}</p>
     ${R.parts.map(([l, v]) => `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span class="small">${l}</span><b>${v}</b></div><div class="pbar"><i style="width:${v}%"></i></div></div>`).join('')}
-    <p class="mu tiny" style="line-height:1.5">Inspiré des scores de récupération des montres : ressenti du jour (55 %), rapport charge aiguë / chronique (25 %), délai depuis la dernière séance (20 %). C’est un repère, pas un avis médical.</p>
+    ${sleepRow()}<p class="mu tiny" style="line-height:1.5;margin-top:10px">Inspiré des scores de récupération des montres : ressenti du jour (55 %), rapport charge aiguë / chronique (25 %), délai depuis la dernière séance (20 %), puis le sommeil compte pour 20 % du total s’il est renseigné. C’est un repère, pas un avis médical.</p>
     <button class="btn pri w" onclick="readyForm()">📝 Mettre à jour mon ressenti</button>`);
 }
 
@@ -350,14 +352,14 @@ function nutritionSheet() {
     <h3 class="sec">Répartition sur la journée</h3>${meals.map(([n, k]) => `<div class="li" style="cursor:default"><span class="t"><b>${n}</b><small>${Math.round(N.kcal * k / 10) * 10} kcal · ${Math.round(N.prot * k)} g de protéines</small></span></div>`).join('')}
     <h3 class="sec">Repères protéines</h3><div class="mu small" style="line-height:1.7">100 g de poulet ≈ 30 g · 100 g de thon ≈ 25 g · 150 g de skyr ≈ 15 g · 2 œufs ≈ 12 g · 100 g de lentilles cuites ≈ 9 g · 30 g d’amandes ≈ 6 g</div>
     <h3 class="sec">Hydratation</h3><div class="mu small">Environ ${String(N.eau).replace('.', ',')} L par jour, + 0,5 L par heure de sport.</div>
-    <a class="btn w" style="margin-top:14px;text-decoration:none" href="https://rinate83.github.io/planificateur-repas/" target="_blank" rel="noopener">🛒 Planifier mes repas (Mon Garde-Manger)</a>
+    <a class="btn w" style="margin-top:14px;text-decoration:none" href="${gardeMangerUrl()}" target="_blank" rel="noopener">🛒 Envoyer mes objectifs à Mon Garde-Manger</a>
     <p class="mu tiny" style="margin-top:10px;line-height:1.5">Calcul : formule de Mifflin-St Jeor × niveau d’activité, protéines selon l’ISSN (1,4 à 2 g/kg). Ce sont des repères : ajustez de ±150 kcal selon l’évolution de votre poids sur 2 à 3 semaines. Grossesse, maladie ou trouble alimentaire : parlez-en à un professionnel de santé.</p>`);
 }
 
 // ---------- boîte à outils (accueil) ----------
 function toolsCard() {
   const T = [['📚', 'Exercices', LIB.length + ' mouvements', "go('lib')"], ['🏆', 'Défis', (S.defis || []).length ? (S.defis || []).length + ' en cours' : 'entre amis', "go('defis')"], ['🧮', 'Disques', 'calculateur', 'plateCalc()'],
-    ['🍽️', 'Nutrition', nutPlan() ? nutPlan().kcal + ' kcal/j' : 'mon plan', 'nutritionSheet()'], ['✍️', 'Créer', 'ma séance', 'createSession()'], ['📊', 'Bilan', 'semaine · mois', "bilanSheet()"], ['📲', 'Raccourcis', 'iPhone, Siri', 'shortcutsSheet()'], ['⏱', 'Chrono', 'de repos', 'quickTimer()'], ['📶', 'Hors ligne', 'photos', 'offlineSheet()']];
+    ['🍽️', 'Nutrition', nutPlan() ? nutPlan().kcal + ' kcal/j' : 'mon plan', 'nutritionSheet()'], ['📈', 'Charges', 'courbes', "go('charges')"], ['🎧', 'Cardio guidé', 'à la voix', 'guideSheet()'], ['🧬', 'Sur mesure', 'programme', 'customProgSheet()'], ['✍️', 'Créer', 'ma séance', 'createSession()'], ['📊', 'Bilan', 'semaine · mois', "bilanSheet()"], ['📲', 'Raccourcis', 'iPhone, Siri', 'shortcutsSheet()'], ['⏱', 'Chrono', 'de repos', 'quickTimer()'], ['📶', 'Hors ligne', 'photos', 'offlineSheet()']];
   return `<h3 class="sec">Outils</h3><div class="tools">${T.map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${esc(s)}</small></button>`).join('')}</div>`;
 }
 function createSession() {

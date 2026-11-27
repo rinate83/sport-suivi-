@@ -6,7 +6,7 @@ globalThis.window = globalThis; globalThis.__TEST__ = true;
 globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
 globalThis.document = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], createElement: el, body: el(), documentElement: el() };
 globalThis.matchMedia = () => ({ matches: false }); globalThis.addEventListener = () => {}; globalThis.innerWidth = 390; globalThis.innerHeight = 844;
-const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v51.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v53.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v54.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v51.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v53.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v54.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v56.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v57.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 (0, eval)(src.replace(/^(const|let) /gm, 'var ') + '\nglobalThis.__ctx = { get S() { return S; }, set S(v) { S = v; } };');
 let ok = 0; const t = (name, f) => Promise.resolve().then(f).then(() => { ok++; console.log('✓', name); }).catch(e => { console.error('✗', name, '\n ', e.message); process.exitCode = 1; });
 const S = () => __ctx.S;
@@ -160,5 +160,23 @@ await t('v5.3 : alternatives (mêmes muscles, matériel), stagnation, calories a
   Object.assign(S().profile, { sexe: 'h', age: 30, poids: 80 }); const k = hrKcal(130, 60); assert.ok(k > 450 && k < 750, k);
 });
 await t('v5.3 : bilan de la semaine', () => { const B = bilan('semaine'); assert.ok(B.tip.length > 10 && B.days === 7); });
+await t('v5.6 : programme sur mesure (phases, matériel), objectifs datés, surcharge, records', () => {
+  Object.assign(S().profile, { obj: 'force', jours: 4, mat: ['aucun'] }); const p = buildCustomProg();
+  assert.equal(p.weeks.length, 8); assert.equal(p.weeks[0].length, 4); assert.equal(p.weeks[3][0].ph, 'D'); assert.ok(p.weeks.flat().every(s => s.items.every(it => matOk(mvById(it.mv)))));
+  assert.ok(p.weeks[4][0].items.find(it => it.reps).reps < p.weeks[0][0].items.find(it => it.reps).reps, 'bloc force = moins de répétitions');
+  const sv = S().sessions; const d = k => { const x = new Date(); x.setDate(x.getDate() - k); return ymd(x); };
+  S().sessions = [70, 56, 42, 28, 14].map((k, i) => ({ id: 'g' + i, date: d(k), sport: 'muscu', items: [{ mv: 'tractions', sets: [{ reps: 5 + i, done: true }] }] }));
+  const F = goalForecast({ mv: 'tractions', kind: 'reps', target: 15, date: d(-200) }); assert.ok(F.slope > 0 && F.eta && F.ok, JSON.stringify(F));
+  S().sessions = [27, 20, 13].map((k, i) => ({ id: 'o' + i, date: d(k), sport: 'muscu', items: [{ mv: 'dc', sets: Array(4).fill(0).map(() => ({ reps: 8, kg: 60, done: true })) }] })).concat([{ id: 'o9', date: d(1), sport: 'muscu', items: [{ mv: 'dc', sets: Array(10).fill(0).map(() => ({ reps: 8, kg: 60, done: true })) }] }]);
+  assert.ok(overload().some(o => o.k === 'pecs')); assert.ok(recordsHtml('dc').includes('1RM estimé')); S().sessions = sv;
+});
+await t('v5.7 : course (zones, prédictions, plan), vélo (plan en watts), niveau Élite', () => {
+  S().perf = { vma: 16 }; const R = racePred(16); assert.ok(R[1][2] > 2400 && R[1][2] < 2900, 'un 10 km entre 40 et 48 min à 16 km/h');
+  S().runPlan = { dist: 42.2, weeks: 16, days: 5, goal: '3:30:00' }; const p = buildRunPlan(S().runPlan);
+  assert.equal(p.weeks.length, 16); assert.ok(p.weeks.at(-1).some(s => /Marathon/.test(s.nom))); assert.ok(p.weeks[12].some(s => /4:5\d\/km/.test(s.blocks[0].d)), 'allure marathon 3h30 ≈ 4:58/km'); assert.ok(/ 8 × 400/.test(p.weeks[5].find(s => /VMA/.test(s.nom)).blocks[0].d) || / [89]|1[0-2] × 400/.test(p.weeks[5].find(s => /VMA/.test(s.nom)).blocks[0].d));
+  S().perf.ftp = 300; S().profile.poids = 70; const b = buildBikePlan({ goal: 'ftp', weeks: 8, days: 4 }); assert.ok(/27\d W/.test(b.weeks[0][0].blocks[0].d), 'sweet spot ≈ 270 W'); assert.equal(b.niv, 4, '4,3 W/kg = élite');
+  Object.assign(S().profile, { sexe: 'h', age: 25 }); const r = scoreTest({ pompes: 70, squats: 75, gainage: 260, tractions: 25, souplesse: 4, cooper: 3400 }); assert.equal(r.level, 4); assert.equal(r.levelTxt, 'Élite');
+  S().runPlan = null; S().perf = {};
+});
 console.log(`\n${ok} tests réussis`);
 

@@ -191,7 +191,7 @@ function hrHtml(s) {
     <div class="mu small" style="margin-top:6px;line-height:1.5">Zone moyenne : ${Math.round(H.avg / mx * 100)} % de votre FC max théorique (${mx}).${H.rec != null ? ` Récupération pendant les repos : <b>-${H.rec} bpm en 60 s</b> ${H.rec >= 25 ? '(très bonne : vous pourriez raccourcir un peu les repos si l’objectif est l’endurance ou la perte de poids)' : H.rec >= 15 ? '(correcte)' : '(lente : gardez des repos complets, le cardio est à travailler)'}.` : ''}
     ${H.src === 'pouls' ? ' Calories calculées à partir du pouls (formule de Keytel), plus justes qu’une estimation au ressenti.' : ''}</div></div>`;
 }
-function hrDraw(s) { const c = $('#hrChart'); if (c && s.hrd && s.hrd.pts) drawLine(c, s.hrd.pts.map(([t, v]) => [mmss(t), v]), '#f43f5e', false, true); }
+function hrDraw(s) { const c = $('#hrChart'); if (c && s.hrd && s.hrd.pts) multiLine(c, [{ n: 'Pouls', pts: s.hrd.pts.map(([t, v]) => [t * 1000, v]), col: '#f43f5e', nodots: 1, w: 4 }], { h: 300, tlab: t => mmss(t / 1000) }); }
 
 // ---------- 8. photo du mois (face / profil) et superposition ----------
 function photoDue() { const ph = (S.body || []).filter(b => b.photo); if (!ph.length) return false; const last = ph.map(b => b.date).sort().at(-1); return daysSince(last) >= 28; }

@@ -50,7 +50,7 @@ const RUFFIER_WATCH = `<details class="card" style="margin-top:10px"><summary><b
 const RUFFIER_WHAT = `<div class="tip" style="margin-top:10px">💡 <b>Ce que mesure ce test :</b> la vitesse à laquelle votre cœur monte puis redescend après un petit effort. Plus il reste calme et récupère vite, meilleure est votre forme cardio. Il ne remplace pas un test de course (il ne donne ni VMA ni allures), mais il permet de suivre vos progrès à la maison, sans courir. Refaites-le toujours dans les mêmes conditions (même heure, sans café juste avant).</div>`;
 // ---------- barèmes : recalcul des tests enregistrés avec les nouveaux repères ----------
 function rescoreTests() {
-  (S.tests || []).forEach(t => { if (t.v51 || !t.res) return; const r = scoreTest(t.res); Object.assign(t, { scores: r.scores, avg: r.avg, level: r.level, levelTxt: r.levelTxt, info: r.info, warn: r.warn, v51: 1 }); });
+  (S.tests || []).forEach(t => { if (t.v57 || !t.res) return; const r = scoreTest(t.res); Object.assign(t, { scores: r.scores, avg: r.avg, level: r.level, levelTxt: r.levelTxt, info: r.info, warn: r.warn, elite: r.elite, v51: 1, v57: 1 }); });
 }
 const PCTL = ['', 'moins bien que 8 personnes sur 10 de votre âge', 'dans le tiers inférieur de votre âge', 'dans la moyenne de votre âge', 'mieux que 2 personnes sur 3 de votre âge', 'parmi les 15 % meilleurs de votre âge'];
 
@@ -90,7 +90,7 @@ function prescribe(mv) {
     // charge : d’abord votre historique, sinon une estimation selon le poids de corps et le niveau
     let best = 0; S.sessions.forEach(s => (s.items || []).forEach(it => { if (it.mv === mv) it.sets.forEach(z => { if (z.done && +z.kg && +z.reps && z.w !== 'E') best = Math.max(best, e1rm(+z.kg, +z.reps)); }); }));
     const bw = bodyKg(), up = (m.pk || []).some(k => ['pecs', 'epaules', 'biceps', 'triceps', 'dorsaux', 'milieudos'].includes(k));
-    if (!best && RM_BW[mv] && bw) { best = bw * RM_BW[mv][lvl - 1] * (fem ? (up ? .6 : .75) : 1); src = ' (charge estimée d’après votre poids et votre niveau : faites une 1re série prudente et ajustez)'; }
+    if (!best && RM_BW[mv] && bw) { best = bw * RM_BW[mv][Math.min(lvl, 3) - 1] * (lvl >= 4 ? 1.2 : 1) * (fem ? (up ? .6 : .75) : 1); src = ' (charge estimée d’après votre poids et votre niveau : faites une 1re série prudente et ajustez)'; }
     else if (best) src = ` (d’après votre meilleure série : 1RM ≈ ${Math.round(best)} kg)`;
     if (best) { const step = /haltère|kettlebell/i.test(m.mat) ? 1 : 2.5; kg = rnd(best / (1 + (reps + O.rir) / 30), step); }
   }
