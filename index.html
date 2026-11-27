@@ -2459,6 +2459,114 @@ function applyDeload(items) {
   const D = S.deload || {}; (items || []).forEach(it => { const d = D[it.mv]; if (!d || daysSince(d) > 7) return; it.sets.forEach(z => { if (+z.kg) z.kg = Math.round(+z.kg * .9 / 2.5) * 2.5; }); if (it.sets.length > 2) it.sets.pop(); it.sug = { why: '🔻 Semaine allégée (stagnation) : -10 % et une série de moins', down: 1 }; });
 }
 
+// =====================================================================
+// ApexFit v5.4 : sauvegarde fiable de la progression
+// - double enregistrement : stockage principal + copie de secours (IndexedDB) + 10 copies datées
+// - restauration automatique si le stockage principal est vide, abîmé ou plus ancien
+// - séance et test en cours sauvegardés en continu, reprise après fermeture ou appel
+// - enregistrement à la mise en arrière-plan, stockage « protégé » demandé au navigateur
+// =====================================================================
+const SV = { db: null, t: null, last: 0, mirror: 0, err: '', persisted: null, corrupt: false };
+function svDb() {
+  if (SV.db) return SV.db;
+  return SV.db = new Promise((r, j) => { const q = indexedDB.open('apexfit-save', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); }).catch(e => { SV.db = null; throw e; });
+}
+async function svPut(k, v) { const d = await svDb(); return new Promise((r, j) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = r; t.onerror = () => j(t.error); }); }
+async function svGet(k) { const d = await svDb(); return new Promise(r => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); }
+async function svKeys() { const d = await svDb(); return new Promise(r => { const q = d.transaction('kv').objectStore('kv').getAllKeys(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); }); }
+async function svDel(k) { const d = await svDb(); return new Promise(r => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = r; t.onerror = r; }); }
+const svCount = o => o ? (o.sessions || []).length + (o.tests || []).length + (o.body || []).length : 0;
+
+// écriture principale : synchrone, avec nouvelle tentative allégée si la mémoire est pleine
+function saveNow() {
+  S._ts = Date.now(); let txt = JSON.stringify(S);
+  try { localStorage.setItem(KEY, txt); SV.last = S._ts; SV.err = ''; }
+  catch (e) {
+    // allège : courbes de pouls détaillées (recalculables depuis le fichier de la montre)
+    try { S.sessions.forEach(s => { if (s.hrd && s.hrd.pts) delete s.hrd.pts; }); txt = JSON.stringify(S); localStorage.setItem(KEY, txt); SV.last = S._ts; SV.err = ''; }
+    catch (e2) { SV.err = 'plein'; toast('⚠️ Mémoire du navigateur pleine : la copie de secours garde vos données, mais faites une sauvegarde (Profil › Sauvegarder).', 6000); }
+  }
+  clearTimeout(SV.t); SV.t = setTimeout(svMirror, 800); // copie de secours un peu après (regroupe les enregistrements rapprochés)
+}
+async function svMirror() {
+  try {
+    const txt = JSON.stringify(S); await svPut('state', txt); SV.mirror = Date.now();
+    const k = 'snap-' + today(); await svPut(k, txt); // une copie par jour, on garde les 10 dernières
+    const snaps = (await svKeys()).filter(x => /^snap-/.test(x)).sort(); for (const old of snaps.slice(0, -10)) await svDel(old);
+  } catch (e) { SV.err = SV.err || 'secours'; }
+}
+// au démarrage : récupère la copie de secours si elle est plus complète ou plus récente
+async function storageBoot() {
+  try { if (navigator.storage && navigator.storage.persist) { SV.persisted = await navigator.storage.persisted(); if (!SV.persisted) SV.persisted = await navigator.storage.persist(); } } catch (e) {}
+  try {
+    const txt = await svGet('state'); if (!txt) { svMirror(); return; }
+    const o = JSON.parse(txt); if (!o || o.v !== 3) return;
+    const newer = (o._ts || 0) > (S._ts || 0) + 2000, richer = svCount(o) > svCount(S);
+    if (SV.corrupt || (!S._ts && richer) || (newer && svCount(o) >= svCount(S))) {
+      S = migrate(Object.assign(blank(), o)); saveNow(); render();
+      toast(`🛟 Progression restaurée depuis la copie de secours (${(o.sessions || []).length} séances).`, 5000);
+    } else svMirror();
+  } catch (e) {}
+  liveResumeCheck();
+}
+// ---------- séance en cours : sauvegarde continue et reprise ----------
+const LIVEKEY = 'apexfit_live', TESTKEY = 'apexfit_test';
+function livePersist() {
+  if (!L) return; try { localStorage.setItem(LIVEKEY, JSON.stringify({ ...L, t2: undefined, at: Date.now(), restEnd: rest && rest.end ? rest.end : 0 })); } catch (e) {}
+}
+function liveClear() { try { localStorage.removeItem(LIVEKEY); } catch (e) {} }
+function liveResumeCheck() {
+  let o = null; try { o = JSON.parse(localStorage.getItem(LIVEKEY)); } catch (e) {}
+  if (o && !L && Date.now() - (o.at || 0) < 18 * 36e5) {
+    const n = o.items ? o.items.reduce((a, it) => a + it.sets.filter(z => z.done).length, 0) : (o.blocks || []).filter(b => b.done).length;
+    sheet(`<h2>⏯ Séance en cours retrouvée</h2><p class="mu small">« ${esc(o.nom || SPORTS[o.sport].nom)} » commencée à ${new Date(o.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ${n} ${o.items ? 'série(s) validée(s)' : 'étape(s) faite(s)'}. L’appli a été fermée avant la fin : rien n’est perdu.</p>
+      <button class="btn pri w" style="margin-top:10px" onclick="liveResume()">${ic('play')}Reprendre la séance</button>
+      ${n ? `<button class="btn w" style="margin-top:8px" onclick="liveResume(1)">${ic('check')}La terminer et l’enregistrer</button>` : ''}
+      <button class="btn ghost w" style="margin-top:8px" onclick="if(confirm('Abandonner cette séance ?')){liveClear();closeSheet()}">Abandonner</button>`);
+    return;
+  }
+  if (o) liveClear();
+  let t = null; try { t = JSON.parse(localStorage.getItem(TESTKEY)); } catch (e) {}
+  if (t && !TS && Date.now() - (t.at || 0) < 18 * 36e5 && t.step > 1) {
+    sheet(`<h2>🧪 Test en cours retrouvé</h2><p class="mu small">Vous étiez à l’étape ${t.step + 1}. Vos résultats déjà notés sont gardés.</p><button class="btn pri w" onclick="testResume()">${ic('play')}Reprendre le test</button><button class="btn ghost w" style="margin-top:8px" onclick="testClear();closeSheet()">Recommencer plus tard</button>`);
+  } else if (t) testClear();
+}
+function liveResume(finish) {
+  let o = null; try { o = JSON.parse(localStorage.getItem(LIVEKEY)); } catch (e) {} if (!o) return closeSheet();
+  closeSheet(); const restEnd = o.restEnd; delete o.at; delete o.restEnd; L = o;
+  document.body.style.overflow = 'hidden'; renderLive(); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss((Date.now() - L.start) / 1000); }, 1000); awakeOn();
+  if (finish) return finishLive();
+  if (restEnd > Date.now() + 3000) { const ns = (() => { for (let i = 0; i < L.items.length; i++) for (let j = L.items[i].sets.length - 1; j >= 0; j--) if (L.items[i].sets[j].done) return [i, j]; return null; })(); if (ns) { restStart(Math.round((restEnd - Date.now()) / 1000), ns[0], ns[1]); } }
+  toast('⏯ Séance reprise');
+}
+function testPersist() { if (!TS) return; try { localStorage.setItem(TESTKEY, JSON.stringify({ step: TS.step, res: TS.res, cardio: TS.cardio, at: Date.now() })); } catch (e) {} }
+function testClear() { try { localStorage.removeItem(TESTKEY); } catch (e) {} }
+function testResume() { let t = null; try { t = JSON.parse(localStorage.getItem(TESTKEY)); } catch (e) {} closeSheet(); if (!t) return; startTest(); Object.assign(TS, { step: t.step, res: t.res || {}, cardio: t.cardio || 'cooper' }); renderTest(); }
+// enregistre tout dès que l’appli passe en arrière-plan (appel, verrouillage, changement d’appli)
+function flushAll() { try { if (L) livePersist(); if (TS) testPersist(); localStorage.setItem(KEY, JSON.stringify(S)); svMirror(); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); });
+window.addEventListener('pagehide', flushAll);
+// ---------- état de la sauvegarde (profil) ----------
+async function saveStatusHtml() {
+  let snaps = []; try { snaps = (await svKeys()).filter(x => /^snap-/.test(x)).sort().reverse(); } catch (e) {}
+  const st = SV.persisted, sa = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  return `<div class="mu small" style="line-height:1.7">${SV.err === 'plein' ? '⚠️ Mémoire pleine : faites une sauvegarde fichier' : `✅ Progression enregistrée automatiquement${SV.last ? ' (' + new Date(SV.last).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + ')' : ''}`}<br>
+    ${SV.mirror || snaps.length ? `✅ Copie de secours sur l’appareil · ${snaps.length} copie(s) datée(s)` : '⏳ Copie de secours en cours'}<br>
+    ${st ? '✅ Stockage protégé : le navigateur ne l’effacera pas' : sa ? 'ℹ️ Appli installée sur l’écran d’accueil : données conservées' : '⚠️ <b>Installez l’appli sur l’écran d’accueil</b> (Safari › Partager › Sur l’écran d’accueil) : sinon Safari peut effacer les données d’un site non visité pendant 7 jours.'}</div>
+    ${snaps.length ? `<details style="margin-top:8px"><summary class="mu small">Revenir à une copie précédente</summary>${snaps.map(k => `<button class="li" onclick="snapRestore('${k}')"><span class="t"><b>${fmtDate(k.slice(5), { weekday: 'long', day: 'numeric', month: 'long' })}</b><small>Copie automatique du jour</small></span>${ic('right')}</button>`).join('')}</details>` : ''}`;
+}
+async function snapRestore(k) {
+  try { const o = JSON.parse(await svGet(k)); if (!o || o.v !== 3) throw 0;
+    if (!confirm(`Revenir à la copie du ${fmtDate(k.slice(5), { day: 'numeric', month: 'long' })} (${(o.sessions || []).length} séances) ? Les changements faits après seront perdus.`)) return;
+    await svPut('avant-restauration', JSON.stringify(S)); S = migrate(Object.assign(blank(), o)); saveNow(); render(); toast('🛟 Copie restaurée');
+  } catch (e) { toast('Copie illisible'); }
+}
+// plusieurs onglets ouverts : on suit les changements faits ailleurs pour ne jamais écraser une version plus récente
+window.addEventListener('storage', e => {
+  if (e.key !== KEY || !e.newValue) return;
+  try { const o = JSON.parse(e.newValue); if (o && o.v === 3 && (o._ts || 0) > (S._ts || 0)) { S = migrate(Object.assign(blank(), o)); if (!L && !TS) render(); } } catch (x) {}
+});
+
 </script>
 <script>
 const APEX_ID = 'apexfit-rinate83-7f3c9e'; // empreinte de l’auteur original
@@ -2508,7 +2616,7 @@ const KEY = 'apexfit_v3';
 let S = load();
 function blank() { return { v: 3, profile: { prenom: '', age: 30, sexe: 'h', poids: '', taille: '', obj: 'forme', jours: 3, mat: ['aucun'], sports: [] }, sessions: [], templates: [], tests: [], prog: null, goals: [], skipTest: false, body: [], remind: null, avail: {}, weekOk: {} }; }
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 3) { return migrate(Object.assign(blank(), s)); } } catch (e) {}
+  let raw = null; try { raw = localStorage.getItem(KEY); const s = JSON.parse(raw); if (s && s.v === 3) { return migrate(Object.assign(blank(), s)); } } catch (e) { try { if (raw) localStorage.setItem(KEY + '_abime_' + Date.now(), raw); } catch (e2) {} SV.corrupt = true; } // données abîmées : gardées à part, la copie de secours prendra le relais
   const s = blank();
   try { // reprise des données de l'ancienne version (apexfit_state)
     const o = JSON.parse(localStorage.getItem('apexfit_state'));
@@ -2525,7 +2633,7 @@ function load() {
   if (!s.goals.length) s.goals = [{ id: uid(), type: 'seances', sport: 'all', target: 3, titre: '3 séances par semaine', penalite: '50 burpees' }];
   return s;
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('⚠️ Mémoire pleine : exportez vos données (Profil)'); } }
+function save() { saveNow(); } // v5.4 : stockage principal + copie de secours (voir v54.js)
 const sessionsOf = sp => S.sessions.filter(x => !sp || x.sport === sp);
 const practiced = () => { const set = new Set([...(S.profile.sports || []), ...S.sessions.map(x => x.sport)]); return Object.keys(SPORTS).filter(k => set.has(k)); };
 const distKm = x => !x.dist ? 0 : (SPORTS[x.sport] && SPORTS[x.sport].dist === 'm' ? x.dist / 1000 : x.dist);
@@ -2543,7 +2651,7 @@ function render() {
     <div><b>${back ? esc(bT || SPORTS[route.sp].ic + ' ' + SPORTS[route.sp].nom) : 'APEX<span>FIT</span>'}</b><small>${back ? (bT ? 'ApexFit' : 'Suivi, mouvements, séances types') : greeting()}</small></div>
     <div class="streak ${streak() ? 'hot' : ''}">${ic('flame')}<span>${streak()} j</span></div>`;
   try { ({ home: vHome, sports: vSports, sport: vSport, programmes: vProgrammes, profil: vProfil, lib: vLib, defis: vDefis })[v]();
-  enhance();
+  enhance(); if ($('#svSt')) saveStatusHtml().then(h => { const e = $('#svSt'); if (e) e.innerHTML = h; });
   }
   catch (e) { console.error(e); $('#view').innerHTML = `<div class="card empty"><div class="e">⚠️</div>Un problème d’affichage est survenu.<br><small class="mu">${esc(e.message)}</small></div>`; }
 }
@@ -3888,7 +3996,7 @@ function renderLive() {
         ${L.tplMode ? `<button class="btn sm ghost" onclick="L.blocks.splice(${i},1);renderLive()">${ic('trash')}</button>` : ''}</div>`).join('')}
       <button class="btn w" style="margin-top:10px" onclick="L.blocks.push({t:'Étape',d:''});${L.tplMode ? '' : 'L.blocks.at(-1).t=prompt(\'Étape (ex. 6 × 400 m)\')||\'Étape\';'}renderLive()">${ic('plus')}Ajouter une étape</button></div>`;
   }
-  $('#live').innerHTML = h;
+  $('#live').innerHTML = h; livePersist();
   if (!force && !L.tplMode) { clearInterval(L.t2); L.t2 = setInterval(() => { const c = $('#liveClock2'); if (c) c.textContent = mmss((Date.now() - L.start) / 1000); else clearInterval(L.t2); }, 1000); }
 }
 function addSet(i) { const s = L.items[i].sets, p = s.at(-1) || { reps: 10, kg: '' }; s.push(p.sec != null ? { sec: p.sec } : { reps: p.reps, kg: p.kg }); renderLive(); }
@@ -3935,7 +4043,7 @@ function pickExo() {
     <button class="li" style="margin-top:10px" onclick="const n=prompt('Nom de l’exercice :');if(n){L.items.push({mv:'perso_'+uid(),n,rest:90,sets:[{reps:10,kg:''},{reps:10,kg:''},{reps:10,kg:''}]});closeSheet();renderLive()}"><span class="em">✍️</span><span class="t"><b>Exercice personnalisé</b><small>Hors bibliothèque</small></span>${ic('plus')}</button>`);
 }
 function quitLive() { if (L.tplMode || confirm('Quitter la séance sans l’enregistrer ?')) endLive(); }
-function endLive() { clearInterval(liveTick); clearInterval(L && L.t2); restStop(); awakeOff(); L = null; const el = $('#live'); if (el) el.remove(); document.body.style.overflow = ''; }
+function endLive() { liveClear(); clearInterval(liveTick); clearInterval(L && L.t2); restStop(); awakeOff(); L = null; const el = $('#live'); if (el) el.remove(); document.body.style.overflow = ''; }
 function finishLive() {
   const sp = SPORTS[L.sport], dur = Math.max(1, Math.round((Date.now() - L.start) / 60000));
   if (L.tplMode) { const nom = L.nom.trim() || sp.nom; S.templates.push(toTemplate({ sport: L.sport, items: L.items, blocks: L.blocks, dist: +L.dist || null }, nom)); save(); endLive(); render(); return toast('Séance type enregistrée 💾'); }
@@ -4014,9 +4122,9 @@ function testShell(title, body, foot) {
     <div class="pbar" style="margin:0 16px;height:5px"><i style="width:${(TS.step + 1) / n * 100}%"></i></div><div style="padding:16px">${body}</div>
     <div style="position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)"><div style="max-width:620px;margin:0 auto" class="grid2">${foot}</div></div>`;
 }
-function endTest() { awakeOff(); clearInterval(TS && TS.t); clearInterval(TS && TS.sq); TS = null; const el = $('#live'); if (el) el.remove(); document.body.style.overflow = ''; render(); }
+function endTest() { testClear(); awakeOff(); clearInterval(TS && TS.t); clearInterval(TS && TS.sq); TS = null; const el = $('#live'); if (el) el.remove(); document.body.style.overflow = ''; render(); }
 function renderTest() {
-  clearInterval(TS.t); const P = S.profile, st = TS.step;
+  testPersist(); clearInterval(TS.t); const P = S.profile, st = TS.step;
   const back = st ? `<button class="btn" onclick="TS.step--;renderTest()">Retour</button>` : '<span></span>';
   if (st === 0) return testShell('Votre profil', `<p class="mu">Ces informations servent à comparer vos résultats aux repères de votre âge et à choisir le bon programme.</p>
       <div class="grid2"><label class="f">Prénom<input class="in" id="tP" value="${esc(P.prenom)}"></label><label class="f">Âge<input class="in" type="number" id="tA" value="${P.age || ''}"></label></div>
@@ -4221,9 +4329,9 @@ function vProfil() {
     <div class="pbar" style="margin:10px 0 6px"><i style="width:${r.p * 100}%"></i></div><div class="row" style="justify-content:space-between"><span class="mu small">${g.type === 'km' ? r.v.toFixed(1) : Math.round(r.v)} / ${g.target} ${g.type === 'km' ? 'km' : g.type === 'minutes' ? 'min' : 'séances'}</span>${r.p >= 1 ? '<span class="pill ok">Réussi ✓</span>' : `<span class="pill dan">Pénalité : ${esc(g.penalite || '—')}</span>`}</div></div>`; }).join('') || '<div class="card empty">Aucun objectif.</div>';
   if (missed.length) h += `<div class="card" style="border-color:rgba(244,63,94,.4)"><b>⚠️ Semaine dernière : objectif manqué</b><div class="mu small" style="margin-top:6px">${missed.map(g => `${esc(g.titre)} → <b style="color:#fda4af">${esc(g.penalite)}</b>`).join('<br>')}</div></div>`;
   h += `<h3 class="sec">Tests de capacités</h3>${testEvo()}${retestDue() ? '<div class="tip" style="margin-bottom:8px">🧪 Votre dernier test date de plus de 6 semaines : refaites-le pour mesurer vos progrès.</div>' : ''}${S.tests.length ? S.tests.map((t, i) => `<button class="li" onclick="showTest(${i})"><span class="em">🧪</span><span class="t"><b>${t.levelTxt} · ${t.avg.toFixed(1)}/5</b><small>${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>${ic('right')}</button>`).reverse().join('') : ''}<button class="btn w" style="margin-top:8px" onclick="startTest()">${ic('test')}${S.tests.length ? 'Refaire le test (conseillé toutes les 6 semaines)' : 'Faire le test'}</button>`;
-  h += `<h3 class="sec">Données</h3><div class="card"><p class="mu small" style="margin-top:0">Vos données restent sur cet appareil. Sauvegardez-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div class="grid2"><button class="btn" onclick="exportData()">⬇️ Sauvegarder</button><label class="btn" style="cursor:pointer">⬆️ Restaurer<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label></div>
+  h += `<h3 class="sec">Données</h3><div class="card"><p class="mu small" style="margin-top:0">Vos données restent sur cet appareil. Sauvegardez-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde fichier : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div id="svSt" style="margin:-2px 0 10px"></div><div class="grid2"><button class="btn" onclick="exportData()">⬇️ Sauvegarder</button><label class="btn" style="cursor:pointer">⬆️ Restaurer<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label></div>
     <button class="btn dan w" style="margin-top:8px" onclick="if(confirm('Effacer toutes les données ?')&&confirm('Vraiment tout effacer ?')){localStorage.removeItem(KEY);localStorage.removeItem('apexfit_state');S=blank();save();render()}">Tout effacer</button></div>
-    <p class="mu tiny" style="text-align:center;margin:18px 0">ApexFit v5.3 · données 100 % locales<br>Photos d’exercices : free-exercise-db (domaine public)</p>`;
+    <p class="mu tiny" style="text-align:center;margin:18px 0">ApexFit v5.4 · données 100 % locales<br>Photos d’exercices : free-exercise-db (domaine public)</p>`;
   $('#view').innerHTML = h;
   bodyChart(); loadThumbs(); drawTestEvo();
 }
@@ -4416,7 +4524,7 @@ if (!window.__TEST__) {
 
 $('#nav').innerHTML = `<button data-v="home" onclick="go('home')">${ic('home')}Accueil</button><button data-v="sports" onclick="go('sports')">${ic('grid')}Sports</button>
   <button class="plus" onclick="plusMenu()" aria-label="Nouvelle séance">${ic('plus')}</button><button data-v="programmes" onclick="go('programmes')">${ic('list')}Programmes</button><button data-v="profil" onclick="go('profil')">${ic('user')}Profil</button>`;
-save(); render(); checkBadges(true); rescoreTests(); if (S.awakeAll) awakeOn(); urlAction(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
+save(); render(); checkBadges(true); rescoreTests(); if (S.awakeAll) awakeOn(); urlAction(); storageBoot(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
 window.addEventListener('resize', () => { if (route.v === 'home') weekChart(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
