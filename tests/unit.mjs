@@ -6,7 +6,7 @@ globalThis.window = globalThis; globalThis.__TEST__ = true;
 globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
 globalThis.document = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], createElement: el, body: el(), documentElement: el() };
 globalThis.matchMedia = () => ({ matches: false }); globalThis.addEventListener = () => {}; globalThis.innerWidth = 390; globalThis.innerHeight = 844;
-const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v51.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v53.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v54.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v56.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v57.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v58.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v59.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v60.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v62.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v65.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v66.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v51.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v53.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v54.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v56.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v57.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v58.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v59.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v60.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v62.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v65.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v66.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v67.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 (0, eval)(src.replace(/^(const|let) /gm, 'var ') + '\nglobalThis.__ctx = { get S() { return S; }, set S(v) { S = v; } };');
 let ok = 0; const t = (name, f) => Promise.resolve().then(f).then(() => { ok++; console.log('✓', name); }).catch(e => { console.error('✗', name, '\n ', e.message); process.exitCode = 1; });
 const S = () => __ctx.S;
@@ -221,6 +221,13 @@ await t('v6.5 : profil santé — niveaux selon la date et séances sans exercic
 await t('v6.6 : chaque programme classique est rangé dans une famille', () => {
   const ids = new Set(PFAM.flatMap(f => f[2])); const lost = PROGRAMS.filter(p => !p.reh && !p.spec && !ids.has(p.id) && (p.seances || p.weeks) && !/^(custom|run|bike)/.test(p.id)).map(p => p.id);
   assert.deepEqual(lost, []); assert.equal(firstSteps().length, 5);
+});
+await t('v6.7 : âge depuis la date de naissance et rendez-vous mensuel de pesée', () => {
+  assert.equal(ageFrom('1990-06-15', '2026-06-14'), 35); assert.equal(ageFrom('1990-06-15', '2026-06-15'), 36);
+  const P = S().profile, sv = [P.naissance, P.age, S().mesDay, S().body]; P.naissance = '1990-01-01'; ageSync(); assert.equal(P.age, ageFrom('1990-01-01'));
+  S().mesDay = 10; assert.equal(mesSlot('2026-03-09'), '2026-02-10'); assert.equal(mesSlot('2026-03-10'), '2026-03-10'); assert.equal(mesSlot('2026-01-05'), '2025-12-10');
+  S().body = [{ id: 'x', date: mesSlot(), poids: 70 }]; assert.equal(mesDue(), false); S().body = [{ id: 'x', date: '2000-01-01', poids: 70 }]; assert.equal(mesDue(), true);
+  [P.naissance, P.age, S().mesDay, S().body] = sv;
 });
 console.log(`\n${ok} tests réussis`);
 

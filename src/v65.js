@@ -86,7 +86,7 @@ function onboardClose() { const el = $('#onb'); if (el) el.remove(); OB = null; 
 function onboardRender() {
   const P = S.profile, H = S.health, st = OB.step, back = st ? `<button class="btn" onclick="obSave();OB.step--;onboardRender()">Retour</button>` : '<span></span>', next = l => `<button class="btn pri" onclick="if(obSave()!==false){OB.step++;onboardRender()}">${l || 'Continuer'}</button>`;
   if (st === 0) return obShell('Bienvenue sur ApexFit 👋', `<p class="mu">Quelques questions (2 minutes) pour un programme vraiment adapté à vous, sans risque de blessure. Tout reste sur votre téléphone.</p>
-    <div class="grid2"><label class="f">Prénom<input class="in" id="oP" value="${esc(P.prenom || '')}"></label><label class="f">Âge<input class="in" type="number" inputmode="numeric" id="oA" value="${P.age || ''}"></label></div>
+    <div class="grid2"><label class="f">Prénom<input class="in" id="oP" value="${esc(P.prenom || '')}"></label>${birthInput('oA')}</div>
     <div class="grid3"><label class="f">Sexe<select class="in" id="oS"><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option></select></label><label class="f">Taille (cm)<input class="in" type="number" inputmode="numeric" id="oT" value="${P.taille || ''}"></label><label class="f">Poids (kg)<input class="in" type="number" inputmode="decimal" id="oW" value="${P.poids || ''}"></label></div>`, `${back}${next()}`);
   if (st === 1) return obShell('Votre point de départ', `<label class="f">Aujourd’hui, vous êtes…</label>${Object.entries(STARTS).map(([k, [e, l]]) => `<button class="li ${P.start === k ? 'sel' : ''}" onclick="S.profile.start='${k}';onboardRender()"><span class="em">${e}</span><span class="t"><b>${l}</b></span>${P.start === k ? ic('check') : ''}</button>`).join('')}
     <label class="f" style="margin-top:12px">Objectif principal<select class="in" id="oO">${Object.entries(OBJ).filter(([k]) => k !== 'sport').map(([k, v]) => `<option value="${k}" ${P.obj === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -116,8 +116,8 @@ function onboardRender() {
 }
 function obSave() {
   const P = S.profile, st = OB.step;
-  if (st === 0) { const a = +$('#oA').value; if (!$('#oP').value.trim()) { toast('Indiquez votre prénom'); return false; } if (!a || a < 10 || a > 100) { toast('Indiquez votre âge'); return false; }
-    Object.assign(P, { prenom: $('#oP').value.trim().slice(0, 30), age: a, sexe: $('#oS').value, taille: +$('#oT').value || '', poids: +String($('#oW').value).replace(',', '.') || '' }); }
+  if (st === 0) { if (!$('#oP').value.trim()) { toast('Indiquez votre prénom'); return false; } if (!birthRead('oA')) return false;
+    Object.assign(P, { prenom: $('#oP').value.trim().slice(0, 30), sexe: $('#oS').value, taille: +$('#oT').value || '', poids: +String($('#oW').value).replace(',', '.') || '' }); }
   if (st === 1) { if (!P.start) { toast('Choisissez votre point de départ'); return false; } P.obj = $('#oO').value; P.jours = +$('#oJ').value; S.easy = P.start === 'debut' || P.start === 'peu'; }
   if (st === 2) { P.mat = $$('#onb .chip.on[data-m]').map(b => b.dataset.m); if (!P.mat.length) P.mat = ['aucun']; P.pratique = $$(`[id^="oSp_"] .chip.on`).map(b => b.dataset.sp); }
   save();

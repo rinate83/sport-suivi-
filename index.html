@@ -2637,8 +2637,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '6.6', APP_DATE = '2026-11-27';
+const APP_VERSION = '6.7', APP_DATE = '2026-11-27';
 const CHANGELOG = [
+  ['6.7', '27/11/2026', 'Âge calculé depuis la date de naissance (mis à jour tout seul, anniversaire). Pesée et mensurations proposées chaque mois au même jour, rappel calendrier, guide de mesure, évolution mois par mois'],
   ['6.6', '27/11/2026', 'Nouvelle organisation : Accueil (aujourd’hui), S’entraîner (programmes rangés par familles + outils), Progrès (aperçu, sports, corps, succès), Profil (moi, santé, réglages repliés). Guide « Vos premiers pas » pour les nouveaux'],
   ['6.5', '27/11/2026', 'Création du profil à la première ouverture, profil santé (antécédents datés, conditions médicales) : test, programmes, séances et exercices adaptés pour éviter les blessures'],
   ['6.4', '27/11/2026', 'Nouvelle planche anatomique (vrais muscles : pectoraux, obliques, deltoïdes, vastes, ischios, soléaires…) pour la carte des muscles et la bibliothèque'],
@@ -3603,7 +3604,7 @@ function onboardClose() { const el = $('#onb'); if (el) el.remove(); OB = null; 
 function onboardRender() {
   const P = S.profile, H = S.health, st = OB.step, back = st ? `<button class="btn" onclick="obSave();OB.step--;onboardRender()">Retour</button>` : '<span></span>', next = l => `<button class="btn pri" onclick="if(obSave()!==false){OB.step++;onboardRender()}">${l || 'Continuer'}</button>`;
   if (st === 0) return obShell('Bienvenue sur ApexFit 👋', `<p class="mu">Quelques questions (2 minutes) pour un programme vraiment adapté à vous, sans risque de blessure. Tout reste sur votre téléphone.</p>
-    <div class="grid2"><label class="f">Prénom<input class="in" id="oP" value="${esc(P.prenom || '')}"></label><label class="f">Âge<input class="in" type="number" inputmode="numeric" id="oA" value="${P.age || ''}"></label></div>
+    <div class="grid2"><label class="f">Prénom<input class="in" id="oP" value="${esc(P.prenom || '')}"></label>${birthInput('oA')}</div>
     <div class="grid3"><label class="f">Sexe<select class="in" id="oS"><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option></select></label><label class="f">Taille (cm)<input class="in" type="number" inputmode="numeric" id="oT" value="${P.taille || ''}"></label><label class="f">Poids (kg)<input class="in" type="number" inputmode="decimal" id="oW" value="${P.poids || ''}"></label></div>`, `${back}${next()}`);
   if (st === 1) return obShell('Votre point de départ', `<label class="f">Aujourd’hui, vous êtes…</label>${Object.entries(STARTS).map(([k, [e, l]]) => `<button class="li ${P.start === k ? 'sel' : ''}" onclick="S.profile.start='${k}';onboardRender()"><span class="em">${e}</span><span class="t"><b>${l}</b></span>${P.start === k ? ic('check') : ''}</button>`).join('')}
     <label class="f" style="margin-top:12px">Objectif principal<select class="in" id="oO">${Object.entries(OBJ).filter(([k]) => k !== 'sport').map(([k, v]) => `<option value="${k}" ${P.obj === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -3633,8 +3634,8 @@ function onboardRender() {
 }
 function obSave() {
   const P = S.profile, st = OB.step;
-  if (st === 0) { const a = +$('#oA').value; if (!$('#oP').value.trim()) { toast('Indiquez votre prénom'); return false; } if (!a || a < 10 || a > 100) { toast('Indiquez votre âge'); return false; }
-    Object.assign(P, { prenom: $('#oP').value.trim().slice(0, 30), age: a, sexe: $('#oS').value, taille: +$('#oT').value || '', poids: +String($('#oW').value).replace(',', '.') || '' }); }
+  if (st === 0) { if (!$('#oP').value.trim()) { toast('Indiquez votre prénom'); return false; } if (!birthRead('oA')) return false;
+    Object.assign(P, { prenom: $('#oP').value.trim().slice(0, 30), sexe: $('#oS').value, taille: +$('#oT').value || '', poids: +String($('#oW').value).replace(',', '.') || '' }); }
   if (st === 1) { if (!P.start) { toast('Choisissez votre point de départ'); return false; } P.obj = $('#oO').value; P.jours = +$('#oJ').value; S.easy = P.start === 'debut' || P.start === 'peu'; }
   if (st === 2) { P.mat = $$('#onb .chip.on[data-m]').map(b => b.dataset.m); if (!P.mat.length) P.mat = ['aucun']; P.pratique = $$(`[id^="oSp_"] .chip.on`).map(b => b.dataset.sp); }
   save();
@@ -3757,6 +3758,90 @@ function vProgrammes() {
   $('#view').innerHTML = h;
 }
 
+// =====================================================================
+// ApexFit v6.7 : âge suivi à partir de la date de naissance (recalculé tout seul, anniversaire)
+// + rendez-vous mensuel « pesée & mensurations » toujours au même jour du mois (rappel calendrier possible)
+// =====================================================================
+function ageFrom(d, at) {
+  if (!d) return null; const b = new Date(d + 'T12:00'), n = at ? new Date(at + 'T12:00') : new Date(); if (isNaN(b)) return null;
+  let a = n.getFullYear() - b.getFullYear(); if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--; return a;
+}
+// met à jour l’âge du profil (utilisé par les barèmes, la FC max, les calories…) et fête l’anniversaire
+function ageSync(boot) {
+  const P = S.profile; if (!P.naissance) return; const a = ageFrom(P.naissance); if (a == null || a < 5 || a > 110) return;
+  if (+P.age !== a) {
+    const old = +P.age; P.age = a; S.ageLog = S.ageLog || []; S.ageLog.push({ date: today(), age: a }); save();
+    if (boot && old && a === old + 1) setTimeout(() => toast(`🎂 Joyeux anniversaire${P.prenom ? ' ' + esc(P.prenom) : ''} ! ${a} ans : FC max, barèmes et calories sont mis à jour.`, 5000), 1500);
+  }
+}
+// champ date de naissance (remplace le champ âge)
+const BIRTH_MAX = () => { const d = new Date(); d.setFullYear(d.getFullYear() - 10); return ymd(d); };
+function birthInput(id) {
+  const P = S.profile, v = P.naissance || '';
+  return `<label class="f">Date de naissance<input class="in" type="date" id="${id}" value="${v}" min="1920-01-01" max="${BIRTH_MAX()}" onchange="const a=ageFrom(this.value);const s=document.getElementById('${id}_a');if(s)s.textContent=a!=null?a+' ans':''"><small class="mu" id="${id}_a">${v ? ageFrom(v) + ' ans' : P.age ? 'actuellement ' + P.age + ' ans' : ''}</small></label>`;
+}
+// lit le champ ; renvoie false (et prévient) si invalide
+function birthRead(id) {
+  const v = ($('#' + id) || {}).value, a = ageFrom(v);
+  if (!v || a == null || a < 10 || a > 100) { toast('Indiquez votre date de naissance'); return false; }
+  S.profile.naissance = v; S.profile.age = a; return true;
+}
+function ageLine() { const P = S.profile; return P.naissance ? `${P.age} ans` : P.age ? `${P.age} ans <a onclick="editProfile()" class="tiny">(ajouter la date de naissance)</a>` : ''; }
+
+// ---------- pesée & mensurations du mois ----------
+const mesDay = () => clamp(+S.mesDay || (() => { const B = (S.body || []).filter(b => b.poids).map(b => b.date).sort(); return B.length ? +B[0].slice(8, 10) : new Date().getDate(); })(), 1, 28);
+// date du rendez-vous en cours (ce mois-ci si le jour est passé, sinon le mois précédent)
+function mesSlot(ref) {
+  const n = ref ? new Date(ref + 'T12:00') : new Date(), d = mesDay(); let y = n.getFullYear(), m = n.getMonth();
+  if (n.getDate() < d) { m--; if (m < 0) { m = 11; y--; } }
+  return ymd(new Date(y, m, d));
+}
+function mesNext() { const s = new Date(mesSlot() + 'T12:00'); s.setMonth(s.getMonth() + 1); return ymd(s); }
+function mesDue() {
+  if (S.mesOff) return false; const slot = mesSlot();
+  if (S.mesSkip === slot) return false;
+  return !(S.body || []).some(b => b.date >= slot && (b.poids || Object.keys(MES).some(k => k !== 'poids' && b[k] != null)));
+}
+function mesCard() {
+  if (!mesDue()) return ''; const late = Math.round((Date.now() - new Date(mesSlot() + 'T12:00')) / 864e5), ph = typeof photoDue === 'function' && photoDue();
+  const last = [...(S.body || [])].filter(b => b.poids).sort((a, b) => a.date.localeCompare(b.date)).at(-1);
+  return `<div class="card" style="border-color:rgba(167,139,250,.55)"><div class="row" style="gap:12px"><span style="font-size:30px">⚖️</span><div style="flex:1"><b>Pesée et mensurations du mois</b>
+    <div class="mu small">${late ? `Prévue le ${fmtDate(mesSlot(), { day: 'numeric', month: 'long' })}` : 'C’est aujourd’hui'} · le matin, à jeun, après être passé aux toilettes${last ? ` · dernière : ${String(last.poids).replace('.', ',')} kg le ${fmtDate(last.date, { day: 'numeric', month: 'short' })}` : ''}</div></div></div>
+    <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="mesStart()">Faire mes mesures</button><button class="btn ghost" onclick="S.mesSkip=mesSlot();save();render()">Pas ce mois-ci</button></div>
+    ${ph ? `<button class="btn w" style="margin-top:8px" onclick="photoMonthSheet()">📸 Et la photo du mois</button>` : ''}</div>`;
+}
+// guide de mesure : comment prendre chaque mensuration au même endroit
+const MES_HOW = { mg: 'même balance, même heure, pieds nus et secs', taille_t: 'au niveau du nombril, ventre relâché, en fin d’expiration', hanches: 'à l’endroit le plus large des fesses, pieds joints', poitrine: 'sous les aisselles, au niveau des mamelons, bras le long du corps',
+  bras: 'au milieu entre épaule et coude, bras relâché', cuisse: 'à mi-hauteur entre l’aine et le genou, jambe relâchée', mollet: 'à l’endroit le plus large, debout', cou: 'juste sous la pomme d’Adam' };
+function mesStart() {
+  bodyForm();
+  setTimeout(() => { const s = $('#sheetBg') || document; const p = s.querySelector('p.mu.small'); if (!p) return;
+    const keys = Object.keys(MES).filter(k => MES_HOW[k]);
+    p.insertAdjacentHTML('afterend', `<details class="card" style="margin:8px 0"><summary><b>📏 Comment bien mesurer</b></summary><div class="small" style="margin-top:6px;line-height:1.5">Mètre ruban posé à plat, sans serrer, toujours du même côté. ${keys.map(k => `<div>• <b>${MES[k][0]}</b> : ${MES_HOW[k]}</div>`).join('')}</div></details>`); }, 60);
+}
+function mesSettings() {
+  sheet(`<h2>⚖️ Pesée du mois</h2><p class="mu small">Un rendez-vous fixe, le même jour chaque mois, pour comparer ce qui est comparable (le poids varie de 1 à 2 kg d’un jour à l’autre).</p>
+    <label class="f">Jour du mois<select class="in" id="mD">${[...Array(28)].map((_, i) => `<option ${mesDay() === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>
+    <label class="row tgl"><span style="flex:1">Me le proposer sur l’accueil</span><input type="checkbox" id="mOn" ${S.mesOff ? '' : 'checked'}></label>
+    <div class="grid2" style="margin-top:12px"><button class="btn" onclick="S.mesDay=+$('#mD').value;S.mesOff=!$('#mOn').checked;save();mesIcs()">📅 Rappel calendrier</button><button class="btn pri" onclick="S.mesDay=+$('#mD').value;S.mesOff=!$('#mOn').checked;save();closeSheet();render();toast('Prochaine pesée : '+fmtDate(mesNext(),{day:'numeric',month:'long'}))">Enregistrer</button></div>
+    <p class="mu tiny" style="margin-top:10px">Le rappel calendrier ajoute un événement chaque mois à 7 h 30 dans le calendrier de votre téléphone, avec une alerte.</p>`);
+}
+function mesIcs() {
+  const d = new Date(mesNext() + 'T07:30'), f = x => `${x.getFullYear()}${pad(x.getMonth() + 1)}${pad(x.getDate())}T${pad(x.getHours())}${pad(x.getMinutes())}00`;
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ApexFit//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:apexfit-pesee-${uid()}@apexfit`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(d)}`, 'DURATION:PT15M',
+    `RRULE:FREQ=MONTHLY;BYMONTHDAY=${mesDay()}`, 'SUMMARY:⚖️ Pesée et mensurations ApexFit', `DESCRIPTION:À jeun, avant le petit-déjeuner. Ouvrez ApexFit : ${location.href.split(/[?#]/)[0]}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Pesée et mensurations du mois ⚖️', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); a.download = 'apexfit-pesee.ics'; document.body.appendChild(a); a.click(); a.remove();
+  closeSheet(); render(); toast('📅 Ouvrez le fichier pour ajouter le rappel mensuel', 4000);
+}
+function mesLine() { return `<div class="row small" style="gap:8px;margin:6px 0 10px;cursor:pointer" onclick="mesSettings()"><span>⚖️</span><span style="flex:1">Pesée et mensurations : le <b>${mesDay()}</b> de chaque mois${S.mesOff ? ' (rappel désactivé)' : (mesDue() ? ` · <b style="color:#a78bfa">à faire</b> (prévue le ${fmtDate(mesSlot(), { day: 'numeric', month: 'long' })})` : ` · prochaine le ${fmtDate(mesNext(), { day: 'numeric', month: 'long' })}`)}</span><span class="mu">Régler ›</span></div>`; }
+// évolution mois par mois (dernière mesure de chaque mois)
+function mesMonthly() {
+  const B = [...(S.body || [])].filter(b => b.poids).sort((a, b) => a.date.localeCompare(b.date)), M = {};
+  B.forEach(b => M[b.date.slice(0, 7)] = b); const L = Object.values(M).slice(-6); if (L.length < 2) return '';
+  return `<div class="card"><b>📅 Mois par mois</b>${L.map((b, i) => { const d = i ? b.poids - L[i - 1].poids : 0; return `<div class="row small" style="justify-content:space-between;padding:4px 0;border-top:${i ? '1px solid var(--line)' : '0'}"><span style="text-transform:capitalize">${fmtDate(b.date, { month: 'long', year: 'numeric' })}</span><b>${String(b.poids).replace('.', ',')} kg</b><span style="width:70px;text-align:right;color:${!i ? 'var(--mu)' : d > 0 ? '#f59e0b' : '#4ade80'}">${i ? (d > 0 ? '+' : '') + d.toFixed(1).replace('.', ',') : '—'}</span></div>`; }).join('')}</div>`;
+}
+
 </script>
 <script>
 const APEX_ID = 'apexfit-rinate83-7f3c9e'; // empreinte de l’auteur original
@@ -3834,7 +3919,7 @@ const e1rm = (kg, r) => kg * (1 + r / 30);
 let route = { v: 'home' }, calMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
 function go(v, p = {}) { if (v === 'sport' && p.sp !== route.sp) { spTab = 'suivi'; libQ = ''; libG = 'Tous'; } route = Object.assign({ v }, p); render(); window.scrollTo(0, 0); navPage(); }
 function render() {
-  const v = route.v; document.body.classList.toggle('calm', !!S.calm);
+  const v = route.v; document.body.classList.toggle('calm', !!S.calm); ageSync();
   $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || ((v === 'sport' || v === 'charges') && b.dataset.v === 'sports') || ((v === 'lib' || v === 'defis') && b.dataset.v === 'programmes')));
   const back = ['sport', 'lib', 'defis', 'charges'].includes(v), bT = v === 'lib' ? '📚 Exercices' : v === 'defis' ? '🏆 Défis' : v === 'charges' ? '📈 Charges' : '';
   $('#top').innerHTML = `${back ? `<button class="back" onclick="go(route.v === 'sport' || route.v === 'charges' ? 'sports' : route.v === 'lib' || route.v === 'defis' ? 'programmes' : 'home')">${ic('left')}</button>` : '<img src="icons/icon.svg" alt="">'}
@@ -4593,11 +4678,13 @@ function vHome() {
   if (S.event && ph) alerts.push(eventCard());
   const pp = planPrompt(); if (pp) alerts.push(pp);
   const bb = bilanBanner(); if (bb) alerts.unshift(bb);
-  if (photoDue()) alerts.push(`<div class="card" style="cursor:pointer" onclick="photoMonthSheet()"><b>📸 C’est l’heure de la photo du mois</b><div class="mu small">Face et profil, mêmes conditions que la dernière fois : 1 minute.</div></div>`);
+  const mc = mesCard(); if (mc) alerts.unshift(mc);
+  if (!mc && photoDue()) alerts.push(`<div class="card" style="cursor:pointer" onclick="photoMonthSheet()"><b>📸 C’est l’heure de la photo du mois</b><div class="mu small">Face et profil, mêmes conditions que la dernière fois : 1 minute.</div></div>`);
   if (!nb && installCard()) alerts.push(installCard());
   if (nb) {} else if (!lastTest && !S.skipTest) alerts.push(`<div class="card" style="border-color:rgba(245,158,11,.4)"><div class="row"><div class="em" style="font-size:28px">🧪</div><div style="flex:1"><b>Faites le test de capacités</b><div class="mu small">15–25 min pour un programme et des exercices adaptés à votre niveau.</div></div></div>
     <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="startTest()">${ic('test')}Commencer</button><button class="btn ghost" onclick="S.skipTest=true;save();render()">Plus tard</button></div></div>`);
   else if (retestDue()) alerts.push(`<div class="card row" onclick="startTest()" style="cursor:pointer"><div class="em" style="font-size:26px">🧪</div><div style="flex:1"><b>C’est l’heure du retest</b><div class="mu small">6 semaines depuis votre dernier test : mesurez vos progrès.</div></div>${ic('right')}</div>`);
+  if (!S.profile.naissance && S.health && S.health.done && !S.birthHide) alerts.push(`<div class="card row" style="gap:12px"><span style="font-size:26px">🎂</span><div style="flex:1"><b>Votre date de naissance</b><div class="mu small">Pour que l’âge (FC max, barèmes, calories) se mette à jour tout seul.</div></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm pri" onclick="editProfile()">Ajouter</button><button class="btn sm ghost" onclick="S.birthHide=1;save();render()">Non</button></div></div>`);
   if (needBackup()) alerts.push(`<div class="card row" onclick="exportData()" style="cursor:pointer;border-color:rgba(56,189,248,.4)"><div class="em" style="font-size:26px">💾</div><div style="flex:1"><b>Pensez à sauvegarder</b><div class="mu small">${S.lastBackup ? 'Dernière sauvegarde il y a ' + daysSince(S.lastBackup) + ' jours.' : 'Aucune sauvegarde : un geste suffit (Fichiers, iCloud, AirDrop).'}</div></div>${ic('right')}</div>`);
   h += alerts.slice(0, 2).join('');
   h += quickRow();
@@ -5325,7 +5412,7 @@ function renderTest() {
   testPersist(); clearInterval(TS.t); const P = S.profile, st = TS.step;
   const back = st ? `<button class="btn" onclick="TS.step--;renderTest()">Retour</button>` : '<span></span>';
   if (st === 0) return testShell('Votre profil', `<p class="mu">Ces informations servent à comparer vos résultats aux repères de votre âge et à choisir le bon programme.</p>
-      <div class="grid2"><label class="f">Prénom<input class="in" id="tP" value="${esc(P.prenom)}"></label><label class="f">Âge<input class="in" type="number" id="tA" value="${P.age || ''}"></label></div>
+      <div class="grid2"><label class="f">Prénom<input class="in" id="tP" value="${esc(P.prenom)}"></label>${birthInput('tA')}</div>
       <div class="grid3"><label class="f">Sexe<select class="in" id="tS"><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option></select></label><label class="f">Poids (kg)<input class="in" type="number" id="tW" value="${P.poids || ''}"></label><label class="f">Taille (cm)<input class="in" type="number" id="tH" value="${P.taille || ''}"></label></div>
       <label class="f">Objectif principal<select class="in" id="tO">${Object.entries(OBJ).map(([k, v]) => `<option value="${k}" ${P.obj === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label class="f">Séances possibles par semaine<select class="in" id="tJ">${[2, 3, 4, 5].map(n => `<option ${+P.jours === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -5363,7 +5450,7 @@ function renderTest() {
   return testShell('Vos résultats', testResultHTML(r, true), `${back}<button class="btn pri" onclick="saveTest()">${ic('check')}Enregistrer</button>`), drawRadar(r.scores);
 }
 function saveTestProfile() {
-  const P = S.profile; P.prenom = $('#tP').value.trim(); P.age = +$('#tA').value || 30; P.sexe = $('#tS').value; P.poids = +$('#tW').value || ''; P.taille = +$('#tH').value || ''; P.obj = $('#tO').value; P.jours = +$('#tJ').value;
+  const P = S.profile; if (!birthRead('tA')) return; P.prenom = $('#tP').value.trim(); P.sexe = $('#tS').value; P.poids = +$('#tW').value || ''; P.taille = +$('#tH').value || ''; P.obj = $('#tO').value; P.jours = +$('#tJ').value;
   P.pratique = pickedSports('tSp');
   P.mat = $$('#live .chip.on[data-m]').map(b => b.dataset.m); if (!P.mat.length) P.mat = ['aucun']; save(); TS.step++; renderTest();
 }
@@ -5423,7 +5510,7 @@ function drawRadar(sc) {
   x.fillStyle = '#c7d2e3'; x.font = '600 24px -apple-system,system-ui'; x.textAlign = 'center'; K.forEach((k, i) => { const [a, b] = P(i, R + 44); x.fillText(QUAL[k], a, b + 8); });
 }
 function saveTest(silent) {
-  const r = scoreTest(TS.res); S.tests.push({ date: today(), ...r }); S.skipTest = true; save();
+  const r = scoreTest(TS.res); S.tests.push({ date: today(), age: +S.profile.age || null, ...r }); S.skipTest = true; save();
   endTest(); confetti(120); if (!silent) { go('programmes'); toast('Résultats enregistrés ✅ Voici vos programmes conseillés'); }
 }
 function showTest(i) { const t = S.tests[i]; sheet(`<h2>Test du ${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</h2>${testResultHTML(t)}${i > 0 ? compareTests(S.tests[i - 1], t) : ''}`); setTimeout(() => drawRadar(t.scores), 30); }
@@ -5537,10 +5624,10 @@ function profilRaw() {
 }
 function editProfile() {
   const P = S.profile;
-  sheet(`<h2>Mon profil</h2><div class="grid2"><label class="f">Prénom<input class="in" id="pP" value="${esc(P.prenom)}"></label><label class="f">Âge<input class="in" type="number" id="pA" value="${P.age || ''}"></label></div>
+  sheet(`<h2>Mon profil</h2><div class="grid2"><label class="f">Prénom<input class="in" id="pP" value="${esc(P.prenom)}"></label>${birthInput('pA')}</div>
     <label class="f">Objectif<select class="in" id="pO">${Object.entries(OBJ).map(([k, v]) => `<option value="${k}" ${P.obj === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label class="f">Séances visées par semaine<input class="in" type="number" min="1" max="7" id="pJ" value="${P.jours}"></label>
-    <button class="btn pri w" style="margin-top:14px" onclick="Object.assign(S.profile,{prenom:$('#pP').value.trim(),age:+$('#pA').value||30,obj:$('#pO').value,jours:clamp(+$('#pJ').value||3,1,7)});save();closeSheet();render()">Enregistrer</button>`);
+    <button class="btn pri w" style="margin-top:14px" onclick="if(!birthRead('pA'))return;Object.assign(S.profile,{prenom:$('#pP').value.trim(),obj:$('#pO').value,jours:clamp(+$('#pJ').value||3,1,7)});save();closeSheet();render()">Enregistrer</button>`);
 }
 function goalForm() {
   sheet(`<h2>Nouvel objectif hebdo</h2><label class="f">Type<select class="in" id="gT"><option value="seances">Nombre de séances</option><option value="km">Kilomètres</option><option value="minutes">Minutes d’activité</option></select></label>
@@ -5559,7 +5646,7 @@ let bodyM = 'poids';
 function bodySection() {
   const B = [...S.body].sort((a, b) => a.date.localeCompare(b.date)), keys = Object.keys(MES).filter(k => B.some(b => b[k] != null && b[k] !== ''));
   if (!keys.includes(bodyM)) bodyM = keys[0] || 'poids';
-  let h = `<h3 class="sec" id="corps">Corps & mensurations <a onclick="bodyForm()">+ Mesure</a></h3>`;
+  let h = `<h3 class="sec" id="corps">Corps & mensurations <a onclick="bodyForm()">+ Mesure</a></h3>` + mesLine();
   if (!B.length) return h + `<div class="card empty"><div class="e">⚖️</div>Notez votre poids et vos mensurations (et des photos) pour suivre votre transformation.<br><button class="btn pri" style="margin-top:12px" onclick="bodyForm()">${ic('plus')}Première mesure</button></div>`;
   const first = B.find(b => b[bodyM] != null && b[bodyM] !== ''), last = [...B].reverse().find(b => b[bodyM] != null && b[bodyM] !== ''), d = last && first ? last[bodyM] - first[bodyM] : 0;
   const P = S.profile, imc = last && last.poids && P.taille ? last.poids / (P.taille / 100) ** 2 : 0;
@@ -5572,6 +5659,7 @@ function bodySection() {
   h += `<div class="card"><div class="row" style="justify-content:space-between"><b>📸 Photos de progression</b><span class="row" style="gap:6px"><button class="btn sm" onclick="photoMonthSheet()">📸 Photo du mois</button>${ph.length >= 2 ? `<button class="btn sm" onclick="overlayForm('${(ph.at(-1).pose || 'face')}')">Avant / après</button>` : ''}</span></div>
     ${ph.length ? `<div class="thumbs">${ph.slice(-8).reverse().map(b => `<button class="th" onclick="viewPhoto('${b.id}')"><img data-ph="${b.photo}" alt=""><span>${fmtDate(b.date, { day: 'numeric', month: 'short' })}</span></button>`).join('')}</div>` : '<p class="mu small">Ajoutez une photo à vos mesures (même pose, même lumière) pour comparer.</p>'}</div>`;
   h += [...B].reverse().slice(0, 6).map(b => `<div class="li" style="cursor:default"><span class="em">⚖️</span><span class="t"><b>${fmtDate(b.date, { day: 'numeric', month: 'long', year: 'numeric' })}</b><small>${Object.keys(MES).filter(k => b[k] != null && b[k] !== '').map(k => `${MES[k][0]} ${String(b[k]).replace('.', ',')} ${MES[k][1]}`).join(' · ')}${b.photo ? ' · 📸' : ''}</small></span><button class="btn sm ghost" onclick="if(confirm('Supprimer cette mesure ?')){delPhoto('${b.photo || ''}');S.body=S.body.filter(x=>x.id!=='${b.id}');save();render()}">${ic('trash')}</button></div>`).join('');
+  h += mesMonthly();
   return h;
 }
 function bodyChart() { const c = $('#bodyChart'); if (!c) return; const B = [...S.body].filter(b => b[bodyM] != null && b[bodyM] !== '').sort((a, b) => a.date.localeCompare(b.date)); drawLine(c, B.map(b => [b.date, +b[bodyM]]), '#22c55e', false, true); }
@@ -5724,7 +5812,7 @@ if (!window.__TEST__) {
 
 $('#nav').innerHTML = `<button data-v="home" onclick="go('home')">${ic('home')}Accueil</button><button data-v="programmes" onclick="go('programmes')">${ic('dumb')}S’entraîner</button>
   <button class="plus" onclick="plusMenu()" aria-label="Nouvelle séance">${ic('plus')}</button><button data-v="sports" onclick="go('sports')">${ic('trend')}Progrès</button><button data-v="profil" onclick="go('profil')">${ic('user')}Profil</button>`;
-save(); render(); checkBadges(true); addBadges(); ZRE.ventre = /crunch|sit-up|relevé|roue abdo|v-up|jackknife|portefeuille|dragon|hollow/; mvZoneCacheReset(); rescoreTests(); if (S.awakeAll) awakeOn(); if (!S.health && !S.sessions.length && !S.profile.start) setTimeout(() => onboardStart(), 600); urlAction(); storageBoot(); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ ApexFit mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
+save(); ageSync(true); render(); checkBadges(true); addBadges(); ZRE.ventre = /crunch|sit-up|relevé|roue abdo|v-up|jackknife|portefeuille|dragon|hollow/; mvZoneCacheReset(); rescoreTests(); if (S.awakeAll) awakeOn(); if (!S.health && !S.sessions.length && !S.profile.start) setTimeout(() => onboardStart(), 600); urlAction(); storageBoot(); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ ApexFit mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
 window.addEventListener('resize', () => { if (route.v === 'home') weekChart(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

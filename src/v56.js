@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '6.6', APP_DATE = '2026-11-27';
+const APP_VERSION = '6.7', APP_DATE = '2026-11-27';
 const CHANGELOG = [
+  ['6.7', '27/11/2026', 'Âge calculé depuis la date de naissance (mis à jour tout seul, anniversaire). Pesée et mensurations proposées chaque mois au même jour, rappel calendrier, guide de mesure, évolution mois par mois'],
   ['6.6', '27/11/2026', 'Nouvelle organisation : Accueil (aujourd’hui), S’entraîner (programmes rangés par familles + outils), Progrès (aperçu, sports, corps, succès), Profil (moi, santé, réglages repliés). Guide « Vos premiers pas » pour les nouveaux'],
   ['6.5', '27/11/2026', 'Création du profil à la première ouverture, profil santé (antécédents datés, conditions médicales) : test, programmes, séances et exercices adaptés pour éviter les blessures'],
   ['6.4', '27/11/2026', 'Nouvelle planche anatomique (vrais muscles : pectoraux, obliques, deltoïdes, vastes, ischios, soléaires…) pour la carte des muscles et la bibliothèque'],
