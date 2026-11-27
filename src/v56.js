@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '6.4', APP_DATE = '2026-11-27';
+const APP_VERSION = '6.5', APP_DATE = '2026-11-27';
 const CHANGELOG = [
+  ['6.5', '27/11/2026', 'Création du profil à la première ouverture, profil santé (antécédents datés, conditions médicales) : test, programmes, séances et exercices adaptés pour éviter les blessures'],
   ['6.4', '27/11/2026', 'Nouvelle planche anatomique (vrais muscles : pectoraux, obliques, deltoïdes, vastes, ischios, soléaires…) pour la carte des muscles et la bibliothèque'],
   ['6.3', '27/11/2026', 'Android : installation en un geste, bouton retour géré, raccourcis sur l’icône, police Android'],
   ['6.2', '27/11/2026', 'Bouton « Vérifier la mise à jour » en bas de chaque page, vérification automatique à l’ouverture'],
@@ -244,6 +245,7 @@ function guideSheet() {
 }
 function guideStart(id) {
   let g = GUIDES.find(x => x.id === id); if (id === 'perso') g = { id, n: 'Intervalles perso', ic: '✍️', sp: 'hiit', w: +$('#gw').value || 40, r: +$('#gr').value || 20, k: +$('#gk').value || 8, wu: 120, cd: 60 };
+  const gr = guideRisk(g); if (gr && !confirm('⚠️ ' + gr + '\n\nLancer quand même ?')) return;
   closeSheet(); const ph = [['Échauffement', g.wu, 'wu']]; for (let i = 0; i < g.k; i++) { ph.push([`Effort ${i + 1}/${g.k}`, g.w, 'w', i]); if (g.r && i < g.k - 1) ph.push(['Récupération', g.r, 'r', i]); } ph.push(['Retour au calme', g.cd, 'cd']);
   GD = { g, ph, i: -1, t0: Date.now(), pause: false }; awakeOn();
   const el = document.createElement('div'); el.id = 'guide'; el.className = 'guide'; document.body.appendChild(el); guideNext();

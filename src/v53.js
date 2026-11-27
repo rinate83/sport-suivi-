@@ -34,7 +34,7 @@ function dayPlan(min) {
   const groups = [['quadris', 'fessiers'], ['pecs', 'triceps'], ['dorsaux', 'milieudos', 'biceps'], ['ischios', 'fessiers'], ['epaules'], ['abdos']];
   const need = groups.map(g => [g, g.reduce((a, k) => a + (Z[k] || 0), 0) / g.length]).sort((a, b) => a[1] - b[1]);
   const nEx = T <= 20 ? 3 : T <= 40 ? 5 : 7, used = new Set(), items = [];
-  const cand = k => ESSENTIELS.concat(LIB.filter(m => !m.ext).map(m => m.id)).map(mvById).filter(m => m && (m.pk || []).includes(k) && matOk(m) && !used.has(m.id) && !(typeof mvZones === 'function' && mvZones(m.id).some(z => activePain().includes(z))));
+  const cand = k => ESSENTIELS.concat(LIB.filter(m => !m.ext).map(m => m.id)).map(mvById).filter(m => m && (m.pk || []).includes(k) && matOk(m) && !used.has(m.id) && !(typeof mvZones === 'function' && mvZones(m.id).some(z => activePain().includes(z))) && !(S.health && S.health.done && mvRisk(m.id)));
   for (const [g] of need.concat(need)) { if (items.length >= nEx) break; const m = cand(g[0])[0] || cand(g[1] || g[0])[0]; if (!m) continue; used.add(m.id); items.push(m.id); }
   // gros exercices d’abord
   items.sort((a, b) => isPoly(mvById(b)) - isPoly(mvById(a)));

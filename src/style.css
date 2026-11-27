@@ -366,3 +366,4 @@ html,body{overscroll-behavior-y:none}
 .body.anat{--mz0:#2b3447}.body.anat .bb path{fill:#3a4459}.body.anat .mz path{stroke:#0b1020;stroke-width:.5;stroke-linejoin:round;transition:fill .25s}
 .body.anat .mz.on path{filter:drop-shadow(0 0 1.2px rgba(255,255,255,.25))}.body.anat .bt{font-size:5.5px;letter-spacing:.15em}
 .bodyp{max-width:300px}
+.li.sel{border-color:#22c55e;background:rgba(34,197,94,.1)}

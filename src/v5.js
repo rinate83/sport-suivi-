@@ -50,7 +50,8 @@ function nodeItems(n, base) { if (n.f) return base.filter(n.f); const s = new Se
 const libSort = L => L.sort((a, b) => (a.ext || 0) - (b.ext || 0) || a.niv - b.niv || a.n.localeCompare(b.n, 'fr'));
 function libRow(m) {
   const act = LX.ctx === 'pick' ? `libPick('${m.id}')` : `openMv('${m.id}')`;
-  return `<button class="li" onclick="${act}">${mvImg(m.id, 'thumb') || `<span class="em">${SPORTS[m.s].ic}</span>`}<span class="t"><b>${esc(m.n)}</b><small>${esc(m.mu || SPORTS[m.s].nom)} · ${esc(m.mat)}</small></span>${lvl(m.niv)}${LX.ctx === 'pick' ? ic('plus') : ''}</button>`;
+  const rk = S.health && S.health.done && mvRisk(m.id);
+  return `<button class="li" onclick="${act}">${mvImg(m.id, 'thumb') || `<span class="em">${SPORTS[m.s].ic}</span>`}<span class="t"><b>${rk ? (rk.lvl >= 3 ? '⛔ ' : '⚠️ ') : ''}${esc(m.n)}</b><small>${esc(m.mu || SPORTS[m.s].nom)} · ${esc(m.mat)}</small></span>${lvl(m.niv)}${LX.ctx === 'pick' ? ic('plus') : ''}</button>`;
 }
 function libZone(k) { LX.path = [...ZPATH[k], 'z_' + k]; LX.mode = 'tree'; libRefresh(); haptic(8); }
 function libGo(n) { LX.path = LX.path.slice(0, n); libRefresh(); }
