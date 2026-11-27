@@ -357,7 +357,7 @@ function nutritionSheet() {
 // ---------- boîte à outils (accueil) ----------
 function toolsCard() {
   const T = [['📚', 'Exercices', LIB.length + ' mouvements', "go('lib')"], ['🏆', 'Défis', (S.defis || []).length ? (S.defis || []).length + ' en cours' : 'entre amis', "go('defis')"], ['🧮', 'Disques', 'calculateur', 'plateCalc()'],
-    ['🍽️', 'Nutrition', nutPlan() ? nutPlan().kcal + ' kcal/j' : 'mon plan', 'nutritionSheet()'], ['✍️', 'Créer', 'ma séance', 'createSession()'], ['📶', 'Hors ligne', 'photos', 'offlineSheet()']];
+    ['🍽️', 'Nutrition', nutPlan() ? nutPlan().kcal + ' kcal/j' : 'mon plan', 'nutritionSheet()'], ['✍️', 'Créer', 'ma séance', 'createSession()'], ['📊', 'Bilan', 'semaine · mois', "bilanSheet()"], ['📲', 'Raccourcis', 'iPhone, Siri', 'shortcutsSheet()'], ['⏱', 'Chrono', 'de repos', 'quickTimer()'], ['📶', 'Hors ligne', 'photos', 'offlineSheet()']];
   return `<h3 class="sec">Outils</h3><div class="tools">${T.map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${esc(s)}</small></button>`).join('')}</div>`;
 }
 function createSession() {

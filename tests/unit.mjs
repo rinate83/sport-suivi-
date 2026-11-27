@@ -6,7 +6,7 @@ globalThis.window = globalThis; globalThis.__TEST__ = true;
 globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
 globalThis.document = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], createElement: el, body: el(), documentElement: el() };
 globalThis.matchMedia = () => ({ matches: false }); globalThis.addEventListener = () => {}; globalThis.innerWidth = 390; globalThis.innerHeight = 844;
-const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v51.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v51.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v53.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 (0, eval)(src.replace(/^(const|let) /gm, 'var ') + '\nglobalThis.__ctx = { get S() { return S; }, set S(v) { S = v; } };');
 let ok = 0; const t = (name, f) => Promise.resolve().then(f).then(() => { ok++; console.log('✓', name); }).catch(e => { console.error('✗', name, '\n ', e.message); process.exitCode = 1; });
 const S = () => __ctx.S;
@@ -147,5 +147,18 @@ await t('v5.1 : prescription selon objectif, test et historique', () => {
 await t('v5.1 : recherche tolérante (« dev couché », « bench », mots dans le désordre)', () => {
   assert.equal(libSearch('dev couché', LIB)[0].id, 'dc'); assert.ok(libSearch('bench', LIB).some(m => m.id === 'dc')); assert.ok(libSearch('haltères développé incliné', LIB).some(m => m.id === 'dih'));
 });
+await t('v5.3 : séance du jour selon temps, matériel et muscles en retard', () => {
+  Object.assign(S().profile, { obj: 'muscle', mat: ['aucun'], age: 30, sexe: 'h', poids: 80 }); const sv = S().prog; S().prog = null; const sv2 = S().ready; S().ready = {};
+  const a = dayPlan(20), b = dayPlan(60); assert.equal(a.s.items.length, 3); assert.equal(b.s.items.length, 7);
+  assert.ok(b.s.items.every(it => matOk(mvById(it.mv))), 'matériel'); assert.ok(!b.s.items.some(it => it.mv === 'dc'), 'pas de barre sans matériel');
+  S().profile.mat = ['salle']; assert.ok(dayPlan(60).s.items.some(it => /Barre|Machine|Poulie/i.test(mvById(it.mv).mat))); S().prog = sv; S().ready = sv2;
+});
+await t('v5.3 : alternatives (mêmes muscles, matériel), stagnation, calories au pouls', () => {
+  S().profile.mat = ['aucun']; const A = altsFor('dc'); assert.equal(A.length, 3); assert.ok(A.every(m => m.pk.includes('pecs') && matOk(m)), A.map(m => m.n).join());
+  const sv = S().sessions; S().sessions = ['2026-10-01', '2026-10-05', '2026-10-09', '2026-10-13', '2026-10-17'].map((d, k) => ({ id: 'q' + k, date: d, sport: 'muscu', items: [{ mv: 'squat', sets: [{ reps: 5, kg: k < 2 ? 100 + k * 5 : 100, done: true }] }] }));
+  assert.ok(stagnation('squat')); S().sessions[4].items[0].sets[0].kg = 115; assert.equal(stagnation('squat'), null); S().sessions = sv;
+  Object.assign(S().profile, { sexe: 'h', age: 30, poids: 80 }); const k = hrKcal(130, 60); assert.ok(k > 450 && k < 750, k);
+});
+await t('v5.3 : bilan de la semaine', () => { const B = bilan('semaine'); assert.ok(B.tip.length > 10 && B.days === 7); });
 console.log(`\n${ok} tests réussis`);
 
