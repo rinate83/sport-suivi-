@@ -9,6 +9,7 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE && x !== IMGC).map(x => caches.delete(x)))).then(() => self.clients.claim()));
   caches.open(IMGC).then(async c => { for (let i = 0; i < IMGS.length; i += 20) await Promise.all(IMGS.slice(i, i + 20).map(u => c.match(u).then(m => m || c.add(u)).catch(() => {}))); });
 });
+self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;

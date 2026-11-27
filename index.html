@@ -348,7 +348,7 @@ html,body{overscroll-behavior-y:none}
 .toast{width:max-content}
 .svpill{font-size:11px;font-weight:800;color:#4ade80;opacity:.35;transition:opacity .3s,transform .3s;margin-right:6px;white-space:nowrap}.svpill.on{opacity:1;transform:scale(1.15)}
 /* v5.6 */
-.vfoot{text-align:center;font-size:11px;color:var(--dim);margin:22px 0 8px;opacity:.75;cursor:pointer}
+.vfoot{text-align:center;margin:22px 0 8px}.vfoot p{font-size:11px;color:var(--dim);opacity:.75;cursor:pointer;margin:8px 0 0}.vfoot .btn{font-size:12.5px}
 .phases{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 4px}.phases .ph{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#0b1020}.phases .V{background:#818cf8}.phases .F{background:#f59e0b}.phases .D{background:#64748b;color:#e5e7eb}
 .card.warm{border-color:rgba(245,158,11,.45);margin:10px 16px 6px}
 .guide{position:fixed;inset:0;z-index:150;background:#0b1020;display:flex;flex-direction:column;gap:18px;padding:calc(14px + env(safe-area-inset-top)) 0 calc(20px + env(safe-area-inset-bottom));transition:background .4s}
@@ -2628,8 +2628,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '6.1', APP_DATE = '2026-11-27';
+const APP_VERSION = '6.2', APP_DATE = '2026-11-27';
 const CHANGELOG = [
+  ['6.2', '27/11/2026', 'Bouton « Vérifier la mise à jour » en bas de chaque page, vérification automatique à l’ouverture'],
   ['6.1', '27/11/2026', 'Silhouette des muscles redessinée (bien calibrée) et muscles des grands exercices corrigés'],
   ['6.0', '27/11/2026', 'Difficulté réglable sur 5 crans pour chaque programme, coach qui conseille de monter ou baisser (et avis IA si activée), programmes vérifiés'],
   ['5.9', '27/11/2026', 'Rééducation : 10 programmes (ligament croisé, genou, cheville, Achille, épaule, dos, césarienne, coude, fractures) avec phases, accord du kiné et suivi de la douleur'],
@@ -2646,7 +2647,27 @@ const CHANGELOG = [
   ['4.0', '22/11/2026', 'Plus d’exercices, repos avant la séance, statistiques de fin de séance, programmes pompes / tractions / course'],
   ['3.9', '20/11/2026', 'Programmes sans matériel inspirés de Lafay, calories brûlées']
 ];
-function versionFooter() { return `<p class="vfoot" onclick="changelogSheet()">ApexFit v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p>`; }
+function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="checkUpdate(1)">🔄 Vérifier la mise à jour</button><p onclick="changelogSheet()">ApexFit v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
+// mise à jour sans geste de rechargement (appli installée sur l’écran d’accueil)
+async function checkUpdate(manual) {
+  if (!manual && (L || TS)) return; // pas d’interruption pendant une séance ou un test
+  const b = $('#updBtn'); if (manual && b) { b.disabled = true; b.textContent = '⏳ Vérification…'; }
+  try {
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) reg.update().catch(() => {});
+    const txt = await (await fetch('index.html?v=' + Date.now(), { cache: 'no-store' })).text(), m = txt.match(/APP_VERSION = '([\d.]+)'/), v = m ? m[1] : null;
+    if (v && v !== APP_VERSION) {
+      sheet(`<h2>🆕 Nouvelle version ${v} disponible</h2><p class="mu small">Vous avez la ${APP_VERSION}. Vos données restent sur le téléphone : la mise à jour ne change que l’appli.</p><button class="btn pri w" onclick="applyUpdate()">⬇️ Installer maintenant</button>`);
+    } else if (manual) toast(navigator.onLine === false ? '📶 Pas de connexion : réessayez avec Internet' : `✅ Vous avez la dernière version (${APP_VERSION})`);
+  } catch (e) { if (manual) toast('📶 Impossible de vérifier : pas de connexion ?'); }
+  if (manual && b) { b.disabled = false; b.textContent = '🔄 Vérifier la mise à jour'; }
+}
+async function applyUpdate() {
+  try { flushAll(); } catch (e) {}
+  toast('⬇️ Installation…');
+  try { const ks = await caches.keys(); await Promise.all(ks.filter(k => !/img/.test(k)).map(k => caches.delete(k))); } catch (e) {} // on garde les photos hors ligne
+  try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) { await reg.update(); if (reg.waiting) reg.waiting.postMessage('skip'); } } catch (e) {}
+  setTimeout(() => location.replace(location.pathname + '?maj=' + Date.now()), 600);
+}
 function changelogSheet() { sheet(`<h2>🆕 Historique des versions</h2>${CHANGELOG.map(([v, d, t], i) => `<div class="li" style="cursor:default"><span class="em" style="font-size:13px;font-weight:800;color:${i ? 'var(--mu)' : '#4ade80'}">v${v}</span><span class="t"><b>${d}</b><small>${esc(t)}</small></span></div>`).join('')}`); }
 
 // ---------- graphique multi-courbes (canvas) ----------
@@ -5397,7 +5418,7 @@ if (!window.__TEST__) {
 
 $('#nav').innerHTML = `<button data-v="home" onclick="go('home')">${ic('home')}Accueil</button><button data-v="sports" onclick="go('sports')">${ic('grid')}Sports</button>
   <button class="plus" onclick="plusMenu()" aria-label="Nouvelle séance">${ic('plus')}</button><button data-v="programmes" onclick="go('programmes')">${ic('list')}Programmes</button><button data-v="profil" onclick="go('profil')">${ic('user')}Profil</button>`;
-save(); render(); checkBadges(true); addBadges(); rescoreTests(); if (S.awakeAll) awakeOn(); urlAction(); storageBoot(); if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
+save(); render(); checkBadges(true); addBadges(); rescoreTests(); if (S.awakeAll) awakeOn(); urlAction(); storageBoot(); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ ApexFit mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
 window.addEventListener('resize', () => { if (route.v === 'home') weekChart(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

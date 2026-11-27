@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '6.1', APP_DATE = '2026-11-27';
+const APP_VERSION = '6.2', APP_DATE = '2026-11-27';
 const CHANGELOG = [
+  ['6.2', '27/11/2026', 'Bouton « Vérifier la mise à jour » en bas de chaque page, vérification automatique à l’ouverture'],
   ['6.1', '27/11/2026', 'Silhouette des muscles redessinée (bien calibrée) et muscles des grands exercices corrigés'],
   ['6.0', '27/11/2026', 'Difficulté réglable sur 5 crans pour chaque programme, coach qui conseille de monter ou baisser (et avis IA si activée), programmes vérifiés'],
   ['5.9', '27/11/2026', 'Rééducation : 10 programmes (ligament croisé, genou, cheville, Achille, épaule, dos, césarienne, coude, fractures) avec phases, accord du kiné et suivi de la douleur'],
@@ -21,7 +22,27 @@ const CHANGELOG = [
   ['4.0', '22/11/2026', 'Plus d’exercices, repos avant la séance, statistiques de fin de séance, programmes pompes / tractions / course'],
   ['3.9', '20/11/2026', 'Programmes sans matériel inspirés de Lafay, calories brûlées']
 ];
-function versionFooter() { return `<p class="vfoot" onclick="changelogSheet()">ApexFit v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p>`; }
+function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="checkUpdate(1)">🔄 Vérifier la mise à jour</button><p onclick="changelogSheet()">ApexFit v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
+// mise à jour sans geste de rechargement (appli installée sur l’écran d’accueil)
+async function checkUpdate(manual) {
+  if (!manual && (L || TS)) return; // pas d’interruption pendant une séance ou un test
+  const b = $('#updBtn'); if (manual && b) { b.disabled = true; b.textContent = '⏳ Vérification…'; }
+  try {
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) reg.update().catch(() => {});
+    const txt = await (await fetch('index.html?v=' + Date.now(), { cache: 'no-store' })).text(), m = txt.match(/APP_VERSION = '([\d.]+)'/), v = m ? m[1] : null;
+    if (v && v !== APP_VERSION) {
+      sheet(`<h2>🆕 Nouvelle version ${v} disponible</h2><p class="mu small">Vous avez la ${APP_VERSION}. Vos données restent sur le téléphone : la mise à jour ne change que l’appli.</p><button class="btn pri w" onclick="applyUpdate()">⬇️ Installer maintenant</button>`);
+    } else if (manual) toast(navigator.onLine === false ? '📶 Pas de connexion : réessayez avec Internet' : `✅ Vous avez la dernière version (${APP_VERSION})`);
+  } catch (e) { if (manual) toast('📶 Impossible de vérifier : pas de connexion ?'); }
+  if (manual && b) { b.disabled = false; b.textContent = '🔄 Vérifier la mise à jour'; }
+}
+async function applyUpdate() {
+  try { flushAll(); } catch (e) {}
+  toast('⬇️ Installation…');
+  try { const ks = await caches.keys(); await Promise.all(ks.filter(k => !/img/.test(k)).map(k => caches.delete(k))); } catch (e) {} // on garde les photos hors ligne
+  try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) { await reg.update(); if (reg.waiting) reg.waiting.postMessage('skip'); } } catch (e) {}
+  setTimeout(() => location.replace(location.pathname + '?maj=' + Date.now()), 600);
+}
 function changelogSheet() { sheet(`<h2>🆕 Historique des versions</h2>${CHANGELOG.map(([v, d, t], i) => `<div class="li" style="cursor:default"><span class="em" style="font-size:13px;font-weight:800;color:${i ? 'var(--mu)' : '#4ade80'}">v${v}</span><span class="t"><b>${d}</b><small>${esc(t)}</small></span></div>`).join('')}`); }
 
 // ---------- graphique multi-courbes (canvas) ----------
