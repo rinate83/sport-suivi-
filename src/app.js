@@ -30,7 +30,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const monday = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 const ICONS = {
   home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>', grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', trend: '<path d="M3 20h18"/><path d="m4 15 5-5 4 4 7-7"/><path d="M15 7h5v5"/>', dumb: '<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>', check: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
   play: '<path d="M7 4v16l13-8z"/>', trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>', save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
   flame: '<path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-5 5-5 8-1-1-2-2-2-4-2 2-2 5-2 8 0 4 3 7 7 7z"/>', test: '<path d="M9 3h6M10 3v6L4 20a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1L14 9V3"/>',
@@ -74,12 +74,12 @@ let route = { v: 'home' }, calMonth = (() => { const d = new Date(); return new 
 function go(v, p = {}) { if (v === 'sport' && p.sp !== route.sp) { spTab = 'suivi'; libQ = ''; libG = 'Tous'; } route = Object.assign({ v }, p); render(); window.scrollTo(0, 0); navPage(); }
 function render() {
   const v = route.v; document.body.classList.toggle('calm', !!S.calm);
-  $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || (v === 'sport' && b.dataset.v === 'sports')));
+  $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || ((v === 'sport' || v === 'charges') && b.dataset.v === 'sports') || ((v === 'lib' || v === 'defis') && b.dataset.v === 'programmes')));
   const back = ['sport', 'lib', 'defis', 'charges'].includes(v), bT = v === 'lib' ? '📚 Exercices' : v === 'defis' ? '🏆 Défis' : v === 'charges' ? '📈 Charges' : '';
-  $('#top').innerHTML = `${back ? `<button class="back" onclick="go(route.v === 'sport' ? 'sports' : 'home')">${ic('left')}</button>` : '<img src="icons/icon.svg" alt="">'}
+  $('#top').innerHTML = `${back ? `<button class="back" onclick="go(route.v === 'sport' || route.v === 'charges' ? 'sports' : route.v === 'lib' || route.v === 'defis' ? 'programmes' : 'home')">${ic('left')}</button>` : '<img src="icons/icon.svg" alt="">'}
     <div><b>${back ? esc(bT || SPORTS[route.sp].ic + ' ' + SPORTS[route.sp].nom) : 'APEX<span>FIT</span>'}</b><small>${back ? (bT ? 'ApexFit' : 'Suivi, mouvements, séances types') : greeting()}</small></div>
     <div class="streak ${streak() ? 'hot' : ''}">${ic('flame')}<span>${streak()} j</span></div>`;
-  try { ({ home: vHome, sports: vSports, sport: vSport, programmes: vProgrammes, profil: vProfil, lib: vLib, defis: vDefis, charges: vCharges })[v](); if (v !== 'charges') $('#view').insertAdjacentHTML('beforeend', versionFooter());
+  try { ({ home: vHome, sports: vProgres, sport: vSport, programmes: vProgrammes, profil: vProfil, lib: vLib, defis: vDefis, charges: vCharges })[v](); if (v !== 'charges') $('#view').insertAdjacentHTML('beforeend', versionFooter());
   enhance(); if ($('#svSt')) saveStatusHtml().then(h => { const e = $('#svSt'); if (e) e.innerHTML = h; });
   }
   catch (e) { console.error(e); $('#view').innerHTML = `<div class="card empty"><div class="e">⚠️</div>Un problème d’affichage est survenu.<br><small class="mu">${esc(e.message)}</small></div>`; }
@@ -809,7 +809,7 @@ function vHome() {
   const w = weekStats(), goal = +S.profile.jours || 3, p = clamp(Math.round(w.days / goal * 100), 0, 100), prev = weekStats(-1);
   const delta = w.min - prev.min, nx = nextProgSession(), lastTest = S.tests.at(-1), r = readyToday(), tp = plannedMap().get(today());
   const doneToday = S.sessions.filter(x => x.date === today()), ph = phase();
-  let h = homeBanner() + healthHomeCard() + (S.health && S.health.done ? startCard() : '');
+  const nb = isNewbie(); let h = homeBanner() + healthHomeCard() + firstStepsCard();
   // ---- carte unique « Aujourd'hui » : séance, forme du jour, douleurs, phase
   {
     const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'} aujourd’hui` : nx ? (tp && tp.express ? '⏱ Aujourd’hui (journée chargée)' : tp ? '🔔 Séance prévue aujourd’hui' : 'Prochaine séance') : 'Aujourd’hui';
@@ -819,29 +819,29 @@ function vHome() {
       <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="chipb ${r ? 'ok' : ''}" onclick="readyForm()">${r ? MODE[r.mode][0] + ' ' + MODE[r.mode][1] : '📝 Forme du jour'}</button>${diffChip()}${activePain().length ? `<button class="chipb bad" onclick="painForm()">🩹 ${activePain().map(z => ZONES[z]).join(', ')}</button>` : ''}<button class="chipb" onclick="openCoach()">🤖 Coach</button></div>
       ${doneToday.length ? '' : `<div class="grid2" style="margin-top:12px"><button class="btn pri" style="grid-column:1/-1" onclick="dayPlanSheet()">⚡ Séance du jour (20 · 40 · 60 min)</button>${nx ? `<button class="btn" onclick="startAdapted()">${ic('play')}${r && r.mode !== 'go' ? 'Séance adaptée' : 'Programme'}</button><button class="btn" onclick="startProgSession(1)">⏱ Express</button>` : `<button class="btn pri" onclick="plusMenu()">${ic('plus')}Nouvelle séance</button><button class="btn" onclick="go('programmes')">📋 Programmes</button>`}</div>`}</div>`;
   }
-  h += installCard() + rehCard() + rankCard() + beginnerCard();
+  h += rehCard() + (nb ? '' : beginnerCard());
   // ---- semaine + défi du mois
   h += `<div class="card hero"><div class="row" style="position:relative;gap:16px">
     <div class="ring" style="--p:${p}"><div><b>${w.days}/${goal}</b><small>jours</small></div></div>
     <div style="flex:1"><div class="mu small">Cette semaine</div><div style="font-size:22px;font-weight:800;margin:2px 0">${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min)}</div>
     <div class="mu small">${w.km ? w.km.toFixed(1) + ' km · ' : ''}${w.kcal ? '🔥 ' + kcTxt(w.kcal) + ' · ' : ''}${prev.min || w.min ? (delta >= 0 ? '▲ ' : '▼ ') + hmin(Math.abs(delta)) + ' vs sem. dernière' : 'Commencez votre semaine !'}</div></div></div>
     <canvas class="ch" id="weekChart" height="110" style="margin-top:12px;position:relative"></canvas>${challengeLine()}</div>`;
-  h += `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>` + overloadCard() + goalsCard();
+  if (!nb) h += `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`; h += overloadCard() + ((S.objectifs || []).length ? goalsCard() : '');
   // ---- rappels utiles uniquement (au plus 2)
   const alerts = [];
   if (S.event && ph) alerts.push(eventCard());
   const pp = planPrompt(); if (pp) alerts.push(pp);
   const bb = bilanBanner(); if (bb) alerts.unshift(bb);
   if (photoDue()) alerts.push(`<div class="card" style="cursor:pointer" onclick="photoMonthSheet()"><b>📸 C’est l’heure de la photo du mois</b><div class="mu small">Face et profil, mêmes conditions que la dernière fois : 1 minute.</div></div>`);
-  if (!lastTest && !S.skipTest) alerts.push(`<div class="card" style="border-color:rgba(245,158,11,.4)"><div class="row"><div class="em" style="font-size:28px">🧪</div><div style="flex:1"><b>Faites le test de capacités</b><div class="mu small">15–25 min pour un programme et des exercices adaptés à votre niveau.</div></div></div>
+  if (!nb && installCard()) alerts.push(installCard());
+  if (nb) {} else if (!lastTest && !S.skipTest) alerts.push(`<div class="card" style="border-color:rgba(245,158,11,.4)"><div class="row"><div class="em" style="font-size:28px">🧪</div><div style="flex:1"><b>Faites le test de capacités</b><div class="mu small">15–25 min pour un programme et des exercices adaptés à votre niveau.</div></div></div>
     <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="startTest()">${ic('test')}Commencer</button><button class="btn ghost" onclick="S.skipTest=true;save();render()">Plus tard</button></div></div>`);
   else if (retestDue()) alerts.push(`<div class="card row" onclick="startTest()" style="cursor:pointer"><div class="em" style="font-size:26px">🧪</div><div style="flex:1"><b>C’est l’heure du retest</b><div class="mu small">6 semaines depuis votre dernier test : mesurez vos progrès.</div></div>${ic('right')}</div>`);
   if (needBackup()) alerts.push(`<div class="card row" onclick="exportData()" style="cursor:pointer;border-color:rgba(56,189,248,.4)"><div class="em" style="font-size:26px">💾</div><div style="flex:1"><b>Pensez à sauvegarder</b><div class="mu small">${S.lastBackup ? 'Dernière sauvegarde il y a ' + daysSince(S.lastBackup) + ' jours.' : 'Aucune sauvegarde : un geste suffit (Fichiers, iCloud, AirDrop).'}</div></div>${ic('right')}</div>`);
   h += alerts.slice(0, 2).join('');
-  h += toolsCard() + muscleMapCard();
-  h += `<h3 class="sec">Calendrier</h3><div class="card">${calendar()}</div>`;
+  h += quickRow();
   const last = [...S.sessions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
-  h += last.length ? `<h3 class="sec">Dernières séances <a onclick="go('sports')">Tout voir</a></h3>${last.map(sessRow).join('')}` : `<div class="card empty"><div class="e">🏁</div>Enregistrez une première séance avec le bouton <b>+</b>.</div>`;
+  h += last.length ? `<h3 class="sec">Dernières séances <a onclick="go('sports',{t:'sports'})">Tout voir</a></h3>${last.map(sessRow).join('')}` : `<div class="card empty"><div class="e">🏁</div>Enregistrez une première séance avec le bouton <b>+</b>.</div>`;
   $('#view').innerHTML = h;
   weekChart();
 }
@@ -996,7 +996,7 @@ function swipeClose(sh) {
 // ===================== PAGE SPORTS =====================
 function vSports() {
   const P = practiced(), others = Object.keys(SPORTS).filter(k => !P.includes(k));
-  $('#view').innerHTML = `<h1 class="vt">Mes sports</h1>${P.length ? `<div class="sports">${P.map(spCard).join('')}</div>` : '<div class="card empty"><div class="e">🏁</div>Aucun sport encore. Choisissez-en un ci-dessous.</div>'}
+  return `${P.length ? `<div class="sports">${P.map(spCard).join('')}</div>` : '<div class="card empty"><div class="e">🏁</div>Aucun sport encore. Choisissez-en un ci-dessous.</div>'}
     <h3 class="sec">${P.length ? 'Autres sports' : 'Tous les sports'}</h3><div class="sports">${others.map(k => `<button class="sp off" style="--c:${SPORTS[k].c}" onclick="addSport('${k}')"><span class="e">${SPORTS[k].ic}</span><span><b>${SPORTS[k].nom}</b><br><small>+ Ajouter</small></span></button>`).join('')}</div>`;
 }
 function addSport(k) { if (!S.profile.sports.includes(k)) S.profile.sports.push(k); save(); go('sport', { sp: k }); }
@@ -1516,25 +1516,25 @@ function nextProgSession() {
   return s ? { p, s: p.reh ? ps : healthFilter(ps), done: S.prog.done.length, total: all.length } : null;
 }
 function startProgSession(ex) { const nx = nextProgSession(); if (nx) startLive(ex ? express(nx.s) : nx.s, { src: { type: 'prog', key: nx.s.key } }); }
-function vProgrammes() {
+function progRaw() {
   const t = S.tests.at(-1), rec = recommend();
-  let h = `<h1 class="vt">Programmes</h1><button class="li" style="border-color:rgba(129,140,248,.5)" onclick="customProgSheet()"><span class="em" style="font-size:26px">🧬</span><span class="t"><b>Mon programme sur mesure</b><small>8 à 12 semaines construites pour vous : objectif, niveau, jours, matériel</small></span>${ic('right')}</button>` + healthRehCard();
-  h += t ? `<div class="card"><div class="row"><div class="em" style="font-size:28px">🧪</div><div style="flex:1"><b>Votre niveau : ${t.levelTxt}</b><div class="mu small">Test du ${fmtDate(t.date, { day: 'numeric', month: 'long' })} · objectif ${OBJ[S.profile.obj].toLowerCase()}</div></div><button class="btn sm" onclick="showTest(${S.tests.length - 1})">Détail</button></div>
+  let h = `<!--§custom--><button class="li" style="border-color:rgba(129,140,248,.5)" onclick="customProgSheet()"><span class="em" style="font-size:26px">🧬</span><span class="t"><b>Mon programme sur mesure</b><small>8 à 12 semaines construites pour vous : objectif, niveau, jours, matériel</small></span>${ic('right')}</button>` + healthRehCard();
+  h += '<!--§test-->' + (t ? `<div class="card"><div class="row"><div class="em" style="font-size:28px">🧪</div><div style="flex:1"><b>Votre niveau : ${t.levelTxt}</b><div class="mu small">Test du ${fmtDate(t.date, { day: 'numeric', month: 'long' })} · objectif ${OBJ[S.profile.obj].toLowerCase()}</div></div><button class="btn sm" onclick="showTest(${S.tests.length - 1})">Détail</button></div>
       <button class="btn w" style="margin-top:12px" onclick="startTest()">${ic('test')}Refaire le test</button></div>`
-    : `<div class="card" style="border-color:rgba(245,158,11,.45)"><b>🧪 Avant de choisir : testez vos capacités</b><p class="mu small">Une séance structurée (échauffement + 5 tests) pour connaître votre niveau et adapter les séries, durées et allures du programme.</p><button class="btn pri w" onclick="startTest()">${ic('test')}Faire le test</button></div>`;
-  const nx = nextProgSession();
+    : `<div class="card" style="border-color:rgba(245,158,11,.45)"><b>🧪 Avant de choisir : testez vos capacités</b><p class="mu small">Une séance structurée (échauffement + 5 tests) pour connaître votre niveau et adapter les séries, durées et allures du programme.</p><button class="btn pri w" onclick="startTest()">${ic('test')}Faire le test</button></div>`);
+  const nx = nextProgSession(); h += '<!--§encours-->';
   if (S.prog) { const p = PROGRAMS.find(x => x.id === S.prog.id); h += `<h3 class="sec">En cours</h3><div class="card"><div class="row"><div class="em" style="font-size:28px">${p.ic}</div><div style="flex:1"><b>${p.nom}</b><div class="mu small">${nx ? 'Prochaine : ' + esc(nx.s.nom) : 'Terminé 🏆'}</div></div></div>
       ${nx ? `<div class="pbar" style="margin:12px 0 6px"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><div class="mu tiny">${nx.done}/${nx.total} séances</div>` : ''}
       <div class="grid2" style="margin-top:12px">${nx ? `<button class="btn pri" onclick="startProgSession()">${ic('play')}Démarrer</button>` : ''}<button class="btn dan" onclick="if(confirm('Arrêter ce programme ?')){S.prog=null;save();render()}">Arrêter</button></div></div>`; }
   const pr = S.profile.pratique || [];
-  h += `<h3 class="sec">Préparation pour vos sports <a onclick="sportsPicker()">${pr.length ? 'Modifier' : '+ Ajouter'}</a></h3>`;
+  h += '<!--§sports-->' + `<h3 class="sec">Préparation pour vos sports <a onclick="sportsPicker()">${pr.length ? 'Modifier' : '+ Ajouter'}</a></h3>`;
   h += pr.length ? pr.map(k => `<button class="li" onclick="openSpec('${k}')"><span class="em" style="font-size:24px">${SPEC[k].ic}</span><span class="t"><b>Préparation ${esc(SPEC[k].nom)}</b><small>Niveau ${LV[specLevel(k)]} · ${esc(SPEC[k].qual)}</small></span>${ic('right')}</button>`).join('')
     : `<div class="card"><div class="row"><div class="em" style="font-size:26px">🏅</div><div style="flex:1"><b>Vous pratiquez un sport ?</b><div class="mu small">Football, tennis, escalade, ski, tir… Recevez une préparation physique et des exercices de prévention spécifiques.</div></div></div><button class="btn w" style="margin-top:10px" onclick="sportsPicker()">Choisir mes sports</button></div>`;
-  if (rec.length) h += `<h3 class="sec">Recommandés pour vous</h3>${rec.slice(0, 3).map(p => progRow(p, true)).join('')}`;
-  h += `<h3 class="sec">Tous les programmes</h3><div class="chips" style="margin-bottom:10px">${[['tous', 'Tous'], ['pdc', '🏠 Sans matériel'], ...Object.entries(OBJ)].map(([k, v]) => `<button class="chip ${progF === k ? 'on' : ''}" onclick="progF='${k}';render()">${v}</button>`).join('')}</div>`;
+  h += '<!--§rec-->'; if (rec.length) h += `<h3 class="sec">Recommandés pour vous</h3>${rec.slice(0, 3).map(p => progRow(p, true)).join('')}`;
+  h += '<!--§tous-->' + `<h3 class="sec">Tous les programmes</h3><div class="chips" style="margin-bottom:10px">${[['tous', 'Tous'], ['pdc', '🏠 Sans matériel'], ...Object.entries(OBJ)].map(([k, v]) => `<button class="chip ${progF === k ? 'on' : ''}" onclick="progF='${k}';render()">${v}</button>`).join('')}</div>`;
   h += `<button class="li" style="border-color:rgba(56,189,248,.45)" onclick="rehSheet()"><span class="em" style="font-size:26px">🩹</span><span class="t"><b>Rééducation : se reconstruire</b><small>Ligament croisé, genou, cheville, Achille, épaule, dos, césarienne, coude, fractures</small></span>${ic('right')}</button>`;
   h += PROGRAMS.filter(p => !p.reh).filter(p => (progF === 'tous' && !p.spec) || (progF === 'pdc' && p.mat === 'aucun' && !p.spec && !p.gen && (p.seances || p.weeks.flat()).some(x => x.items)) || p.obj === progF).map(p => progRow(p)).join('');
-  $('#view').innerHTML = h;
+  return h;
 }
 const NIV = ['', 'Débutant', 'Intermédiaire', 'Confirmé', 'Élite'];
 function progRow(p, star) { return `<button class="li" onclick="openProg('${p.id}')"><span class="em" style="font-size:24px">${p.ic}</span><span class="t"><b>${star ? '⭐ ' : ''}${esc(p.nom)}</b><small>${NIV[p.niv]} · ${p.sem} sem. · ${p.freq}×/sem · ${OBJ[p.obj]}</small></span>${ic('right')}</button>`; }
@@ -1745,35 +1745,34 @@ function goalProgress(g, off = 0) {
   const v = g.type === 'km' ? L.reduce((a, x) => a + distKm(x), 0) : g.type === 'minutes' ? L.reduce((a, x) => a + (+x.dur || 0), 0) : L.length;
   return { v, p: clamp(v / g.target, 0, 1) };
 }
-function vProfil() {
+function profilRaw() {
   const first = S.sessions.length ? monday(parseD(S.sessions.map(x => x.date).sort()[0])) : new Date(), P = S.profile, rate = (() => { let ok = 0, n = 0; for (let w = 1; w <= 8; w++) { if (weekStats(-w).a < first) break; S.goals.forEach(g => { n++; if (goalProgress(g, -w).p >= 1) ok++; }); } return n ? Math.round(ok / n * 100) + '<small>%</small>' : '—'; })();
   const missed = S.goals.filter(g => goalProgress(g, -1).p < 1 && S.sessions.some(x => parseD(x.date) < weekStats(-1).a));
   let h = `<h1 class="vt">Profil</h1><div class="card"><div class="row"><div class="em" style="font-size:30px">👤</div><div style="flex:1"><b style="font-size:17px">${esc(P.prenom || 'Sportif')}</b><div class="mu small">${P.age ? P.age + ' ans · ' : ''}${OBJ[P.obj]} · ${P.jours} séances/sem.</div></div><button class="btn sm" onclick="editProfile()">${ic('edit')}</button></div>
     <div class="grid3" style="margin-top:12px"><div class="kpi"><div class="l">Séances</div><div class="v">${S.sessions.length}</div></div><div class="kpi"><div class="l">Temps total</div><div class="v" style="font-size:19px">${hmin(S.sessions.reduce((a, x) => a + (+x.dur || 0), 0))}</div></div><div class="kpi"><div class="l">Objectifs tenus</div><div class="v">${rate}</div></div></div>
     <p class="mu small" style="margin:10px 0 0" onclick="kcalInfo()">🔥 Dépense totale estimée : <b style="color:var(--tx)">${kcTxt(S.sessions.reduce((a, x) => a + kc(x), 0))}</b> · ce mois-ci ${kcTxt(S.sessions.filter(x => x.date.startsWith(today().slice(0, 7))).reduce((a, x) => a + kc(x), 0))} <span style="color:var(--ac2)">ⓘ</span></p></div>`;
   const prt = S.profile.pratique || [];
-  h += `<h3 class="sec">Mes sports pratiqués <a onclick="sportsPicker()">Modifier</a></h3><div class="card">${prt.length ? `<div class="chips" style="flex-wrap:wrap">${prt.map(k => `<button class="chip on" onclick="openSpec('${k}')">${SPEC[k].ic} ${SPEC[k].nom}</button>`).join('')}</div>` : '<p class="mu small" style="margin:0">Ajoutez votre sport pour recevoir une préparation spécifique.</p>'}</div>
+  h += '<!--§moi-->' + `<h3 class="sec">Mes sports pratiqués <a onclick="sportsPicker()">Modifier</a></h3><div class="card">${prt.length ? `<div class="chips" style="flex-wrap:wrap">${prt.map(k => `<button class="chip on" onclick="openSpec('${k}')">${SPEC[k].ic} ${SPEC[k].nom}</button>`).join('')}</div>` : '<p class="mu small" style="margin:0">Ajoutez votre sport pour recevoir une préparation spécifique.</p>'}</div>
     <h3 class="sec">Ma semaine</h3><div class="card"><p class="mu small" style="margin-top:0">Indiquez vos jours indisponibles ou chargés : les séances sont réparties automatiquement.</p><div class="grid2"><button class="btn" onclick="openPlanner(0)">📅 Cette semaine</button><button class="btn" onclick="openPlanner(1)">📅 Semaine prochaine</button></div></div>`;
-  h += `<h3 class="sec">Motivation</h3><div class="card"><label class="row" style="gap:12px;cursor:pointer"><span class="em" style="font-size:26px">💥</span><span style="flex:1"><b>Bannières style manga</b><span class="mu small" style="display:block">Accueil, départ de séance, records et victoire</span></span><input type="checkbox" style="width:24px;height:24px;accent-color:#22c55e" ${S.manga === false ? '' : 'checked'} onchange="S.manga=this.checked;save();toast(this.checked?'💥 Bannières activées':'Bannières désactivées')"></label></div>`;
-  h += badgesSectionV2() + `<div class="grid2" style="margin-top:10px"><button class="btn" onclick="monthReport()">📸 Bilan du mois</button><button class="btn" onclick="shareApp()">📤 Partager l’appli</button></div>`;
-  h += `<h3 class="sec">Entraînement</h3><div class="grid3"><button class="btn" onclick="eventForm()">🎯 Objectif</button><button class="btn" onclick="painForm()">🩹 Douleurs</button><button class="btn" onclick="openCoach()">❤️ Zones</button></div>${eventCard()}${painNote()}` + nutritionCard();
-  h += `<h3 class="sec">Affichage & séance</h3><div class="card">${[['voice', '🔊 Annonces vocales pendant la séance (repos, départ)'], ['big', '🔠 Grand affichage en séance (mode salle)'], ['calm', '🌿 Réduire les animations']].map(([k, l]) => `<label class="row tgl"><span style="flex:1">${l}</span><input type="checkbox" ${S[k] ? 'checked' : ''} onchange="S.${k}=this.checked;save();render()"></label>`).join('')}
+  h += '<!--§motiv-->' + `<h3 class="sec">Motivation</h3><div class="card"><label class="row" style="gap:12px;cursor:pointer"><span class="em" style="font-size:26px">💥</span><span style="flex:1"><b>Bannières style manga</b><span class="mu small" style="display:block">Accueil, départ de séance, records et victoire</span></span><input type="checkbox" style="width:24px;height:24px;accent-color:#22c55e" ${S.manga === false ? '' : 'checked'} onchange="S.manga=this.checked;save();toast(this.checked?'💥 Bannières activées':'Bannières désactivées')"></label></div>`;
+  h += '<!--§succes-->' + badgesSectionV2() + `<div class="grid2" style="margin-top:10px"><button class="btn" onclick="monthReport()">📸 Bilan du mois</button><button class="btn" onclick="shareApp()">📤 Partager l’appli</button></div>`;
+  h += '<!--§entr-->' + `<h3 class="sec">Entraînement</h3><div class="grid3"><button class="btn" onclick="eventForm()">🎯 Objectif</button><button class="btn" onclick="painForm()">🩹 Douleurs</button><button class="btn" onclick="openCoach()">❤️ Zones</button></div>${eventCard()}${painNote()}` + nutritionCard();
+  h += '<!--§affich-->' + `<h3 class="sec">Affichage & séance</h3><div class="card">${[['voice', '🔊 Annonces vocales pendant la séance (repos, départ)'], ['big', '🔠 Grand affichage en séance (mode salle)'], ['calm', '🌿 Réduire les animations']].map(([k, l]) => `<label class="row tgl"><span style="flex:1">${l}</span><input type="checkbox" ${S[k] ? 'checked' : ''} onchange="S.${k}=this.checked;save();render()"></label>`).join('')}
     <label class="row tgl"><span style="flex:1">🌱 Mode débutant (écrans simplifiés, « Trop dur ? », lexique)</span><input type="checkbox" ${S.easy ? 'checked' : ''} onchange="S.easy=this.checked;save();render()"></label>
     <div class="row tgl" style="cursor:pointer" onclick="cycleSheet()"><span style="flex:1">🌸 Suivi du cycle menstruel (facultatif)</span><span class="mu small">${S.cycle ? 'activé ›' : 'désactivé ›'}</span></div>
     <label class="row tgl"><span style="flex:1">☀️ Écran toujours allumé pendant les séances et les tests</span><input type="checkbox" ${S.noAwake ? '' : 'checked'} onchange="S.noAwake=!this.checked;save();if(S.noAwake)awakeOff()"></label>
     <label class="row tgl"><span style="flex:1">☀️ Écran toujours allumé dès que l’appli est ouverte <small class="mu">(consomme un peu plus de batterie)</small></span><input type="checkbox" ${S.awakeAll ? 'checked' : ''} onchange="S.awakeAll=this.checked;save();S.awakeAll?awakeOn():awakeOff()"></label></div>`;
-  h += `<h3 class="sec">Connexions & coach</h3><div class="card"><div class="grid2"><button class="btn" onclick="openConnect()">⌚ Garmin & Strava</button><button class="btn" onclick="openCoach()">🤖 Coach${aiOn() ? ' IA ✓' : ''}</button></div><p class="mu tiny" style="margin:8px 0 0">${S.sessions.filter(x => x.ext).length} activité(s) importée(s) · IA ${aiOn() ? 'activée' : 'non activée (facultative)'}</p></div>`;
-  h += healthSection() + bodySection() + partnersHtml() + remindSection();
-  h += `<h3 class="sec">Objectifs de la semaine <a onclick="goalForm()">+ Ajouter</a></h3>`;
+  h += '<!--§connex-->' + `<h3 class="sec">Connexions & coach</h3><div class="card"><div class="grid2"><button class="btn" onclick="openConnect()">⌚ Garmin & Strava</button><button class="btn" onclick="openCoach()">🤖 Coach${aiOn() ? ' IA ✓' : ''}</button></div><p class="mu tiny" style="margin:8px 0 0">${S.sessions.filter(x => x.ext).length} activité(s) importée(s) · IA ${aiOn() ? 'activée' : 'non activée (facultative)'}</p></div>`;
+  h += '<!--§sante-->' + healthSection() + '<!--§corps-->' + bodySection() + '<!--§duo-->' + partnersHtml() + '<!--§rappels-->' + remindSection();
+  h += '<!--§goals-->' + `<h3 class="sec">Objectifs de la semaine <a onclick="goalForm()">+ Ajouter</a></h3>`;
   h += S.goals.map(g => { const r = goalProgress(g); return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(g.titre)}</b><button class="btn sm ghost" onclick="S.goals=S.goals.filter(x=>x.id!=='${g.id}');save();render()">${ic('trash')}</button></div>
     <div class="pbar" style="margin:10px 0 6px"><i style="width:${r.p * 100}%"></i></div><div class="row" style="justify-content:space-between"><span class="mu small">${g.type === 'km' ? r.v.toFixed(1) : Math.round(r.v)} / ${g.target} ${g.type === 'km' ? 'km' : g.type === 'minutes' ? 'min' : 'séances'}</span>${r.p >= 1 ? '<span class="pill ok">Réussi ✓</span>' : `<span class="pill dan">Pénalité : ${esc(g.penalite || '—')}</span>`}</div></div>`; }).join('') || '<div class="card empty">Aucun objectif.</div>';
   if (missed.length) h += `<div class="card" style="border-color:rgba(244,63,94,.4)"><b>⚠️ Semaine dernière : objectif manqué</b><div class="mu small" style="margin-top:6px">${missed.map(g => `${esc(g.titre)} → <b style="color:#fda4af">${esc(g.penalite)}</b>`).join('<br>')}</div></div>`;
-  h += `<h3 class="sec">Tests de capacités</h3>${testEvo()}${retestDue() ? '<div class="tip" style="margin-bottom:8px">🧪 Votre dernier test date de plus de 6 semaines : refaites-le pour mesurer vos progrès.</div>' : ''}${S.tests.length ? S.tests.map((t, i) => `<button class="li" onclick="showTest(${i})"><span class="em">🧪</span><span class="t"><b>${t.levelTxt} · ${t.avg.toFixed(1)}/5</b><small>${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>${ic('right')}</button>`).reverse().join('') : ''}<button class="btn w" style="margin-top:8px" onclick="startTest()">${ic('test')}${S.tests.length ? 'Refaire le test (conseillé toutes les 6 semaines)' : 'Faire le test'}</button>`;
-  h += `<h3 class="sec">Données</h3><div class="card"><p class="mu small" style="margin-top:0">Vos données restent sur cet appareil. Sauvegardez-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde fichier : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div id="svSt" style="margin:-2px 0 10px"></div><div class="grid2" style="margin-bottom:8px"><button class="btn" onclick="qrSendSheet()">📤 Envoyer (QR)</button><button class="btn" onclick="qrRecvSheet()">📥 Recevoir (QR)</button></div><div class="grid2"><button class="btn" onclick="exportData()">⬇️ Sauvegarder</button><label class="btn" style="cursor:pointer">⬆️ Restaurer<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label></div>
+  h += '<!--§tests-->' + `<h3 class="sec">Tests de capacités</h3>${testEvo()}${retestDue() ? '<div class="tip" style="margin-bottom:8px">🧪 Votre dernier test date de plus de 6 semaines : refaites-le pour mesurer vos progrès.</div>' : ''}${S.tests.length ? S.tests.map((t, i) => `<button class="li" onclick="showTest(${i})"><span class="em">🧪</span><span class="t"><b>${t.levelTxt} · ${t.avg.toFixed(1)}/5</b><small>${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>${ic('right')}</button>`).reverse().join('') : ''}<button class="btn w" style="margin-top:8px" onclick="startTest()">${ic('test')}${S.tests.length ? 'Refaire le test (conseillé toutes les 6 semaines)' : 'Faire le test'}</button>`;
+  h += '<!--§data-->' + `<h3 class="sec">Données</h3><div class="card"><p class="mu small" style="margin-top:0">Vos données restent sur cet appareil. Sauvegardez-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde fichier : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div id="svSt" style="margin:-2px 0 10px"></div><div class="grid2" style="margin-bottom:8px"><button class="btn" onclick="qrSendSheet()">📤 Envoyer (QR)</button><button class="btn" onclick="qrRecvSheet()">📥 Recevoir (QR)</button></div><div class="grid2"><button class="btn" onclick="exportData()">⬇️ Sauvegarder</button><label class="btn" style="cursor:pointer">⬆️ Restaurer<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label></div>
     <button class="btn dan w" style="margin-top:8px" onclick="if(confirm('Effacer toutes les données ?')&&confirm('Vraiment tout effacer ?')){localStorage.removeItem(KEY);localStorage.removeItem('apexfit_state');S=blank();save();render()}">Tout effacer</button></div>
     <p class="mu tiny" style="text-align:center;margin:18px 0">ApexFit v${APP_VERSION} · données 100 % locales<br>Photos d’exercices : free-exercise-db (domaine public) · Planche anatomique : react-body-highlighter (MIT, © GV79)</p>`;
-  $('#view').innerHTML = h;
-  bodyChart(); loadThumbs(); drawTestEvo();
+  return h;
 }
 function editProfile() {
   const P = S.profile;
@@ -1962,8 +1961,8 @@ document.addEventListener('pointerdown', e => { if (e.target.closest('button, .l
 // ===================== DÉMARRAGE =====================
 if (!window.__TEST__) {
 
-$('#nav').innerHTML = `<button data-v="home" onclick="go('home')">${ic('home')}Accueil</button><button data-v="sports" onclick="go('sports')">${ic('grid')}Sports</button>
-  <button class="plus" onclick="plusMenu()" aria-label="Nouvelle séance">${ic('plus')}</button><button data-v="programmes" onclick="go('programmes')">${ic('list')}Programmes</button><button data-v="profil" onclick="go('profil')">${ic('user')}Profil</button>`;
+$('#nav').innerHTML = `<button data-v="home" onclick="go('home')">${ic('home')}Accueil</button><button data-v="programmes" onclick="go('programmes')">${ic('dumb')}S’entraîner</button>
+  <button class="plus" onclick="plusMenu()" aria-label="Nouvelle séance">${ic('plus')}</button><button data-v="sports" onclick="go('sports')">${ic('trend')}Progrès</button><button data-v="profil" onclick="go('profil')">${ic('user')}Profil</button>`;
 save(); render(); checkBadges(true); addBadges(); ZRE.ventre = /crunch|sit-up|relevé|roue abdo|v-up|jackknife|portefeuille|dragon|hollow/; mvZoneCacheReset(); rescoreTests(); if (S.awakeAll) awakeOn(); if (!S.health && !S.sessions.length && !S.profile.start) setTimeout(() => onboardStart(), 600); urlAction(); storageBoot(); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ ApexFit mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
 window.addEventListener('resize', () => { if (route.v === 'home') weekChart(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
