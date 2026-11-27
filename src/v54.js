@@ -50,12 +50,19 @@ async function storageBoot() {
 }
 // ---------- séance en cours : sauvegarde continue et reprise ----------
 const LIVEKEY = 'apexfit_live', TESTKEY = 'apexfit_test';
+// à chaque série validée, chaque saisie (reps, kg, durée) et chaque changement : la séance est enregistrée deux fois
 function livePersist() {
-  if (!L) return; try { localStorage.setItem(LIVEKEY, JSON.stringify({ ...L, t2: undefined, at: Date.now(), restEnd: rest && rest.end ? rest.end : 0 })); } catch (e) {}
+  if (!L) return; const txt = JSON.stringify({ ...L, t2: undefined, at: Date.now(), restEnd: rest && rest.end ? rest.end : 0 });
+  try { localStorage.setItem(LIVEKEY, txt); } catch (e) {}
+  clearTimeout(SV.lt); SV.lt = setTimeout(() => svPut('live', txt).catch(() => {}), 400);
 }
-function liveClear() { try { localStorage.removeItem(LIVEKEY); } catch (e) {} }
-function liveResumeCheck() {
+function liveSaved() { livePersist(); const b = $('#svPill'); if (!b) return; b.classList.add('on'); clearTimeout(SV.pt); SV.pt = setTimeout(() => b.classList.remove('on'), 1600); }
+function liveClear() { try { localStorage.removeItem(LIVEKEY); } catch (e) {} svDel('live').catch(() => {}); }
+// toute saisie dans la séance (répétitions, charge, durée, nom) est sauvegardée aussitôt
+document.addEventListener('change', e => { if (L && e.target.closest && e.target.closest('#live')) liveSaved(); }); // phase de remontée : après la mise à jour de la valeur
+async function liveResumeCheck() {
   let o = null; try { o = JSON.parse(localStorage.getItem(LIVEKEY)); } catch (e) {}
+  if (!o) try { const t = await svGet('live'); if (t) { o = JSON.parse(t); localStorage.setItem(LIVEKEY, t); } } catch (e) {}
   if (o && !L && Date.now() - (o.at || 0) < 18 * 36e5) {
     const n = o.items ? o.items.reduce((a, it) => a + it.sets.filter(z => z.done).length, 0) : (o.blocks || []).filter(b => b.done).length;
     sheet(`<h2>⏯ Séance en cours retrouvée</h2><p class="mu small">« ${esc(o.nom || SPORTS[o.sport].nom)} » commencée à ${new Date(o.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ${n} ${o.items ? 'série(s) validée(s)' : 'étape(s) faite(s)'}. L’appli a été fermée avant la fin : rien n’est perdu.</p>

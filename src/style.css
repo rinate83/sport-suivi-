@@ -329,3 +329,4 @@ html,body{overscroll-behavior-y:none}
 .feel{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0 8px 36px}.feel button{background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:99px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer}
 .set.duo{opacity:.92;margin-top:-4px}.set.duo .n{background:rgba(167,139,250,.25);color:#c4b5fd}
 .toast{width:max-content}
+.svpill{font-size:11px;font-weight:800;color:#4ade80;opacity:.35;transition:opacity .3s,transform .3s;margin-right:6px;white-space:nowrap}.svpill.on{opacity:1;transform:scale(1.15)}
