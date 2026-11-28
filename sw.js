@@ -23,6 +23,8 @@ self.addEventListener('notificationclick', e => {
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(L => { const w = L.find(c => c.url.startsWith(self.registration.scope)); return w ? w.navigate(url).then(x => (x || w).focus()) : self.clients.openWindow(url); }));
 });
 self.addEventListener('fetch', e => {
+      const u0 = new URL(req.url);
+    if (env.ASSETS && !/^\/(api|vapid|sub|test|msg|sync|me|grp|top|coach)(\/|$)/.test(u0.pathname) && req.method === 'GET') return Response.redirect(u0.origin + '/' + u0.search, 302);
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   if (u.pathname.includes('/img/')) { e.respondWith(caches.open(IMGC).then(c => c.match(e.request).then(m => m || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; })))); return; }
