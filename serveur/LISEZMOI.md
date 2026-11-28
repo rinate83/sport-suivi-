@@ -1,6 +1,8 @@
 # Serveur ApexFit (gratuit, Cloudflare Workers)
 
 Facultatif. Il ajoute à ApexFit :
+- **les classements** : groupes d'amis (code d'invitation) et classement général facultatif, avec un pseudo et des chiffres d'entraînement uniquement ;
+- **le mode coach** : le client partage ce qu'il choisit, chiffré avec la clé du code d'invitation (le serveur ne peut pas le lire) ;
 - **les notifications** : rappels de séance et pesée du mois, même appli fermée ;
 - **la sauvegarde en ligne chiffrée** : les données sont chiffrées sur le téléphone avec un code secret, et le serveur ne peut pas les lire.
 

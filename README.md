@@ -1,4 +1,8 @@
-# ApexFit — suivi sportif
+# ApexFit — le coach qui s’adapte à ton corps, blessures comprises
+
+**Pour qui ?** Toute personne qui veut s’entraîner sans se blesser : débutants, sportifs confirmés, personnes qui reprennent après une blessure, une opération ou une grossesse. Programmes, test de capacités et rééducation adaptés aux antécédents de santé. Gratuit, sans compte, sans pub.
+
+**Nouveautés 7.0** : page de présentation, exercices animés au style unique, classements entre amis (régularité), mode coach chiffré de bout en bout.
 
 Application web installable (iPhone : Safari › Partager › Sur l'écran d'accueil). Données sur le téléphone ; serveur facultatif (notifications, sauvegarde chiffrée de bout en bout), voir [serveur/LISEZMOI.md](serveur/LISEZMOI.md).
 

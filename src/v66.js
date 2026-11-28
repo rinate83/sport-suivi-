@@ -41,6 +41,7 @@ function vProfil() {
     + fold('reg', '⚙️ Réglages de l’appli', 'Voix, affichage, écran allumé, mode débutant, cycle', P.affich + P.motiv)
     + fold('rap', '🔔 Rappels et partenaire', 'Jours et heure de séance, s’entraîner à deux', P.rappels + P.duo)
     + fold('con', '⌚ Montre, Strava et coach IA', 'Garmin, Strava, zones cardio, assistant', P.connex)
+    + fold('soc', '🏆 Amis, classements et coach', 'Groupes, classement général, mon coach, espace coach', socialSection())
     + fold('srv', '☁️ Serveur : notifications et sauvegarde en ligne', 'Facultatif · rappels sur le téléphone, données chiffrées', serverSection())
     + fold('dat', '💾 Sauvegarde et données', 'Exporter, transférer, restaurer', P.data);
   loadThumbs();
@@ -49,13 +50,14 @@ function vProfil() {
 let progT = 'apercu';
 function vProgres() {
   if (route.t) { progT = route.t; delete route.t; }
-  const T = [['apercu', 'Aperçu'], ['sports', 'Sports'], ['corps', 'Corps'], ['succes', 'Succès']];
+  const T = [['apercu', 'Aperçu'], ['sports', 'Sports'], ['corps', 'Corps'], ['succes', 'Succès'], ['amis', 'Amis']];
   let h = `<h1 class="vt">Progrès</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
-  const P = progT === 'sports' ? null : profilSegs();
+  const P = progT === 'sports' || progT === 'amis' ? null : profilSegs();
   if (progT === 'apercu') h += rankCard() + `<div class="grid3" style="margin:12px 0"><button class="btn" onclick="go('charges')">📈 Charges</button><button class="btn" onclick="bilanSheet()">📊 Bilan</button><button class="btn" onclick="monthReport()">📸 Mois</button></div>`
     + goalsCard() + P.goals + muscleMapCard() + `<h3 class="sec">Calendrier</h3><div class="card">${calendar()}</div>`;
   else if (progT === 'sports') h += vSports();
   else if (progT === 'corps') h += P.tests + P.corps;
+  else if (progT === 'amis') h += amisHtml();
   else h += P.succes;
   $('#view').innerHTML = h;
   if (progT === 'corps') { bodyChart(); drawTestEvo(); } loadThumbs();
