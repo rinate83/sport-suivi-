@@ -202,6 +202,9 @@ export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     if (!env.DB) return json({ ok: false, err: 'Liaison KV « DB » manquante (voir LISEZMOI)' }, 500);
+    const u0 = new URL(req.url);
+    // appli hébergée sur le même projet : une adresse inconnue (ex. /sport-suivi-/, ancien lien) renvoie vers l’appli au lieu d’une page 404
+    if (env.ASSETS && !/^\/(api|vapid|sub|test|msg|sync|me|grp|top|coach)(\/|$)/.test(u0.pathname) && req.method === 'GET') return Response.redirect(u0.origin + '/' + u0.search, 302);
     const u = new URL(req.url), [, a, b] = u.pathname.replace(/^\/api(?=\/|$)/, '').split('/'); // accepte /api/… (appli et serveur sur le même projet)
     try {
       if (!a) return json({ ok: true, app: 'ApexFit', v: VERSION });
