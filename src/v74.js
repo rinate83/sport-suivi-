@@ -104,3 +104,21 @@ async function friendHash() {
     const fake = { id: '_shared_', trk: P.length }; window.__sharedTrk = P; setTimeout(() => trkDraw(fake), 80);
   }
 }
+
+// ---------- partager l’appli à ses proches (Profil) ----------
+const APP_LINK = 'https://sport-suivi.rtoukbaev.workers.dev/';
+const APP_PITCH = 'Je m’entraîne avec ApexFit 💪 Programmes, WOD, course GPS, test de capacités et rééducation adaptés à ta santé. Gratuit, sans compte, sans pub. Installe-la ici :';
+function shareAppCard() {
+  return `<div class="card" style="border-color:rgba(34,197,94,.55);background:linear-gradient(135deg,rgba(34,197,94,.14),rgba(56,189,248,.08))"><div class="row" style="gap:12px"><span style="font-size:30px">📣</span><div style="flex:1"><b>Partager ApexFit à mes proches</b><div class="mu tiny">WhatsApp, Messages, Messenger, mail… ou un QR code à scanner.</div></div></div>
+    <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="shareAppNow()">📤 Envoyer le lien</button><button class="btn" onclick="shareAppQr()">🔳 QR code</button></div></div>`;
+}
+function shareAppNow() { sendShare({ url: APP_LINK, text: APP_PITCH }); }
+async function shareAppQr() {
+  try { await loadVendor('vendor/qrgen.min.js'); } catch (e) { return shareAppNow(); }
+  const q = qrcode(0, 'M'); q.addData(APP_LINK); q.make();
+  sheet(`<h2>🔳 Scannez pour installer ApexFit</h2><p class="mu small">Votre proche ouvre l’appareil photo de son téléphone et vise ce code.</p>
+    <div style="background:#fff;border-radius:18px;padding:16px;margin:12px auto;max-width:300px">${q.createSvgTag({ cellSize: 6, margin: 1, scalable: true })}</div>
+    <div class="mu small" style="text-align:center;word-break:break-all">${APP_LINK}</div>
+    <div class="card small" style="margin-top:12px;line-height:1.6"><b>Ensuite, pour l’avoir comme une vraie appli :</b><br>• <b>iPhone</b> : dans Safari, Partager › <b>Sur l’écran d’accueil</b><br>• <b>Android</b> : menu ⋮ › <b>Installer l’application</b></div>
+    <button class="btn pri w" style="margin-top:10px" onclick="shareAppNow()">📤 Envoyer plutôt le lien</button>`);
+}

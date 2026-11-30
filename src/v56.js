@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '7.2', APP_DATE = '2026-11-27';
+const APP_VERSION = '7.2.1', APP_DATE = '2026-11-27';
 const CHANGELOG = [
+  ['7.2.1', '30/11/2026', 'Bouton « Partager ApexFit à mes proches » dans Profil : lien (WhatsApp, Messages…) ou QR code à scanner'],
   ['7.2', '30/11/2026', 'Partager à un ami : image de la séance (stats, parcours, WOD), défi WOD avec score à battre, envoi du parcours sur la carte, « Refais ma séance »'],
   ['7.1', '30/11/2026', 'Sortie GPS en direct (carte, allure, temps au km annoncés, pente, D+), tracé coloré des séances importées, bouton « Connecter Strava » (import automatique), 45 WOD célèbres en 3 versions avec chrono For Time / AMRAP / EMOM / Tabata'],
   ['7.0', '28/11/2026', '« Le coach qui s’adapte à ton corps » : page de présentation, exercices au style visuel unique et animés (ralenti, pause), classements entre amis et général (régularité), mode coach chiffré de bout en bout'],

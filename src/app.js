@@ -644,7 +644,7 @@ async function shareSession(s) {
   try { await navigator.clipboard.writeText(url); toast('🔗 Lien copié : envoyez-le à vos amis'); } catch (e) { prompt('Copiez ce lien :', url); }
 }
 const shareTpl = id => { const t = S.templates.find(x => x.id === id); if (t) shareSession(t); };
-async function shareApp() {
+async function shareApp() { return shareAppNow();
   const url = appUrl(), text = 'Je m’entraîne avec ApexFit : programmes, coach, préparation par sport. Gratuit, sans compte, tes données restent sur ton téléphone 💪';
   if (navigator.share) { try { await navigator.share({ title: 'ApexFit', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast('🔗 Lien de l’appli copié'); } catch (e) { prompt('Lien de l’appli :', url); }

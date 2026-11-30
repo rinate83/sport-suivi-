@@ -36,7 +36,7 @@ let OPEN = {};
 const fold = (k, title, sub, body) => `<details class="fold" ${OPEN[k] ? 'open' : ''} ontoggle="OPEN['${k}']=this.open"><summary><span style="flex:1"><b>${title}</b><small class="mu">${sub}</small></span>${ic('right')}</summary><div class="fold-b">${body}</div></details>`;
 function vProfil() {
   const P = profilSegs();
-  $('#view').innerHTML = P.head + P.sante + P.moi + P.entr
+  $('#view').innerHTML = P.head + shareAppCard() + P.sante + P.moi + P.entr
     + `<h3 class="sec">Paramètres</h3>`
     + fold('reg', '⚙️ Réglages de l’appli', 'Voix, affichage, écran allumé, mode débutant, cycle', P.affich + P.motiv)
     + fold('rap', '🔔 Rappels et partenaire', 'Jours et heure de séance, s’entraîner à deux', P.rappels + P.duo)

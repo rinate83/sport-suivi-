@@ -2721,8 +2721,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '7.2', APP_DATE = '2026-11-27';
+const APP_VERSION = '7.2.1', APP_DATE = '2026-11-27';
 const CHANGELOG = [
+  ['7.2.1', '30/11/2026', 'Bouton « Partager ApexFit à mes proches » dans Profil : lien (WhatsApp, Messages…) ou QR code à scanner'],
   ['7.2', '30/11/2026', 'Partager à un ami : image de la séance (stats, parcours, WOD), défi WOD avec score à battre, envoi du parcours sur la carte, « Refais ma séance »'],
   ['7.1', '30/11/2026', 'Sortie GPS en direct (carte, allure, temps au km annoncés, pente, D+), tracé coloré des séances importées, bouton « Connecter Strava » (import automatique), 45 WOD célèbres en 3 versions avec chrono For Time / AMRAP / EMOM / Tabata'],
   ['7.0', '28/11/2026', '« Le coach qui s’adapte à ton corps » : page de présentation, exercices au style visuel unique et animés (ralenti, pause), classements entre amis et général (régularité), mode coach chiffré de bout en bout'],
@@ -3798,7 +3799,7 @@ let OPEN = {};
 const fold = (k, title, sub, body) => `<details class="fold" ${OPEN[k] ? 'open' : ''} ontoggle="OPEN['${k}']=this.open"><summary><span style="flex:1"><b>${title}</b><small class="mu">${sub}</small></span>${ic('right')}</summary><div class="fold-b">${body}</div></details>`;
 function vProfil() {
   const P = profilSegs();
-  $('#view').innerHTML = P.head + P.sante + P.moi + P.entr
+  $('#view').innerHTML = P.head + shareAppCard() + P.sante + P.moi + P.entr
     + `<h3 class="sec">Paramètres</h3>`
     + fold('reg', '⚙️ Réglages de l’appli', 'Voix, affichage, écran allumé, mode débutant, cycle', P.affich + P.motiv)
     + fold('rap', '🔔 Rappels et partenaire', 'Jours et heure de séance, s’entraîner à deux', P.rappels + P.duo)
@@ -4894,6 +4895,24 @@ async function friendHash() {
   }
 }
 
+// ---------- partager l’appli à ses proches (Profil) ----------
+const APP_LINK = 'https://sport-suivi.rtoukbaev.workers.dev/';
+const APP_PITCH = 'Je m’entraîne avec ApexFit 💪 Programmes, WOD, course GPS, test de capacités et rééducation adaptés à ta santé. Gratuit, sans compte, sans pub. Installe-la ici :';
+function shareAppCard() {
+  return `<div class="card" style="border-color:rgba(34,197,94,.55);background:linear-gradient(135deg,rgba(34,197,94,.14),rgba(56,189,248,.08))"><div class="row" style="gap:12px"><span style="font-size:30px">📣</span><div style="flex:1"><b>Partager ApexFit à mes proches</b><div class="mu tiny">WhatsApp, Messages, Messenger, mail… ou un QR code à scanner.</div></div></div>
+    <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="shareAppNow()">📤 Envoyer le lien</button><button class="btn" onclick="shareAppQr()">🔳 QR code</button></div></div>`;
+}
+function shareAppNow() { sendShare({ url: APP_LINK, text: APP_PITCH }); }
+async function shareAppQr() {
+  try { await loadVendor('vendor/qrgen.min.js'); } catch (e) { return shareAppNow(); }
+  const q = qrcode(0, 'M'); q.addData(APP_LINK); q.make();
+  sheet(`<h2>🔳 Scannez pour installer ApexFit</h2><p class="mu small">Votre proche ouvre l’appareil photo de son téléphone et vise ce code.</p>
+    <div style="background:#fff;border-radius:18px;padding:16px;margin:12px auto;max-width:300px">${q.createSvgTag({ cellSize: 6, margin: 1, scalable: true })}</div>
+    <div class="mu small" style="text-align:center;word-break:break-all">${APP_LINK}</div>
+    <div class="card small" style="margin-top:12px;line-height:1.6"><b>Ensuite, pour l’avoir comme une vraie appli :</b><br>• <b>iPhone</b> : dans Safari, Partager › <b>Sur l’écran d’accueil</b><br>• <b>Android</b> : menu ⋮ › <b>Installer l’application</b></div>
+    <button class="btn pri w" style="margin-top:10px" onclick="shareAppNow()">📤 Envoyer plutôt le lien</button>`);
+}
+
 </script>
 <script>
 const APEX_ID = 'apexfit-rinate83-7f3c9e'; // empreinte de l’auteur original
@@ -5542,7 +5561,7 @@ async function shareSession(s) {
   try { await navigator.clipboard.writeText(url); toast('🔗 Lien copié : envoyez-le à vos amis'); } catch (e) { prompt('Copiez ce lien :', url); }
 }
 const shareTpl = id => { const t = S.templates.find(x => x.id === id); if (t) shareSession(t); };
-async function shareApp() {
+async function shareApp() { return shareAppNow();
   const url = appUrl(), text = 'Je m’entraîne avec ApexFit : programmes, coach, préparation par sport. Gratuit, sans compte, tes données restent sur ton téléphone 💪';
   if (navigator.share) { try { await navigator.share({ title: 'ApexFit', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast('🔗 Lien de l’appli copié'); } catch (e) { prompt('Lien de l’appli :', url); }
