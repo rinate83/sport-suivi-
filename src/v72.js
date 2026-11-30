@@ -31,7 +31,7 @@ function trkStats(P) {
   return { dist: d[n - 1] || 0, dplus: Math.round(up), splits, d, alt, sec: n ? P[n - 1][3] - P[0][3] : 0 };
 }
 async function trkPut(id, P) { try { await idbPut('trk_' + id, P); } catch (e) {} }
-async function trkGet(id) { try { return await idbGet('trk_' + id); } catch (e) { return null; } }
+async function trkGet(id) { if (id === '_shared_') return window.__sharedTrk; try { return await idbGet('trk_' + id); } catch (e) { return null; } }
 const fmtPace = (sec, m) => m > 0 ? pace(sec / 60 / (m / 1000)) : '—';
 const fmtClock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60); };
 

@@ -98,11 +98,12 @@ function wodSheet(id, lv) {
     <div class="seg" style="margin:12px 0">${Object.entries(WLV).map(([k, l]) => `<button class="${lv === k ? 'on' : ''}" onclick="wodSheet('${id}','${k}')">${l}</button>`).join('')}</div>
     <div class="card" style="font-size:16px;line-height:1.7">${w[lv].map((x, i) => i === 0 && /:$/.test(x) ? `<b>${esc(x)}</b>` : `<div>• ${esc(x)}</div>`).join('')}</div>
     ${r ? `<div class="tip" style="border-color:rgba(244,63,94,.55)">🛡️ ${r.z.includes('coeur') ? 'Effort très intense : uniquement avec l’accord de votre médecin.' : `Attention à votre ${r.z.map(z => (H_ZONES()[z] || z).toLowerCase()).join(', ')} : ${r.lvl >= 3 ? 'cette version sollicite une zone protégée, choisissez la version Débutant ou un autre WOD.' : 'prenez la version Débutant et arrêtez à la moindre douleur.'}`}</div>` : ''}
+    ${(S.wodDefis || {})[id] ? `<div class="card" style="border-color:rgba(249,115,22,.6)"><b>🔥 Défi de ${esc(S.wodDefis[id].f)}</b><div class="small">Son score : <b>${wodRes(w, S.wodDefis[id].r)}</b>. À vous de le battre !</div></div>` : ''}
     ${w.tip ? `<p class="small mu" style="line-height:1.5">💡 ${esc(w.tip)}</p>` : ''}
     <div class="card small"><b>Repères (version Rx)</b><div class="grid3" style="margin-top:6px;text-align:center"><div>🥇<br>${w.bench[0]}</div><div>🥈<br>${w.bench[1]}</div><div>🥉<br>${w.bench[2]}</div></div></div>
     <div class="mu tiny" style="margin:4px 0 10px">Matériel : ${w.mat.map(m => WMAT[m]).join(', ')}. Échauffez-vous 10 min avant (cardio léger + mouvements du WOD à vide).</div>
     <button class="btn pri w" style="font-size:17px;padding:15px" onclick="wodStart('${id}','${lv}')">▶ Lancer le chrono</button>
-    <button class="btn w" style="margin-top:8px" onclick="wodLog('${id}','${lv}')">✍️ Noter un résultat sans chrono</button>
+    <div class="grid2" style="margin-top:8px"><button class="btn" onclick="wodLog('${id}','${lv}')">✍️ Noter un score</button><button class="btn" onclick="wodChallenge(null,'${id}')">🔥 Défier un ami</button></div>
     ${H.length ? `<h3 class="sec">Mes résultats</h3>${H.slice(0, 8).map(x => `<div class="row small" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><span>${fmtDate(x.date, { day: 'numeric', month: 'short', year: '2-digit' })}</span><b>${wodRes(w, x)}${x === b ? ' 🏅' : ''}</b></div>`).join('')}` : ''}`);
 }
 // ---------- chrono ----------
@@ -163,6 +164,7 @@ function wodSave(id, lv, sec, cap) {
   else { r.v = g('wV'); if (!r.v) return toast('Indiquez votre score'); }
   const prev = wodBest(id); S.wods = S.wods || {}; (S.wods[id] = S.wods[id] || []).push(r);
   const pr = !prev || wodBest(id) === r; const note = ($('#wNo') || {}).value || '';
-  closeSheet(); addSession({ id: uid(), date: today(), sport: 'hiit', nom: `WOD ${w.n} (${WLV[lv]})`, dur: Math.max(5, Math.round((sec || (w.dur || w.cap || 15) * 60) / 60)), rpe: g('wE') || 8, notes: `${wodRes(w, r)}${note ? ' · ' + note : ''}`, wod: id });
+  closeSheet(); addSession({ id: uid(), date: today(), sport: 'hiit', nom: `WOD ${w.n} · ${lv === 'rx' ? 'Rx' : lv === 'sc' ? 'allégé' : 'débutant'}`, dur: Math.max(5, Math.round((sec || (w.dur || w.cap || 15) * 60) / 60)), rpe: g('wE') || 8, notes: `${wodRes(w, r)}${note ? ' · ' + note : ''}`, wod: id });
   if (pr && prev) setTimeout(() => toast(`🏅 Nouveau record sur ${w.n} !`, 4000), 800);
+  const dF = (S.wodDefis || {})[id]; if (dF) { const won = w.type === 'time' ? (!r.cap && (dF.r.cap || r.sec < dF.r.sec)) : (r.v || 0) > (dF.r.v || 0); setTimeout(() => toast(won ? `🏆 Vous avez battu ${dF.f} sur ${w.n} !` : `${dF.f} garde l’avantage… la revanche ?`, 4500), 1600); }
 }

@@ -2721,8 +2721,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '7.1', APP_DATE = '2026-11-27';
+const APP_VERSION = '7.2', APP_DATE = '2026-11-27';
 const CHANGELOG = [
+  ['7.2', '30/11/2026', 'Partager à un ami : image de la séance (stats, parcours, WOD), défi WOD avec score à battre, envoi du parcours sur la carte, « Refais ma séance »'],
   ['7.1', '30/11/2026', 'Sortie GPS en direct (carte, allure, temps au km annoncés, pente, D+), tracé coloré des séances importées, bouton « Connecter Strava » (import automatique), 45 WOD célèbres en 3 versions avec chrono For Time / AMRAP / EMOM / Tabata'],
   ['7.0', '28/11/2026', '« Le coach qui s’adapte à ton corps » : page de présentation, exercices au style visuel unique et animés (ralenti, pause), classements entre amis et général (régularité), mode coach chiffré de bout en bout'],
   ['6.9.1', '27/11/2026', 'Sécurité : serveur durci (services de notification officiels uniquement, limites anti-abus, contrôles des données), en-têtes de sécurité, code de sauvegarde exclu des exports'],
@@ -4409,7 +4410,7 @@ function trkStats(P) {
   return { dist: d[n - 1] || 0, dplus: Math.round(up), splits, d, alt, sec: n ? P[n - 1][3] - P[0][3] : 0 };
 }
 async function trkPut(id, P) { try { await idbPut('trk_' + id, P); } catch (e) {} }
-async function trkGet(id) { try { return await idbGet('trk_' + id); } catch (e) { return null; } }
+async function trkGet(id) { if (id === '_shared_') return window.__sharedTrk; try { return await idbGet('trk_' + id); } catch (e) { return null; } }
 const fmtPace = (sec, m) => m > 0 ? pace(sec / 60 / (m / 1000)) : '—';
 const fmtClock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60); };
 
@@ -4715,11 +4716,12 @@ function wodSheet(id, lv) {
     <div class="seg" style="margin:12px 0">${Object.entries(WLV).map(([k, l]) => `<button class="${lv === k ? 'on' : ''}" onclick="wodSheet('${id}','${k}')">${l}</button>`).join('')}</div>
     <div class="card" style="font-size:16px;line-height:1.7">${w[lv].map((x, i) => i === 0 && /:$/.test(x) ? `<b>${esc(x)}</b>` : `<div>• ${esc(x)}</div>`).join('')}</div>
     ${r ? `<div class="tip" style="border-color:rgba(244,63,94,.55)">🛡️ ${r.z.includes('coeur') ? 'Effort très intense : uniquement avec l’accord de votre médecin.' : `Attention à votre ${r.z.map(z => (H_ZONES()[z] || z).toLowerCase()).join(', ')} : ${r.lvl >= 3 ? 'cette version sollicite une zone protégée, choisissez la version Débutant ou un autre WOD.' : 'prenez la version Débutant et arrêtez à la moindre douleur.'}`}</div>` : ''}
+    ${(S.wodDefis || {})[id] ? `<div class="card" style="border-color:rgba(249,115,22,.6)"><b>🔥 Défi de ${esc(S.wodDefis[id].f)}</b><div class="small">Son score : <b>${wodRes(w, S.wodDefis[id].r)}</b>. À vous de le battre !</div></div>` : ''}
     ${w.tip ? `<p class="small mu" style="line-height:1.5">💡 ${esc(w.tip)}</p>` : ''}
     <div class="card small"><b>Repères (version Rx)</b><div class="grid3" style="margin-top:6px;text-align:center"><div>🥇<br>${w.bench[0]}</div><div>🥈<br>${w.bench[1]}</div><div>🥉<br>${w.bench[2]}</div></div></div>
     <div class="mu tiny" style="margin:4px 0 10px">Matériel : ${w.mat.map(m => WMAT[m]).join(', ')}. Échauffez-vous 10 min avant (cardio léger + mouvements du WOD à vide).</div>
     <button class="btn pri w" style="font-size:17px;padding:15px" onclick="wodStart('${id}','${lv}')">▶ Lancer le chrono</button>
-    <button class="btn w" style="margin-top:8px" onclick="wodLog('${id}','${lv}')">✍️ Noter un résultat sans chrono</button>
+    <div class="grid2" style="margin-top:8px"><button class="btn" onclick="wodLog('${id}','${lv}')">✍️ Noter un score</button><button class="btn" onclick="wodChallenge(null,'${id}')">🔥 Défier un ami</button></div>
     ${H.length ? `<h3 class="sec">Mes résultats</h3>${H.slice(0, 8).map(x => `<div class="row small" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><span>${fmtDate(x.date, { day: 'numeric', month: 'short', year: '2-digit' })}</span><b>${wodRes(w, x)}${x === b ? ' 🏅' : ''}</b></div>`).join('')}` : ''}`);
 }
 // ---------- chrono ----------
@@ -4780,8 +4782,116 @@ function wodSave(id, lv, sec, cap) {
   else { r.v = g('wV'); if (!r.v) return toast('Indiquez votre score'); }
   const prev = wodBest(id); S.wods = S.wods || {}; (S.wods[id] = S.wods[id] || []).push(r);
   const pr = !prev || wodBest(id) === r; const note = ($('#wNo') || {}).value || '';
-  closeSheet(); addSession({ id: uid(), date: today(), sport: 'hiit', nom: `WOD ${w.n} (${WLV[lv]})`, dur: Math.max(5, Math.round((sec || (w.dur || w.cap || 15) * 60) / 60)), rpe: g('wE') || 8, notes: `${wodRes(w, r)}${note ? ' · ' + note : ''}`, wod: id });
+  closeSheet(); addSession({ id: uid(), date: today(), sport: 'hiit', nom: `WOD ${w.n} · ${lv === 'rx' ? 'Rx' : lv === 'sc' ? 'allégé' : 'débutant'}`, dur: Math.max(5, Math.round((sec || (w.dur || w.cap || 15) * 60) / 60)), rpe: g('wE') || 8, notes: `${wodRes(w, r)}${note ? ' · ' + note : ''}`, wod: id });
   if (pr && prev) setTimeout(() => toast(`🏅 Nouveau record sur ${w.n} !`, 4000), 800);
+  const dF = (S.wodDefis || {})[id]; if (dF) { const won = w.type === 'time' ? (!r.cap && (dF.r.cap || r.sec < dF.r.sec)) : (r.v || 0) > (dF.r.v || 0); setTimeout(() => toast(won ? `🏆 Vous avez battu ${dF.f} sur ${w.n} !` : `${dF.f} garde l’avantage… la revanche ?`, 4500), 1600); }
+}
+
+// =====================================================================
+// ApexFit v7.2 : partager à un ami
+//  • une belle image de la séance (stats, parcours dessiné, résultat de WOD) à envoyer par Messages, WhatsApp, Instagram…
+//  • un lien « Refais ma séance » (exercices), « Défi WOD » (mon score à battre) ou « Mon parcours » (carte à ouvrir dans ApexFit)
+// Rien ne passe par un serveur : tout est dans l’image ou dans le lien.
+// =====================================================================
+const SHARED_IN = typeof location !== 'undefined' && /^#[wrsd]=/.test(location.hash); // lien reçu d’un ami : on l’affiche avant l’accueil
+function shareSheet(id) {
+  const s = S.sessions.find(x => x.id === id); if (!s) return; const w = s.wod && WODS.find(x => x.id === s.wod);
+  sheet(`<h2>📤 Partager à un ami</h2><p class="mu small">« ${esc(s.nom)} » · ${fmtDate(s.date, { day: 'numeric', month: 'long' })}</p>
+    <button class="li" onclick="shareImage('${id}')"><span class="em">🖼️</span><span class="t"><b>Image de ma séance</b><small>Stats${s.trk ? ', parcours' : ''}${w ? ', résultat du WOD' : ''} : pour Messages, WhatsApp, Instagram…</small></span>${ic('right')}</button>
+    ${w ? `<button class="li" onclick="wodChallenge('${id}')"><span class="em">🔥</span><span class="t"><b>Défier un ami sur ${esc(w.n)}</b><small>Il reçoit le WOD et votre score à battre</small></span>${ic('right')}</button>` : ''}
+    ${s.trk ? `<button class="li" onclick="shareRoute('${id}')"><span class="em">🗺️</span><span class="t"><b>Envoyer mon parcours</b><small>Votre ami l’ouvre sur la carte dans ApexFit</small></span>${ic('right')}</button>` : ''}
+    ${s.items && s.items.length ? `<button class="li" onclick="closeSheet();shareSession(S.sessions.find(x=>x.id==='${id}'))"><span class="em">🏋️</span><span class="t"><b>« Refais ma séance »</b><small>Lien avec les exercices, il la lance en un geste</small></span>${ic('right')}</button>` : ''}
+    <p class="mu tiny" style="margin-top:10px">Rien ne passe par un serveur : tout est contenu dans l’image ou le lien.</p>`);
+}
+async function sendShare(o) {
+  try { if (o.file && navigator.canShare && navigator.canShare({ files: [o.file] })) { await navigator.share({ files: [o.file], text: o.text || '' }); return; }
+    if (navigator.share && !o.file) { await navigator.share({ title: 'ApexFit', text: o.text, url: o.url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  if (o.file) { const a = document.createElement('a'); a.href = URL.createObjectURL(o.file); a.download = o.file.name; document.body.appendChild(a); a.click(); a.remove(); toast('🖼️ Image enregistrée : envoyez-la depuis vos photos', 4000); return; }
+  copyTxt(o.text + '\n' + o.url, '🔗 Lien copié : collez-le dans un message');
+}
+// ---------- image de la séance ----------
+async function shareImage(id) {
+  const s = S.sessions.find(x => x.id === id); if (!s) return; const sp = SPORTS[s.sport] || SPORTS.autre, w = s.wod && WODS.find(x => x.id === s.wod);
+  const W_ = 1080, H_ = 1350, c = document.createElement('canvas'); c.width = W_; c.height = H_; const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, W_, H_); bg.addColorStop(0, '#0b1424'); bg.addColorStop(1, '#05070d'); g.fillStyle = bg; g.fillRect(0, 0, W_, H_);
+  const glow = g.createRadialGradient(W_ * .85, 80, 10, W_ * .85, 80, 700); glow.addColorStop(0, 'rgba(34,197,94,.35)'); glow.addColorStop(1, 'rgba(34,197,94,0)'); g.fillStyle = glow; g.fillRect(0, 0, W_, H_);
+  const F = (sz, wt = 800) => `${wt} ${sz}px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif`;
+  g.fillStyle = '#94a3b8'; g.font = F(34, 900); g.fillText('APEX', 70, 110); g.fillStyle = '#22c55e'; g.fillText('FIT', 70 + g.measureText('APEX').width, 110);
+  g.fillStyle = '#94a3b8'; g.font = F(30, 600); g.textAlign = 'right'; g.fillText(fmtDate(s.date, { weekday: 'long', day: 'numeric', month: 'long' }), W_ - 70, 110); g.textAlign = 'left';
+  g.fillStyle = '#fff'; g.font = F(76, 900); const title = w ? `🔥 ${w.n}` : `${sp.ic} ${s.nom || sp.nom}`; let tt = title; while (g.measureText(tt).width > W_ - 140 && tt.length > 8) tt = tt.slice(0, -2); g.fillText(tt === title ? tt : tt + '…', 70, 230);
+  if (S.profile.prenom) { g.fillStyle = '#94a3b8'; g.font = F(34, 600); g.fillText(`par ${S.profile.prenom}`, 70, 285); }
+  // zone centrale : parcours, WOD ou exercices
+  const top = 330, bh = 560; g.fillStyle = 'rgba(255,255,255,.04)'; rr(g, 60, top, W_ - 120, bh, 36); g.fill();
+  const P = s.trk ? await trkGet(s.id) : null;
+  if (P && P.length > 1) {
+    const la = P.map(p => p[0]), lo = P.map(p => p[1]), a0 = Math.min(...la), a1 = Math.max(...la), o0 = Math.min(...lo), o1 = Math.max(...lo), k = Math.cos(a0 * Math.PI / 180), ww = Math.max((o1 - o0) * k, 1e-5), hh = Math.max(a1 - a0, 1e-5), sc = Math.min((W_ - 240) / ww, (bh - 120) / hh), ox = 60 + (W_ - 120 - ww * sc) / 2, oy = top + (bh - hh * sc) / 2;
+    const X = p => ox + (p[1] - o0) * k * sc, Y = p => oy + (a1 - p[0]) * sc;
+    g.lineJoin = g.lineCap = 'round'; g.strokeStyle = 'rgba(34,197,94,.25)'; g.lineWidth = 26; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(X(p), Y(p)) : g.moveTo(X(p), Y(p))); g.stroke();
+    const lg = g.createLinearGradient(X(P[0]), Y(P[0]), X(P.at(-1)), Y(P.at(-1))); lg.addColorStop(0, '#22c55e'); lg.addColorStop(1, '#38bdf8'); g.strokeStyle = lg; g.lineWidth = 10; g.stroke();
+    [[P[0], '#22c55e'], [P.at(-1), '#f43f5e']].forEach(([p, col]) => { g.beginPath(); g.arc(X(p), Y(p), 16, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke(); });
+  } else if (w) {
+    const r = ((S.wods || {})[w.id] || []).slice(-1)[0];
+    g.fillStyle = '#fb923c'; g.font = F(34, 800); g.fillText(`🔥 WOD ${w.n.toUpperCase()} · ${WOD_TYPE[w.type][1].toUpperCase()}`, 110, top + 80);
+    g.fillStyle = '#fff'; g.font = F(92, 900); g.fillText(r ? wodRes(w, r).split(' · ')[0] : '—', 110, top + 210);
+    g.fillStyle = '#cbd5e1'; g.font = F(34, 600); (s.nom.match(/\((.*)\)/) ? w[r ? r.lv : 'rx'] : w.rx).slice(0, 6).forEach((l, i) => g.fillText(l.length > 46 ? l.slice(0, 45) + '…' : l, 110, top + 300 + i * 46));
+  } else if (s.items && s.items.length) {
+    g.fillStyle = '#cbd5e1'; g.font = F(38, 700); s.items.slice(0, 8).forEach((it, i) => { const n = mvName(it), sets = Array.isArray(it.sets) ? it.sets.length : it.sets; g.fillText(`• ${n.length > 32 ? n.slice(0, 31) + '…' : n}`, 110, top + 90 + i * 60); g.fillStyle = '#94a3b8'; g.textAlign = 'right'; g.fillText(`${sets || ''} séries`, W_ - 110, top + 90 + i * 60); g.textAlign = 'left'; g.fillStyle = '#cbd5e1'; });
+    if (s.items.length > 8) { g.fillStyle = '#94a3b8'; g.fillText(`+ ${s.items.length - 8} autres exercices`, 110, top + 90 + 8 * 60); }
+  } else { g.font = F(220, 400); g.textAlign = 'center'; g.fillText(sp.ic, W_ / 2, top + bh / 2 + 80); g.textAlign = 'left'; }
+  // statistiques
+  const st = [];
+  if (s.dist) st.push([sp.dist === 'm' ? s.dist + ' m' : String(s.dist).replace('.', ',') + ' km', 'distance']);
+  if (s.dur) st.push([hmin(s.dur), 'durée']);
+  if (s.dist && s.dur && sp.dist !== 'm') st.push([pace(s.dur / s.dist), 'allure /km']);
+  if (s.deniv) st.push(['+' + s.deniv + ' m', 'dénivelé']);
+  if (s.items) st.push([Math.round(volKg(s)).toLocaleString('fr-FR') + ' kg', 'soulevés']);
+  if (s.ext && s.ext.hr) st.push([s.ext.hr + ' bpm', 'pouls moyen']);
+  if (s.rpe && st.length < 4) st.push([s.rpe + '/10', 'effort']);
+  const S4 = st.slice(0, 4), cw = (W_ - 120) / Math.max(1, S4.length);
+  S4.forEach(([v, l], i) => { const x = 60 + i * cw + cw / 2; g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = F(S4.length > 3 ? 58 : 68, 900); g.fillText(v, x, 1010); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText(l.toUpperCase(), x, 1058); });
+  g.textAlign = 'left';
+  // pied
+  g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(60, 1130, W_ - 120, 2);
+  g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText('ApexFit', 70, 1205); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText('Le coach qui s’adapte à ton corps', 70, 1250);
+  const r = rankOf(); g.textAlign = 'right'; g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText(`${r.r.ic} ${r.r.n}`, W_ - 70, 1205); if (streak() > 1) { g.fillStyle = '#fb923c'; g.font = F(28, 700); g.fillText(`🔥 ${streak()} jours de suite`, W_ - 70, 1250); } g.textAlign = 'left';
+  const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+  const file = new File([blob], `apexfit-${s.date}.png`, { type: 'image/png' });
+  closeSheet(); sendShare({ file, text: `${sp.ic} ${s.nom} sur ApexFit` });
+}
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+// ---------- défi WOD ----------
+async function wodChallenge(sid, wid) {
+  const s = sid && S.sessions.find(x => x.id === sid), id = wid || (s && s.wod), w = WODS.find(x => x.id === id); if (!w) return;
+  const r = ((S.wods || {})[id] || []).slice(-1)[0], b = wodBest(id), best = b || r;
+  const url = appUrl() + '#w=' + await pack({ i: id, f: S.profile.prenom || SO().pseudo || '', r: best ? { lv: best.lv, sec: best.sec, rounds: best.rounds, reps: best.reps, v: best.v, cap: best.cap } : null });
+  closeSheet(); sendShare({ url, text: `🔥 Défi ApexFit : ${w.n} ! ${best ? `Mon score : ${wodRes(w, best)}. ` : ''}À toi de battre ça 💪` });
+}
+// ---------- parcours ----------
+async function shareRoute(id) {
+  const s = S.sessions.find(x => x.id === id), P = s && await trkGet(id); if (!P) return toast('Parcours indisponible');
+  const Q = trkSimplify(P, 250).map(p => [Math.round(p[0] * 1e5), Math.round(p[1] * 1e5), p[2] != null ? Math.round(p[2]) : null, Math.round(p[3])]);
+  const url = appUrl() + '#r=' + await pack({ n: s.nom, sp: s.sport, d: s.date, f: S.profile.prenom || '', dist: s.dist, dur: s.dur, dz: s.deniv, p: Q });
+  closeSheet(); sendShare({ url, text: `🗺️ ${S.profile.prenom ? S.profile.prenom + ' te partage' : 'Voici'} son parcours « ${s.nom} »${s.dist ? ' (' + String(s.dist).replace('.', ',') + ' km)' : ''} sur ApexFit` });
+}
+// ---------- liens reçus ----------
+async function friendHash() {
+  const m = location.hash.match(/^#([wr])=([\w-]+)/); if (!m) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  let o; try { o = await unpack(m[2]); } catch (e) { return toast('Lien de partage illisible'); }
+  if (m[1] === 'w') {
+    const w = WODS.find(x => x.id === o.i); if (!w) return;
+    const res = o.r ? wodRes(w, o.r) : null; S.wodDefis = S.wodDefis || {}; if (res) { S.wodDefis[w.id] = { f: String(o.f || 'Un ami').slice(0, 30), r: o.r, d: today() }; save(); }
+    route = { v: 'wods' }; render(); setTimeout(() => { wodSheet(w.id, o.r && o.r.lv); }, 300);
+    toast(`🔥 ${esc(o.f || 'Un ami')} vous défie sur ${w.n}${res ? ' : ' + res : ''}`, 5000);
+  } else {
+    const P = (o.p || []).map(p => [p[0] / 1e5, p[1] / 1e5, p[2], p[3]]); if (P.length < 2) return;
+    const sp = SPORTS[o.sp] || SPORTS.autre;
+    sheet(`<h2>🗺️ ${esc(o.n || 'Parcours')}</h2><p class="mu small">${o.f ? 'Partagé par ' + esc(o.f) + ' · ' : ''}${sp.ic} ${sp.nom}${o.d ? ' · ' + fmtDate(o.d, { day: 'numeric', month: 'long' }) : ''}</p>
+      <div class="grid3" style="margin:10px 0"><div class="kpi"><div class="l">Distance</div><div class="v">${o.dist ? String(o.dist).replace('.', ',') + '<small> km</small>' : '—'}</div></div><div class="kpi"><div class="l">Durée</div><div class="v">${o.dur ? hmin(o.dur) : '—'}</div></div><div class="kpi"><div class="l">D+</div><div class="v">${o.dz != null ? o.dz + '<small> m</small>' : '—'}</div></div></div>
+      <div class="trkmap" id="trkMap"></div><canvas id="trkAlt" class="trkalt" height="110"></canvas><div id="trkSplits"></div>
+      <button class="btn pri w" style="margin-top:12px" onclick="closeSheet();gpsSheet()">🛰️ Faire ce parcours moi aussi</button>`);
+    const fake = { id: '_shared_', trk: P.length }; window.__sharedTrk = P; setTimeout(() => trkDraw(fake), 80);
+  }
 }
 
 </script>
@@ -5757,6 +5867,7 @@ function openSession(id) {
   if (s.notes) h += `<p class="small" style="margin-top:10px">📝 ${esc(s.notes)}</p>`;
   h += `<div class="grid2" style="margin-top:14px"><button class="btn" onclick="saveAsTemplate('${s.id}')">${ic('save')}Séance type</button><button class="btn" onclick="replay('${s.id}')">${ic('play')}Refaire</button></div>
     <button class="btn dan w" style="margin-top:8px" onclick="if(confirm('Supprimer cette séance ?')){S.sessions=S.sessions.filter(x=>x.id!=='${s.id}');save();closeSheet();render();toast('Séance supprimée')}">${ic('trash')}Supprimer</button>`;
+  h += `<button class="btn pri w" style="margin-top:14px" onclick="shareSheet('${s.id}')">📤 Partager à un ami</button>`;
   sheet(h); setTimeout(() => { hrDraw(s); if (s.trk) trkDraw(s); }, 60);
 }
 const pace = minPerKm => { const s = Math.round(minPerKm * 60); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
@@ -6758,7 +6869,7 @@ if (!window.__TEST__) {
 
 $('#nav').innerHTML = `<button data-v="home" onclick="go('home')">${ic('home')}Accueil</button><button data-v="programmes" onclick="go('programmes')">${ic('dumb')}S’entraîner</button>
   <button class="plus" onclick="plusMenu()" aria-label="Nouvelle séance">${ic('plus')}</button><button data-v="sports" onclick="go('sports')">${ic('trend')}Progrès</button><button data-v="profil" onclick="go('profil')">${ic('user')}Profil</button>`;
-save(); ageSync(true); render(); checkBadges(true); addBadges(); ZRE.ventre = /crunch|sit-up|relevé|roue abdo|v-up|jackknife|portefeuille|dragon|hollow/; mvZoneCacheReset(); rescoreTests(); if (S.awakeAll) awakeOn(); if (!S.health && !S.sessions.length && !S.profile.start) setTimeout(() => (!STANDALONE() && !S.landSeen ? landingShow() : onboardStart()), 600); inviteLinks(); setTimeout(() => { coachMsgCheck(); socSoon(); if (S.myCoach && Date.now() - (S.myCoach.sent || 0) > 6 * 36e5) coachShare(1); }, 3000); urlAction(); storageBoot(); gpsResumeCheck(); setTimeout(stravaBoot, 2000); setTimeout(() => { syncCheck(); pushRefresh(); }, 2500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncCheck(); coachMsgCheck(); if (STV().on && Date.now() - (STV().at || 0) > 9e5) stravaSync(); } else if (S.syncCode && S.syncT !== S._ts) syncUp(); }); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ ApexFit mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
+save(); ageSync(true); render(); checkBadges(true); addBadges(); ZRE.ventre = /crunch|sit-up|relevé|roue abdo|v-up|jackknife|portefeuille|dragon|hollow/; mvZoneCacheReset(); rescoreTests(); if (S.awakeAll) awakeOn(); if (!S.health && !S.sessions.length && !S.profile.start) { if (!SHARED_IN) setTimeout(() => (!STANDALONE() && !S.landSeen ? landingShow() : onboardStart()), 600); } inviteLinks(); setTimeout(() => { coachMsgCheck(); socSoon(); if (S.myCoach && Date.now() - (S.myCoach.sent || 0) > 6 * 36e5) coachShare(1); }, 3000); urlAction(); storageBoot(); setTimeout(friendHash, 900); window.addEventListener('hashchange', friendHash); gpsResumeCheck(); setTimeout(stravaBoot, 2000); setTimeout(() => { syncCheck(); pushRefresh(); }, 2500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncCheck(); coachMsgCheck(); if (STV().on && Date.now() - (STV().at || 0) > 9e5) stravaSync(); } else if (S.syncCode && S.syncT !== S._ts) syncUp(); }); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ ApexFit mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
 window.addEventListener('resize', () => { if (route.v === 'home') weekChart(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
