@@ -7,7 +7,12 @@ const SPORTS = {
   hiit:     { nom: 'HIIT / Cross-training', ic: '🔥', c: '#f43f5e', kind: 'force' },
   mobilite: { nom: 'Yoga / Mobilité', ic: '🧘', c: '#c084fc', kind: 'force' },
   marche:   { nom: 'Marche / Rando', ic: '🥾', c: '#a3e635', kind: 'cardio', dist: 'km', deniv: true },
-  autre:    { nom: 'Autre sport', ic: '⚽', c: '#94a3b8', kind: 'libre' }
+  combat:   { nom: 'Sports de combat', ic: '🥊', c: '#ef4444', kind: 'libre', sub: ['Boxe anglaise', 'Boxe thaï / kick', 'MMA', 'Judo', 'Jiu-jitsu brésilien', 'Karaté', 'Lutte', 'Taekwondo'] },
+  collectif:{ nom: 'Sports collectifs', ic: '⚽', c: '#10b981', kind: 'libre', sub: ['Football', 'Basket', 'Rugby', 'Handball', 'Volley', 'Hockey'] },
+  raquette: { nom: 'Sports de raquette', ic: '🎾', c: '#eab308', kind: 'libre', sub: ['Tennis', 'Padel', 'Badminton', 'Squash', 'Tennis de table'] },
+  escalade: { nom: 'Escalade', ic: '🧗', c: '#fb923c', kind: 'libre', sub: ['Bloc', 'Voie en salle', 'Falaise', 'Via ferrata'] },
+  ski:      { nom: 'Ski / Glisse', ic: '⛷️', c: '#7dd3fc', kind: 'cardio', dist: 'km', deniv: true, sub: ['Ski alpin', 'Ski de fond', 'Ski de randonnée', 'Snowboard', 'Surf / Kite'] },
+  autre:    { nom: 'Autre sport', ic: '🏅', c: '#94a3b8', kind: 'libre' }
 };
 
 // ===================== BIBLIOTHÈQUE DE MOUVEMENTS =====================

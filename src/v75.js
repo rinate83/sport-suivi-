@@ -1,0 +1,172 @@
+// ===================== v7.3 — Confirmés (5/3/1, PPL, powerbuilding…), RIR/RPE, fractionné GPS guidé =====================
+
+// ---------- Programmes confirmés ----------
+PROGRAMS.push(
+  { id: 'p531', nom: 'Force 5/3/1 (Wendler)', obj: 'force', niv: 3, sem: 12, freq: 4, mat: 'salle', ic: '🧱',
+    desc: 'La méthode de Jim Wendler : un grand mouvement par séance, une série finale au maximum, puis du volume léger (« Boring But Big »). Progression lente mais continue, idéale après 1 à 2 ans de salle.',
+    prog: 'Cycles de 4 semaines : S1 3 × 5 (65-75-85 %), S2 3 × 3 (70-80-90 %), S3 5/3/1 (75-85-95 %), S4 décharge (40-50-60 %). Les % s’appliquent à votre max d’entraînement (90 % du 1RM). Dernière série lourde : maximum de répétitions propres. Fin de cycle : +2,5 kg haut du corps, +5 kg bas du corps.',
+    seances: [
+      { nom: 'Squat', sport: 'muscu', items: [I('squat', 3, 5, 180, { rm: .77, amrap: 1 }), I('squat', 5, 10, 90, { rm: .45 }), I('legcurl', 3, 12, 60, { rir: 2 }), I('relevesusp', 3, 10, 60, { rir: 2 })] },
+      { nom: 'Développé couché', sport: 'muscu', items: [I('dc', 3, 5, 180, { rm: .77, amrap: 1 }), I('dc', 5, 10, 90, { rm: .45 }), I('rowh', 5, 10, 75, { rir: 2 }), I('facepull', 3, 15, 60, { rir: 2 })] },
+      { nom: 'Soulevé de terre', sport: 'muscu', items: [I('sdt', 3, 5, 180, { rm: .77, amrap: 1 }), I('sdt', 5, 8, 120, { rm: .4 }), I('fentesmarchees', 3, 10, 75, { rir: 2 }), I('roue', 3, 10, 60, { rir: 2 })] },
+      { nom: 'Développé militaire', sport: 'muscu', items: [I('dm', 3, 5, 150, { rm: .77, amrap: 1 }), I('dm', 5, 10, 90, { rm: .45 }), I('tractions', 5, 8, 90, { rir: 2 }), I('dips', 3, 10, 75, { rir: 2 })] }
+    ] },
+  { id: 'ppl6', nom: 'Hypertrophie PPL — 6 jours', obj: 'muscle', niv: 3, sem: 8, freq: 6, mat: 'salle', ic: '🔁',
+    desc: 'Pousser / Tirer / Jambes deux fois par semaine : beaucoup de volume, chaque muscle travaillé 2 fois. Pour pratiquants réguliers qui récupèrent bien.',
+    prog: 'Double progression : quand toutes les séries atteignent le nombre de répétitions au RIR visé, +2,5 kg. Semaine 4 et 8 : décharge (moitié des séries).',
+    seances: [
+      { nom: 'Pousser A', sport: 'muscu', items: [I('dc', 4, 6, 150, { rir: 2 }), I('dmh', 3, 10, 90, { rir: 2 }), I('dcincl', 3, 10, 90, { rir: 2 }), I('ecarte', 3, 12, 60, { rir: 1 }), I('elev', 4, 15, 45, { rir: 1 }), I('extcorde', 3, 12, 60, { rir: 1 })] },
+      { nom: 'Tirer A', sport: 'muscu', items: [I('tractions', 4, 8, 120, { rir: 2 }), I('rowb', 4, 8, 120, { rir: 2 }), I('tirage', 3, 10, 75, { rir: 2 }), I('facepull', 3, 15, 60, { rir: 1 }), I('curlbarre', 3, 10, 60, { rir: 1 }), I('marteau', 3, 12, 60, { rir: 1 })] },
+      { nom: 'Jambes A', sport: 'muscu', items: [I('squat', 4, 6, 180, { rir: 2 }), I('sdtr', 3, 8, 120, { rir: 2 }), I('presse', 3, 12, 90, { rir: 1 }), I('legcurl', 3, 12, 60, { rir: 1 }), I('mollets', 4, 12, 45, { rir: 1 })] },
+      { nom: 'Pousser B', sport: 'muscu', items: [I('dm', 4, 6, 150, { rir: 2 }), I('dch', 3, 10, 90, { rir: 2 }), I('dipstri', 3, 10, 75, { rir: 2 }), I('elev', 4, 15, 45, { rir: 1 }), I('pushdownbarre', 3, 12, 60, { rir: 1 })] },
+      { nom: 'Tirer B', sport: 'muscu', items: [I('sdt', 3, 5, 180, { rir: 2 }), I('rowh', 4, 10, 75, { rir: 2 }), I('tirage', 3, 12, 75, { rir: 1 }), I('oiseau', 3, 15, 45, { rir: 1 }), I('curlincl', 3, 12, 60, { rir: 1 })] },
+      { nom: 'Jambes B', sport: 'muscu', items: [I('squatfront', 4, 8, 150, { rir: 2 }), I('hipthrust', 4, 10, 90, { rir: 2 }), I('bulgare', 3, 10, 75, { rir: 2 }), I('legext', 3, 15, 60, { rir: 1 }), I('mollets', 4, 15, 45, { rir: 1 })] }
+    ] },
+  { id: 'powerb', nom: 'Powerbuilding — 4 jours', obj: 'force', niv: 3, sem: 10, freq: 4, mat: 'salle', ic: '⚡',
+    desc: 'Le meilleur des deux mondes : une série lourde en début de séance pour la force, puis du travail d’hypertrophie pour le volume musculaire.',
+    prog: 'Mouvements lourds : +2,5 kg quand les 4 × 3 passent avec au moins 1 répétition en réserve. Accessoires : double progression au RIR indiqué.',
+    seances: [
+      { nom: 'Haut — lourd', sport: 'muscu', items: [I('dc', 4, 3, 210, { rm: .85, rir: 1 }), I('rowb', 4, 6, 120, { rir: 2 }), I('dmh', 3, 10, 90, { rir: 2 }), I('tirage', 3, 10, 75, { rir: 1 }), I('extcorde', 3, 12, 60, { rir: 1 })] },
+      { nom: 'Bas — lourd', sport: 'muscu', items: [I('squat', 4, 3, 210, { rm: .85, rir: 1 }), I('sdtr', 3, 8, 120, { rir: 2 }), I('bulgare', 3, 10, 75, { rir: 2 }), I('legcurl', 3, 12, 60, { rir: 1 }), T('gainage', 3, 45, 45)] },
+      { nom: 'Haut — volume', sport: 'muscu', items: [I('dm', 4, 6, 150, { rm: .75, rir: 2 }), I('dcincl', 4, 8, 90, { rir: 2 }), I('rowh', 4, 10, 75, { rir: 2 }), I('elev', 4, 15, 45, { rir: 1 }), I('curlbarre', 3, 10, 60, { rir: 1 }), I('dipstri', 3, 10, 60, { rir: 1 })] },
+      { nom: 'Bas — volume', sport: 'muscu', items: [I('sdt', 4, 3, 210, { rm: .85, rir: 1 }), I('squatfront', 3, 8, 120, { rir: 2 }), I('hipthrust', 3, 10, 90, { rir: 2 }), I('legext', 3, 15, 60, { rir: 1 }), I('mollets', 4, 12, 45, { rir: 1 })] }
+    ] },
+  { id: 'calav', nom: 'Calisthénie avancée', obj: 'force', niv: 3, sem: 10, freq: 4, mat: 'aucun', ic: '🤸',
+    desc: 'Muscle-up, pompes en équilibre, tractions lestées, pistol, L-sit : pour ceux qui font déjà 12 tractions et 20 dips propres. Il faut une barre fixe et des barres parallèles (ou un parc de street workout).',
+    prog: '+1 répétition par série chaque semaine ; quand 3 × 8 sont propres, passez à la variante plus dure ou ajoutez 2,5 kg de lest.',
+    seances: [
+      { nom: 'Tirage & muscle-up', sport: 'muscu', items: [I('muscleup', 5, 3, 180, { rir: 1 }), I('tracleste', 4, 5, 150, { rir: 2 }), I('negtraction', 3, 4, 120), I('relevesusp', 3, 10, 75, { rir: 2 }), T('lsit', 4, 15, 60)] },
+      { nom: 'Poussée & équilibre', sport: 'muscu', items: [T('atr', 5, 30, 90), I('hspu', 4, 5, 150, { rir: 2 }), I('dips', 4, 8, 120, { rir: 2 }), I('pompearch', 3, 6, 90, { rir: 2 }), I('pompediam', 3, 12, 60, { rir: 1 })] },
+      { nom: 'Jambes explosives', sport: 'muscu', items: [I('pistol', 4, 5, 120, { rir: 2 }), I('nordic', 3, 5, 120, { rir: 1 }), I('bulgare', 3, 10, 75, { rir: 2 }), I('broadjump', 4, 4, 90), T('gainage', 3, 60, 45)] },
+      { nom: 'Volume & gainage', sport: 'muscu', items: [I('tractions', 5, 8, 90, { rir: 2 }), I('dips', 5, 10, 75, { rir: 2 }), I('pompe', 3, 20, 60, { rir: 2 }), T('lsit', 3, 20, 60), I('roue', 3, 10, 60, { rir: 2 })] }
+    ] },
+  { id: 'hyrox', nom: 'Préparation HYROX', obj: 'sport', niv: 3, sem: 10, freq: 4, mat: 'salle', ic: '🏁',
+    desc: '8 × 1 km de course entrecoupés de 8 ateliers (SkiErg, traîneau, burpees, rameur, fermier, fentes, wall balls). On travaille la course, la force et surtout la course « jambes lourdes ».',
+    prog: 'Chaque semaine : +1 répétition de 1 km au fractionné (jusqu’à 8), ateliers +10 % de charge ou de distance. Semaine 9 : simulation complète. Semaine 10 : affûtage (moitié du volume).',
+    seances: [
+      { nom: 'Fractionné 1 km', sport: 'course', iv: 'k1000', blocks: [B('Échauffement', '15 min de footing + 4 accélérations'), B('Corps', '5 × 1 km à votre allure 10 km, 90 s de récupération en trottinant. Utilisez « Fractionné GPS guidé » : l’appli vous annonce l’allure.'), B('Retour au calme', '10 min de footing lent')] },
+      { nom: 'Ateliers — force', sport: 'hiit', items: [I('traineau', 4, 20, 120), I('farmer', 4, 40, 90), I('fentesmarchees', 4, 12, 90, { rir: 2 }), I('wallball', 4, 20, 75), T('rameur', 3, 120, 90)] },
+      { nom: 'Course jambes lourdes', sport: 'hiit', blocks: [B('Échauffement', '10 min de footing + 10 wall balls légers'), B('Corps', '4 tours : 1 km de course · 20 wall balls · 1 km de course · 20 fentes marchées · 15 burpees en sautant en avant. 2 min de récupération entre les tours.'), B('Retour au calme', '5 min de marche + étirements des quadriceps et mollets')] },
+      { nom: 'Endurance longue', sport: 'course', blocks: [B('Corps', '60 à 75 min en endurance fondamentale (vous pouvez parler), terrain vallonné si possible'), B('Fin', '6 lignes droites de 80 m en accélérant')] }
+    ] },
+  { id: 'runav', nom: 'Course — 10 km / semi confirmé', obj: 'endurance', niv: 3, sem: 10, freq: 5, mat: 'aucun', ic: '🏃‍♂️',
+    desc: 'Pour coureurs qui tiennent déjà 1 h 15 et veulent battre leur record. Deux séances de qualité par semaine, guidées au GPS.',
+    prog: 'Allures calculées sur votre VMA (Progrès › Sports › Course). +1 répétition de fractionné toutes les 2 semaines, sortie longue +10 min par semaine jusqu’à 1 h 45. Semaine 5 et 10 : allégement.',
+    seances: [
+      { nom: 'VMA courte', sport: 'course', iv: 'r400', blocks: [B('Échauffement', '20 min de footing + gammes + 3 accélérations'), B('Corps', '10 × 400 m à 100 % VMA, 1 min 15 de récupération en trottinant — « Fractionné GPS guidé »'), B('Retour au calme', '10 min de footing lent')] },
+      { nom: 'Seuil', sport: 'course', iv: 'k2000', blocks: [B('Échauffement', '20 min de footing'), B('Corps', '3 × 2 km à allure seuil (85-88 % VMA), 2 min de récupération'), B('Retour au calme', '10 min de footing')] },
+      { nom: 'Footing récupération', sport: 'course', blocks: [B('Corps', '40 à 50 min très facile + 6 lignes droites')] },
+      { nom: 'Allure spécifique', sport: 'course', iv: 'k1000', blocks: [B('Échauffement', '20 min de footing'), B('Corps', '5 × 1 km à allure 10 km, 90 s de récupération'), B('Retour au calme', '10 min de footing')] },
+      { nom: 'Sortie longue', sport: 'course', blocks: [B('Corps', '1 h 15 à 1 h 45 en endurance fondamentale, les 20 dernières minutes à allure semi-marathon')] }
+    ] }
+);
+try { PFAM.push(['avance', '🏆 Confirmés : force, volume, performance', ['p531', 'ppl6', 'powerb', 'calav', 'hyrox', 'runav']]); } catch (e) {}
+
+// ---------- % du 1RM et RIR / RPE ----------
+function bestE1(mv) {
+  const lim = Date.now() - 150 * 864e5; let b = 0;
+  (S.sessions || []).forEach(s => { if (parseD(s.date).getTime() < lim) return; (s.items || []).forEach(it => { if (it.mv !== mv) return; it.sets.forEach(z => { if (z.done && z.w !== 'E' && +z.kg && +z.reps && +z.reps <= 12) b = Math.max(b, e1rm(+z.kg, +z.reps)); }); }); });
+  return b;
+}
+function rmApply(items) {
+  (items || []).forEach(it => {
+    if (!it.rm) return; const b = bestE1(it.mv);
+    if (!b) { it.sug = { why: `📊 ${Math.round(it.rm * 100)} % du 1RM : pas encore de record sur ce mouvement, choisissez une charge où il vous reste 2 répétitions` }; return; }
+    const kg = Math.max(20, r25(b * it.rm)); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; });
+    it.sug = { kg, why: `📊 ${Math.round(it.rm * 100)} % de votre 1RM estimé (${Math.round(b)} kg) = ${String(kg).replace('.', ',')} kg` };
+  });
+  return items;
+}
+const rirTxt = r => `RIR ${r} · RPE ${10 - r}`;
+function rirPill(it) {
+  return (it.rir != null ? `<span class="pill" title="Répétitions en réserve">🎯 ${rirTxt(it.rir)} : gardez ${it.rir} rép. en réserve</span>` : '') +
+    (it.amrap ? '<span class="pill warn">🔥 Dernière série : maximum de répétitions propres</span>' : '');
+}
+// notation de l’effort en RIR (option « confirmés ») → même logique d’ajustement que Facile / Juste / À fond
+function rirRow(i, j) {
+  const it = L.items[i], tg = it.rir != null ? it.rir : 2;
+  return `<div class="feel"><span class="mu tiny">Rép. en réserve ?</span>${[0, 1, 2, 3, 4].map(r => `<button onclick="rirSet(${i},${j},${r})" ${r === tg ? 'style="border-color:#818cf8"' : ''}>${r === 4 ? '4+' : r}</button>`).join('')}</div>`;
+}
+function rirSet(i, j, r) {
+  const it = L.items[i], z = it.sets[j], tg = it.rir != null ? it.rir : 2, d = r - tg; z.rir = r;
+  feelSet(i, j, d >= 2 ? 'f' : (d <= -2 || (r === 0 && tg >= 1)) ? 'd' : 'j');
+}
+
+// ---------- Fractionné GPS guidé ----------
+// on : distance (m) ou durée (s) ; pct : % de VMA (course) ; off : récupération (s)
+const IVP = {
+  r400: { n: '10 × 400 m — VMA', sp: 'course', wu: 900, reps: 10, on: { m: 400 }, pct: 1, off: 75, cd: 600 },
+  r30: { n: '2 × 10 × 30/30 — VMA', sp: 'course', wu: 900, reps: 20, on: { s: 30 }, pct: 1, off: 30, cd: 600 },
+  k1000: { n: '5 × 1 000 m — allure 10 km', sp: 'course', wu: 900, reps: 5, on: { m: 1000 }, pct: .9, off: 90, cd: 600 },
+  k2000: { n: '3 × 2 000 m — seuil', sp: 'course', wu: 1200, reps: 3, on: { m: 2000 }, pct: .86, off: 120, cd: 600 },
+  pyr: { n: 'Pyramide 200 → 800 → 200', sp: 'course', wu: 900, list: [200, 400, 600, 800, 600, 400, 200], pct: .95, off: 90, cd: 600 },
+  v1: { n: '8 × 1 min — vélo intense', sp: 'velo', wu: 900, reps: 8, on: { s: 60 }, off: 60, cd: 600 },
+  v8: { n: '3 × 8 min — vélo seuil', sp: 'velo', wu: 900, reps: 3, on: { s: 480 }, off: 180, cd: 600 }
+};
+let IVSEL = 'r400';
+const ivPaceTxt = (sec, sp) => !sec ? 'libre' : sp === 'velo' ? (3600 / sec).toFixed(1).replace('.', ',') + ' km/h' : pace(sec / 60) + '/km';
+function ivTarget(k) { const p = IVP[k]; if (!p.pct) return 0; const v = typeof perf === 'function' ? perf().vma : 0; return v ? Math.round(3600 / (v * p.pct)) : 0; }
+function ivSheet(k) {
+  if (!('geolocation' in navigator)) return toast('GPS indisponible sur cet appareil');
+  if (k) IVSEL = k; const p = IVP[IVSEL], tg = ivTarget(IVSEL), vma = typeof perf === 'function' ? perf().vma : 0;
+  const rep = p.list ? p.list.join('-') + ' m' : `${p.reps} × ${p.on.m ? p.on.m + ' m' : hmin2(p.on.s)}`;
+  sheet(`<h2>⚡ Fractionné GPS guidé</h2><p class="mu small" style="line-height:1.5">L’appli enchaîne échauffement, répétitions et récupérations, et vous <b>annonce à voix haute</b> l’allure à tenir, le temps de chaque répétition et quand accélérer ou ralentir.</p>
+    <div class="chips" style="margin:10px 0">${Object.entries(IVP).map(([id, x]) => `<button class="chip ${id === IVSEL ? 'on' : ''}" onclick="ivSheet('${id}')">${x.sp === 'velo' ? '🚴' : '🏃'} ${esc(x.n)}</button>`).join('')}</div>
+    <div class="card" style="padding:12px"><b>${esc(p.n)}</b><div class="mu small" style="margin-top:4px;line-height:1.6">Échauffement ${Math.round(p.wu / 60)} min · ${rep} · récupération ${hmin2(p.off)} · retour au calme ${Math.round(p.cd / 60)} min</div></div>
+    <label class="f">${p.sp === 'velo' ? 'Vitesse cible (km/h, facultatif)' : 'Allure cible par km (min:s)'}<input class="in" id="ivT" inputmode="decimal" placeholder="${p.sp === 'velo' ? 'ex. 32' : 'ex. 4:00'}" value="${tg ? (p.sp === 'velo' ? '' : pace(tg / 60)) : ''}"></label>
+    ${p.sp === 'course' && !vma ? '<p class="mu tiny">Astuce : renseignez votre VMA (Progrès › Sports › Course) et l’allure sera calculée pour vous.</p>' : p.pct ? `<p class="mu tiny">Calculée sur votre VMA de ${String(vma).replace('.', ',')} km/h (${Math.round(p.pct * 100)} %).</p>` : ''}
+    <button class="btn pri w" style="margin-top:12px;font-size:17px;padding:15px" onclick="ivGo()">▶ Démarrer le fractionné</button>`);
+}
+function hmin2(s) { return s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ' ' + (s % 60) + ' s' : ''}` : s + ' s'; }
+function ivParse(v, sp) {
+  v = String(v || '').trim().replace(',', '.'); if (!v) return 0;
+  if (sp === 'velo') { const k = +v; return k > 5 ? Math.round(3600 / k) : 0; }
+  const m = v.match(/^(\d{1,2})[:'h.](\d{1,2})$/); if (m) return +m[1] * 60 + +m[2]; const n = +v; return n ? Math.round(n * 60) : 0;
+}
+function ivBuild(k, tgt) {
+  const p = IVP[k], ph = [{ k: 'wu', s: p.wu }], list = p.list || Array.from({ length: p.reps }, () => p.on.m);
+  list.forEach((m, i) => { ph.push(m ? { k: 'on', m, tgt, n: i + 1, of: list.length } : { k: 'on', s: p.on.s, tgt, n: i + 1, of: list.length }); if (i < list.length - 1) ph.push({ k: 'off', s: p.off }); });
+  ph.push({ k: 'cd', s: p.cd }); return { id: k, n: p.n, ph, i: -1, res: [], cue: 0 };
+}
+function ivGo() { const p = IVP[IVSEL], tgt = ivParse($('#ivT').value, p.sp); gpsStart(p.sp, false, true, ivBuild(IVSEL, tgt)); }
+const IVLAB = { wu: 'Échauffement', on: 'Effort', off: 'Récupération', cd: 'Retour au calme' };
+function ivNext() {
+  const iv = G.iv; iv.i++; const p = iv.ph[iv.i];
+  if (!p) { iv.done = true; say('Fractionné terminé, bravo ! Appuyez sur Terminer pour enregistrer.'); haptic([60, 80, 60]); return ivUi(); }
+  iv.t = gpsElapsed(); iv.d = G.dist; iv.cue = iv.t; iv.warn = 0; beep(p.k === 'on' ? 1046 : 660, 220); haptic([40, 60, 40]);
+  const tg = p.tgt ? `, allure ${ivSay(p.tgt)}` : '';
+  say(p.k === 'on' ? `Répétition ${p.n} sur ${p.of}. ${p.m ? p.m + ' mètres' : hmin2(p.s)}${tg}. Go !` : p.k === 'off' ? `Récupération ${hmin2(p.s)}. Trottinez.` : p.k === 'wu' ? `Échauffement ${Math.round(p.s / 60)} minutes, tranquille.` : `Retour au calme ${Math.round(p.s / 60)} minutes.`);
+  ivUi();
+}
+function ivSay(sec) { return G.sp === 'velo' ? `${Math.round(3600 / sec)} kilomètres heure` : `${Math.floor(sec / 60)} minutes ${sec % 60 ? sec % 60 : ''}`.trim(); }
+function ivTick() {
+  const iv = G && G.iv; if (!iv || iv.done || !G.go) return; if (iv.i < 0) return ivNext();
+  const p = iv.ph[iv.i], t = gpsElapsed() - iv.t, d = G.dist - iv.d;
+  const left = p.m ? p.m - d : p.s - t;
+  if (p.s && left <= 3 && left > 0 && Math.ceil(left) !== iv.bp) { iv.bp = Math.ceil(left); beep(880, 90); }
+  if (p.k === 'on' && p.tgt && t > 15 && t - iv.cue >= 20) { // conseil d’allure toutes les 20 s
+    const cp = gpsCurPace(); iv.cue = t;
+    if (cp) { const r = cp / p.tgt; if (r > 1.05) say(G.sp === 'velo' ? 'Plus vite' : 'Accélère'); else if (r < .93) say(G.sp === 'velo' ? 'Un peu moins vite' : 'Ralentis un peu'); else if (!iv.warn++) say('Bonne allure'); }
+  }
+  if (left <= 0) {
+    if (p.k === 'on') { const sec = Math.round(t), dist = Math.round(d), pc = dist > 20 ? Math.round(sec / dist * 1000) : 0; iv.res.push({ n: p.n, sec, m: dist, pc });
+      say(`Temps ${Math.floor(sec / 60) ? Math.floor(sec / 60) + ' minute ' : ''}${sec % 60} secondes${pc ? ', allure ' + ivSay(pc) : ''}.`); }
+    return ivNext();
+  }
+  ivUi();
+}
+function ivSkip() { if (G && G.iv && !G.iv.done) ivNext(); }
+function ivUi() {
+  const el = $('#gpsIv'), iv = G && G.iv; if (!el || !iv) return;
+  if (iv.done || iv.i < 0) { el.innerHTML = `<div class="iv-ph">${iv.done ? '✅ Fractionné terminé' : '⏳ Préparation…'}</div>${ivResHtml(iv)}`; return; }
+  const p = iv.ph[iv.i], t = gpsElapsed() - iv.t, d = G.dist - iv.d, left = p.m ? Math.max(0, p.m - d) : Math.max(0, p.s - t), cp = gpsCurPace();
+  const last = iv.res.at(-1), ok = p.tgt && cp ? Math.abs(cp / p.tgt - 1) <= .05 : null;
+  el.innerHTML = `<div class="iv-ph iv-${p.k}">${p.k === 'on' ? `⚡ ${p.n}/${p.of}` : IVLAB[p.k]} <b>${p.m ? Math.round(left) + ' m' : fmtClock(Math.ceil(left))}</b><button class="btn sm ghost" onclick="ivSkip()">Passer ▶</button></div>
+    ${p.k === 'on' && p.tgt ? `<div class="iv-tg">Cible ${ivPaceTxt(p.tgt, G.sp)} · actuelle <b style="color:${ok == null ? '#94a3b8' : ok ? '#4ade80' : '#fbbf24'}">${cp ? ivPaceTxt(Math.round(cp), G.sp) : '—'}</b></div>` : ''}
+    ${last ? `<div class="iv-tg mu">Dernière : ${fmtClock(last.sec)}${last.pc ? ' · ' + ivPaceTxt(last.pc, G.sp) : ''}</div>` : ''}`;
+}
+function ivResHtml(iv) { return iv.res.length ? `<div class="iv-tg mu">${iv.res.map(r => `${r.n}. ${fmtClock(r.sec)}${r.pc ? ' (' + ivPaceTxt(r.pc, G.sp) + ')' : ''}`).join(' · ')}</div>` : ''; }
+function ivNotes(iv) {
+  if (!iv || !iv.res.length) return ''; const tg = iv.ph.find(p => p.tgt);
+  return `${iv.n}${tg ? ' — cible ' + ivPaceTxt(tg.tgt, G.sp) : ''}\n` + iv.res.map(r => `${r.n}. ${r.m} m en ${fmtClock(r.sec)}${r.pc ? ' — ' + ivPaceTxt(r.pc, G.sp) : ''}`).join('\n');
+}

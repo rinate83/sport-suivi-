@@ -75,6 +75,7 @@ const FEEL = { f: ['😌', 'Facile'], j: ['💪', 'Juste'], d: ['🥵', 'À fond
 function feelRow(i, j) {
   if (!L || L.tplMode) return ''; const it = L.items[i], z = it.sets[j];
   if (!z.done || z.feel || z.sec != null || z.w === 'E' || it.sets.slice(j + 1).every(q => q.done)) return '';
+  if (S.rirMode || it.rir != null) return rirRow(i, j);
   return `<div class="feel"><span class="mu tiny">Comment c’était ?</span>${Object.entries(FEEL).map(([k, [e, l]]) => `<button onclick="feelSet(${i},${j},'${k}')">${e} ${l}</button>`).join('')}</div>`;
 }
 function feelSet(i, j, k) {
