@@ -268,5 +268,13 @@ await t('v7.3 : sports ajoutés, programmes confirmés, % du 1RM, fractionné GP
   assert.deepEqual(ivBuild('pyr', 0).ph.filter(p => p.k === 'on').map(p => p.m), [200, 400, 600, 800, 600, 400, 200]);
   assert.equal(ivPaceTxt(240, 'course'), '4:00/km'); assert.equal(ivPaceTxt(120, 'velo'), '30,0 km/h');
 });
+await t('v7.4 : rameur et SkiErg (programmes, records /500 m, WOD)', () => {
+  assert.equal(STRAVA_TYPE('Rowing'), 'ergo'); assert.equal(STRAVA_TYPE('VirtualRow'), 'ergo'); assert.ok(mvById('skierg'));
+  ['rame1', 'rame2', 'rame3', 'ski1', 'ski2', 'ski3'].forEach(id => { const p = PROGRAMS.find(x => x.id === id); assert.ok(p && p.seances.length === p.freq, id); });
+  const R = ergoRecords([{ sport: 'ergo', nom: 'Rameur', dist: 2000, sec: 450, date: '2026-11-01' }, { sport: 'ergo', nom: 'Test SkiErg', dist: 1000, sec: 240, date: '2026-11-02' }, { sport: 'ergo', nom: 'Rameur 1/1 (guidé)', dist: 2010, sec: 480, date: '2026-11-03' }]);
+  const r2 = R.find(r => r[0] === 'Rameur 2 km'); assert.ok(r2 && r2[1].startsWith('7:30') && r2[1].includes('1:53 /500 m'), JSON.stringify(R));
+  assert.ok(R.some(r => r[0] === 'SkiErg 1 km' && r[1].startsWith('4:00')));
+  ['row2k', 'ski1k', 'rowburp', 'skiwb', 'ergoduo'].forEach(id => assert.ok(WODS.find(w => w.id === id), id));
+});
 console.log(`\n${ok} tests réussis`);
 

@@ -59,7 +59,7 @@ const WODS = [
   WD('hcindy', 'Cindy sans barre', 'maison', 'amrap', { dur: 20, mat: ['aucun'], niv: 2, rx: ['AMRAP 20 min :', '5 tirages sous une table (ou rowing serviette)', '10 pompes', '15 squats'], sc: ['AMRAP 20 min, pompes genoux'], deb: ['AMRAP 12 min, pompes mains surélevées'], bench: ['20 tours et +', '14 tours et +', '8 tours et +'] }),
 ];
 const WLV = { rx: 'Rx (officielle)', sc: 'Allégée', deb: 'Débutant' };
-const WMAT = { barre: 'barre', traction: 'barre de traction', kb: 'kettlebell', rameur: 'rameur', corde: 'corde à sauter', box: 'box', wallball: 'médecine-ball', anneaux: 'anneaux', gilet: 'gilet lesté', banc: 'banc', aucun: 'aucun' };
+const WMAT = { barre: 'barre', traction: 'barre de traction', kb: 'kettlebell', rameur: 'rameur', skierg: 'SkiErg', corde: 'corde à sauter', box: 'box', wallball: 'médecine-ball', anneaux: 'anneaux', gilet: 'gilet lesté', banc: 'banc', aucun: 'aucun' };
 const wodMatOk = w => { const M = S.profile.mat || [], sal = M.includes('salle'); return w.mat.every(m => m === 'aucun' || m === 'gilet' || sal || (m === 'kb' && M.includes('halteres')) || (m === 'traction' && M.includes('barre'))); };
 // alerte santé : on cherche dans le texte de la version choisie les mouvements à risque pour les zones protégées
 function wodRisk(w, lv) {

@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '7.3', APP_DATE = '2026-11-30';
+const APP_VERSION = '7.4', APP_DATE = '2026-11-30';
 const CHANGELOG = [
+  ['7.4', '30/11/2026', 'Rameur & SkiErg : nouveau sport (allure /500 m, records 500 m à 10 km), 6 programmes (débuter, progresser, performer), SkiErg dans la bibliothèque, 2 cardios guidés et 5 WOD'],
   ['7.3', '30/11/2026', 'Carte GPS gratuite sans clé (OpenFreeMap) · 6 programmes confirmés (5/3/1, PPL 6 jours, powerbuilding, calisthénie avancée, HYROX, course 10 km/semi) avec % du 1RM et RIR/RPE · fractionné GPS guidé à la voix · nouveaux sports : combat, collectifs, raquette, escalade, ski'],
   ['7.2.1', '30/11/2026', 'Bouton « Partager ApexFit à mes proches » dans Profil : lien (WhatsApp, Messages…) ou QR code à scanner'],
   ['7.2', '30/11/2026', 'Partager à un ami : image de la séance (stats, parcours, WOD), défi WOD avec score à battre, envoi du parcours sur la carte, « Refais ma séance »'],
@@ -244,6 +245,8 @@ const GUIDES = [
   { id: 'frac', n: 'Fractionné course 1/1', ic: '🏃', sp: 'course', w: 60, r: 60, k: 8, wu: 600, cd: 300, d: '1 min rapide, 1 min lente, 8 fois. Échauffement 10 min.', run: .95 },
   { id: 'vma', n: '30/30 à VMA', ic: '🚀', sp: 'course', w: 30, r: 30, k: 12, wu: 900, cd: 300, d: '30 s à VMA, 30 s de trot, 12 fois.', run: 1 },
   { id: 'emom', n: 'EMOM 12 min', ic: '⏱', sp: 'hiit', w: 40, r: 20, k: 12, wu: 120, cd: 60, d: 'Chaque minute : 40 s de travail (burpees, squats…), 20 s de repos.' },
+  { id: 'rame', n: 'Rameur 1/1', ic: '🚣', sp: 'ergo', w: 60, r: 60, k: 8, wu: 300, cd: 180, d: '1 min soutenu (cadence 26–28), 1 min facile, 8 fois.' },
+  { id: 'skig', n: 'SkiErg 30/30', ic: '⛷️', sp: 'ergo', w: 30, r: 30, k: 10, wu: 300, cd: 180, d: '30 s fort, 30 s facile, 10 fois. Hanches et abdos, pas que les bras.' },
   { id: 'velo', n: 'Vélo / rameur 2/1', ic: '🚴', sp: 'velo', w: 120, r: 60, k: 6, wu: 300, cd: 180, d: '2 min soutenu, 1 min facile, 6 fois.' }
 ];
 let GD = null;

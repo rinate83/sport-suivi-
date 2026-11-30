@@ -170,3 +170,80 @@ function ivNotes(iv) {
   if (!iv || !iv.res.length) return ''; const tg = iv.ph.find(p => p.tgt);
   return `${iv.n}${tg ? ' — cible ' + ivPaceTxt(tg.tgt, G.sp) : ''}\n` + iv.res.map(r => `${r.n}. ${r.m} m en ${fmtClock(r.sec)}${r.pc ? ' — ' + ivPaceTxt(r.pc, G.sp) : ''}`).join('\n');
 }
+
+// ===================== v7.4 — Rameur & SkiErg =====================
+const ERGO_M = ['Rameur', 'SkiErg', 'BikeErg'];
+const ergoMach = s => { const n = s.nom || ''; if (n === SPORTS.ergo.nom) return 'Rameur'; return /bike/i.test(n) ? 'BikeErg' : /ski/i.test(n) ? 'SkiErg' : 'Rameur'; };
+const ergoSec = s => +s.sec || (+s.dur || 0) * 60;
+const p500 = (sec, m) => `${fmtClock(Math.round(sec / m * 500))} /500 m`;
+function ergoRecords(L) {
+  const R = [];
+  ERGO_M.forEach(mc => {
+    const X = L.filter(s => ergoMach(s) === mc && +s.dist >= 250 && ergoSec(s)); if (!X.length) return;
+    [500, 1000, 2000, 5000, 6000, 10000].forEach(d => { const Y = X.filter(s => s.dist >= d && s.dist <= d * 1.03); if (!Y.length) return; const b = Y.reduce((a, s) => ergoSec(s) / s.dist < ergoSec(a) / a.dist ? s : a);
+      R.push([`${mc} ${d >= 1000 ? d / 1000 + ' km' : d + ' m'}`, `${fmtClock(Math.round(ergoSec(b) / b.dist * d))} <small class="mu">(${p500(ergoSec(b), b.dist)})</small>`, b.date]); });
+    const b = X.filter(s => s.dist >= 1000).reduce((a, s) => !a || ergoSec(s) / s.dist < ergoSec(a) / a.dist ? s : a, null);
+    if (b) R.push([`${mc} — meilleure allure (≥ 1 km)`, p500(ergoSec(b), b.dist), b.date]);
+  });
+  return R;
+}
+const EB = (c, d) => B(c, d);
+PROGRAMS.push(
+  { id: 'rame1', nom: 'Rameur — débuter', obj: 'forme', niv: 1, sem: 6, freq: 3, mat: 'salle', ic: '🚣',
+    desc: 'Apprendre le bon geste (jambes, buste, bras) et tenir 20 minutes sans s’épuiser. Le rameur fait travailler 85 % des muscles sans choc pour les articulations.',
+    prog: '+2 min par semaine sur la séance continue. Semaine 6 : test 1 000 m (notez le temps exact pour vos records).',
+    seances: [
+      { nom: 'Rameur — technique', sport: 'ergo', blocks: [EB('Échauffement', '5 min très facile, cadence 20 coups/min'), EB('Technique', '5 × 1 min : 20 coups « jambes seules », puis « jambes + buste », puis coup complet. Ordre au retour : bras, buste, jambes.'), EB('Corps', '3 × 5 min à allure confortable (vous pouvez parler), 2 min très facile entre'), EB('Retour au calme', '3 min très facile + étirements ischios et dos')] },
+      { nom: 'Rameur — intervalles doux', sport: 'ergo', blocks: [EB('Échauffement', '5 min facile'), EB('Corps', '8 × 1 min soutenu (cadence 24–26) / 1 min très facile'), EB('Retour au calme', '4 min très facile')] },
+      { nom: 'Rameur — continu', sport: 'ergo', blocks: [EB('Échauffement', '3 min facile'), EB('Corps', '15 à 25 min continu à cadence 22–24, allure stable'), EB('Retour au calme', '3 min très facile')] }
+    ] },
+  { id: 'rame2', nom: 'Rameur — progresser', obj: 'endurance', niv: 2, sem: 8, freq: 3, mat: 'salle', ic: '🚣',
+    desc: 'Pour ceux qui tiennent 20 min de rameur. On construit l’endurance et la vitesse, avec un test 2 000 m au début et à la fin.',
+    prog: 'Semaine 1 : test 2 000 m. Toutes les allures se calculent dessus (« allure 2k »). +1 répétition toutes les 2 semaines. Semaine 8 : nouveau test.',
+    seances: [
+      { nom: 'Rameur — seuil', sport: 'ergo', blocks: [EB('Échauffement', '8 min progressif + 3 × 10 coups forts'), EB('Corps', '4 × 1 000 m à allure 2k + 6 s/500 m, récupération 2 min'), EB('Retour au calme', '5 min facile')] },
+      { nom: 'Rameur — fractionné', sport: 'ergo', blocks: [EB('Échauffement', '8 min progressif'), EB('Corps', '8 × 500 m à allure 2k, récupération 1 min 30 très facile'), EB('Retour au calme', '5 min facile')] },
+      { nom: 'Rameur — endurance', sport: 'ergo', blocks: [EB('Corps', '30 à 40 min à allure 2k + 15 à 20 s/500 m, cadence 20–22. Vous devez pouvoir parler.')] }
+    ] },
+  { id: 'rame3', nom: 'Rameur — performer (2 000 m)', obj: 'endurance', niv: 3, sem: 8, freq: 4, mat: 'salle', ic: '🏆',
+    desc: 'Le plan pour battre votre record du 2 000 m : séances VO2max, seuil, puissance et volume. Pour rameurs réguliers.',
+    prog: 'Semaine 4 : test 5 000 m. Semaine 7 : allégement (moitié du volume). Semaine 8 : test 2 000 m en partant 2 s/500 m plus vite que l’allure visée les 300 premiers mètres, puis stable, sprint final sur 250 m.',
+    seances: [
+      { nom: 'Rameur — VO2max', sport: 'ergo', blocks: [EB('Échauffement', '10 min progressif + 3 × 15 coups forts'), EB('Corps', '5 × 750 m à allure 2k − 2 s/500 m, récupération 2 min 30'), EB('Retour au calme', '8 min facile')] },
+      { nom: 'Rameur — seuil long', sport: 'ergo', blocks: [EB('Échauffement', '10 min progressif'), EB('Corps', '3 × 10 min à cadence 24, allure 2k + 8 à 10 s/500 m, récupération 3 min'), EB('Retour au calme', '5 min facile')] },
+      { nom: 'Rameur — puissance', sport: 'ergo', blocks: [EB('Échauffement', '10 min progressif'), EB('Départs', '6 × 10 coups départ arrêté à fond, 1 min 30 de récupération'), EB('Corps', '10 × 30 s très fort / 30 s facile'), EB('Retour au calme', '6 min facile')] },
+      { nom: 'Rameur — volume', sport: 'ergo', blocks: [EB('Corps', '45 à 60 min à cadence 18–20, allure 2k + 20 s/500 m')] }
+    ] },
+  { id: 'ski1', nom: 'SkiErg — débuter', obj: 'forme', niv: 1, sem: 6, freq: 3, mat: 'salle', ic: '⛷️',
+    desc: 'Le SkiErg imite la poussée des bâtons en ski de fond : dos, bras, abdos et cardio. On apprend à tirer avec le poids du corps, pas avec les bras.',
+    prog: '+1 répétition ou +2 min par semaine. Semaine 6 : test 500 m.',
+    seances: [
+      { nom: 'SkiErg — technique', sport: 'ergo', blocks: [EB('Échauffement', '4 min très facile'), EB('Technique', '4 × 1 min : bras tendus en haut, pliez les hanches en tirant, mains finissent aux cuisses, remontez en vous grandissant'), EB('Corps', '6 × 1 min soutenu / 1 min facile'), EB('Retour au calme', '3 min facile + étirements dorsaux et triceps')] },
+      { nom: 'SkiErg — continu', sport: 'ergo', blocks: [EB('Échauffement', '3 min facile'), EB('Corps', '10 à 20 min continu à allure confortable'), EB('Retour au calme', '3 min facile')] },
+      { nom: 'SkiErg + squats', sport: 'ergo', blocks: [EB('Échauffement', '4 min facile'), EB('Corps', '5 tours : 2 min de SkiErg soutenu + 10 squats au poids du corps + 1 min de repos'), EB('Retour au calme', '3 min facile')] }
+    ] },
+  { id: 'ski2', nom: 'SkiErg — progresser', obj: 'endurance', niv: 2, sem: 8, freq: 3, mat: 'salle', ic: '⛷️',
+    desc: 'Pour tenir un rythme fort plus longtemps. Test 1 000 m au début et à la fin.',
+    prog: 'Semaine 1 et 8 : test 1 000 m (« allure 1k »). +1 répétition toutes les 2 semaines.',
+    seances: [
+      { nom: 'SkiErg — intervalles', sport: 'ergo', blocks: [EB('Échauffement', '6 min progressif'), EB('Corps', '6 × 500 m à allure 1k + 3 s/500 m, récupération 1 min 30'), EB('Retour au calme', '4 min facile')] },
+      { nom: 'SkiErg — pyramide', sport: 'ergo', blocks: [EB('Échauffement', '6 min progressif'), EB('Corps', '1-2-3-4-3-2-1 min fort, autant de récupération facile que d’effort'), EB('Retour au calme', '4 min facile')] },
+      { nom: 'SkiErg — endurance', sport: 'ergo', blocks: [EB('Corps', '20 à 30 min à allure 1k + 15 s/500 m, cadence régulière')] }
+    ] },
+  { id: 'ski3', nom: 'SkiErg — performer / HYROX', obj: 'sport', niv: 3, sem: 8, freq: 3, mat: 'salle', ic: '🏆',
+    desc: 'Puissance et capacité à enchaîner : le SkiErg tel qu’on le vit en HYROX (1 000 m puis course à pied).',
+    prog: 'Test 1 000 m en semaines 1 et 8. Semaine 7 : allégement. Visez un 1 000 m régulier, sans partir trop vite.',
+    seances: [
+      { nom: 'SkiErg — 1 000 m répétés', sport: 'ergo', blocks: [EB('Échauffement', '8 min progressif + 3 × 10 coups forts'), EB('Corps', '4 × 1 000 m à allure 1k + 2 s/500 m, récupération 2 min'), EB('Retour au calme', '5 min facile')] },
+      { nom: 'SkiErg — sprints', sport: 'ergo', blocks: [EB('Échauffement', '8 min progressif'), EB('Corps', '2 séries de 8 × 20 s à fond / 40 s facile, 3 min entre les séries'), EB('Retour au calme', '5 min facile')] },
+      { nom: 'SkiErg + course', sport: 'hiit', blocks: [EB('Échauffement', '10 min footing + 3 min SkiErg facile'), EB('Corps', '4 tours : 1 000 m de SkiErg + 1 km de course, 2 min de repos entre les tours'), EB('Retour au calme', '5 min de marche')] }
+    ] }
+);
+try { PFAM.push(['ergo', '🚣 Rameur & SkiErg', ['rame1', 'rame2', 'rame3', 'ski1', 'ski2', 'ski3']]); } catch (e) {}
+WODS.push(
+  WD('row2k', '2 000 m rameur', 'classic', 'time', { cap: 15, mat: ['rameur'], niv: 1, rx: ['Rameur 2 000 m le plus vite possible', 'Partez régulier, sprint sur les 250 derniers mètres'], sc: ['Rameur 1 500 m'], deb: ['Rameur 1 000 m à allure soutenue'], bench: ['< 7:00', '< 8:00', '< 9:30'] }),
+  WD('ski1k', '1 000 m SkiErg', 'classic', 'time', { cap: 10, mat: ['skierg'], niv: 1, rx: ['SkiErg 1 000 m le plus vite possible'], sc: ['SkiErg 750 m'], deb: ['SkiErg 500 m'], bench: ['< 3:45', '< 4:30', '< 5:30'] }),
+  WD('rowburp', 'Rame & burpees', 'classic', 'amrap', { dur: 15, mat: ['rameur'], niv: 2, score: 'tours', rx: ['AMRAP 15 min :', 'Rameur 250 m', '10 burpees', '15 squats'], sc: ['AMRAP 15 min :', 'Rameur 200 m', '8 burpees', '12 squats'], deb: ['AMRAP 12 min :', 'Rameur 150 m', '5 burpees sans saut', '10 squats sur chaise'], bench: ['7 tours et +', '5–6 tours', '3–4 tours'] }),
+  WD('skiwb', 'SkiErg & wall balls', 'classic', 'emom', { dur: 16, mat: ['skierg', 'wallball'], niv: 2, rx: ['EMOM 16 min :', 'Minutes impaires : SkiErg 15 / 12 calories', 'Minutes paires : 15 wall balls 9 / 6 kg'], sc: ['EMOM 16 min :', 'Impaires : SkiErg 12 / 9 calories', 'Paires : 12 wall balls 6 / 4 kg'], deb: ['EMOM 12 min :', 'Impaires : SkiErg 8 / 6 calories', 'Paires : 10 squats'], bench: ['16 min tenues', '12 min tenues', '8 min tenues'] }),
+  WD('ergoduo', 'Ergo combo', 'classic', 'time', { cap: 30, mat: ['rameur', 'skierg'], niv: 3, rx: ['3 tours :', 'Rameur 1 000 m', 'SkiErg 1 000 m', '20 burpees'], sc: ['3 tours :', 'Rameur 750 m', 'SkiErg 750 m', '12 burpees'], deb: ['2 tours :', 'Rameur 500 m', 'SkiErg 500 m', '8 burpees sans saut'], bench: ['< 22 min', '< 26 min', '< 30 min'] })
+);

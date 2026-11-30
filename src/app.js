@@ -103,6 +103,7 @@ function metOf(s) {
     case 'course': return kmh > 4 ? interp(RUN_MPH, mph) : r >= 8 ? 11 : r >= 6 ? 9.3 : 8.5;
     case 'velo': return kmh > 3 ? (mph < 10 ? 4 : mph < 12 ? 6.8 : mph < 14 ? 8 : mph < 16 ? 10 : mph < 20 ? 12 : 16.8) : r >= 8 ? 10 : r >= 6 ? 8 : 6.8;
     case 'natation': return r >= 7 ? 9.8 : 5.8;
+    case 'ergo': return r >= 8 ? 9.5 : r >= 6 ? 7 : 4.8;
     case 'marche': return (s.deniv && km && s.deniv / km > 30) ? 6 : kmh >= 5.6 ? 4.3 : kmh >= 4.5 ? 3.5 : kmh > 0 ? 3 : r >= 7 ? 6 : 4.3;
     case 'mobilite': return r >= 6 ? 4 : 2.3;
     case 'hiit': return r >= 8 ? 7.5 : r >= 6 ? 7 : 6;
@@ -368,7 +369,7 @@ function openCoach() {
 }
 
 // ===================== IMPORT GARMIN / STRAVA : fichiers FIT, GPX, TCX, ZIP, GZ =====================
-var FIT_SPORT = { 1: 'course', 2: 'velo', 5: 'natation', 11: 'marche', 17: 'marche', 10: 'muscu', 4: 'muscu', 62: 'hiit', 43: 'marche', 15: 'autre', 37: 'autre', 7: 'collectif', 8: 'raquette', 6: 'collectif', 12: 'ski', 13: 'ski', 14: 'ski', 31: 'escalade', 26: 'raquette', 64: 'raquette', 41: 'escalade', 38: 'ski' };
+var FIT_SPORT = { 1: 'course', 2: 'velo', 5: 'natation', 11: 'marche', 17: 'marche', 10: 'muscu', 4: 'muscu', 62: 'hiit', 43: 'marche', 15: 'ergo', 37: 'autre', 7: 'collectif', 8: 'raquette', 6: 'collectif', 12: 'ski', 13: 'ski', 14: 'ski', 31: 'escalade', 26: 'raquette', 64: 'raquette', 41: 'escalade', 38: 'ski' };
 const gunzip = async buf => new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 const inflateRaw = async buf => new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
 // lecteur FIT minimal : messages « session » (18), sinon points (20) pour reconstituer l'activité
@@ -1037,6 +1038,7 @@ function records(k, L) {
     const lg = L.reduce((a, x) => distKm(x) > distKm(a) ? x : a, L[0]); R.push(['Plus longue', sp.dist === 'm' ? lg.dist + ' m' : distKm(lg).toFixed(2) + ' km', lg.date]);
     if (k === 'course') { const r = L.filter(x => x.dist >= 3 && x.dur); if (r.length) { const b = r.reduce((a, x) => x.dur / x.dist < a.dur / a.dist ? x : a); R.push(['Meilleure allure (≥ 3 km)', pace(b.dur / b.dist) + '/km', b.date]); } }
     const dp = L.reduce((a, x) => (+x.deniv || 0) > (+a.deniv || 0) ? x : a, L[0]); if (dp.deniv) R.push(['Plus gros D+', dp.deniv + ' m', dp.date]);
+    if (k === 'ergo') ergoRecords(L).forEach(r => R.push(r));
   } else if (sp.kind === 'force') {
     const best = {}; L.forEach(x => (x.items || []).forEach(it => it.sets.filter(z => z.done && z.kg && z.reps).forEach(z => { const v = e1rm(+z.kg, +z.reps); if (!best[it.mv] || v > best[it.mv].v) best[it.mv] = { v, z, d: x.date, n: mvName(it) }; })));
     Object.values(best).sort((a, b) => b.v - a.v).slice(0, 4).forEach(b => R.push([b.n, `${b.z.reps} × ${b.z.kg} kg <small class="mu">(1RM ≈ ${Math.round(b.v)} kg)</small>`, b.d]));
@@ -1172,13 +1174,14 @@ function logForm(k, date) {
 function lfFields() {
   const sp = SPORTS[$('#lfS').value];
   const subs = sp.sub ? `<div class="chips" style="margin:4px 0 6px">${sp.sub.map(n => `<button type="button" class="chip" onclick="$('#lfN').value='${esc(n)}';document.querySelectorAll('#lfX .chip').forEach(c=>c.classList.toggle('on',c===this))">${esc(n)}</button>`).join('')}</div>` : '';
-  $('#lfX').innerHTML = subs + (sp.dist ? `<div class="grid2"><label class="f">Distance (${sp.dist})<input class="in" type="number" step="${sp.dist === 'm' ? 25 : 0.01}" inputmode="decimal" id="lfDi" placeholder="${sp.dist === 'm' ? 1500 : 10}"></label>${sp.deniv ? '<label class="f">Dénivelé + (m)<input class="in" type="number" inputmode="numeric" id="lfDe" placeholder="0"></label>' : '<span></span>'}</div>` : '');
+  $('#lfX').innerHTML = subs + ($('#lfS').value === 'ergo' ? '<label class="f">Temps exact (min:s) — pour vos records<input class="in" id="lfSec" inputmode="decimal" placeholder="7:45"></label>' : '') + (sp.dist ? `<div class="grid2"><label class="f">Distance (${sp.dist})<input class="in" type="number" step="${sp.dist === 'm' ? 25 : 0.01}" inputmode="decimal" id="lfDi" placeholder="${sp.dist === 'm' ? 1500 : 10}"></label>${sp.deniv ? '<label class="f">Dénivelé + (m)<input class="in" type="number" inputmode="numeric" id="lfDe" placeholder="0"></label>' : '<span></span>'}</div>` : '');
 }
 function lfSave() {
   const sport = $('#lfS').value, dur = +$('#lfT').value, dist = $('#lfDi') ? +$('#lfDi').value : 0;
-  if (!dur && !dist) return toast('Indiquez au moins une durée ou une distance');
+  if (!dur && !dist && !($('#lfSec') && $('#lfSec').value)) return toast('Indiquez au moins une durée ou une distance');
   const s = { id: uid(), date: $('#lfD').value || today(), sport, nom: $('#lfN').value.trim() || SPORTS[sport].nom, dur, rpe: +$('#lfR').value, notes: $('#lfNo').value.trim() };
   if (dist) s.dist = dist; if ($('#lfDe') && +$('#lfDe').value) s.deniv = +$('#lfDe').value;
+  const ex = $('#lfSec') && ivParse($('#lfSec').value, 'course'); if (ex) { s.sec = ex; if (!dur) s.dur = Math.max(1, Math.round(ex / 60)); }
   addSession(s); closeSheet();
 }
 function addSession(s) {
