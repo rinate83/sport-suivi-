@@ -2270,7 +2270,7 @@ function prescribe(mv) {
     if (mx && mx < 3 && /trac/i.test(mv)) return { sets: 4, reps: 1, rest: 120, why: 'Maximum inférieur à 3 tractions : 4 × 1 traction (ou négatives de 5 s), repos 2 min. Le programme « Objectif tractions » est fait pour vous.' };
   } else {
     // charge : d’abord votre historique, sinon une estimation selon le poids de corps et le niveau
-    let best = 0; S.sessions.forEach(s => (s.items || []).forEach(it => { if (it.mv === mv) it.sets.forEach(z => { if (z.done && +z.kg && +z.reps && z.w !== 'E') best = Math.max(best, e1rm(+z.kg, +z.reps)); }); }));
+    let best = 0; S.sessions.forEach(s => (s.items || []).forEach(it => { if (it.mv === mv) it.sets.forEach(z => { if (z.done && +z.kg && +z.reps && z.w !== 'E') best = Math.max(best, e1rm(+z.kg, +z.reps)); }); })); if (typeof tmodE1 === 'function') best = Math.max(best, tmodE1(mv));
     const bw = bodyKg(), up = (m.pk || []).some(k => ['pecs', 'epaules', 'biceps', 'triceps', 'dorsaux', 'milieudos'].includes(k));
     if (!best && RM_BW[mv] && bw) { best = bw * RM_BW[mv][Math.min(lvl, 3) - 1] * (lvl >= 4 ? 1.2 : 1) * (fem ? (up ? .6 : .75) : 1); src = ' (charge estimée d’après votre poids et votre niveau : faites une 1re série prudente et ajustez)'; }
     else if (best) src = ` (d’après votre meilleure série : 1RM ≈ ${Math.round(best)} kg)`;
@@ -2730,8 +2730,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '7.4', APP_DATE = '2026-11-30';
+const APP_VERSION = '7.5', APP_DATE = '2026-11-30';
 const CHANGELOG = [
+  ['7.5', '30/11/2026', 'Tests complémentaires facultatifs (force en salle, cardio course/rameur/vélo/natation, mobilité & équilibre, saut) et profil par qualité · charges de départ calculées sur le 1RM · bilan du mois avec check-list (pesée, mensurations, photo, pouls au repos, tests) et alerte claire en cas de retard'],
   ['7.4', '30/11/2026', 'Rameur & SkiErg : nouveau sport (allure /500 m, records 500 m à 10 km), 6 programmes (débuter, progresser, performer), SkiErg dans la bibliothèque, 2 cardios guidés et 5 WOD'],
   ['7.3', '30/11/2026', 'Carte GPS gratuite sans clé (OpenFreeMap) · 6 programmes confirmés (5/3/1, PPL 6 jours, powerbuilding, calisthénie avancée, HYROX, course 10 km/semi) avec % du 1RM et RIR/RPE · fractionné GPS guidé à la voix · nouveaux sports : combat, collectifs, raquette, escalade, ski'],
   ['7.2.1', '30/11/2026', 'Bouton « Partager ApexFit à mes proches » dans Profil : lien (WhatsApp, Messages…) ou QR code à scanner'],
@@ -3909,13 +3910,45 @@ function mesDue() {
   if (S.mesSkip === slot) return false;
   return !(S.body || []).some(b => b.date >= slot && (b.poids || Object.keys(MES).some(k => k !== 'poids' && b[k] != null)));
 }
+// check-list du mois : tout ce qui rend le suivi complet, coché automatiquement dès que c’est fait
+function mesChk() {
+  const slot = mesSlot(), B = (S.body || []).filter(b => b.date >= slot), L = [];
+  L.push({ k: 'poids', ic: '⚖️', n: 'Pesée', d: 'le matin, à jeun, après les toilettes', ok: B.some(b => b.poids), go: 'mesStart()' });
+  L.push({ k: 'mes', ic: '📏', n: 'Mensurations', d: 'taille, hanches, poitrine, bras, cuisse', ok: B.some(b => Object.keys(MES).some(k => k !== 'poids' && k !== 'mg' && b[k] != null)), go: 'mesStart()' });
+  L.push({ k: 'photo', ic: '📸', n: 'Photo du mois', d: 'face et profil, même lumière, même tenue', ok: B.some(b => b.photo), go: typeof photoMonthSheet === 'function' ? 'photoMonthSheet()' : 'mesStart()' });
+  L.push({ k: 'fc', ic: '💓', n: 'Pouls au repos', d: 'au réveil, allongé, sur 1 minute', ok: (S.fcLog || []).some(x => x.date >= slot), go: 'fcRestSheet()' });
+  const tDue = typeof retestDue === 'function' && S.tests.length && retestDue(), mDue = typeof tmodDueK === 'function' ? tmodDueK() : [];
+  if (tDue || mDue.length) L.push({ k: 'test', ic: '🧪', n: tDue ? 'Refaire le test de capacités' : 'Refaire un test complémentaire', d: 'toutes les 6 à 8 semaines, pour mesurer vos progrès', ok: false, go: tDue ? 'startTest()' : 'tmodHub()' });
+  return L.filter(x => !(S.mesChkOff || []).includes(x.k));
+}
 function mesCard() {
-  if (!mesDue()) return ''; const late = Math.round((Date.now() - new Date(mesSlot() + 'T12:00')) / 864e5), ph = typeof photoDue === 'function' && photoDue();
+  if (S.mesOff) return ''; const slot = mesSlot(), L = mesChk(), done = L.filter(x => x.ok).length, late = Math.round((Date.now() - new Date(slot + 'T12:00')) / 864e5);
+  if (S.mesSkip === slot || done === L.length || (!mesDue() && late > 7)) return '';
   const last = [...(S.body || [])].filter(b => b.poids).sort((a, b) => a.date.localeCompare(b.date)).at(-1);
-  return `<div class="card" style="border-color:rgba(167,139,250,.55)"><div class="row" style="gap:12px"><span style="font-size:30px">⚖️</span><div style="flex:1"><b>Pesée et mensurations du mois</b>
-    <div class="mu small">${late ? `Prévue le ${fmtDate(mesSlot(), { day: 'numeric', month: 'long' })}` : 'C’est aujourd’hui'} · le matin, à jeun, après être passé aux toilettes${last ? ` · dernière : ${String(last.poids).replace('.', ',')} kg le ${fmtDate(last.date, { day: 'numeric', month: 'short' })}` : ''}</div></div></div>
-    <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="mesStart()">Faire mes mesures</button><button class="btn ghost" onclick="S.mesSkip=mesSlot();save();render()">Pas ce mois-ci</button></div>
-    ${ph ? `<button class="btn w" style="margin-top:8px" onclick="photoMonthSheet()">📸 Et la photo du mois</button>` : ''}</div>`;
+  const when = !mesDue() ? `Pesée faite ✅ Il reste ${L.length - done} point${L.length - done > 1 ? 's' : ''} pour un suivi complet.` : late <= 0 ? 'C’est aujourd’hui !' : late === 1 ? `⏰ En retard d’un jour (prévue hier, le ${fmtDate(slot, { day: 'numeric', month: 'long' })}) : faites-la demain matin à jeun.` : `⏰ En retard de ${late} jours (prévue le ${fmtDate(slot, { day: 'numeric', month: 'long' })}) : faites-la dès demain matin, à jeun. La suivante reste le ${fmtDate(mesNext(), { day: 'numeric', month: 'long' })}.`;
+  return `<div class="card" style="border-color:${late > 0 && mesDue() ? 'rgba(251,191,36,.6)' : 'rgba(167,139,250,.55)'}"><div class="row" style="gap:12px"><span style="font-size:30px">🗓️</span><div style="flex:1"><b>Bilan du mois · ${done}/${L.length}</b><div class="mu small" style="line-height:1.45">${when}${last && mesDue() ? ` Dernière pesée : ${String(last.poids).replace('.', ',')} kg le ${fmtDate(last.date, { day: 'numeric', month: 'long' })}.` : ''}</div></div></div>
+    <div class="pbar" style="margin:10px 0 6px;height:5px"><i style="width:${done / L.length * 100}%"></i></div>
+    ${L.map(x => `<button class="li" style="margin:6px 0 0;${x.ok ? 'opacity:.6' : ''}" onclick="${x.ok ? '' : x.go}"><span class="em">${x.ok ? '✅' : x.ic}</span><span class="t"><b style="${x.ok ? 'text-decoration:line-through' : ''}">${x.n}</b><small>${x.d}</small></span>${x.ok ? '' : ic('right')}</button>`).join('')}
+    <div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn sm ghost" onclick="mesChkSettings()">Personnaliser</button><button class="btn sm ghost" onclick="S.mesSkip=mesSlot();save();render()">Pas ce mois-ci</button></div></div>`;
+}
+function mesChkSettings() {
+  const all = [['mes', '📏 Mensurations'], ['photo', '📸 Photo du mois'], ['fc', '💓 Pouls au repos'], ['test', '🧪 Rappel des tests']], off = S.mesChkOff || [];
+  sheet(`<h2>🗓️ Bilan du mois</h2><p class="mu small">La pesée est toujours proposée. Choisissez le reste :</p>${all.map(([k, n]) => `<label class="row tgl"><span style="flex:1">${n}</span><input type="checkbox" data-ck="${k}" ${off.includes(k) ? '' : 'checked'}></label>`).join('')}
+    <button class="btn" style="margin-top:10px;width:100%" onclick="mesSettings()">⚖️ Changer le jour du mois (${mesDay()})</button>
+    <button class="btn pri w" style="margin-top:10px" onclick="S.mesChkOff=[...document.querySelectorAll('[data-ck]')].filter(c=>!c.checked).map(c=>c.dataset.ck);save();closeSheet();render()">Enregistrer</button>`);
+}
+// pouls au repos : bon indicateur de forme (il baisse quand on progresse, monte avec la fatigue ou un début de maladie)
+function fcRestSheet() {
+  const L = (S.fcLog || []).slice(-6);
+  sheet(`<h2>💓 Pouls au repos</h2><p class="small" style="line-height:1.55">Au réveil, avant de vous lever : restez allongé 1 min, puis comptez vos battements pendant <b>60 secondes</b> (au poignet ou au cou), ou lisez la valeur de votre montre.</p>
+    <label class="f">Battements par minute<input class="in" id="fcR" type="number" inputmode="numeric" placeholder="62"></label>
+    ${L.length ? `<div class="mu small" style="margin-top:6px">Précédents : ${L.map(x => `${x.v} (${fmtDate(x.date, { day: 'numeric', month: 'short' })})`).join(' · ')}</div>` : ''}
+    <button class="btn pri w" style="margin-top:12px" onclick="fcRestSave()">${ic('check')}Enregistrer</button>`);
+}
+function fcRestSave() {
+  const v = +$('#fcR').value; if (!v || v < 30 || v > 130) return toast('Indiquez un pouls entre 30 et 130');
+  S.fcLog = S.fcLog || []; const prev = S.fcLog.at(-1); S.fcLog.push({ date: today(), v }); S.perf = S.perf || {}; S.perf.fcrep = v; save(); closeSheet(); render();
+  toast(prev && v >= prev.v + 7 ? `💓 ${v} bpm : nettement plus haut que d’habitude. Fatigue, stress ou début de maladie ? Allégez la séance du jour.` : `💓 ${v} bpm enregistré (sert aussi à vos zones cardio)`, 4500);
 }
 // guide de mesure : comment prendre chaque mensuration au même endroit
 const MES_HOW = { mg: 'même balance, même heure, pieds nus et secs', taille_t: 'au niveau du nombril, ventre relâché, en fin d’expiration', hanches: 'à l’endroit le plus large des fesses, pieds joints', poitrine: 'sous les aisselles, au niveau des mamelons, bras le long du corps',
@@ -3941,7 +3974,7 @@ function mesIcs() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); a.download = 'apexfit-pesee.ics'; document.body.appendChild(a); a.click(); a.remove();
   closeSheet(); render(); toast('📅 Ouvrez le fichier pour ajouter le rappel mensuel', 4000);
 }
-function mesLine() { return `<div class="row small" style="gap:8px;margin:6px 0 10px;cursor:pointer" onclick="mesSettings()"><span>⚖️</span><span style="flex:1">Pesée et mensurations : le <b>${mesDay()}</b> de chaque mois${S.mesOff ? ' (rappel désactivé)' : (mesDue() ? ` · <b style="color:#a78bfa">à faire</b> (prévue le ${fmtDate(mesSlot(), { day: 'numeric', month: 'long' })})` : ` · prochaine le ${fmtDate(mesNext(), { day: 'numeric', month: 'long' })}`)}</span><span class="mu">Régler ›</span></div>`; }
+function mesLine() { return `<div class="row small" style="gap:8px;margin:6px 0 10px;cursor:pointer" onclick="mesSettings()"><span>⚖️</span><span style="flex:1">Pesée et mensurations : le <b>${mesDay()}</b> de chaque mois${S.mesOff ? ' (rappel désactivé)' : (mesDue() ? (Date.now() - new Date(mesSlot() + 'T12:00') > 864e5 ? ` · <b style="color:#fbbf24">en retard</b> (prévue le ${fmtDate(mesSlot(), { day: 'numeric', month: 'long' })})` : ` · <b style="color:#a78bfa">à faire aujourd’hui</b>`) : ` · prochaine le ${fmtDate(mesNext(), { day: 'numeric', month: 'long' })}`)}</span><span class="mu">Régler ›</span></div>`; }
 // évolution mois par mois (dernière mesure de chaque mois)
 function mesMonthly() {
   const B = [...(S.body || [])].filter(b => b.poids).sort((a, b) => a.date.localeCompare(b.date)), M = {};
@@ -5020,12 +5053,15 @@ try { PFAM.push(['avance', '🏆 Confirmés : force, volume, performance', ['p53
 function bestE1(mv) {
   const lim = Date.now() - 150 * 864e5; let b = 0;
   (S.sessions || []).forEach(s => { if (parseD(s.date).getTime() < lim) return; (s.items || []).forEach(it => { if (it.mv !== mv) return; it.sets.forEach(z => { if (z.done && z.w !== 'E' && +z.kg && +z.reps && +z.reps <= 12) b = Math.max(b, e1rm(+z.kg, +z.reps)); }); }); });
-  return b;
+  return Math.max(b, typeof tmodE1 === 'function' ? tmodE1(mv) : 0);
 }
 function rmApply(items) {
   (items || []).forEach(it => {
-    if (!it.rm) return; const b = bestE1(it.mv);
-    if (!b) { it.sug = { why: `📊 ${Math.round(it.rm * 100)} % du 1RM : pas encore de record sur ce mouvement, choisissez une charge où il vous reste 2 répétitions` }; return; }
+    if (!it.rm) { // séries au RIR sans historique : charge calculée sur le 1RM connu
+      if (it.rir == null || it.sug || it.sets.some(z => z.sec != null)) return; const b = bestE1(it.mv), reps = it.target || +it.sets[0].reps || 0; if (!b || !reps) return;
+      const kg = Math.max(2, r25(b / (1 + (reps + it.rir) / 30))); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; }); it.sug = { kg, why: `🎯 ${reps} répétitions en gardant ${it.rir} en réserve ≈ ${String(kg).replace('.', ',')} kg (1RM estimé ${Math.round(b)} kg)` }; return; }
+    const b = bestE1(it.mv);
+    if (!b) { it.sug = { why: `📊 ${Math.round(it.rm * 100)} % du 1RM : pas encore de record : faites le test de force (Profil › Tests) ou choisissez une charge où il vous reste 2 répétitions` }; return; }
     const kg = Math.max(20, r25(b * it.rm)); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; });
     it.sug = { kg, why: `📊 ${Math.round(it.rm * 100)} % de votre 1RM estimé (${Math.round(b)} kg) = ${String(kg).replace('.', ',')} kg` };
   });
@@ -5201,6 +5237,240 @@ WODS.push(
   WD('skiwb', 'SkiErg & wall balls', 'classic', 'emom', { dur: 16, mat: ['skierg', 'wallball'], niv: 2, rx: ['EMOM 16 min :', 'Minutes impaires : SkiErg 15 / 12 calories', 'Minutes paires : 15 wall balls 9 / 6 kg'], sc: ['EMOM 16 min :', 'Impaires : SkiErg 12 / 9 calories', 'Paires : 12 wall balls 6 / 4 kg'], deb: ['EMOM 12 min :', 'Impaires : SkiErg 8 / 6 calories', 'Paires : 10 squats'], bench: ['16 min tenues', '12 min tenues', '8 min tenues'] }),
   WD('ergoduo', 'Ergo combo', 'classic', 'time', { cap: 30, mat: ['rameur', 'skierg'], niv: 3, rx: ['3 tours :', 'Rameur 1 000 m', 'SkiErg 1 000 m', '20 burpees'], sc: ['3 tours :', 'Rameur 750 m', 'SkiErg 750 m', '12 burpees'], deb: ['2 tours :', 'Rameur 500 m', 'SkiErg 500 m', '8 burpees sans saut'], bench: ['< 22 min', '< 26 min', '< 30 min'] })
 );
+
+// ===================== v7.5 — Tests complémentaires (force, cardio, mobilité, explosivité) + profil par qualité =====================
+// Le test de base (25 min) ne change pas. Ces modules sont facultatifs, courts, et se font quand on veut.
+// Résultats : S.tmods = [{ id, date, k: 'force'|'cardio'|'mob'|'saut', t?, res, sc }]
+const TM_AGE = () => Math.max(0, ((+S.profile.age || 30) - 30) / 10);
+const bandHi = (v, th) => th.reduce((s, t) => v >= t ? s + 1 : s, 1), bandLo = (v, th) => th.reduce((s, t) => v <= t ? s + 1 : s, 1);
+const tmList = k => (S.tmods || []).filter(m => m.k === k);
+const tmLast = (k, t) => (S.tmods || []).filter(m => m.k === k && (!t || m.t === t)).at(-1);
+const TMOD = {
+  force: { ic: '🏋️', n: 'Force en salle', d: '≈ 20 min', why: 'Estime votre record (1RM) sans aller au maximum : les charges de vos programmes sont justes dès la 1re séance.' },
+  cardio: { ic: '❤️', n: 'Cardio au choix', d: '10 à 25 min', why: 'Course, rameur, vélo ou natation : calcule vos allures (et votre VMA) pour le fractionné guidé.' },
+  mob: { ic: '🧘', n: 'Mobilité & équilibre', d: '≈ 5 min', why: 'Squat profond, épaules, chevilles, équilibre : repère les zones qui exposent aux blessures.' },
+  saut: { ic: '🦘', n: 'Explosivité', d: '≈ 5 min', why: 'Saut en longueur sans élan : mesure la puissance des jambes.' }
+};
+const TMQ = { force: 'Force', cardio: 'Cardio', mobilite: 'Mobilité', explo: 'Explosivité', gainage: 'Gainage' };
+const SC_WORD = ['', 'Insuffisant', 'Faible', 'Moyen', 'Bon', 'Très bon'];
+
+// ---------- profil par qualité ----------
+function qualProfile(t) {
+  t = t || S.tests.at(-1); const sc = t ? t.scores || {} : {}, Q = {}, td = t ? t.date : '';
+  const put = (q, s, src, date) => { if (s && (!Q[q] || (date || '') >= (Q[q].date || ''))) Q[q] = { s: Math.max(1, Math.min(5, Math.round(s))), src, date }; };
+  const fb = [sc.force_haut, sc.force_bas].filter(Boolean); if (fb.length) put('force', fb.reduce((a, b) => a + b, 0) / fb.length, 'test de base', td);
+  put('cardio', sc.cardio, 'test de base', td); put('mobilite', sc.souplesse, 'test de base', td); put('gainage', sc.gainage, 'test de base', td);
+  const f = tmLast('force'); if (f) put('force', f.sc, 'test de force', f.date);
+  const c = tmLast('cardio'); if (c) put('cardio', c.sc, CARDIO_T[c.t].n, c.date);
+  const m = tmLast('mob'); if (m) put('mobilite', m.sc, 'test de mobilité', m.date);
+  const s = tmLast('saut'); if (s) put('explo', s.sc, 'saut en longueur', s.date);
+  return Q;
+}
+const qLevelOf = s => s <= 2 ? 1 : s === 3 ? 2 : 3;
+function progQLvl(p, lvl, t) {
+  const Q = qualProfile(t), pick = q => Q[q] ? qLevelOf(Q[q].s) : null;
+  const v = ['force', 'muscle'].includes(p.obj) ? pick('force') : p.obj === 'endurance' ? pick('cardio') : p.obj === 'mobilite' ? pick('mobilite') : null;
+  return v || lvl;
+}
+function qualCard(t) {
+  const Q = qualProfile(t), K = Object.keys(TMQ).filter(k => Q[k]); if (!K.length) return '';
+  return `<div class="card"><b>📊 Mon profil par qualité</b><p class="mu tiny" style="margin:4px 0 8px">Un niveau pour chaque qualité : vos programmes s’adaptent à celle qu’ils travaillent.</p>${K.map(k => `<div class="score"><span>${TMQ[k]}</span><div class="pbar"><i style="width:${Q[k].s * 20}%"></i></div><b style="width:104px;text-align:right;font-size:12px">${NIV[qLevelOf(Q[k].s)]}</b></div><div class="mu tiny" style="margin:2px 0 10px">${SC_WORD[Q[k].s]} · ${esc(Q[k].src)}${Q[k].date ? ' · ' + fmtDate(Q[k].date, { day: 'numeric', month: 'short' }) : ''}</div>`).join('')}</div>`;
+}
+
+// ---------- accueil des modules ----------
+function tmodDueK() { return Object.keys(TMOD).filter(k => { const l = tmLast(k); return l && daysSince(l.date) >= 56; }); }
+function tmodSuggest() {
+  const P = S.profile, mat = P.mat || [], o = [];
+  if (mat.includes('salle') || mat.includes('halteres') || ['force', 'muscle'].includes(P.obj)) o.push('force');
+  o.push('cardio', 'mob'); if (P.obj === 'sport' || (+P.age || 30) < 50) o.push('saut'); return o;
+}
+function tmodHub() {
+  const sug = tmodSuggest(), due = tmodDueK();
+  sheet(`<h2>🔬 Tests complémentaires</h2><p class="mu small" style="line-height:1.5">Facultatifs et courts, à faire quand vous voulez (pas le même jour qu’une grosse séance). À refaire toutes les 8 semaines pour mesurer vos progrès.</p>
+    ${Object.entries(TMOD).map(([k, m]) => { const l = tmLast(k); return `<button class="li" onclick="tmodStart('${k}')"><span class="em" style="font-size:26px">${m.ic}</span><span class="t"><b>${m.n}${sug.includes(k) && !l ? ' <span class="pill ok" style="font-size:10px">conseillé</span>' : ''}${due.includes(k) ? ' <span class="pill warn" style="font-size:10px">à refaire</span>' : ''}</b><small>${m.d} · ${l ? 'dernier : ' + esc(tmSummary(l)) : esc(m.why)}</small></span>${ic('right')}</button>`; }).join('')}
+    ${qualCard()}`);
+}
+function tmodInvite() {
+  return `<div class="card" style="border-color:rgba(129,140,248,.45)"><b>🔬 Aller plus loin (facultatif)</b><p class="mu small" style="line-height:1.5;margin:6px 0 10px">Le test de base suffit pour démarrer. Si vous êtes déjà sportif, des tests courts affinent votre niveau <b>qualité par qualité</b> : charges de départ en salle, allures cardio, mobilité.</p><button class="btn w" onclick="saveTest(true);tmodHub()">Voir les tests complémentaires</button></div>`;
+}
+function tmodSection() {
+  const L = (S.tmods || []).slice().reverse();
+  return `${qualCard()}<button class="btn w" style="margin:4px 0 10px" onclick="tmodHub()">🔬 Tests complémentaires (force, cardio, mobilité, saut)</button>${L.length ? L.slice(0, 8).map(m => `<button class="li" onclick="tmodShow('${m.id}')"><span class="em">${TMOD[m.k].ic}</span><span class="t"><b>${esc(tmSummary(m))}</b><small>${TMOD[m.k].n} · ${fmtDate(m.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>${ic('right')}</button>`).join('') : ''}`;
+}
+function tmodStart(k) { ({ force: tmForce, cardio: tmCardio, mob: tmMob, saut: tmSaut })[k](); }
+function tmSave(o) {
+  S.tmods = S.tmods || []; o.id = uid(); o.date = today(); S.tmods.push(o); save(); try { syncSoon(true); } catch (e) {}
+  confetti(70); tmodShow(o.id, true);
+}
+function tmSummary(m) {
+  if (m.k === 'force') return Object.entries(m.res).map(([mv, x]) => `${(TM_LIFT_N[mv] || mvName({ mv }))} ${Math.round(x.e1)} kg`).join(' · ');
+  if (m.k === 'cardio') { const T = CARDIO_T[m.t]; return `${T.n} : ${T.fmt(m.res.v)}`; }
+  if (m.k === 'mob') return `Mobilité ${m.res.pts}/8`;
+  return `Saut ${m.res.cm} cm`;
+}
+// petit minuteur / chrono partagé par les modules
+let TMT = null;
+function tmTimer(sec, id) {
+  clearInterval(TMT); let r = sec; beep(880, 150); const el = () => $('#' + id); haptic(20);
+  TMT = setInterval(() => { r--; const e = el(); if (!e) return clearInterval(TMT); e.textContent = mmss(Math.max(0, r)); if (r <= 3 && r > 0) beep(660, 100); if (r <= 0) { clearInterval(TMT); beep(990, 600); haptic([80, 60, 80]); } }, 1000);
+}
+function tmWatch(id, out) {
+  if (TMT && TMT.w) { clearInterval(TMT); const s = Math.round((Date.now() - TMT.t0) / 1000); TMT = null; beep(990, 300); const o = $('#' + out); if (o) o.value = s; return; }
+  clearInterval(TMT); beep(880, 150); const t0 = Date.now(); TMT = setInterval(() => { const e = $('#' + id); if (!e) return clearInterval(TMT); e.textContent = mmss((Date.now() - t0) / 1000); }, 250); TMT.w = 1; TMT.t0 = t0;
+}
+
+// ---------- 1. Force ----------
+const TM_LIFTS = { salle: [['squat', 'Squat barre'], ['dc', 'Développé couché'], ['sdt', 'Soulevé de terre'], ['dm', 'Développé militaire']], halteres: [['goblet', 'Squat goblet'], ['dch', 'Développé couché haltères'], ['rowh', 'Rowing haltère']] };
+const TM_LIFT_N = { squat: 'Squat', dc: 'Couché', sdt: 'Terre', dm: 'Militaire', goblet: 'Goblet', dch: 'Couché halt.', rowh: 'Rowing' };
+let TMF = 'salle';
+function tmForce(eq) {
+  const mat = S.profile.mat || []; if (eq) TMF = eq; else TMF = mat.includes('salle') || !mat.includes('halteres') ? 'salle' : 'halteres';
+  const bw = bodyKg ? bodyKg() : +S.profile.poids;
+  sheet(`<h2>🏋️ Test de force</h2>
+    <div class="seg" style="margin:8px 0"><button class="${TMF === 'salle' ? 'on' : ''}" onclick="tmForce('salle')">Barre (salle)</button><button class="${TMF === 'halteres' ? 'on' : ''}" onclick="tmForce('halteres')">Haltères</button></div>
+    <div class="tip" style="line-height:1.55">📋 <b>Pour chaque mouvement :</b> échauffez-vous en montant (l’appli calcule les paliers), puis faites <b>une seule série lourde de 3 à 6 répétitions propres</b>, en vous arrêtant quand il vous reste 1 répétition. <b>On ne cherche pas le maximum réel</b> : l’appli l’estime. 3 min de repos entre les mouvements. ${TMF === 'salle' ? 'Squat dans une cage avec sécurités, pareur conseillé au développé couché.' : ''}</div>
+    ${!bw ? `<label class="f">Votre poids (kg)<input class="in" id="tmBw" type="number" inputmode="decimal" placeholder="75"></label>` : ''}
+    ${TM_LIFTS[TMF].map(([mv, n]) => { const r = mvRisk(mv); return `<div class="card" style="padding:12px;margin-top:10px"><div class="row" style="justify-content:space-between"><b>${esc(n)}</b><button class="btn sm ghost" onclick="openMv('${mv}',1)">${ic('info')}Technique</button></div>
+      ${r && r.lvl >= 2 ? `<div class="mu small" style="color:#fbbf24;margin:4px 0">🛡️ ${esc(r.why)} : laissez vide.</div>` : ''}
+      <div class="grid2"><label class="f">Charge (kg)<input class="in" type="number" inputmode="decimal" id="tmK_${mv}" oninput="tmFLive('${mv}')"></label><label class="f">Répétitions<input class="in" type="number" inputmode="numeric" id="tmR_${mv}" placeholder="3 à 6" oninput="tmFLive('${mv}')"></label></div>
+      <div class="mu small" id="tmO_${mv}" style="line-height:1.5">Entrez la charge visée pour voir l’échauffement.</div></div>`; }).join('')}
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="tmTimer(180,'tmRest')">⏱ Repos 3 min</button><div class="bigclock" id="tmRest" style="font-size:24px;margin:0;flex:1;text-align:center">3:00</div></div>
+    <button class="btn pri w" style="margin-top:12px" onclick="tmForceSave()">${ic('check')}Enregistrer mes résultats</button>`);
+}
+function tmFLive(mv) {
+  const kg = +String($('#tmK_' + mv).value).replace(',', '.'), r = +$('#tmR_' + mv).value, o = $('#tmO_' + mv); if (!o) return;
+  if (!kg) { o.textContent = 'Entrez la charge visée pour voir l’échauffement.'; return; }
+  const db = TMF === 'halteres', bar = db ? 0 : 20, st = db ? 1 : 2.5, w = [[.5, 5], [.7, 3], [.85, 1]].map(([p, n]) => `${n} × ${String(Math.max(bar, Math.round(kg * p / st) * st)).replace('.', ',')} kg`);
+  o.innerHTML = `Échauffement : ${db ? '' : '10 × barre (20 kg) · '}${w.join(' · ')} · puis la série test.${r ? `<br>➡️ 1RM estimé : <b>${Math.round(e1rm(kg, Math.min(r, 12)))} kg</b>${r > 8 ? ' <span style="color:#fbbf24">(au-delà de 8 répétitions, l’estimation est moins précise)</span>' : ''}` : ''}`;
+}
+function strScore(mv, e1, bw) {
+  const std = RM_BW[mv]; if (!std || !bw) return 3; const up = ['dc', 'dm', 'dch', 'rowh'].includes(mv), k = (S.profile.sexe === 'f' ? (up ? .6 : .75) : 1) * (1 - .06 * TM_AGE()), r = e1 / bw, [d, i, c] = std.map(v => v * k);
+  return r >= c ? 5 : r >= i ? 4 : r >= d ? 3 : r >= d * .7 ? 2 : 1;
+}
+function tmForceSave() {
+  if ($('#tmBw') && +$('#tmBw').value) { S.profile.poids = +$('#tmBw').value; }
+  const bw = bodyKg ? bodyKg() : +S.profile.poids, res = {};
+  for (const [mv] of TM_LIFTS[TMF]) { const kg = +String($('#tmK_' + mv).value).replace(',', '.'), r = +$('#tmR_' + mv).value; if (!kg && !r) continue; if (!kg || !r) return toast('Indiquez la charge ET les répétitions'); if (r > 12) return toast('12 répétitions maximum : prenez plus lourd'); const e1 = e1rm(kg, r); res[mv] = { kg, reps: r, e1: Math.round(e1 * 10) / 10, s: strScore(mv, e1, bw) }; }
+  const v = Object.values(res); if (!v.length) return toast('Renseignez au moins un mouvement');
+  tmSave({ k: 'force', eq: TMF, bw, res, sc: Math.round(v.reduce((a, x) => a + x.s, 0) / v.length) });
+}
+// 1RM issu du test (valable 6 mois) : utilisé pour les % du 1RM et les charges au RIR
+function tmodE1(mv) { const f = tmList('force').filter(m => daysSince(m.date) <= 180 && m.res[mv]).at(-1); return f ? f.res[mv].e1 : 0; }
+
+// ---------- 2. Cardio ----------
+const fmtMS = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const CARDIO_T = {
+  vma6: { n: 'Course 6 min (VMA)', ic: '🏃', sp: 'course', hi: 1, h: [1000, 1200, 1400, 1600], f: [900, 1050, 1250, 1450], lab: 'Distance parcourue (m)', ph: '1350', timer: 360, fmt: v => `${v} m`,
+    how: 'Sur une piste ou avec une montre GPS : après 10 min de footing, courez le plus loin possible en 6 min, à allure la plus régulière possible. Votre VMA = distance ÷ 100 (km/h).' },
+  row2k: { n: '2 000 m rameur', ic: '🚣', sp: 'ergo', hi: 0, h: [570, 510, 465, 425], f: [660, 590, 535, 490], lab: 'Temps (min:s)', ph: '7:45', time: 1, fmt: fmtMS,
+    how: '10 min d’échauffement progressif, puis 2 000 m le plus vite possible. Partez régulier, sprint sur les 250 derniers mètres. Résistance (damper) entre 4 et 6.' },
+  ftp20: { n: 'Vélo 20 min (watts)', ic: '🚴', sp: 'velo', hi: 1, h: [1.8, 2.5, 3.2, 4], f: [1.5, 2.1, 2.7, 3.4], lab: 'Puissance moyenne sur 20 min (W)', ph: '210', timer: 1200, w: 1, fmt: v => `${v} W`,
+    how: 'Sur home-trainer ou vélo de salle qui affiche les watts : 15 min d’échauffement, puis 20 min à l’effort le plus élevé que vous pouvez tenir. Votre FTP = 95 % de la moyenne.' },
+  nage400: { n: '400 m nage libre', ic: '🏊', sp: 'natation', hi: 0, h: [720, 570, 465, 380], f: [780, 630, 510, 420], lab: 'Temps (min:s)', ph: '8:30', time: 1, fmt: fmtMS,
+    how: 'Après 10 min d’échauffement, nagez 400 m le plus vite possible à allure régulière (crawl, ou votre nage habituelle).' }
+};
+let TMC = null;
+function tmCardio(t) {
+  if (!t) { const pr = practiced(); t = TMC || (pr.includes('ergo') ? 'row2k' : pr.includes('velo') && !pr.includes('course') ? 'ftp20' : pr.includes('natation') && !pr.includes('course') ? 'nage400' : 'vma6'); }
+  TMC = t; const T = CARDIO_T[t], g = typeof guideRisk === 'function' && t === 'vma6' ? guideRisk({ sp: 'course' }) : '';
+  sheet(`<h2>❤️ Test cardio</h2><div class="chips" style="margin:8px 0;flex-wrap:wrap">${Object.entries(CARDIO_T).map(([k, x]) => `<button class="chip ${k === t ? 'on' : ''}" onclick="tmCardio('${k}')">${x.ic} ${x.n}</button>`).join('')}</div>
+    ${g ? `<div class="tip" style="border-color:rgba(244,63,94,.5)">⚠️ ${esc(g)}</div>` : ''}${medHigh && medHigh() ? '<div class="tip" style="border-color:rgba(244,63,94,.5)">⚠️ Effort maximal : demandez d’abord l’avis de votre médecin.</div>' : ''}
+    <p class="small" style="line-height:1.55">${esc(T.how)}</p>
+    ${T.timer ? `<div class="bigclock" id="tmC">${mmss(T.timer)}</div><button class="btn w" onclick="tmTimer(${T.timer},'tmC')">${ic('play')}Lancer ${T.timer / 60} min</button>` : ''}
+    <label class="f">${T.lab}<input class="in" id="tmV" inputmode="decimal" placeholder="ex. ${T.ph}"></label>
+    ${T.w && !(bodyKg && bodyKg()) ? '<label class="f">Votre poids (kg)<input class="in" id="tmBw" type="number" inputmode="decimal"></label>' : ''}
+    <button class="btn pri w" style="margin-top:12px" onclick="tmCardioSave()">${ic('check')}Enregistrer</button>`);
+}
+function tmCardioSave() {
+  const t = TMC, T = CARDIO_T[t], raw = $('#tmV').value; let v = T.time ? ivParse(raw, 'course') : +String(raw).replace(',', '.');
+  if (!v) return toast(T.time ? 'Indiquez le temps, par ex. 7:45' : 'Indiquez votre résultat');
+  if ($('#tmBw') && +$('#tmBw').value) S.profile.poids = +$('#tmBw').value;
+  const a = TM_AGE(), sx = S.profile.sexe === 'f' ? 'f' : 'h', info = {}; let sc;
+  if (t === 'ftp20') { const bw = bodyKg ? bodyKg() : +S.profile.poids; if (!bw) return toast('Indiquez votre poids'); info.ftp = Math.round(v * .95); info.wkg = Math.round(info.ftp / bw * 100) / 100; sc = bandHi(info.wkg, T[sx].map(x => x * (1 - .07 * a))); S.perf = S.perf || {}; S.perf.ftp = info.ftp; }
+  else if (T.hi) { sc = bandHi(v, T[sx].map(x => x * (1 - .07 * a))); info.vma = Math.round(v / 10) / 10; S.perf = S.perf || {}; S.perf.vma = info.vma; }
+  else { sc = bandLo(v, T[sx].map(x => x * (1 + .07 * a))); const d = t === 'row2k' ? 2000 : 400; info.p = t === 'row2k' ? `${fmtMS(v / 4)} /500 m` : `${fmtMS(v / 4)} /100 m`;
+    S.sessions.push({ id: uid(), date: today(), sport: T.sp, nom: t === 'row2k' ? 'Rameur — test 2 000 m' : 'Natation — test 400 m', dur: Math.max(1, Math.round(v / 60)), sec: v, dist: d, rpe: 10, notes: 'Test cardio' }); if (!S.profile.sports.includes(T.sp)) S.profile.sports.push(T.sp); }
+  tmSave({ k: 'cardio', t, res: { v, ...info }, sc });
+}
+
+// ---------- 3. Mobilité & équilibre ----------
+const MOB_Q = [
+  { id: 'sq', n: 'Squat profond', how: 'Pieds largeur d’épaules, descendez le plus bas possible, bras devant vous, sans forcer.', c: ['Je ne descends pas aux cuisses parallèles (ou les talons décollent)', 'Cuisses parallèles au sol, talons au sol', 'Sous la parallèle, talons au sol, dos droit'] },
+  { id: 'ep', n: 'Épaules au mur', how: 'Dos, fesses et tête contre un mur, pieds à 15 cm. Levez les bras tendus devant puis au-dessus de la tête vers le mur.', c: ['Les mains restent loin du mur', 'Les mains touchent mais le bas du dos se creuse', 'Mains au mur, bas du dos reste plaqué'] }
+];
+const MOB_ST = {};
+function tmMob() {
+  const age = +S.profile.age || 30;
+  sheet(`<h2>🧘 Mobilité & équilibre</h2><p class="mu small">4 vérifications simples, sans échauffement intense. Ne forcez jamais dans la douleur.</p>
+    ${MOB_Q.map(q => `<div class="card" style="padding:12px;margin-top:10px"><b>${q.n}</b><p class="mu small" style="margin:4px 0 8px">${esc(q.how)}</p><div class="choice">${q.c.map((c, i) => `<button class="btn ${MOB_ST[q.id] === i ? 'on' : ''}" onclick="MOB_ST.${q.id}=${i};this.parentNode.querySelectorAll('.btn').forEach((b,j)=>b.classList.toggle('on',j===${i}))">${esc(c)}</button>`).join('')}</div></div>`).join('')}
+    <div class="card" style="padding:12px;margin-top:10px"><b>Cheville (genou au mur)</b><p class="mu small" style="margin:4px 0 8px">Face au mur, en fente : le genou avant doit toucher le mur, talon au sol. Reculez le pied jusqu’à la limite et mesurez la distance orteil–mur. Notez le côté le plus raide.</p><label class="f">Distance (cm)<input class="in" id="tmAnk" type="number" inputmode="decimal" placeholder="10"></label></div>
+    <div class="card" style="padding:12px;margin-top:10px"><b>Équilibre sur une jambe</b><p class="mu small" style="margin:4px 0 8px">Yeux ouverts, bras croisés sur la poitrine, pied levé contre le mollet. Arrêtez quand le pied touche le sol ou que les bras se décroisent (maximum 45 s). Notez la jambe la plus faible.${age >= 60 ? ' Restez près d’un mur ou d’une chaise.' : ''}</p>
+      <div class="row" style="gap:8px"><button class="btn" onclick="tmWatch('tmBc','tmBal')">⏱ Départ / Stop</button><div class="bigclock" id="tmBc" style="font-size:22px;margin:0">00:00</div></div><label class="f">Secondes<input class="in" id="tmBal" type="number" inputmode="numeric" placeholder="30"></label></div>
+    <button class="btn pri w" style="margin-top:12px" onclick="tmMobSave()">${ic('check')}Enregistrer</button>`);
+}
+function tmMobSave() {
+  if (MOB_ST.sq == null || MOB_ST.ep == null) return toast('Répondez au squat et aux épaules');
+  const ank = +String($('#tmAnk').value).replace(',', '.'), bal = Math.min(45, +$('#tmBal').value || 0), age = +S.profile.age || 30;
+  if (!$('#tmAnk').value || !$('#tmBal').value) return toast('Indiquez la cheville et l’équilibre');
+  const pa = ank >= 10 ? 2 : ank >= 6 ? 1 : 0, [g2, g1] = age < 40 ? [40, 25] : age < 60 ? [30, 15] : [20, 10], pb = bal >= g2 ? 2 : bal >= g1 ? 1 : 0;
+  const pts = MOB_ST.sq + MOB_ST.ep + pa + pb, sc = pts <= 1 ? 1 : pts <= 3 ? 2 : pts <= 5 ? 3 : pts <= 7 ? 4 : 5;
+  tmSave({ k: 'mob', res: { sq: MOB_ST.sq, ep: MOB_ST.ep, ank, bal, pa, pb, pts }, sc });
+}
+function mobAdvice(r) {
+  const a = [];
+  if (r.sq === 0) a.push('Squat limité : en attendant, squattez avec les talons surélevés (disque de 2 cm) et ajoutez 5 min de mobilité hanches/chevilles avant les jambes.');
+  if (r.ep === 0) a.push('Épaules raides : évitez le développé militaire lourd et les mouvements bras tendus au-dessus de la tête ; travaillez les ouvertures d’épaules (programme Mobilité).');
+  else if (r.ep === 1) a.push('Épaules : gardez les abdos serrés sur les mouvements au-dessus de la tête pour ne pas creuser le dos.');
+  if (r.pa === 0) a.push('Chevilles raides (moins de 6 cm) : étirez les mollets chaque jour ; c’est une cause fréquente de douleurs aux genoux en course et en squat.');
+  if (r.pb === 0) a.push((+S.profile.age || 30) >= 60 ? 'Équilibre à travailler : 2 × 30 s par jambe chaque jour en vous tenant près d’un appui. C’est le meilleur moyen de prévenir les chutes.' : 'Équilibre à travailler : ajoutez des exercices sur une jambe (fentes, soulevé de terre une jambe).');
+  if (!a.length) a.push('Très bonne mobilité : continuez à vous étirer après les séances pour la garder.');
+  return a;
+}
+
+// ---------- 4. Explosivité ----------
+function tmSaut() {
+  const st = typeof strictZones === 'function' ? strictZones().filter(z => ['genou', 'cheville', 'hanche', 'dos'].includes(z)) : [];
+  if (st.length) return sheet(`<h2>🦘 Explosivité</h2><div class="card" style="text-align:center"><div style="font-size:40px">🛡️</div><b>Test non conseillé pour l’instant</b><p class="mu small">Votre profil santé indique une zone à protéger (${st.map(z => H_ZONES()[z].toLowerCase()).join(', ')}). Les sauts seront proposés plus tard.</p></div>`);
+  sheet(`<h2>🦘 Saut en longueur sans élan</h2><p class="small" style="line-height:1.55">Après 5 min d’échauffement (montées de genoux, 5 squats sautés légers) : pieds joints derrière une ligne, balancez les bras et sautez le plus loin possible. <b>Réception stable sur les deux pieds</b>. Mesurez de la ligne au talon le plus proche. 3 essais, 1 min de repos entre chaque : gardez le meilleur.</p>
+    <label class="f">Meilleur saut (cm)<input class="in" id="tmJ" type="number" inputmode="numeric" placeholder="190"></label>
+    <button class="btn pri w" style="margin-top:12px" onclick="tmSautSave()">${ic('check')}Enregistrer</button>`);
+}
+function tmSautSave() {
+  const cm = +$('#tmJ').value; if (!cm || cm < 30 || cm > 400) return toast('Indiquez la distance en cm');
+  const a = TM_AGE(), th = (S.profile.sexe === 'f' ? [110, 140, 165, 190] : [150, 180, 210, 240]).map(x => x * (1 - .07 * a));
+  tmSave({ k: 'saut', res: { cm }, sc: bandHi(cm, th) });
+}
+
+// ---------- résultats d’un module ----------
+function tmodShow(id, fresh) {
+  const m = (S.tmods || []).find(x => x.id === id); if (!m) return; const all = S.tmods || [], prev = all.slice(0, all.indexOf(m)).filter(x => x.k === m.k && x.t === m.t).at(-1);
+  let h = `<h2>${TMOD[m.k].ic} ${TMOD[m.k].n}</h2><div class="mu small">${fmtDate(m.date, { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+    <div class="card hero" style="text-align:center;margin-top:10px"><div class="mu small">Résultat</div><div style="font-size:26px;font-weight:800;margin:4px 0">${SC_WORD[m.sc]}</div><div class="mu small">Niveau ${NIV[qLevelOf(m.sc)].toLowerCase()} pour cette qualité</div></div>`;
+  if (m.k === 'force') {
+    h += `<div class="card">${Object.entries(m.res).map(([mv, x]) => { const p = prev && prev.res[mv]; return `<div class="row" style="justify-content:space-between;padding:6px 0"><span><b>${esc(mvName({ mv }))}</b><br><small class="mu">${x.reps} × ${String(x.kg).replace('.', ',')} kg${m.bw ? ` · ${(x.e1 / m.bw).toFixed(2).replace('.', ',')} × poids du corps` : ''}</small></span><span style="text-align:right"><b>1RM ≈ ${Math.round(x.e1)} kg</b>${p ? `<br><small style="color:${x.e1 >= p.e1 ? '#4ade80' : '#fbbf24'}">${x.e1 >= p.e1 ? '+' : ''}${Math.round(x.e1 - p.e1)} kg</small>` : ''}<br><small class="mu">${SC_WORD[x.s]}</small></span></div>`; }).join('')}</div>
+      <div class="tip">✅ Les charges de vos programmes sont maintenant calculées sur ces valeurs (séries en % du 1RM et au RIR). Max d’entraînement pour le 5/3/1 (90 %) : ${Object.entries(m.res).map(([mv, x]) => `${TM_LIFT_N[mv] || mv} ${String(r25(x.e1 * .9)).replace('.', ',')} kg`).join(' · ')}.</div>`;
+  } else if (m.k === 'cardio') {
+    const T = CARDIO_T[m.t], r = m.res, p = prev && prev.res.v;
+    h += `<div class="card"><b>${T.ic} ${T.n} : ${T.fmt(r.v)}</b>${p ? ` <small style="color:${(T.hi ? r.v >= p : r.v <= p) ? '#4ade80' : '#fbbf24'}">(avant : ${T.fmt(p)})</small>` : ''}<div class="mu small" style="margin-top:6px;line-height:1.8">
+      ${r.vma ? `VMA ≈ <b>${String(r.vma).replace('.', ',')} km/h</b><br>Endurance (70 %) : <b>${pace(60 / (r.vma * .7))}/km</b> · Seuil (85 %) : <b>${pace(60 / (r.vma * .85))}/km</b> · VMA : <b>${pace(60 / r.vma)}/km</b>` : ''}
+      ${r.ftp ? `FTP ≈ <b>${r.ftp} W</b> (${String(r.wkg).replace('.', ',')} W/kg)<br>Endurance : <b>${Math.round(r.ftp * .6)}–${Math.round(r.ftp * .75)} W</b> · Seuil : <b>${Math.round(r.ftp * .9)}–${Math.round(r.ftp * 1.05)} W</b>` : ''}
+      ${r.p ? `Allure : <b>${r.p}</b> — enregistrée dans vos séances et vos records.` : ''}</div></div>
+      ${r.vma ? '<div class="tip">✅ VMA enregistrée : le fractionné GPS guidé et vos programmes de course utilisent ces allures.</div>' : ''}`;
+  } else if (m.k === 'mob') {
+    const r = m.res; h += `<div class="card"><div class="mu small" style="line-height:1.8">Squat : <b>${['limité', 'correct', 'complet'][r.sq]}</b> · Épaules : <b>${['raides', 'correctes', 'libres'][r.ep]}</b><br>Cheville : <b>${r.ank} cm</b> · Équilibre : <b>${r.bal} s</b> · Total <b>${r.pts}/8</b></div></div><h3 class="sec">💡 Conseils</h3>${mobAdvice(r).map(t => `<div class="tipx">${esc(t)}</div>`).join('')}`;
+  } else {
+    const p = prev && prev.res.cm; h += `<div class="card"><b>Saut : ${m.res.cm} cm</b>${p ? ` <small style="color:${m.res.cm >= p ? '#4ade80' : '#fbbf24'}">(avant : ${p} cm)</small>` : ''}<p class="mu small" style="margin:6px 0 0">Pour progresser : squats sautés, fentes sautées et soulevé de terre, 2 fois par semaine, sur des séries courtes et rapides.</p></div>`;
+  }
+  h += qualCard() + `<div class="grid2" style="margin-top:12px"><button class="btn" onclick="tmodHub()">Autres tests</button><button class="btn pri" onclick="closeSheet();go('programmes')">Mes programmes</button></div>`;
+  if (!fresh) h += `<button class="btn ghost w" style="margin-top:8px;color:#f87171" onclick="if(confirm('Supprimer ce résultat ?')){S.tmods=S.tmods.filter(x=>x.id!=='${m.id}');save();closeSheet();render()}">Supprimer ce résultat</button>`;
+  sheet(h); if (fresh) render();
+}
+
+// rappel à l’accueil : un module de plus de 8 semaines
+function tmodDueCard() {
+  const d = tmodDueK(); if (!d.length || retestDue()) return '';
+  return `<div class="card row" onclick="tmodHub()" style="cursor:pointer"><div class="em" style="font-size:26px">🔬</div><div style="flex:1"><b>8 semaines depuis votre test ${d.map(k => TMOD[k].n.toLowerCase()).join(', ')}</b><div class="mu small">Refaites-le pour mesurer vos progrès.</div></div>${ic('right')}</div>`;
+}
 
 </script>
 <script>
@@ -6048,6 +6318,7 @@ function vHome() {
   if (nb) {} else if (!lastTest && !S.skipTest) alerts.push(`<div class="card" style="border-color:rgba(245,158,11,.4)"><div class="row"><div class="em" style="font-size:28px">🧪</div><div style="flex:1"><b>Faites le test de capacités</b><div class="mu small">15–25 min pour un programme et des exercices adaptés à votre niveau.</div></div></div>
     <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="startTest()">${ic('test')}Commencer</button><button class="btn ghost" onclick="S.skipTest=true;save();render()">Plus tard</button></div></div>`);
   else if (retestDue()) alerts.push(`<div class="card row" onclick="startTest()" style="cursor:pointer"><div class="em" style="font-size:26px">🧪</div><div style="flex:1"><b>C’est l’heure du retest</b><div class="mu small">6 semaines depuis votre dernier test : mesurez vos progrès.</div></div>${ic('right')}</div>`);
+  if (!nb && lastTest && tmodDueCard()) alerts.push(tmodDueCard());
   if (!S.profile.naissance && S.health && S.health.done && !S.birthHide) alerts.push(`<div class="card row" style="gap:12px"><span style="font-size:26px">🎂</span><div style="flex:1"><b>Votre date de naissance</b><div class="mu small">Pour que l’âge (FC max, barèmes, calories) se mette à jour tout seul.</div></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm pri" onclick="editProfile()">Ajouter</button><button class="btn sm ghost" onclick="S.birthHide=1;save();render()">Non</button></div></div>`);
   if (needBackup()) alerts.push(`<div class="card row" onclick="exportData()" style="cursor:pointer;border-color:rgba(56,189,248,.4)"><div class="em" style="font-size:26px">💾</div><div style="flex:1"><b>Pensez à sauvegarder</b><div class="mu small">${S.lastBackup ? 'Dernière sauvegarde il y a ' + daysSince(S.lastBackup) + ' jours.' : 'Aucune sauvegarde : un geste suffit (Fichiers, iCloud, AirDrop).'}</div></div>${ic('right')}</div>`);
   h += alerts.slice(0, 2).join('');
@@ -6742,7 +7013,7 @@ function progRaw() {
   const t = S.tests.at(-1), rec = recommend();
   let h = `<!--§custom--><button class="li" style="border-color:rgba(129,140,248,.5)" onclick="customProgSheet()"><span class="em" style="font-size:26px">🧬</span><span class="t"><b>Mon programme sur mesure</b><small>8 à 12 semaines construites pour vous : objectif, niveau, jours, matériel</small></span>${ic('right')}</button>` + healthRehCard();
   h += '<!--§test-->' + (t ? `<div class="card"><div class="row"><div class="em" style="font-size:28px">🧪</div><div style="flex:1"><b>Votre niveau : ${t.levelTxt}</b><div class="mu small">Test du ${fmtDate(t.date, { day: 'numeric', month: 'long' })} · objectif ${OBJ[S.profile.obj].toLowerCase()}</div></div><button class="btn sm" onclick="showTest(${S.tests.length - 1})">Détail</button></div>
-      <button class="btn w" style="margin-top:12px" onclick="startTest()">${ic('test')}Refaire le test</button></div>`
+      <div class="grid2" style="margin-top:12px"><button class="btn" onclick="startTest()">${ic('test')}Refaire le test</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button></div></div>`
     : `<div class="card" style="border-color:rgba(245,158,11,.45)"><b>🧪 Avant de choisir : testez vos capacités</b><p class="mu small">Une séance structurée (échauffement + 5 tests) pour connaître votre niveau et adapter les séries, durées et allures du programme.</p><button class="btn pri w" onclick="startTest()">${ic('test')}Faire le test</button></div>`);
   const nx = nextProgSession(); h += '<!--§encours-->';
   if (S.prog) { const p = PROGRAMS.find(x => x.id === S.prog.id); h += `<h3 class="sec">En cours</h3><div class="card"><div class="row"><div class="em" style="font-size:28px">${p.ic}</div><div style="flex:1"><b>${p.nom}</b><div class="mu small">${nx ? 'Prochaine : ' + esc(nx.s.nom) : 'Terminé 🏆'}</div></div></div>
@@ -6871,6 +7142,7 @@ function testResultHTML(r, fresh) {
   if (I.vma) h += `<div class="card"><b>🏃 Vos allures d’entraînement</b><div class="mu small" style="margin-top:6px;line-height:1.8">Endurance fondamentale (70 % VMA) : <b>${pace(60 / (I.vma * .7))}/km</b><br>Seuil (85 %) : <b>${pace(60 / (I.vma * .85))}/km</b><br>Fractionné court (100 %) : <b>${pace(60 / I.vma)}/km</b> · 400 m en <b>${mmss(400 / (I.vma / 3.6))}</b></div></div>`;
   h += `<div class="card"><b>💡 Analyse</b><p class="small" style="line-height:1.55">Point fort : <b>${QUAL[strong[0]]}</b>. À améliorer en priorité : <b>${QUAL[weak[0]]}</b>.
     ${weak[0] === 'cardio' ? 'Ajoutez 2 séances d’endurance fondamentale par semaine.' : weak[0] === 'souplesse' ? 'Ajoutez 10 min de mobilité après chaque séance (programme Mobilité).' : weak[0] === 'gainage' ? 'Terminez chaque séance par 3 séries de gainage.' : 'Les séances de renforcement de votre programme cibleront ce point.'}</p></div>`;
+  if (fresh) h += tmodInvite();
   const rec = recommend(r).slice(0, 3);
   if (rec.length) h += `<h3 class="sec">Programmes conseillés</h3>${rec.map((p, i) => `<button class="li" onclick="${fresh ? 'saveTest(true);' : ''}openProg('${p.id}')"><span class="em" style="font-size:24px">${p.ic}</span><span class="t"><b>${i === 0 ? '⭐ ' : ''}${esc(p.nom)}</b><small>${NIV[p.niv]} · ${p.freq}×/sem · ${p.sem} sem.</small></span>${ic('right')}</button>`).join('')}`;
   return h;
@@ -6895,7 +7167,7 @@ function recommend(r) {
   const ok = p => p.mat === 'aucun' || (p.mat === 'salle' && mat.includes('salle')) || (p.mat === 'piscine' && mat.includes('piscine')) || (p.mat === 'velo' && mat.includes('velo'));
   const weakCardio = t && t.scores.cardio && t.scores.cardio <= 2;
   const pr = P.pratique || [];
-  return PROGRAMS.filter(ok).filter(p => !p.reh).filter(p => !p.spec || pr.includes(p.spec)).map(p => ({ p, s: (S.easy ? (p.debut ? -3 : p.niv > 1 ? 2 : 0) : (p.debut && lvl >= 2 ? 4 : 0)) + (p.id === 'postpartum' && P.sexe !== 'f' ? 99 : 0) + (p.spec ? -1 : 0) + (p.obj === P.obj ? 0 : 3) + Math.abs(p.niv - lvl) * 1.5 + (p.freq > (+P.jours || 3) ? 2 : 0) + (weakCardio && p.obj === 'endurance' && p.niv === 1 ? -1 : 0) })).sort((a, b) => a.s - b.s).map(x => x.p);
+  return PROGRAMS.filter(ok).filter(p => !p.reh).filter(p => !p.spec || pr.includes(p.spec)).map(p => ({ p, s: (S.easy ? (p.debut ? -3 : p.niv > 1 ? 2 : 0) : (p.debut && lvl >= 2 ? 4 : 0)) + (p.id === 'postpartum' && P.sexe !== 'f' ? 99 : 0) + (p.spec ? -1 : 0) + (p.obj === P.obj ? 0 : 3) + Math.abs(p.niv - (typeof progQLvl === 'function' ? progQLvl(p, lvl, t) : lvl)) * 1.5 + (p.freq > (+P.jours || 3) ? 2 : 0) + (weakCardio && p.obj === 'endurance' && p.niv === 1 ? -1 : 0) })).sort((a, b) => a.s - b.s).map(x => x.p);
 }
 // ---- sports pratiqués : choix groupé par catégorie
 function sportChips(sel, id) {
@@ -6990,7 +7262,7 @@ function profilRaw() {
   h += S.goals.map(g => { const r = goalProgress(g); return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(g.titre)}</b><button class="btn sm ghost" onclick="S.goals=S.goals.filter(x=>x.id!=='${g.id}');save();render()">${ic('trash')}</button></div>
     <div class="pbar" style="margin:10px 0 6px"><i style="width:${r.p * 100}%"></i></div><div class="row" style="justify-content:space-between"><span class="mu small">${g.type === 'km' ? r.v.toFixed(1) : Math.round(r.v)} / ${g.target} ${g.type === 'km' ? 'km' : g.type === 'minutes' ? 'min' : 'séances'}</span>${r.p >= 1 ? '<span class="pill ok">Réussi ✓</span>' : `<span class="pill dan">Pénalité : ${esc(g.penalite || '—')}</span>`}</div></div>`; }).join('') || '<div class="card empty">Aucun objectif.</div>';
   if (missed.length) h += `<div class="card" style="border-color:rgba(244,63,94,.4)"><b>⚠️ Semaine dernière : objectif manqué</b><div class="mu small" style="margin-top:6px">${missed.map(g => `${esc(g.titre)} → <b style="color:#fda4af">${esc(g.penalite)}</b>`).join('<br>')}</div></div>`;
-  h += '<!--§tests-->' + `<h3 class="sec">Tests de capacités</h3>${testEvo()}${retestDue() ? '<div class="tip" style="margin-bottom:8px">🧪 Votre dernier test date de plus de 6 semaines : refaites-le pour mesurer vos progrès.</div>' : ''}${S.tests.length ? S.tests.map((t, i) => `<button class="li" onclick="showTest(${i})"><span class="em">🧪</span><span class="t"><b>${t.levelTxt} · ${t.avg.toFixed(1)}/5</b><small>${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>${ic('right')}</button>`).reverse().join('') : ''}<button class="btn w" style="margin-top:8px" onclick="startTest()">${ic('test')}${S.tests.length ? 'Refaire le test (conseillé toutes les 6 semaines)' : 'Faire le test'}</button>`;
+  h += '<!--§tests-->' + `<h3 class="sec">Tests de capacités</h3>${testEvo()}${tmodSection()}${retestDue() ? '<div class="tip" style="margin-bottom:8px">🧪 Votre dernier test date de plus de 6 semaines : refaites-le pour mesurer vos progrès.</div>' : ''}${S.tests.length ? S.tests.map((t, i) => `<button class="li" onclick="showTest(${i})"><span class="em">🧪</span><span class="t"><b>${t.levelTxt} · ${t.avg.toFixed(1)}/5</b><small>${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>${ic('right')}</button>`).reverse().join('') : ''}<button class="btn w" style="margin-top:8px" onclick="startTest()">${ic('test')}${S.tests.length ? 'Refaire le test (conseillé toutes les 6 semaines)' : 'Faire le test'}</button>`;
   h += '<!--§data-->' + `<h3 class="sec">Données</h3><div class="card"><p class="mu small" style="margin-top:0">Vos données restent sur cet appareil (<a onclick="privacySheet()">en savoir plus</a>). Sauvegardez-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde fichier : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div id="svSt" style="margin:-2px 0 10px"></div><div class="grid2" style="margin-bottom:8px"><button class="btn" onclick="qrSendSheet()">📤 Envoyer (QR)</button><button class="btn" onclick="qrRecvSheet()">📥 Recevoir (QR)</button></div><div class="grid2"><button class="btn" onclick="exportData()">⬇️ Sauvegarder</button><label class="btn" style="cursor:pointer">⬆️ Restaurer<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label></div>
     <button class="btn dan w" style="margin-top:8px" onclick="if(confirm('Effacer toutes les données ?')&&confirm('Vraiment tout effacer ?')){localStorage.removeItem(KEY);localStorage.removeItem('apexfit_state');S=blank();save();render()}">Tout effacer</button></div>
     <p class="mu tiny" style="text-align:center;margin:18px 0">ApexFit v${APP_VERSION} · données sur votre téléphone, rien n’est envoyé sans votre accord · <a onclick="privacySheet()">confidentialité</a><br>Photos d’exercices : free-exercise-db (domaine public) · Planche anatomique : react-body-highlighter (MIT, © GV79)</p>`;

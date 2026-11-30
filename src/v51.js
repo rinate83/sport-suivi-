@@ -88,7 +88,7 @@ function prescribe(mv) {
     if (mx && mx < 3 && /trac/i.test(mv)) return { sets: 4, reps: 1, rest: 120, why: 'Maximum inférieur à 3 tractions : 4 × 1 traction (ou négatives de 5 s), repos 2 min. Le programme « Objectif tractions » est fait pour vous.' };
   } else {
     // charge : d’abord votre historique, sinon une estimation selon le poids de corps et le niveau
-    let best = 0; S.sessions.forEach(s => (s.items || []).forEach(it => { if (it.mv === mv) it.sets.forEach(z => { if (z.done && +z.kg && +z.reps && z.w !== 'E') best = Math.max(best, e1rm(+z.kg, +z.reps)); }); }));
+    let best = 0; S.sessions.forEach(s => (s.items || []).forEach(it => { if (it.mv === mv) it.sets.forEach(z => { if (z.done && +z.kg && +z.reps && z.w !== 'E') best = Math.max(best, e1rm(+z.kg, +z.reps)); }); })); if (typeof tmodE1 === 'function') best = Math.max(best, tmodE1(mv));
     const bw = bodyKg(), up = (m.pk || []).some(k => ['pecs', 'epaules', 'biceps', 'triceps', 'dorsaux', 'milieudos'].includes(k));
     if (!best && RM_BW[mv] && bw) { best = bw * RM_BW[mv][Math.min(lvl, 3) - 1] * (lvl >= 4 ? 1.2 : 1) * (fem ? (up ? .6 : .75) : 1); src = ' (charge estimée d’après votre poids et votre niveau : faites une 1re série prudente et ajustez)'; }
     else if (best) src = ` (d’après votre meilleure série : 1RM ≈ ${Math.round(best)} kg)`;

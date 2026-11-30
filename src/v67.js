@@ -42,13 +42,45 @@ function mesDue() {
   if (S.mesSkip === slot) return false;
   return !(S.body || []).some(b => b.date >= slot && (b.poids || Object.keys(MES).some(k => k !== 'poids' && b[k] != null)));
 }
+// check-list du mois : tout ce qui rend le suivi complet, coché automatiquement dès que c’est fait
+function mesChk() {
+  const slot = mesSlot(), B = (S.body || []).filter(b => b.date >= slot), L = [];
+  L.push({ k: 'poids', ic: '⚖️', n: 'Pesée', d: 'le matin, à jeun, après les toilettes', ok: B.some(b => b.poids), go: 'mesStart()' });
+  L.push({ k: 'mes', ic: '📏', n: 'Mensurations', d: 'taille, hanches, poitrine, bras, cuisse', ok: B.some(b => Object.keys(MES).some(k => k !== 'poids' && k !== 'mg' && b[k] != null)), go: 'mesStart()' });
+  L.push({ k: 'photo', ic: '📸', n: 'Photo du mois', d: 'face et profil, même lumière, même tenue', ok: B.some(b => b.photo), go: typeof photoMonthSheet === 'function' ? 'photoMonthSheet()' : 'mesStart()' });
+  L.push({ k: 'fc', ic: '💓', n: 'Pouls au repos', d: 'au réveil, allongé, sur 1 minute', ok: (S.fcLog || []).some(x => x.date >= slot), go: 'fcRestSheet()' });
+  const tDue = typeof retestDue === 'function' && S.tests.length && retestDue(), mDue = typeof tmodDueK === 'function' ? tmodDueK() : [];
+  if (tDue || mDue.length) L.push({ k: 'test', ic: '🧪', n: tDue ? 'Refaire le test de capacités' : 'Refaire un test complémentaire', d: 'toutes les 6 à 8 semaines, pour mesurer vos progrès', ok: false, go: tDue ? 'startTest()' : 'tmodHub()' });
+  return L.filter(x => !(S.mesChkOff || []).includes(x.k));
+}
 function mesCard() {
-  if (!mesDue()) return ''; const late = Math.round((Date.now() - new Date(mesSlot() + 'T12:00')) / 864e5), ph = typeof photoDue === 'function' && photoDue();
+  if (S.mesOff) return ''; const slot = mesSlot(), L = mesChk(), done = L.filter(x => x.ok).length, late = Math.round((Date.now() - new Date(slot + 'T12:00')) / 864e5);
+  if (S.mesSkip === slot || done === L.length || (!mesDue() && late > 7)) return '';
   const last = [...(S.body || [])].filter(b => b.poids).sort((a, b) => a.date.localeCompare(b.date)).at(-1);
-  return `<div class="card" style="border-color:rgba(167,139,250,.55)"><div class="row" style="gap:12px"><span style="font-size:30px">⚖️</span><div style="flex:1"><b>Pesée et mensurations du mois</b>
-    <div class="mu small">${late ? `Prévue le ${fmtDate(mesSlot(), { day: 'numeric', month: 'long' })}` : 'C’est aujourd’hui'} · le matin, à jeun, après être passé aux toilettes${last ? ` · dernière : ${String(last.poids).replace('.', ',')} kg le ${fmtDate(last.date, { day: 'numeric', month: 'short' })}` : ''}</div></div></div>
-    <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="mesStart()">Faire mes mesures</button><button class="btn ghost" onclick="S.mesSkip=mesSlot();save();render()">Pas ce mois-ci</button></div>
-    ${ph ? `<button class="btn w" style="margin-top:8px" onclick="photoMonthSheet()">📸 Et la photo du mois</button>` : ''}</div>`;
+  const when = !mesDue() ? `Pesée faite ✅ Il reste ${L.length - done} point${L.length - done > 1 ? 's' : ''} pour un suivi complet.` : late <= 0 ? 'C’est aujourd’hui !' : late === 1 ? `⏰ En retard d’un jour (prévue hier, le ${fmtDate(slot, { day: 'numeric', month: 'long' })}) : faites-la demain matin à jeun.` : `⏰ En retard de ${late} jours (prévue le ${fmtDate(slot, { day: 'numeric', month: 'long' })}) : faites-la dès demain matin, à jeun. La suivante reste le ${fmtDate(mesNext(), { day: 'numeric', month: 'long' })}.`;
+  return `<div class="card" style="border-color:${late > 0 && mesDue() ? 'rgba(251,191,36,.6)' : 'rgba(167,139,250,.55)'}"><div class="row" style="gap:12px"><span style="font-size:30px">🗓️</span><div style="flex:1"><b>Bilan du mois · ${done}/${L.length}</b><div class="mu small" style="line-height:1.45">${when}${last && mesDue() ? ` Dernière pesée : ${String(last.poids).replace('.', ',')} kg le ${fmtDate(last.date, { day: 'numeric', month: 'long' })}.` : ''}</div></div></div>
+    <div class="pbar" style="margin:10px 0 6px;height:5px"><i style="width:${done / L.length * 100}%"></i></div>
+    ${L.map(x => `<button class="li" style="margin:6px 0 0;${x.ok ? 'opacity:.6' : ''}" onclick="${x.ok ? '' : x.go}"><span class="em">${x.ok ? '✅' : x.ic}</span><span class="t"><b style="${x.ok ? 'text-decoration:line-through' : ''}">${x.n}</b><small>${x.d}</small></span>${x.ok ? '' : ic('right')}</button>`).join('')}
+    <div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn sm ghost" onclick="mesChkSettings()">Personnaliser</button><button class="btn sm ghost" onclick="S.mesSkip=mesSlot();save();render()">Pas ce mois-ci</button></div></div>`;
+}
+function mesChkSettings() {
+  const all = [['mes', '📏 Mensurations'], ['photo', '📸 Photo du mois'], ['fc', '💓 Pouls au repos'], ['test', '🧪 Rappel des tests']], off = S.mesChkOff || [];
+  sheet(`<h2>🗓️ Bilan du mois</h2><p class="mu small">La pesée est toujours proposée. Choisissez le reste :</p>${all.map(([k, n]) => `<label class="row tgl"><span style="flex:1">${n}</span><input type="checkbox" data-ck="${k}" ${off.includes(k) ? '' : 'checked'}></label>`).join('')}
+    <button class="btn" style="margin-top:10px;width:100%" onclick="mesSettings()">⚖️ Changer le jour du mois (${mesDay()})</button>
+    <button class="btn pri w" style="margin-top:10px" onclick="S.mesChkOff=[...document.querySelectorAll('[data-ck]')].filter(c=>!c.checked).map(c=>c.dataset.ck);save();closeSheet();render()">Enregistrer</button>`);
+}
+// pouls au repos : bon indicateur de forme (il baisse quand on progresse, monte avec la fatigue ou un début de maladie)
+function fcRestSheet() {
+  const L = (S.fcLog || []).slice(-6);
+  sheet(`<h2>💓 Pouls au repos</h2><p class="small" style="line-height:1.55">Au réveil, avant de vous lever : restez allongé 1 min, puis comptez vos battements pendant <b>60 secondes</b> (au poignet ou au cou), ou lisez la valeur de votre montre.</p>
+    <label class="f">Battements par minute<input class="in" id="fcR" type="number" inputmode="numeric" placeholder="62"></label>
+    ${L.length ? `<div class="mu small" style="margin-top:6px">Précédents : ${L.map(x => `${x.v} (${fmtDate(x.date, { day: 'numeric', month: 'short' })})`).join(' · ')}</div>` : ''}
+    <button class="btn pri w" style="margin-top:12px" onclick="fcRestSave()">${ic('check')}Enregistrer</button>`);
+}
+function fcRestSave() {
+  const v = +$('#fcR').value; if (!v || v < 30 || v > 130) return toast('Indiquez un pouls entre 30 et 130');
+  S.fcLog = S.fcLog || []; const prev = S.fcLog.at(-1); S.fcLog.push({ date: today(), v }); S.perf = S.perf || {}; S.perf.fcrep = v; save(); closeSheet(); render();
+  toast(prev && v >= prev.v + 7 ? `💓 ${v} bpm : nettement plus haut que d’habitude. Fatigue, stress ou début de maladie ? Allégez la séance du jour.` : `💓 ${v} bpm enregistré (sert aussi à vos zones cardio)`, 4500);
 }
 // guide de mesure : comment prendre chaque mensuration au même endroit
 const MES_HOW = { mg: 'même balance, même heure, pieds nus et secs', taille_t: 'au niveau du nombril, ventre relâché, en fin d’expiration', hanches: 'à l’endroit le plus large des fesses, pieds joints', poitrine: 'sous les aisselles, au niveau des mamelons, bras le long du corps',
@@ -74,7 +106,7 @@ function mesIcs() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); a.download = 'apexfit-pesee.ics'; document.body.appendChild(a); a.click(); a.remove();
   closeSheet(); render(); toast('📅 Ouvrez le fichier pour ajouter le rappel mensuel', 4000);
 }
-function mesLine() { return `<div class="row small" style="gap:8px;margin:6px 0 10px;cursor:pointer" onclick="mesSettings()"><span>⚖️</span><span style="flex:1">Pesée et mensurations : le <b>${mesDay()}</b> de chaque mois${S.mesOff ? ' (rappel désactivé)' : (mesDue() ? ` · <b style="color:#a78bfa">à faire</b> (prévue le ${fmtDate(mesSlot(), { day: 'numeric', month: 'long' })})` : ` · prochaine le ${fmtDate(mesNext(), { day: 'numeric', month: 'long' })}`)}</span><span class="mu">Régler ›</span></div>`; }
+function mesLine() { return `<div class="row small" style="gap:8px;margin:6px 0 10px;cursor:pointer" onclick="mesSettings()"><span>⚖️</span><span style="flex:1">Pesée et mensurations : le <b>${mesDay()}</b> de chaque mois${S.mesOff ? ' (rappel désactivé)' : (mesDue() ? (Date.now() - new Date(mesSlot() + 'T12:00') > 864e5 ? ` · <b style="color:#fbbf24">en retard</b> (prévue le ${fmtDate(mesSlot(), { day: 'numeric', month: 'long' })})` : ` · <b style="color:#a78bfa">à faire aujourd’hui</b>`) : ` · prochaine le ${fmtDate(mesNext(), { day: 'numeric', month: 'long' })}`)}</span><span class="mu">Régler ›</span></div>`; }
 // évolution mois par mois (dernière mesure de chaque mois)
 function mesMonthly() {
   const B = [...(S.body || [])].filter(b => b.poids).sort((a, b) => a.date.localeCompare(b.date)), M = {};
