@@ -46,7 +46,7 @@ const AVATARS = ['💪', '🏃', '🚴', '🏊', '🧘', '🥊', '🏋️', '⚡
 const SO = () => S.social || {};
 function isoWeek(d = new Date()) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(), w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); return `${y}-W${String(w).padStart(2, '0')}`; }
 function socStats() {
-  const m0 = ymd(monday(new Date())), W = S.sessions.filter(s => s.date >= m0);
+  const m0 = ymd(monday(new Date())), W = S.sessions.filter(s => s.date >= m0 && !(s.ext && s.ext.src === 'strava')); // règles Strava : ses données ne sont pas montrées aux autres
   return { w: isoWeek(), s: W.length, m: Math.round(W.reduce((a, s) => a + Math.min(+s.dur || 0, 180), 0)), xp: xpTotal(), rk: rankOf().i, str: streak(), b: (S.badges || []).length };
 }
 async function api(path, body, method = 'POST') {
@@ -164,7 +164,7 @@ async function coachJoin(code) {
 }
 function coachPayload() {
   const M = S.myCoach, sh = M.share, since = ymd(new Date(Date.now() - 70 * 864e5)), p = S.prog && PROGRAMS.find(x => x.id === S.prog.id), o = { v: 1, name: M.name, t: Date.now(), week: socStats() };
-  if (sh.sessions) o.sessions = S.sessions.filter(s => s.date >= since).map(s => ({ d: s.date, sp: s.sport, n: s.nom, dur: s.dur, rpe: s.rpe, kg: Math.round(volKg(s)), feel: s.feel }));
+  if (sh.sessions) o.sessions = S.sessions.filter(s => s.date >= since && !(s.ext && s.ext.src === 'strava')).map(s => ({ d: s.date, sp: s.sport, n: s.nom, dur: s.dur, rpe: s.rpe, kg: Math.round(volKg(s)), feel: s.feel }));
   if (sh.prog && p) { const nx = nextProgSession(); o.prog = { id: p.id, nom: p.nom, done: nx ? nx.done : (S.prog.done || []).length, total: nx ? nx.total : 0, diff: diffOf(p.id) }; }
   if (sh.tests) o.tests = S.tests.slice(-3).map(t => ({ d: t.date, avg: t.avg, lvl: t.lvl, sc: t.sc }));
   if (sh.pain) o.pain = Object.entries(S.pain || {}).map(([z, p]) => ({ z: ZONES[z] || z, lvl: p.lvl, since: p.since }));

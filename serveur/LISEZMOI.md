@@ -57,3 +57,17 @@ Vérification : `https://sport-suivi.VOTRE-SOUS-DOMAINE.workers.dev/api` doit af
 - Les photos restent sur le téléphone : elles ne sont pas envoyées.
 - Code secret perdu = sauvegarde illisible, y compris pour le propriétaire du serveur. C'est le principe du chiffrement.
 - Pour tout arrêter : **Désactiver** les notifications et **Arrêter et effacer en ligne** dans l'appli, ou supprimer le Worker.
+
+## Connexion Strava (facultative)
+
+1. Sur https://www.strava.com/settings/api, créez une application :
+   - Nom : `ApexFit` · Catégorie : `Training`
+   - Site web : `https://sport-suivi.VOTRE-SOUS-DOMAINE.workers.dev`
+   - Domaine de rappel d'autorisation : `sport-suivi.VOTRE-SOUS-DOMAINE.workers.dev`
+2. Notez l'**ID client** et le **secret client**.
+3. Cloudflare › Worker `sport-suivi` › **Paramètres** › **Variables et secrets** › ajoutez deux **secrets** :
+   `STRAVA_ID` (l'ID client) et `STRAVA_SECRET` (le secret client).
+4. Dans ApexFit : Profil › Paramètres › Montre, Strava et coach IA › **Connecter Strava**.
+
+Une nouvelle application Strava ne fonctionne d'abord que pour son créateur ; pour d'autres utilisateurs, demandez une augmentation de la limite d'athlètes à Strava.
+Règles Strava : les données importées ne sont montrées qu'au sportif lui-même (elles ne vont ni au coach ni aux classements).

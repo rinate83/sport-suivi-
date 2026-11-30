@@ -424,3 +424,34 @@ html,body{overscroll-behavior-y:none}
 .seg{overflow-x:auto;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}
 .seg button{padding:10px 8px;font-size:13px}
 .land-demo .mvimg.big img{object-fit:cover}
+/* ===== v7.1 : GPS et tracés ===== */
+.trkmap{height:260px;border-radius:16px;overflow:hidden;background:#0d1320;border:1px solid var(--line);position:relative;margin-top:6px}
+.trkalt{width:100%;height:110px;margin-top:8px;display:block}
+.trk-leg{position:absolute;left:8px;bottom:8px;z-index:500;background:rgba(7,11,20,.8);border-radius:10px;padding:4px 8px;font-size:11px;display:flex;gap:5px;align-items:center;color:#cbd5e1}
+.trk-leg span{width:14px;height:6px;border-radius:3px;display:inline-block}
+.split{display:grid;grid-template-columns:42px 1fr 56px 48px;gap:8px;align-items:center;padding:5px 0;font-size:14px}
+.split-b{height:10px;background:rgba(148,163,184,.15);border-radius:6px;overflow:hidden}.split-b i{display:block;height:100%;background:#38bdf8;border-radius:6px}
+.split small{color:var(--mu);font-size:11.5px;text-align:right}
+#gps{position:fixed;inset:0;z-index:180;background:var(--bg);display:flex;flex-direction:column}
+.gps-map{flex:1;min-height:38vh;background:#0d1320}
+.gps-top{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;z-index:600;font-size:13px;font-weight:700}
+.gps-top span{background:rgba(7,11,20,.82);padding:7px 11px;border-radius:999px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.gps-panel{padding:14px 16px calc(env(safe-area-inset-bottom) + 14px);background:var(--card);border-top:1px solid var(--line);border-radius:22px 22px 0 0;margin-top:-18px;z-index:600;position:relative}
+.gps-big{font-size:58px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.05}
+.gps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px;text-align:center}
+.gps-grid b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.gps-grid small{color:var(--mu);font-size:11.5px}
+.gps-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gps-btns .btn{padding:16px;font-size:17px}
+#gps.paused .gps-big{color:#f59e0b;animation:blink 1.2s ease-in-out infinite}
+@keyframes blink{50%{opacity:.45}}
+.gps-cd{position:absolute;inset:0;z-index:700;display:grid;place-items:center;font-size:140px;font-weight:900;background:rgba(7,11,20,.88);color:#4ade80}
+/* ===== v7.1 : chrono WOD ===== */
+#wodT{position:fixed;inset:0;z-index:190;background:radial-gradient(600px 400px at 50% 0%,rgba(249,115,22,.25),transparent 70%),var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 18px calc(env(safe-area-inset-bottom) + 16px);transition:background .3s}
+#wodT.rest{background:radial-gradient(600px 400px at 50% 0%,rgba(56,189,248,.25),transparent 70%),var(--bg)}
+.wod-top{display:flex;align-items:center;gap:10px}.wod-top b{font-size:20px}.wod-top span{flex:1;color:var(--mu);font-size:13px}
+.wod-phase{text-align:center;margin-top:18px;font-weight:800;color:#fb923c;letter-spacing:.04em}
+#wodT.rest .wod-phase{color:#38bdf8}
+.wod-clock{text-align:center;font-size:88px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.05;margin:6px 0}
+.wod-sub{text-align:center;color:var(--mu);min-height:22px}
+.wod-moves{flex:1;overflow:auto;margin:16px 0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;font-size:17px;line-height:1.75}
+.wod-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wod-btns .btn{padding:17px;font-size:17px}
+.leaflet-container .leaflet-control-attribution{background:rgba(7,11,20,.7);color:#94a3b8;font-size:10px}.leaflet-container .leaflet-control-attribution a{color:#cbd5e1}.leaflet-container{background:#0d1320}

@@ -27,7 +27,7 @@ function firstStepsCard() {
 }
 // ---------- accès rapides (une ligne, accueil) ----------
 function quickRow() {
-  const Q = [['⏱', 'Chrono', 'quickTimer()'], ['🎧', 'Cardio guidé', 'guideSheet()'], ['📚', 'Exercices', "go('lib')"], ['📈', 'Progrès', "go('sports')"]];
+  const Q = [['🛰️', 'Sortie GPS', 'gpsSheet()'], ['⏱', 'Chrono', 'quickTimer()'], ['🎧', 'Cardio guidé', 'guideSheet()'], ['📚', 'Exercices', "go('lib')"]];
   return `<div class="tools q4" style="margin-top:14px">${Q.map(([e, n, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b></button>`).join('')}</div>`;
 }
 // ---------- découpage des sections du profil (réutilisées dans Progrès) ----------
@@ -73,7 +73,7 @@ function progFamilies() {
     + `<button class="li" style="border-color:rgba(56,189,248,.45);margin-top:8px" onclick="rehSheet()"><span class="em" style="font-size:24px">🩹</span><span class="t"><b>Rééducation : se reconstruire</b><small>Après blessure ou opération, avec l’accord de votre kiné</small></span>${ic('right')}</button>`;
 }
 function trainTools() {
-  const T = [['📚', 'Exercices', LIB.length + ' mouvements', "go('lib')"], ['✍️', 'Créer', 'ma séance', 'createSession()'], ['🎧', 'Cardio guidé', 'à la voix', 'guideSheet()'], ['⏱', 'Chrono', 'de repos', 'quickTimer()'],
+  const T = [['🔥', 'WOD', WODS.length + ' classiques', "go('wods')"], ['🛰️', 'Sortie GPS', 'tracé en direct', 'gpsSheet()'], ['📚', 'Exercices', LIB.length + ' mouvements', "go('lib')"], ['✍️', 'Créer', 'ma séance', 'createSession()'], ['🎧', 'Cardio guidé', 'à la voix', 'guideSheet()'], ['⏱', 'Chrono', 'de repos', 'quickTimer()'],
     ['🧮', 'Disques', 'calculateur', 'plateCalc()'], ['🏆', 'Défis', 'entre amis', "go('defis')"], ['🍽️', 'Nutrition', 'mon plan', 'nutritionSheet()'], ['📲', 'Raccourcis', 'iPhone, Siri', 'shortcutsSheet()'], ['📶', 'Hors ligne', 'photos', 'offlineSheet()']];
   return `<div class="tools">${T.filter(t => typeof window[t[3].replace(/\(.*$/, '')] === 'function' || /^go\(/.test(t[3])).map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${esc(s)}</small></button>`).join('')}</div>`;
 }

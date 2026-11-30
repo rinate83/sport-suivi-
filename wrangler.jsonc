@@ -6,6 +6,8 @@
   "main": "serveur/worker.js",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
+  // garde les secrets ajoutés dans Cloudflare (STRAVA_ID, STRAVA_SECRET) à chaque déploiement
+  "keep_vars": true,
   "assets": { "directory": ".", "binding": "ASSETS" },
   // base de stockage : Cloudflare la crée automatiquement au premier déploiement
   "kv_namespaces": [{ "binding": "DB" }],

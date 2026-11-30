@@ -7,7 +7,7 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '2.0';
+const VERSION = '3.0';
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,X-Stamp,X-Dev,X-Uid,X-Key,X-Member', 'Access-Control-Expose-Headers': 'X-Stamp,X-Dev,X-Read' };
@@ -198,13 +198,82 @@ async function topTick(env) {
   await env.DB.put('top', JSON.stringify({ t: Date.now(), wk, n: cur.length, week, xp }));
 }
 
+// =====================================================================
+// v3 : connexion Strava (facultative). Secrets à ajouter dans Cloudflare : STRAVA_ID et STRAVA_SECRET.
+// Le téléphone garde une clé secrète ; le serveur ne garde que son empreinte, avec les jetons Strava (lecture seule).
+// Les données Strava sont renvoyées uniquement au sportif qui les a autorisées (règles de l’API Strava).
+// =====================================================================
+const SKEY = /^[a-z0-9]{32,64}$/;
+const okReturn = (r, origin) => { try { const u = new URL(r); return u.protocol === 'https:' && (u.origin === origin || /^[a-z0-9-]+\.github\.io$/.test(u.hostname)); } catch (e) { return false; } };
+const html = (t, b, s = 200) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${t}</title><body style="font-family:-apple-system,system-ui,sans-serif;background:#070b14;color:#e5e7eb;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;padding:24px"><div style="max-width:420px">${b}</div></body>`, { status: s, headers: { 'Content-Type': 'text/html;charset=utf-8', ...SEC } });
+async function stravaToken(env, h) {
+  const T = await env.DB.get('st:' + h, 'json'); if (!T) return null;
+  if (T.exp > Date.now() / 1000 + 120) return T;
+  const r = await fetch('https://www.strava.com/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: env.STRAVA_ID, client_secret: env.STRAVA_SECRET, grant_type: 'refresh_token', refresh_token: T.rt }) });
+  if (!r.ok) { if (r.status === 400 || r.status === 401) await env.DB.delete('st:' + h); return null; }
+  const o = await r.json(); Object.assign(T, { at: o.access_token, rt: o.refresh_token, exp: o.expires_at }); await env.DB.put('st:' + h, JSON.stringify(T)); return T;
+}
+// réduit un tracé à ~n points, en gardant le début et la fin
+const thin = (arr, n) => { if (!arr || arr.length <= n) return arr || []; const out = [], step = (arr.length - 1) / (n - 1); for (let i = 0; i < n; i++) out.push(arr[Math.round(i * step)]); return out; };
+async function strava(req, env, b) {
+  const u = new URL(req.url);
+  if (!env.STRAVA_ID || !env.STRAVA_SECRET) return b === 'cb' || b === 'start' ? html('Strava', '<h2>Strava pas encore configuré</h2><p>Le propriétaire du serveur doit ajouter STRAVA_ID et STRAVA_SECRET dans Cloudflare.</p>', 501) : json({ ok: false, err: 'Strava n’est pas encore configuré sur le serveur' }, 501);
+  if (b === 'init' && req.method === 'POST') { // le téléphone prépare la connexion avec sa clé (jamais dans une adresse web)
+    if (limited(req, 'sinit', 10)) return json({ ok: false, err: 'trop de demandes' }, 429);
+    const o = await req.json().catch(() => ({})); if (!SKEY.test(o.k || '') || !okReturn(o.r, u.origin)) return json({ ok: false, err: 'données invalides' }, 400);
+    const st = rcode(24).toLowerCase(); await env.DB.put('sn:' + st, JSON.stringify({ h: await sha(o.k), r: o.r }), { expirationTtl: 900 }); return json({ ok: true, url: `${u.origin}/api/strava/start?s=${st}` });
+  }
+  if (b === 'start') {
+    const st = u.searchParams.get('s') || ''; if (!/^[a-z0-9]{24}$/.test(st) || !(await env.DB.get('sn:' + st))) return html('Strava', '<h2>Lien expiré</h2><p>Revenez dans ApexFit et touchez à nouveau « Connecter Strava ».</p>', 400);
+    const q = new URLSearchParams({ client_id: env.STRAVA_ID, response_type: 'code', redirect_uri: `${u.origin}/api/strava/cb`, approval_prompt: 'auto', scope: 'read,activity:read_all', state: st });
+    return Response.redirect('https://www.strava.com/oauth/authorize?' + q, 302);
+  }
+  if (b === 'cb') {
+    const st = u.searchParams.get('state') || '', P = /^[a-z0-9]{24}$/.test(st) && await env.DB.get('sn:' + st, 'json'); if (!P) return html('Strava', '<h2>Lien expiré</h2><p>Recommencez depuis ApexFit.</p>', 400);
+    await env.DB.delete('sn:' + st); const back = `<p><a href="${P.r}?strava=ok" style="display:inline-block;margin-top:16px;padding:14px 22px;border-radius:14px;background:#22c55e;color:#04210f;font-weight:800;text-decoration:none">Revenir dans ApexFit</a></p>`;
+    if (u.searchParams.get('error') || !u.searchParams.get('code')) return html('Strava', '<h2>Connexion annulée</h2><p>Aucune donnée n’a été partagée.</p>' + back.replace('?strava=ok', ''));
+    if (!/activity:read/.test(u.searchParams.get('scope') || '')) return html('Strava', '<h2>Autorisation incomplète</h2><p>Cochez « Voir les données de vos activités » pour qu’ApexFit puisse importer vos séances.</p>' + back.replace('?strava=ok', ''));
+    const r = await fetch('https://www.strava.com/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: env.STRAVA_ID, client_secret: env.STRAVA_SECRET, code: u.searchParams.get('code'), grant_type: 'authorization_code' }) });
+    if (!r.ok) return html('Strava', '<h2>Strava a refusé la connexion</h2><p>Réessayez dans quelques minutes.</p>' + back.replace('?strava=ok', ''), 502);
+    const o = await r.json(), ath = o.athlete || {};
+    await env.DB.put('st:' + P.h, JSON.stringify({ at: o.access_token, rt: o.refresh_token, exp: o.expires_at, id: ath.id, n: [ath.firstname, ath.lastname].filter(Boolean).join(' ').slice(0, 40), t: Date.now() }));
+    return html('Strava connecté', `<div style="font-size:56px">✅</div><h2>Strava est connecté</h2><p>Vos activités arriveront automatiquement dans ApexFit.</p>${back}<p style="color:#94a3b8;font-size:13px">Si ApexFit est installé sur l’écran d’accueil, fermez cette page et rouvrez l’appli depuis son icône.</p>`);
+  }
+  const o = await req.json().catch(() => ({})); if (!SKEY.test(o.k || '')) return json({ ok: false, err: 'clé invalide' }, 400);
+  const h = await sha(o.k);
+  if (b === 'status') { const T = await env.DB.get('st:' + h, 'json'); return json({ ok: true, on: !!T, n: T ? T.n : '' }); }
+  if (b === 'off') {
+    const T = await env.DB.get('st:' + h, 'json'); if (T) { try { await fetch('https://www.strava.com/oauth/deauthorize', { method: 'POST', headers: { Authorization: 'Bearer ' + T.at } }); } catch (e) {} await env.DB.delete('st:' + h); }
+    return json({ ok: true });
+  }
+  if (b === 'acts') {
+    if (limited(req, 'sacts', 8)) return json({ ok: false, err: 'patientez une minute' }, 429);
+    const T = await stravaToken(env, h); if (!T) return json({ ok: false, off: true, err: 'Strava déconnecté : reconnectez-le' }, 401);
+    const H = { Authorization: 'Bearer ' + T.at }, after = Math.max(0, Math.floor(+o.after || 0)), max = Math.min(5, Math.max(0, +o.max || 3));
+    const lr = await fetch(`https://www.strava.com/api/v3/athlete/activities?after=${after}&per_page=30`, { headers: H }); if (!lr.ok) return json({ ok: false, err: 'Strava indisponible (' + lr.status + ')' }, 502);
+    const L = (await lr.json()).sort((a, b) => a.start_date.localeCompare(b.start_date)); const out = [];
+    for (const a of L) {
+      const x = { id: String(a.id), name: String(a.name || '').slice(0, 80), type: a.sport_type || a.type, start: a.start_date, local: a.start_date_local, sec: a.moving_time, el: a.elapsed_time, m: a.distance, asc: a.total_elevation_gain, hr: a.average_heartrate || null, hrmax: a.max_heartrate || null, kj: a.kilojoules || null };
+      if (out.filter(y => y.trk).length < max && (a.map && a.map.summary_polyline || a.has_heartrate)) {
+        try { const sr = await fetch(`https://www.strava.com/api/v3/activities/${a.id}/streams?keys=latlng,altitude,time,heartrate&key_by_type=true`, { headers: H });
+          if (sr.ok) { const s = await sr.json(), t = (s.time || {}).data || [], ll = (s.latlng || {}).data || [], al = (s.altitude || {}).data || [], hrd = (s.heartrate || {}).data || [];
+            const pts = ll.map((p, i) => [Math.round(p[0] * 1e5) / 1e5, Math.round(p[1] * 1e5) / 1e5, al[i] != null ? Math.round(al[i] * 10) / 10 : null, t[i] || 0]);
+            x.trk = thin(pts, 900); x.hrs = thin(hrd.map((v, i) => [t[i] || 0, v]), 300); } } catch (e) {}
+      }
+      out.push(x);
+    }
+    return json({ ok: true, n: T.n, acts: out, more: L.length === 30 });
+  }
+  return json({ ok: false, err: 'inconnu' }, 404);
+}
+
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     if (!env.DB) return json({ ok: false, err: 'Liaison KV « DB » manquante (voir LISEZMOI)' }, 500);
     const u0 = new URL(req.url);
     // appli hébergée sur le même projet : une adresse inconnue (ex. /sport-suivi-/, ancien lien) renvoie vers l’appli au lieu d’une page 404
-    if (env.ASSETS && !/^\/(api|vapid|sub|test|msg|sync|me|grp|top|coach)(\/|$)/.test(u0.pathname) && req.method === 'GET') return Response.redirect(u0.origin + '/' + u0.search, 302);
+    if (env.ASSETS && !/^\/(api|vapid|sub|test|msg|sync|me|grp|top|coach|strava)(\/|$)/.test(u0.pathname) && req.method === 'GET') return Response.redirect(u0.origin + '/' + u0.search, 302);
     const u = new URL(req.url), [, a, b] = u.pathname.replace(/^\/api(?=\/|$)/, '').split('/'); // accepte /api/… (appli et serveur sur le même projet)
     try {
       if (!a) return json({ ok: true, app: 'ApexFit', v: VERSION });
@@ -243,6 +312,7 @@ export default {
         if (limited(req, 'get', 30)) return json({ ok: false, err: 'trop de demandes' }, 429);
         return new Response(r.value, { headers: { ...CORS, ...SEC, 'Content-Type': 'application/octet-stream', 'X-Stamp': String(r.metadata.t), 'X-Dev': r.metadata.dev || '' } });
       }
+      if (a === 'strava') return await strava(req, env, b);
       if (['me', 'grp', 'top', 'coach'].includes(a)) { const r = await social(req, env, a, b, u.pathname.replace(/^\/api/, '').split('/')[3]); if (r) return r; }
       return json({ ok: false, err: 'inconnu' }, 404);
     } catch (e) { console.error(e); return json({ ok: false, err: 'erreur du serveur' }, 500); }
