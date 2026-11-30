@@ -254,7 +254,7 @@ await t('v7.1 : tracé GPS (distance, temps au km, dénivelé), WOD et Strava', 
   WODS.forEach(w => { assert.ok(w.rx.length && w.sc.length && w.deb.length && w.bench.length === 3, w.id); assert.ok(WOD_TYPE[w.type] && WOD_CAT[w.cat], w.id); if (w.type === 'amrap' || w.type === 'emom') assert.ok(w.dur > 0, w.id); });
   const sv = S().health; S().health = { done: '2026-01-01', items: [{ zone: 'genou', type: 'entorse', date: '2020-01', status: 'gene' }], conds: {} };
   assert.ok(wodRisk(WODS.find(w => w.id === 'fran'), 'rx'), 'Fran signalé pour un genou à ménager'); assert.equal(wodRisk(WODS.find(w => w.id === 'grace'), 'rx'), null); S().health = sv;
-  assert.equal(STRAVA_TYPE('TrailRun'), 'course'); assert.equal(STRAVA_TYPE('VirtualRide'), 'velo'); assert.equal(STRAVA_TYPE('WeightTraining'), 'muscu');
+  assert.equal(STRAVA_TYPE('TrailRun'), 'course'); assert.equal(STRAVA_TYPE('VirtualRide'), 'velo'); assert.equal(STRAVA_TYPE('WeightTraining'), 'muscu'); ['Tennis', 'AlpineSki', 'RockClimbing', 'Yoga', 'Hike', 'Swim', 'Kitesurf'].forEach(t => assert.ok(SPORTS[STRAVA_TYPE(t)], t));
 });
 console.log(`\n${ok} tests réussis`);
 
