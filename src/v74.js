@@ -100,8 +100,8 @@ async function friendHash() {
     sheet(`<h2>🗺️ ${esc(o.n || 'Parcours')}</h2><p class="mu small">${o.f ? 'Partagé par ' + esc(o.f) + ' · ' : ''}${sp.ic} ${sp.nom}${o.d ? ' · ' + fmtDate(o.d, { day: 'numeric', month: 'long' }) : ''}</p>
       <div class="grid3" style="margin:10px 0"><div class="kpi"><div class="l">Distance</div><div class="v">${o.dist ? String(o.dist).replace('.', ',') + '<small> km</small>' : '—'}</div></div><div class="kpi"><div class="l">Durée</div><div class="v">${o.dur ? hmin(o.dur) : '—'}</div></div><div class="kpi"><div class="l">D+</div><div class="v">${o.dz != null ? o.dz + '<small> m</small>' : '—'}</div></div></div>
       <div class="trkmap" id="trkMap"></div><canvas id="trkAlt" class="trkalt" height="110"></canvas><div id="trkSplits"></div>
-      <button class="btn pri w" style="margin-top:12px" onclick="closeSheet();gpsSheet()">🛰️ Faire ce parcours moi aussi</button>`);
-    const fake = { id: '_shared_', trk: P.length }; window.__sharedTrk = P; setTimeout(() => trkDraw(fake), 80);
+      <button class="btn pri w" style="margin-top:12px" onclick="rtUseShared()">🛰️ Faire ce parcours${P.at(-1)[3] > 0 ? ' contre son fantôme' : ' moi aussi'}</button>`);
+    window.__sharedRoute = o; const fake = { id: '_shared_', trk: P.length }; window.__sharedTrk = P; setTimeout(() => trkDraw(fake), 80);
   }
 }
 

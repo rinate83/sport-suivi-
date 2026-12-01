@@ -61,7 +61,7 @@ function mesCard() {
   return `<div class="card" style="border-color:${late > 0 && mesDue() ? 'rgba(251,191,36,.6)' : 'rgba(167,139,250,.55)'}"><div class="row" style="gap:12px"><span style="font-size:30px">🗓️</span><div style="flex:1"><b>Bilan du mois · ${done}/${L.length}</b><div class="mu small" style="line-height:1.45">${when}${last && mesDue() ? ` Dernière pesée : ${String(last.poids).replace('.', ',')} kg le ${fmtDate(last.date, { day: 'numeric', month: 'long' })}.` : ''}</div></div></div>
     <div class="pbar" style="margin:10px 0 6px;height:5px"><i style="width:${done / L.length * 100}%"></i></div>
     ${L.map(x => `<button class="li" style="margin:6px 0 0;${x.ok ? 'opacity:.6' : ''}" onclick="${x.ok ? '' : x.go}"><span class="em">${x.ok ? '✅' : x.ic}</span><span class="t"><b style="${x.ok ? 'text-decoration:line-through' : ''}">${x.n}</b><small>${x.d}</small></span>${x.ok ? '' : ic('right')}</button>`).join('')}
-    <div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn sm ghost" onclick="mesChkSettings()">Personnaliser</button><button class="btn sm ghost" onclick="S.mesSkip=mesSlot();save();render()">Pas ce mois-ci</button></div></div>`;
+    <div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn sm ghost" onclick="mesChkSettings()">Personnaliser</button><button class="btn sm ghost" onclick="pdfSheet()">📄 Bilan PDF</button><button class="btn sm ghost" onclick="S.mesSkip=mesSlot();save();render()">Pas ce mois-ci</button></div></div>`;
 }
 function mesChkSettings() {
   const all = [['mes', '📏 Mensurations'], ['photo', '📸 Photo du mois'], ['fc', '💓 Pouls au repos'], ['test', '🧪 Rappel des tests']], off = S.mesChkOff || [];

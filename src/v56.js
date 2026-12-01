@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '7.6', APP_DATE = '2026-12-01';
+const APP_VERSION = '7.7', APP_DATE = '2026-12-01';
 const CHANGELOG = [
+  ['7.7', '01/12/2026', 'GPS : suivre un parcours (sortie passée, lien d’ami ou fichier GPX) avec alerte hors parcours, course contre son fantôme, annonces vocales au choix (fréquence + contenu), cartes hors ligne · bilan mensuel en PDF · défi du mois entre amis (séances, km, jours actifs, D+, heures)'],
   ['7.6', '01/12/2026', 'GPS : vitesse en km/h (course et vélo), vitesse max, D−, montée m/h · indicateurs en direct au choix (jusqu’à 9) · relief et courbes de niveau sur la carte · altitude lue sur le modèle de terrain (pente et dénivelé bien plus précis que le GPS du téléphone) + bouton pour corriger les anciennes sorties'],
   ['7.5', '30/11/2026', 'Tests complémentaires facultatifs (force en salle, cardio course/rameur/vélo/natation, mobilité & équilibre, saut) et profil par qualité · charges de départ calculées sur le 1RM · bilan du mois avec check-list (pesée, mensurations, photo, pouls au repos, tests) et alerte claire en cas de retard'],
   ['7.4', '30/11/2026', 'Rameur & SkiErg : nouveau sport (allure /500 m, records 500 m à 10 km), 6 programmes (débuter, progresser, performer), SkiErg dans la bibliothèque, 2 cardios guidés et 5 WOD'],

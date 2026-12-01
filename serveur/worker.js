@@ -7,7 +7,7 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '3.0';
+const VERSION = '3.1';
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,X-Stamp,X-Dev,X-Uid,X-Key,X-Member', 'Access-Control-Expose-Headers': 'X-Stamp,X-Dev,X-Read' };
@@ -100,12 +100,18 @@ async function auth(env, uid, key) {
 }
 function cleanStats(s) {
   s = s || {}; const n = (v, max) => Math.max(0, Math.min(max, Math.round(+v || 0)));
-  return { w: /^\d{4}-W\d{2}$/.test(s.w || '') ? s.w : '', s: n(s.s, 21), m: n(s.m, 2000), xp: n(s.xp, 1e7), rk: n(s.rk, 20), str: n(s.str, 3650), b: n(s.b, 500) };
+  return { w: /^\d{4}-W\d{2}$/.test(s.w || '') ? s.w : '', s: n(s.s, 21), m: n(s.m, 2000), xp: n(s.xp, 1e7), rk: n(s.rk, 20), str: n(s.str, 3650), b: n(s.b, 500),
+    // défi du mois : séances, minutes, km, D+, jours actifs (plafonnés pour rester crédibles)
+    mo: /^\d{4}-\d{2}$/.test(s.mo || '') ? s.mo : '', ms: n(s.ms, 93), mm: n(s.mm, 9000), mk: n(s.mk, 3000), md: n(s.md, 60000), mj: n(s.mj, 31) };
 }
 const weekKey = (d = new Date()) => { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(), w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); return `${y}-W${String(w).padStart(2, '0')}`; };
 // score de la semaine : la régularité compte plus que le volume (pas de prime au surentraînement)
 const wScore = st => Math.min(st.s, 6) * 100 + Math.min(st.m, 360) / 3;
-const pubRow = (u, uid, me) => ({ p: u.p, a: u.a, w: u.st.w, s: u.st.w === weekKey() ? u.st.s : 0, m: u.st.w === weekKey() ? u.st.m : 0, xp: u.st.xp, rk: u.st.rk, str: u.st.str, b: u.st.b, me: me && uid === me || undefined });
+const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
+// défi du mois : même rotation que l’appli (séances, km, jours actifs, D+, heures)
+const DEFI_M = ['ms', 'mk', 'mj', 'md', 'mm'], defiKey = (mo = monthKey()) => DEFI_M[(+mo.slice(0, 4) * 12 + +mo.slice(5, 7) - 1) % DEFI_M.length];
+const monthOf = st => { const ok = st.mo === monthKey(); return { mo: ok ? st.mo : '', ms: ok ? st.ms || 0 : 0, mm: ok ? st.mm || 0 : 0, mk: ok ? st.mk || 0 : 0, md: ok ? st.md || 0 : 0, mj: ok ? st.mj || 0 : 0 }; };
+const pubRow = (u, uid, me) => ({ ...monthOf(u.st), p: u.p, a: u.a, w: u.st.w, s: u.st.w === weekKey() ? u.st.s : 0, m: u.st.w === weekKey() ? u.st.m : 0, xp: u.st.xp, rk: u.st.rk, str: u.st.str, b: u.st.b, me: me && uid === me || undefined });
 
 async function social(req, env, a, b, c) {
   const body = ['POST', 'PUT', 'DELETE'].includes(req.method) ? await req.clone().json().catch(() => ({})) : {};
@@ -195,7 +201,8 @@ async function topTick(env) {
   const rows = []; let cursor; do { const L = await env.DB.list({ prefix: 'pub:', cursor }); cursor = L.list_complete ? null : L.cursor; L.keys.forEach(k => k.metadata && rows.push(k.metadata)); } while (cursor && rows.length < 20000);
   const wk = weekKey(), cur = rows.map(r => ({ ...r, s: r.w === wk ? r.s : 0, m: r.w === wk ? r.m : 0 })).filter(r => r.p);
   const week = cur.filter(r => r.s > 0).sort((x, y) => wScore(y) - wScore(x)).slice(0, 50), xp = [...cur].sort((x, y) => y.xp - x.xp).slice(0, 50);
-  await env.DB.put('top', JSON.stringify({ t: Date.now(), wk, n: cur.length, week, xp }));
+  const mo = monthKey(), dk = defiKey(mo), month = cur.map(r => r.mo === mo ? r : { ...r, ms: 0, mm: 0, mk: 0, md: 0, mj: 0 }).filter(r => r[dk] > 0).sort((x, y) => y[dk] - x[dk]).slice(0, 50);
+  await env.DB.put('top', JSON.stringify({ t: Date.now(), wk, n: cur.length, week, xp, mo, dk, month }));
 }
 
 // =====================================================================

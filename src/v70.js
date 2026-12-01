@@ -47,7 +47,7 @@ const SO = () => S.social || {};
 function isoWeek(d = new Date()) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(), w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); return `${y}-W${String(w).padStart(2, '0')}`; }
 function socStats() {
   const m0 = ymd(monday(new Date())), W = S.sessions.filter(s => s.date >= m0 && !(s.ext && s.ext.src === 'strava')); // règles Strava : ses données ne sont pas montrées aux autres
-  return { w: isoWeek(), s: W.length, m: Math.round(W.reduce((a, s) => a + Math.min(+s.dur || 0, 180), 0)), xp: xpTotal(), rk: rankOf().i, str: streak(), b: (S.badges || []).length };
+  return { w: isoWeek(), s: W.length, m: Math.round(W.reduce((a, s) => a + Math.min(+s.dur || 0, 180), 0)), xp: xpTotal(), rk: rankOf().i, str: streak(), b: (S.badges || []).length, ...(typeof monthStats === 'function' ? monthStats() : {}) };
 }
 async function api(path, body, method = 'POST') {
   const r = await srv(path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
@@ -74,7 +74,9 @@ function amisHtml() {
     <div class="seg" style="margin-top:6px"><button class="${SOCT === 'grp' ? 'on' : ''}" onclick="SOCT='grp';render()">Mes groupes</button><button class="${SOCT === 'top' ? 'on' : ''}" onclick="SOCT='top';render()">Général</button></div>`;
   if (SOCT === 'grp') {
     const G = O.groups || [];
-    h += G.map(g => { const v = GVIEW[g.code]; return `<div class="card"><div class="row" style="justify-content:space-between"><b>👥 ${esc(g.n)}</b><span class="mu tiny">code <b style="font-family:ui-monospace,monospace;letter-spacing:.08em">${g.code}</b></span></div>${v ? boardHtml(v.rows, 'week') : `<div class="mu small" style="padding:10px 0">Chargement…</div>`}
+    h += G.map(g => { const v = GVIEW[g.code], tb = GTAB[g.code] || 'mois'; return `<div class="card"><div class="row" style="justify-content:space-between"><b>👥 ${esc(g.n)}</b><span class="mu tiny">code <b style="font-family:ui-monospace,monospace;letter-spacing:.08em">${g.code}</b></span></div>
+      <div class="seg" style="margin:8px 0"><button class="${tb === 'mois' ? 'on' : ''}" onclick="GTAB['${g.code}']='mois';render()">🏆 Défi du mois</button><button class="${tb === 'sem' ? 'on' : ''}" onclick="GTAB['${g.code}']='sem';render()">📅 Semaine</button></div>
+      ${tb === 'mois' ? defiHead() : ''}${v ? (tb === 'mois' ? defiBoard(v.rows) : boardHtml(v.rows, 'week')) : `<div class="mu small" style="padding:10px 0">Chargement…</div>`}
       <div class="grid2" style="margin-top:8px"><button class="btn sm" onclick="grpInvite('${g.code}')">📨 Inviter</button><button class="btn sm ghost" onclick="grpLeave('${g.code}')">Quitter</button></div></div>`; }).join('');
     h += `<div class="card"><b>${G.length ? 'Un autre groupe' : 'Créez votre premier groupe'}</b><div class="row" style="gap:8px;margin-top:8px"><input class="in" id="gN" placeholder="Nom du groupe (ex. Les potes)" maxlength="20" style="flex:1"><button class="btn pri" onclick="grpCreate()">Créer</button></div>
       <div class="row" style="gap:8px;margin-top:8px"><input class="in" id="gC" placeholder="Code reçu (6 caractères)" maxlength="6" autocapitalize="characters" style="flex:1;font-family:ui-monospace,monospace;letter-spacing:.1em"><button class="btn" onclick="grpJoin($('#gC').value)">Rejoindre</button></div></div>`;
@@ -82,7 +84,7 @@ function amisHtml() {
   } else {
     h += `<p class="mu tiny" style="line-height:1.5;margin:6px 2px">Cette semaine : la <b>régularité</b> compte (au-delà de 6 séances ou 6 h, plus de points : on ne récompense pas le surentraînement). Mis à jour toutes les 15 minutes.</p>`;
     if (!O.pub) h += `<div class="card small">Vous n’apparaissez pas dans le classement général. <a onclick="socEdit()">Y participer</a></div>`;
-    h += TOP ? `<div class="card"><b>📅 Cette semaine</b>${boardHtml(TOP.week, 'week', O.pseudo)}</div><div class="card"><b>⭐ Expérience totale</b>${boardHtml(TOP.xp, 'xp', O.pseudo)}</div><div class="mu tiny" style="text-align:center">${TOP.n || 0} participants</div>` : '<div class="mu small" style="padding:12px">Chargement…</div>';
+    h += TOP ? `${TOP.month ? `<div class="card">${defiHead()}${defiBoard(TOP.month, O.pseudo)}</div>` : ''}<div class="card"><b>📅 Cette semaine</b>${boardHtml(TOP.week, 'week', O.pseudo)}</div><div class="card"><b>⭐ Expérience totale</b>${boardHtml(TOP.xp, 'xp', O.pseudo)}</div><div class="mu tiny" style="text-align:center">${TOP.n || 0} participants</div>` : '<div class="mu small" style="padding:12px">Chargement…</div>';
     if (!TOP) setTimeout(topLoad, 0);
   }
   return h + `<div class="mu tiny" style="text-align:center;margin:14px 0"><a onclick="socDelete()">Supprimer mon profil de classement</a></div>`;

@@ -106,14 +106,16 @@ const GM = {
 };
 const GM_DEF = { course: ['dist', 'pace', 'spd', 'avgpace', 'lastkm', 'grade', 'dplus', 'alt', 'cal'], marche: ['dist', 'spd', 'pace', 'avgspd', 'grade', 'dplus', 'alt', 'cal', 'clock'], velo: ['dist', 'spd', 'avgspd', 'vmax', 'grade', 'dplus', 'alt', 'vam', 'cal'], ski: ['dist', 'spd', 'vmax', 'avgspd', 'alt', 'dminus', 'dplus', 'grade', 'clock'] };
 const gmList = sp => ((S.gpsMet || {})[sp] || GM_DEF[sp] || GM_DEF.course).filter(k => GM[k]);
-const gmGrid = () => gmList(G.sp).map(k => `<div><b id="gm_${k}">—</b><small>${GM[k].n}${GM[k].u ? ' · ' + GM[k].u : ''}</small></div>`).join('');
-function gmUpdate() { gmList(G.sp).forEach(k => { const e = $('#gm_' + k); if (e) { let v = '—'; try { v = GM[k].v(); } catch (x) {} e.textContent = v; } }); }
+const gmActive = () => { const L = gmList(G.sp).slice(); if (G.route) { [G.route.gh ? 'ghost' : null, 'rest'].filter(Boolean).forEach(k => { if (!L.includes(k)) L.splice(1, 0, k); }); L.length = Math.min(L.length, 9); } return L; };
+const gmGrid = () => gmActive().map(k => `<div><b id="gm_${k}">—</b><small>${GM[k].n}${GM[k].u ? ' · ' + GM[k].u : ''}</small></div>`).join('');
+function gmUpdate() { gmActive().forEach(k => { const e = $('#gm_' + k); if (e) { let v = '—'; try { v = GM[k].v(); } catch (x) {} e.textContent = v; } }); }
 let GMSEL = null;
 function gmSheet(sp) {
   sp = sp || (G && G.sp) || 'course'; GMSEL = GMSEL && GMSEL.sp === sp ? GMSEL : { sp, l: gmList(sp).slice() }; const L = GMSEL.l;
   sheet(`<h2>📊 Indicateurs en direct</h2><p class="mu small">${GSP[sp].ic} ${GSP[sp].n} · choisissez jusqu’à 9 indicateurs, dans l’ordre où vous les touchez.</p>
     <div class="gm-pick">${Object.entries(GM).map(([k, m]) => { const i = L.indexOf(k); return `<button class="${i >= 0 ? 'on' : ''}" onclick="gmPick('${k}')">${i >= 0 ? `<i>${i + 1}</i>` : ''}<b>${m.n}</b><small>${m.u}</small></button>`; }).join('')}</div>
-    <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="GMSEL.l=GM_DEF['${sp}'].slice();gmSheet('${sp}')">Par défaut</button><button class="btn pri" onclick="gmSave()">${ic('check')}Enregistrer</button></div>`);
+    <button class="btn w" style="margin-top:12px" onclick="vocSheet('${sp}')">🔊 Annonces vocales</button>
+    <div class="grid2" style="margin-top:8px"><button class="btn ghost" onclick="GMSEL.l=GM_DEF['${sp}'].slice();gmSheet('${sp}')">Par défaut</button><button class="btn pri" onclick="gmSave()">${ic('check')}Enregistrer</button></div>`);
 }
 function gmPick(k) { const L = GMSEL.l, i = L.indexOf(k); if (i >= 0) L.splice(i, 1); else if (L.length >= 9) return toast('9 indicateurs maximum : retirez-en un'); else L.push(k); gmSheet(GMSEL.sp); }
 function gmSave() {
