@@ -477,6 +477,10 @@ html,body{overscroll-behavior-y:none}
 .wod-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wod-btns .btn{padding:17px;font-size:17px}
 .maplibregl-map{background:#0d1320}.maplibregl-ctrl-attrib{background:rgba(7,11,20,.75)!important;color:#94a3b8;font-size:10px}.maplibregl-ctrl-attrib a{color:#cbd5e1}.maplibregl-ctrl-attrib-button{filter:invert(1)}
 .gps-iv{margin:-2px 0 8px}.iv-ph{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;padding:8px 10px;border-radius:12px;background:rgba(148,163,184,.12)}.iv-ph b{margin-left:auto;font-size:22px;font-variant-numeric:tabular-nums}.iv-ph .btn{padding:4px 8px}.iv-on{background:rgba(244,63,94,.22);color:#fecdd3}.iv-off{background:rgba(56,189,248,.16);color:#bae6fd}.iv-tg{font-size:13px;margin-top:5px;text-align:center}
+.relief-btn{background:rgba(7,11,20,.72);border:1px solid var(--line);color:#fff;border-radius:10px;padding:4px 8px;font-size:15px;margin-left:6px;opacity:.55}.relief-btn.on{opacity:1;border-color:#e7c98f}
+h3 .relief-btn{font-size:13px;padding:2px 7px;vertical-align:middle}
+.gm-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.gm-pick button{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px;color:inherit;text-align:center}.gm-pick button b{display:block;font-size:13px}.gm-pick button small{color:var(--mu);font-size:11px}.gm-pick button.on{border-color:#4ade80;background:rgba(74,222,128,.12)}.gm-pick i{position:absolute;top:4px;left:6px;font-style:normal;font-size:11px;font-weight:800;color:#4ade80}
+body:has(#gps) .sheet-bg{z-index:250}
 
 </style>
 </head>
@@ -2730,8 +2734,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '7.5', APP_DATE = '2026-11-30';
+const APP_VERSION = '7.6', APP_DATE = '2026-12-01';
 const CHANGELOG = [
+  ['7.6', '01/12/2026', 'GPS : vitesse en km/h (course et vélo), vitesse max, D−, montée m/h · indicateurs en direct au choix (jusqu’à 9) · relief et courbes de niveau sur la carte · altitude lue sur le modèle de terrain (pente et dénivelé bien plus précis que le GPS du téléphone) + bouton pour corriger les anciennes sorties'],
   ['7.5', '30/11/2026', 'Tests complémentaires facultatifs (force en salle, cardio course/rameur/vélo/natation, mobilité & équilibre, saut) et profil par qualité · charges de départ calculées sur le 1RM · bilan du mois avec check-list (pesée, mensurations, photo, pouls au repos, tests) et alerte claire en cas de retard'],
   ['7.4', '30/11/2026', 'Rameur & SkiErg : nouveau sport (allure /500 m, records 500 m à 10 km), 6 programmes (débuter, progresser, performer), SkiErg dans la bibliothèque, 2 cardios guidés et 5 WOD'],
   ['7.3', '30/11/2026', 'Carte GPS gratuite sans clé (OpenFreeMap) · 6 programmes confirmés (5/3/1, PPL 6 jours, powerbuilding, calisthénie avancée, HYROX, course 10 km/semi) avec % du 1RM et RIR/RPE · fractionné GPS guidé à la voix · nouveaux sports : combat, collectifs, raquette, escalade, ski'],
@@ -4436,7 +4441,9 @@ const MAP_STYLES = ['https://tiles.openfreemap.org/styles/dark', 'https://tiles.
 async function loadMap() {
   if (window.maplibregl) return window.maplibregl;
   if (!document.querySelector('link[data-v="maplibre"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/maplibre-gl.css'; l.dataset.v = 'maplibre'; document.head.appendChild(l); }
-  await loadVendor('vendor/maplibre-gl.js'); if (!window.maplibregl) throw new Error('maplibre'); return window.maplibregl;
+  await loadVendor('vendor/maplibre-gl.js'); if (!window.maplibregl) throw new Error('maplibre');
+  try { await loadVendor('vendor/maplibre-contour.js'); typeof demSrc === 'function' && demSrc(); } catch (e) {} // courbes de niveau (facultatif) — à préparer AVANT la 1re carte
+  return window.maplibregl;
 }
 // crée la carte ; si le style sombre ne répond pas, bascule sur le style clair ; onStyle() (re)pose nos calques
 function mkMap(el, opt, onStyle) {
@@ -4444,7 +4451,7 @@ function mkMap(el, opt, onStyle) {
   const m = new ml.Map(Object.assign({ container: el, style: MAP_STYLES[0], attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false, fadeDuration: 0 }, opt));
   m.touchZoomRotate && m.touchZoomRotate.disableRotation();
   m.on('error', () => { if (!m.isStyleLoaded() && si < MAP_STYLES.length - 1) { si++; m.setStyle(MAP_STYLES[si]); } });
-  m.on('style.load', () => { try { onStyle && onStyle(m); } catch (e) {} });
+  m.on('style.load', () => { try { typeof reliefAdd === 'function' && reliefAdd(m); } catch (e) {} try { onStyle && onStyle(m); } catch (e) {} });
   return m;
 }
 const ll = p => [p[1], p[0]]; // [lat, lon] → [lon, lat]
@@ -4475,8 +4482,8 @@ const fmtClock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s /
 // ---------- tracé dans le détail d’une séance ----------
 function trkHtml(s) {
   if (!s.trk) return '';
-  return `<h3 class="sec">🗺️ Parcours</h3><div class="trkmap" id="trkMap"><div class="mu small" style="padding:40px;text-align:center">Chargement de la carte…</div></div>
-    <canvas id="trkAlt" class="trkalt" height="110"></canvas><div id="trkSplits"></div>`;
+  return `<h3 class="sec">🗺️ Parcours ${typeof reliefBtn === 'function' ? reliefBtn() : ''}</h3>${trkSpeedLine(s)}<div class="trkmap" id="trkMap"><div class="mu small" style="padding:40px;text-align:center">Chargement de la carte…</div></div>
+    <canvas id="trkAlt" class="trkalt" height="110"></canvas>${s.altSrc !== 'dem' ? `<button class="btn sm ghost w" style="margin:4px 0" onclick="demFixSession('${s.id}',1)">⛰️ Corriger l’altitude avec le relief (plus précis que le GPS du téléphone)</button>` : '<div class="mu tiny" style="margin:2px 0 6px">⛰️ Altitude lue sur le relief (modèle de terrain)</div>'}<div id="trkSplits"></div>`;
 }
 async function trkDraw(s) {
   const P = await trkGet(s.id), el = $('#trkMap'); if (!el) return; if (!P || P.length < 2) { el.innerHTML = '<div class="mu small" style="padding:20px;text-align:center">Tracé indisponible sur ce téléphone.</div>'; return; }
@@ -4526,16 +4533,17 @@ const GSP = { course: { n: 'Course', ic: '🏃', vmax: 9, ap: .7 }, velo: { n: '
 function gpsSheet() {
   if (!('geolocation' in navigator)) return toast('GPS indisponible sur cet appareil');
   const gr = typeof guideRisk === 'function' ? guideRisk({ sp: 'course' }) : '';
-  sheet(`<h2>🛰️ Sortie GPS</h2><p class="mu small" style="line-height:1.5">Tracé, chrono, allure et temps au kilomètre en direct. <b>Gardez l’écran allumé et l’appli ouverte</b> : sur iPhone, le GPS s’arrête si l’écran se verrouille (l’appli empêche la mise en veille).</p>
+  sheet(`<h2>🛰️ Sortie GPS</h2><p class="mu small" style="line-height:1.5">Tracé sur carte avec relief, chrono, vitesse, allure, pente et dénivelé en direct. <b>Gardez l’écran allumé et l’appli ouverte</b> : sur iPhone, le GPS s’arrête si l’écran se verrouille (l’appli empêche la mise en veille).</p>
     ${gr ? `<div class="tip" style="border-color:rgba(244,63,94,.5)">⚠️ ${esc(gr)}</div>` : ''}
     <div class="grid3" style="margin:12px 0">${Object.entries(GSP).map(([k, v]) => `<button class="btn ${k === 'course' ? 'pri' : ''}" data-gs="${k}" onclick="$$('[data-gs]').forEach(b=>b.classList.remove('pri'));this.classList.add('pri')">${v.ic} ${v.n}</button>`).join('')}</div>
     <label class="row tgl"><span style="flex:1">Pause automatique à l’arrêt</span><input type="checkbox" id="gAP" checked></label>
     <label class="row tgl"><span style="flex:1">Annonce vocale à chaque kilomètre</span><input type="checkbox" id="gVo" ${S.voice !== false ? 'checked' : ''}></label>
-    <button class="btn w" style="margin-top:10px" onclick="ivSheet()">⚡ Fractionné guidé (allure annoncée à la voix)</button>
+    <button class="btn w" style="margin-top:10px" onclick="gmSheet(($('[data-gs].pri')||{}).dataset.gs||'course')">📊 Choisir mes indicateurs en direct</button>
+    <button class="btn w" style="margin-top:8px" onclick="ivSheet()">⚡ Fractionné guidé (allure annoncée à la voix)</button>
     <button class="btn pri w" style="margin-top:12px;font-size:17px;padding:15px" onclick="gpsStart(($('[data-gs].pri')||{}).dataset?.gs||'course',$('#gAP').checked,$('#gVo').checked)">▶ Démarrer</button>`);
 }
 function gpsStart(sp, ap, vo, iv) {
-  closeSheet(); G = { sp, ap, vo, iv: iv || null, t0: Date.now(), run: 0, pausedAt: null, paused: false, auto: false, pts: [], dist: 0, alt: [], dplus: 0, ref: null, splits: [], lastAcc: null, stillSince: null, map: null, line: null, dot: null };
+  closeSheet(); G = { sp, ap, vo, iv: iv || null, t0: Date.now(), run: 0, pausedAt: null, paused: false, auto: false, pts: [], dist: 0, alt: [], dplus: 0, dminus: 0, vmax: 0, cs: null, dem: false, start: Date.now(), ref: null, splits: [], lastAcc: null, stillSince: null, map: null, line: null, dot: null };
   awakeOn(); gpsRender(); gpsCount(3);
 }
 function gpsCount(n) {
@@ -4549,7 +4557,7 @@ function gpsWatch() {
 const gpsElapsed = () => G ? (G.paused ? G.run : G.run + (Date.now() - G.t0) / 1000) : 0;
 function gpsPos(pos) {
   if (!G || !G.go) return; const c = pos.coords, p = [Math.round(c.latitude * 1e6) / 1e6, Math.round(c.longitude * 1e6) / 1e6, c.altitude != null ? Math.round(c.altitude * 10) / 10 : null, Math.round(gpsElapsed())];
-  G.lastAcc = c.accuracy; G.err = null; G.here = p;
+  G.lastAcc = c.accuracy; G.err = null; G.here = p; if (typeof gpsSpeedIn === 'function') gpsSpeedIn(c);
   if (c.accuracy > 35) return gpsUi(); // trop imprécis : on attend un meilleur signal
   const last = G.pts.at(-1), v = GSP[G.sp];
   if (last) {
@@ -4563,7 +4571,7 @@ function gpsPos(pos) {
   }
   G.lastTs = pos.timestamp; G.pts.push(p);
   // dénivelé (altitude lissée, seuil de 3 m)
-  if (p[2] != null) { G.alt.push(p[2]); const w = G.alt.slice(-5).slice().sort((a, b) => a - b), a = w[w.length >> 1]; if (G.ref == null) G.ref = a; if (a - G.ref >= 3) { G.dplus += a - G.ref; G.ref = a; } else if (G.ref - a >= 3) G.ref = a; G.altNow = a; }
+  if (typeof gpsDem === 'function') { const was = G.dem; gpsDem(p); if (G.dem && !was) { /* recalcul déjà fait */ } else gpsAltStep(p[2]); } else if (p[2] != null) gpsAltStep(p[2]);
   // kilomètre passé
   const km = Math.floor(G.dist / 1000); if (km > G.splits.length) { const t = gpsElapsed(), prev = G.splits.length ? G.splits.at(-1).t : 0, sec = Math.round(t - prev); G.splits.push({ km, sec, t });
     if (G.vo) say(`Kilomètre ${km}. ${Math.floor(sec / 60)} minutes ${sec % 60}. Total ${Math.floor(t / 60)} minutes.`); haptic([30, 60, 30]); }
@@ -4575,13 +4583,13 @@ function gpsGrade() { const P = G.pts; if (P.length < 4 || P.at(-1)[2] == null) 
 function gpsCurPace() { const P = G.pts; if (P.length < 3) return null; let d = 0, i = P.length - 1; while (i > 0 && P.at(-1)[3] - P[i - 1][3] <= 30) { d += hav2(P[i - 1], P[i]); i--; } const dt = P.at(-1)[3] - P[i][3]; return dt >= 8 && d > 10 ? dt / d * 1000 : null; }
 function gpsPause(auto) { if (!G || G.paused) return; G.run = gpsElapsed(); G.paused = true; G.auto = !!auto; if (G.vo) say(auto ? 'Pause automatique' : 'Pause'); gpsUi(); gpsPersist(); }
 function gpsResume() { if (!G || !G.paused) return; G.t0 = Date.now(); G.paused = false; G.auto = false; G.stillSince = null; if (G.vo) say('Reprise'); gpsUi(); }
-function gpsPersist() { try { localStorage.setItem(GPS_KEY, JSON.stringify({ sp: G.sp, ap: G.ap, vo: G.vo, run: gpsElapsed(), pts: G.pts, dist: G.dist, dplus: G.dplus, splits: G.splits, at: Date.now() })); } catch (e) {} }
+function gpsPersist() { try { localStorage.setItem(GPS_KEY, JSON.stringify({ sp: G.sp, ap: G.ap, vo: G.vo, run: gpsElapsed(), pts: G.pts, dist: G.dist, dplus: G.dplus, dminus: G.dminus, vmax: G.vmax, splits: G.splits, at: Date.now() })); } catch (e) {} }
 function gpsRender() {
   let el = $('#gps'); if (!el) { el = document.createElement('div'); el.id = 'gps'; document.body.appendChild(el); } document.body.style.overflow = 'hidden';
   const v = GSP[G.sp];
-  el.innerHTML = `<div class="gps-map" id="gpsMap"></div><div class="gps-top"><span>${v.ic} ${v.n}</span><span id="gpsSig">📡 recherche…</span></div>
+  el.innerHTML = `<div class="gps-map" id="gpsMap"></div><div class="gps-top"><span>${v.ic} ${v.n}</span><span id="gpsSig">📡 recherche…</span>${reliefBtn()}<button class="relief-btn" onclick="gmSheet()" title="Indicateurs">📊</button></div>
     <div class="gps-panel">${G.iv ? '<div id="gpsIv" class="gps-iv"></div>' : ''}<div class="gps-big" id="gpsT">0:00</div>
-      <div class="gps-grid"><div><b id="gpsD">0,00</b><small>km</small></div><div><b id="gpsP">—</b><small>allure /km</small></div><div><b id="gpsA">—</b><small>moyenne /km</small></div><div><b id="gpsG">—</b><small>pente</small></div><div><b id="gpsZ">0</b><small>D+ m</small></div><div><b id="gpsK">—</b><small>dernier km</small></div></div>
+      <div class="gps-grid" id="gpsGrid">${gmGrid()}</div>
       <div class="gps-btns"><button class="btn" id="gpsPB" onclick="G.paused?gpsResume():gpsPause()">⏸ Pause</button><button class="btn dan" onclick="gpsStop()">■ Terminer</button></div></div>
     <div class="gps-cd" id="gpsCd">3</div>`;
   loadMap().then(() => { if (!G || !$('#gpsMap')) return;
@@ -4600,8 +4608,7 @@ function gpsMapUpd() {
 }
 function gpsUi() {
   if (!G || !$('#gps')) return; if (G.iv && typeof ivTick === 'function') ivTick(); const t = gpsElapsed(), set = (id, v) => { const e = $('#' + id); if (e) e.textContent = v; };
-  set('gpsT', fmtClock(t)); set('gpsD', (G.dist / 1000).toFixed(2).replace('.', ',')); const cp = gpsCurPace(); set('gpsP', G.paused ? '—' : cp ? pace(cp / 60) : '—');
-  set('gpsA', G.dist > 50 ? fmtPace(t, G.dist) : '—'); const g = gpsGrade(); set('gpsG', g == null ? '—' : (g > 0 ? '+' : '') + Math.round(g) + ' %'); set('gpsZ', Math.round(G.dplus)); set('gpsK', G.splits.length ? pace(G.splits.at(-1).sec / 60) : '—');
+  set('gpsT', fmtClock(t)); gmUpdate();
   const sig = $('#gpsSig'); if (sig) sig.textContent = G.err ? '⚠️ ' + G.err : G.lastAcc == null ? '📡 recherche du signal…' : G.lastAcc <= 12 ? '📡 GPS précis' : G.lastAcc <= 35 ? '📡 GPS moyen' : '📡 GPS faible';
   const pb = $('#gpsPB'); if (pb) pb.textContent = G.paused ? (G.auto ? '▶ Reprendre (pause auto)' : '▶ Reprendre') : '⏸ Pause';
   $('#gps').classList.toggle('paused', G.paused);
@@ -4611,7 +4618,7 @@ function gpsStop() {
   if (G.dist < 50 && !confirm('Moins de 50 m enregistrés. Arrêter sans enregistrer ?')) return; gpsEnd();
   if (G.dist < 50) { gpsClear(); return; }
   gpsPause(); const sp = G.sp === 'marche' ? 'marche' : G.sp;
-  sheet(`<h2>🏁 Bravo !</h2><div class="grid3" style="margin:10px 0"><div class="kpi"><div class="l">Distance</div><div class="v">${(G.dist / 1000).toFixed(2).replace('.', ',')}<small> km</small></div></div><div class="kpi"><div class="l">Temps</div><div class="v">${fmtClock(t)}</div></div><div class="kpi"><div class="l">Allure</div><div class="v">${fmtPace(t, G.dist)}</div></div></div>
+  sheet(`<h2>🏁 Bravo !</h2><div class="grid3" style="margin:10px 0"><div class="kpi"><div class="l">Distance</div><div class="v">${(G.dist / 1000).toFixed(2).replace('.', ',')}<small> km</small></div></div><div class="kpi"><div class="l">Temps</div><div class="v">${fmtClock(t)}</div></div><div class="kpi"><div class="l">${['velo', 'ski'].includes(G.sp) ? 'Vitesse moy.' : 'Allure'}</div><div class="v">${['velo', 'ski'].includes(G.sp) ? kmh(G.dist / Math.max(1, t)) + '<small> km/h</small>' : fmtPace(t, G.dist)}</div></div></div>
     <label class="f">Nom<input class="in" id="gN" value="${G.iv ? esc(G.iv.n) : GSP[G.sp].n + ' ' + (new Date().getHours() < 12 ? 'du matin' : new Date().getHours() < 18 ? 'de l’après-midi' : 'du soir')}"></label>
     <label class="f">Effort ressenti (1 = très facile, 10 = maximal)<input type="range" min="1" max="10" value="6" id="gR" oninput="$('#gRv').textContent=this.value" style="width:100%"><b id="gRv">6</b>/10</label>
     <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="if(confirm('Supprimer cette sortie ?')){gpsClear();closeSheet()}">Supprimer</button><button class="btn pri" onclick="gpsSave('${sp}')">Enregistrer</button></div>`);
@@ -4619,11 +4626,12 @@ function gpsStop() {
 function gpsEnd() { try { G.map && G.map.remove(); } catch (e) {} G.map = null; if (G.wid != null) navigator.geolocation.clearWatch(G.wid); clearInterval(G.tick); const el = $('#gps'); if (el) el.remove(); document.body.style.overflow = ''; if (!S.awakeAll) awakeOff(); }
 function gpsClear() { try { localStorage.removeItem(GPS_KEY); } catch (e) {} G = null; }
 async function gpsSave(sp) {
-  const P = trkSimplify(G.pts), st = trkStats(P), id = uid(), t = gpsElapsed();
+  const P = trkSimplify(G.pts), st = trkStats(P), id = uid(), t = gpsElapsed(), vmax = G.vmax, dem = G.dem, dmin = G.dminus;
   const s = { id, date: today(), sport: sp, nom: ($('#gN').value || GSP[G.sp].n).slice(0, 60), dur: Math.max(1, Math.round(t / 60)), dist: +(G.dist / 1000).toFixed(2), rpe: +$('#gR').value, notes: typeof ivNotes === 'function' ? ivNotes(G.iv) : '', ...(G.iv && G.iv.res.length ? { iv: G.iv.res } : {}), trk: P.length,
     ext: { src: 'gps', start: new Date(Date.now() - t * 1000).toISOString().slice(0, 16) }, splits: st.splits.filter(x => !x.part).map(x => x.sec) };
   if (SPORTS[sp] && SPORTS[sp].deniv) s.deniv = Math.round(G.dplus);
-  await trkPut(id, P); gpsClear(); closeSheet(); addSession(s); setTimeout(() => openSession(id), 400);
+  if (vmax) s.vmax = +(vmax * 3.6).toFixed(1); if (dmin) s.dminus = Math.round(dmin); if (dem) s.altSrc = 'dem';
+  await trkPut(id, P); gpsClear(); closeSheet(); addSession(s); setTimeout(() => openSession(id), 400); if (typeof demFixSession === 'function') setTimeout(() => demFixSession(id), 1500);
 }
 // reprise après fermeture accidentelle de l’appli
 function gpsResumeCheck() {
@@ -4633,7 +4641,7 @@ function gpsResumeCheck() {
     <div class="grid2"><button class="btn" onclick="localStorage.removeItem('${GPS_KEY}');closeSheet()">Abandonner</button><button class="btn pri" onclick="closeSheet();gpsRestore()">Reprendre</button></div>`), 900);
 }
 function gpsRestore() {
-  const o = JSON.parse(localStorage.getItem(GPS_KEY)); G = { sp: o.sp, ap: o.ap, vo: o.vo, t0: Date.now(), run: o.run, paused: true, auto: false, pts: o.pts, dist: o.dist, alt: o.pts.map(p => p[2]).filter(x => x != null).slice(-5), dplus: o.dplus, ref: null, splits: o.splits || [], go: true };
+  const o = JSON.parse(localStorage.getItem(GPS_KEY)); G = { sp: o.sp, ap: o.ap, vo: o.vo, t0: Date.now(), run: o.run, paused: true, auto: false, pts: o.pts, dist: o.dist, alt: o.pts.map(p => p[2]).filter(x => x != null).slice(-5), dplus: o.dplus, dminus: o.dminus || 0, vmax: o.vmax || 0, start: Date.now() - o.run * 1000, ref: null, splits: o.splits || [], go: true };
   G.here = o.pts.at(-1); awakeOn(); gpsRender(); const cd = $('#gpsCd'); if (cd) cd.remove(); gpsWatch(); gpsUi();
 }
 
@@ -4687,6 +4695,11 @@ function stravaCard() {
 function stravaBoot() {
   const q = new URLSearchParams(location.search); if (q.get('strava') === 'ok') { history.replaceState(null, '', location.pathname); setTimeout(() => toast('🟧 Strava connecté : import des activités…', 3000), 600); }
   if (STV().k) { stravaStatus().then(() => { if (STV().on && Date.now() - (STV().at || 0) > 36e5) stravaSync(); }); }
+}
+
+function trkSpeedLine(s) {
+  if (!s.dist || !s.dur) return ''; const v = s.dist / ((s.dur || 1) / 60);
+  return `<div class="mu small" style="margin:-4px 0 8px">🚀 Vitesse moy. <b>${v.toFixed(1).replace('.', ',')} km/h</b>${s.vmax ? ` · max <b>${String(s.vmax).replace('.', ',')} km/h</b>` : ''}${s.deniv != null ? ` · D+ <b>${s.deniv} m</b>` : ''}${s.dminus ? ` · D− <b>${s.dminus} m</b>` : ''}</div>`;
 }
 
 // =====================================================================
@@ -5470,6 +5483,129 @@ function tmodShow(id, fresh) {
 function tmodDueCard() {
   const d = tmodDueK(); if (!d.length || retestDue()) return '';
   return `<div class="card row" onclick="tmodHub()" style="cursor:pointer"><div class="em" style="font-size:26px">🔬</div><div style="flex:1"><b>8 semaines depuis votre test ${d.map(k => TMOD[k].n.toLowerCase()).join(', ')}</b><div class="mu small">Refaites-le pour mesurer vos progrès.</div></div>${ic('right')}</div>`;
+}
+
+// ===================== v7.6 — Relief sur la carte, altitude précise, indicateurs GPS personnalisables =====================
+
+// ---------- Relief : ombrage + courbes de niveau (données d’altitude libres, sans clé) ----------
+const DEM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png', DEM_ATTR = 'Relief © Mapzen / AWS Terrain Tiles';
+const reliefOn = () => S.mapRelief !== false;
+function demSrc() {
+  if (window.__demSrc || !window.mlcontour || !window.maplibregl) return window.__demSrc || null;
+  try { const d = new mlcontour.DemSource({ url: DEM_URL, encoding: 'terrarium', maxzoom: 13, worker: true }); d.setupMaplibre(maplibregl); window.__demSrc = d; } catch (e) { window.__demSrc = null; }
+  return window.__demSrc;
+}
+function reliefAdd(m) {
+  if (m.getSource('dem')) return; const d = demSrc(), L = m.getStyle().layers || [], vis = reliefOn() ? 'visible' : 'none';
+  const firstLine = (L.find(l => l.type === 'line') || {}).id, firstSym = (L.find(l => l.type === 'symbol') || {}).id;
+  m.addSource('dem', { type: 'raster-dem', encoding: 'terrarium', tiles: [d ? d.sharedDemProtocolUrl : DEM_URL], tileSize: 256, maxzoom: 13, attribution: DEM_ATTR });
+  m.addLayer({ id: 'relief', type: 'hillshade', source: 'dem', layout: { visibility: vis }, paint: { 'hillshade-exaggeration': .45, 'hillshade-shadow-color': '#000000', 'hillshade-highlight-color': 'rgba(255,255,255,.18)', 'hillshade-accent-color': '#000000' } }, firstLine);
+  if (!d) return;
+  m.once('idle', () => { try { if (m.getSource('contours')) return; const L2 = m.getStyle().layers || [], firstSym = (L2.find(l => l.type === 'symbol') || {}).id, tf = ((L2.find(l => l.type === 'symbol' && l.layout && l.layout['text-font']) || {}).layout || {})['text-font'] || ['Noto Sans Regular'], vis = reliefOn() ? 'visible' : 'none'; // courbes ajoutées une fois la carte prête (sinon tuiles vides)
+    m.addSource('contours', { type: 'vector', maxzoom: 15, tiles: [d.contourProtocolUrl({ multiplier: 1, thresholds: { 11: [100, 500], 12: [50, 250], 13: [20, 100], 14: [10, 50], 15: [5, 25] }, elevationKey: 'ele', levelKey: 'level', contourLayer: 'contours' })] });
+    m.addLayer({ id: 'courbes', type: 'line', source: 'contours', 'source-layer': 'contours', layout: { visibility: vis, 'line-join': 'round' }, paint: { 'line-color': 'rgba(214,180,120,.55)', 'line-width': ['match', ['get', 'level'], 1, 1.1, .5] } }, firstSym);
+    m.addLayer({ id: 'courbes-txt', type: 'symbol', source: 'contours', 'source-layer': 'contours', filter: ['>', ['get', 'level'], 0], layout: { visibility: vis, 'symbol-placement': 'line', 'text-size': 10, 'text-field': ['concat', ['number-format', ['get', 'ele'], {}], ' m'], 'text-font': tf }, paint: { 'text-color': '#e7c98f', 'text-halo-color': 'rgba(0,0,0,.7)', 'text-halo-width': 1.2 } }, firstSym);
+  } catch (e) {} });
+}
+function reliefToggle() {
+  S.mapRelief = !reliefOn(); save(); const v = reliefOn() ? 'visible' : 'none';
+  [G && G.map, window.__trkMap].forEach(m => { try { m && ['relief', 'courbes', 'courbes-txt'].forEach(id => m.getLayer(id) && m.setLayoutProperty(id, 'visibility', v)); } catch (e) {} });
+  document.querySelectorAll('.relief-btn').forEach(b => b.classList.toggle('on', reliefOn()));
+  toast(reliefOn() ? '⛰️ Relief et courbes de niveau affichés' : 'Relief masqué');
+}
+const reliefBtn = () => `<button class="relief-btn ${reliefOn() ? 'on' : ''}" onclick="event.stopPropagation();reliefToggle()" title="Relief">⛰️</button>`;
+
+// ---------- Altitude précise : lue sur le modèle de terrain plutôt que sur le GPS du téléphone (±10-20 m) ----------
+const DEM_Z = 13, DEMT = new Map();
+function demTile(x, y) {
+  const k = x + '/' + y; if (DEMT.has(k)) return DEMT.get(k);
+  const pr = new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, 256, 256).data, a = new Float32Array(65536); for (let i = 0; i < 65536; i++) a[i] = d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768; pr.v = a; res(a); } catch (e) { pr.v = null; res(null); } };
+    im.onerror = () => { pr.v = null; res(null); }; im.src = DEM_URL.replace('{z}', DEM_Z).replace('{x}', x).replace('{y}', y); });
+  DEMT.set(k, pr); if (DEMT.size > 60) DEMT.delete(DEMT.keys().next().value); return pr;
+}
+function demXY(lat, lon) { const n = 2 ** DEM_Z, x = (lon + 180) / 360 * n, r = lat * Math.PI / 180, y = (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n; return [x, y]; }
+function demSample(a, fx, fy) { // interpolation bilinéaire dans une tuile
+  const px = Math.min(254.999, Math.max(0, fx * 256 - .5)), py = Math.min(254.999, Math.max(0, fy * 256 - .5)), x0 = px | 0, y0 = py | 0, dx = px - x0, dy = py - y0, i = y0 * 256 + x0;
+  return a[i] * (1 - dx) * (1 - dy) + a[i + 1] * dx * (1 - dy) + a[i + 256] * (1 - dx) * dy + a[i + 257] * dx * dy;
+}
+// renvoie l’altitude si la tuile est déjà chargée (sinon lance le chargement et renvoie undefined)
+function demAt(lat, lon) {
+  if (S.demAlt === false) return undefined; const [x, y] = demXY(lat, lon), tx = Math.floor(x), ty = Math.floor(y), pr = demTile(tx, ty);
+  if (!('v' in pr) || !pr.v) return undefined; const v = demSample(pr.v, x - tx, y - ty); return v > -500 && v < 9000 ? Math.round(v * 10) / 10 : undefined;
+}
+async function demFix(P) {
+  const need = new Set(P.map(p => { const [x, y] = demXY(p[0], p[1]); return Math.floor(x) + '/' + Math.floor(y); }));
+  if (need.size > 40) return null; const ok = await Promise.all([...need].map(k => { const [x, y] = k.split('/'); return demTile(+x, +y); }));
+  if (ok.some(a => !a)) return null; return P.map(p => { const a = demAt(p[0], p[1]); return [p[0], p[1], a != null ? a : p[2], p[3]]; });
+}
+async function demFixSession(id, ask) {
+  const s = S.sessions.find(x => x.id === id), P = await trkGet(id); if (!s || !P) return;
+  if (ask) toast('⛰️ Lecture du relief…');
+  const Q = await demFix(P); if (!Q) { if (ask) toast('Relief indisponible (connexion ?) : réessayez plus tard'); return; }
+  const st = trkStats(Q); await trkPut(id, Q); s.altSrc = 'dem'; if (SPORTS[s.sport] && SPORTS[s.sport].deniv || s.deniv != null) s.deniv = Math.round(st.dplus); save();
+  if (ask) { toast(`✅ Altitude corrigée : D+ ${Math.round(st.dplus)} m`); openSession(id); }
+}
+// pendant la sortie : remplace l’altitude GPS par celle du relief et recalcule D+ / D−
+function gpsDem(p) {
+  const a = demAt(p[0], p[1]); if (a == null) return;
+  p[2] = a; if (G.dem) return; G.dem = true; // première valeur : on réécrit tout ce qui précède
+  G.pts.forEach(q => { const b = demAt(q[0], q[1]); q[2] = b != null ? b : null; }); gpsAltRecalc();
+}
+function gpsAltRecalc() { G.alt = []; G.ref = null; G.dplus = 0; G.dminus = 0; G.pts.forEach(q => gpsAltStep(q[2])); }
+function gpsAltStep(v) {
+  if (v == null) return; G.alt.push(v); const w = G.alt.slice(-5).slice().sort((a, b) => a - b), a = w[w.length >> 1];
+  if (G.ref == null) G.ref = a; if (a - G.ref >= 3) { G.dplus += a - G.ref; G.ref = a; } else if (G.ref - a >= 3) { G.dminus = (G.dminus || 0) + G.ref - a; G.ref = a; } G.altNow = a;
+}
+
+// ---------- Vitesse ----------
+function gpsSpeed() { // m/s, lissée
+  if (!G || G.paused) return 0;
+  if (G.cs && Date.now() - G.cs.t < 5000) return G.cs.e;
+  const P = G.pts, win = ['velo', 'ski'].includes(G.sp) ? 10 : 20; if (P.length < 3) return 0; let d = 0, i = P.length - 1;
+  while (i > 0 && P.at(-1)[3] - P[i - 1][3] <= win) { d += hav2(P[i - 1], P[i]); i--; } const dt = P.at(-1)[3] - P[i][3]; return dt >= 4 ? d / dt : 0;
+}
+function gpsSpeedIn(c) { // vitesse mesurée par le GPS (effet Doppler), plus réactive
+  if (c.speed == null || c.speed < 0 || c.accuracy > 25) return; const v = GSP[G.sp].vmax; if (c.speed > v * 1.3) return;
+  G.cs = { v: c.speed, e: G.cs && Date.now() - G.cs.t < 5000 ? G.cs.e * .55 + c.speed * .45 : c.speed, t: Date.now() };
+  if (!G.paused && G.go) G.vmax = Math.max(G.vmax || 0, G.cs.e);
+}
+const kmh = ms => (ms * 3.6).toFixed(1).replace('.', ',');
+
+// ---------- Indicateurs en direct (choisis par l’utilisateur) ----------
+const GM = {
+  dist: { n: 'Distance', u: 'km', v: () => (G.dist / 1000).toFixed(2).replace('.', ',') },
+  spd: { n: 'Vitesse', u: 'km/h', v: () => { const s = gpsSpeed(); return s > .3 ? kmh(s) : '—'; } },
+  pace: { n: 'Allure', u: '/km', v: () => { const cp = G.paused ? 0 : gpsCurPace(); return cp ? pace(cp / 60) : '—'; } },
+  avgspd: { n: 'Vitesse moy.', u: 'km/h', v: () => { const t = gpsElapsed(); return G.dist > 50 && t ? kmh(G.dist / t) : '—'; } },
+  avgpace: { n: 'Allure moy.', u: '/km', v: () => G.dist > 50 ? fmtPace(gpsElapsed(), G.dist) : '—' },
+  vmax: { n: 'Vitesse max', u: 'km/h', v: () => G.vmax ? kmh(G.vmax) : '—' },
+  lastkm: { n: 'Dernier km', u: 'temps', v: () => G.splits.length ? fmtClock(G.splits.at(-1).sec) : '—' },
+  curkm: { n: 'Km en cours', u: 'temps', v: () => fmtClock(Math.round(gpsElapsed() - (G.splits.length ? G.splits.at(-1).t : 0))) },
+  grade: { n: 'Pente', u: '%', v: () => { const g = gpsGrade(); return g == null ? '—' : (g > 0 ? '+' : '') + Math.round(g); } },
+  dplus: { n: 'D+', u: 'm', v: () => Math.round(G.dplus) },
+  dminus: { n: 'D−', u: 'm', v: () => Math.round(G.dminus || 0) },
+  alt: { n: 'Altitude', u: 'm', v: () => G.altNow != null ? Math.round(G.altNow) : '—' },
+  vam: { n: 'Montée', u: 'm/h', v: () => { const P = G.pts, t = P.length ? P.at(-1)[3] : 0; let j = P.length - 1; while (j > 0 && t - P[j][3] < 300) j--; if (j < 0 || t - (P[j] || [])[3] < 60 || P[j][2] == null || P.at(-1)[2] == null) return '—'; const v = (P.at(-1)[2] - P[j][2]) / (t - P[j][3]) * 3600; return v > 0 ? Math.round(v) : 0; } },
+  cal: { n: 'Calories', u: 'kcal ≈', v: () => Math.round(G.dist / 1000 * ((bodyKg && bodyKg()) || 70) * ({ course: 1, marche: .7, velo: .3, ski: .55 }[G.sp] || .8) * (1 + (G.dplus / Math.max(1, G.dist)) * 6)) },
+  clock: { n: 'Heure', u: '', v: () => new Date().toTimeString().slice(0, 5) },
+  moving: { n: 'Temps total', u: 'pauses incl.', v: () => fmtClock(Math.round((Date.now() - (G.start || Date.now())) / 1000)) }
+};
+const GM_DEF = { course: ['dist', 'pace', 'spd', 'avgpace', 'lastkm', 'grade', 'dplus', 'alt', 'cal'], marche: ['dist', 'spd', 'pace', 'avgspd', 'grade', 'dplus', 'alt', 'cal', 'clock'], velo: ['dist', 'spd', 'avgspd', 'vmax', 'grade', 'dplus', 'alt', 'vam', 'cal'], ski: ['dist', 'spd', 'vmax', 'avgspd', 'alt', 'dminus', 'dplus', 'grade', 'clock'] };
+const gmList = sp => ((S.gpsMet || {})[sp] || GM_DEF[sp] || GM_DEF.course).filter(k => GM[k]);
+const gmGrid = () => gmList(G.sp).map(k => `<div><b id="gm_${k}">—</b><small>${GM[k].n}${GM[k].u ? ' · ' + GM[k].u : ''}</small></div>`).join('');
+function gmUpdate() { gmList(G.sp).forEach(k => { const e = $('#gm_' + k); if (e) { let v = '—'; try { v = GM[k].v(); } catch (x) {} e.textContent = v; } }); }
+let GMSEL = null;
+function gmSheet(sp) {
+  sp = sp || (G && G.sp) || 'course'; GMSEL = GMSEL && GMSEL.sp === sp ? GMSEL : { sp, l: gmList(sp).slice() }; const L = GMSEL.l;
+  sheet(`<h2>📊 Indicateurs en direct</h2><p class="mu small">${GSP[sp].ic} ${GSP[sp].n} · choisissez jusqu’à 9 indicateurs, dans l’ordre où vous les touchez.</p>
+    <div class="gm-pick">${Object.entries(GM).map(([k, m]) => { const i = L.indexOf(k); return `<button class="${i >= 0 ? 'on' : ''}" onclick="gmPick('${k}')">${i >= 0 ? `<i>${i + 1}</i>` : ''}<b>${m.n}</b><small>${m.u}</small></button>`; }).join('')}</div>
+    <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="GMSEL.l=GM_DEF['${sp}'].slice();gmSheet('${sp}')">Par défaut</button><button class="btn pri" onclick="gmSave()">${ic('check')}Enregistrer</button></div>`);
+}
+function gmPick(k) { const L = GMSEL.l, i = L.indexOf(k); if (i >= 0) L.splice(i, 1); else if (L.length >= 9) return toast('9 indicateurs maximum : retirez-en un'); else L.push(k); gmSheet(GMSEL.sp); }
+function gmSave() {
+  if (GMSEL.l.length < 2) return toast('Choisissez au moins 2 indicateurs'); S.gpsMet = S.gpsMet || {}; S.gpsMet[GMSEL.sp] = GMSEL.l.slice(); save(); closeSheet();
+  const g = $('#gpsGrid'); if (g && G) { g.innerHTML = gmGrid(); gmUpdate(); } toast('✅ Indicateurs enregistrés'); GMSEL = null;
 }
 
 </script>
