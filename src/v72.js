@@ -27,10 +27,11 @@ function mkMap(el, opt, onStyle) {
 const ll = p => [p[1], p[0]]; // [lat, lon] → [lon, lat]
 // ---------- calculs sur un tracé : points [lat, lon, altitude|null, secondes] ----------
 const hav2 = (a, b) => { const R = 6371000, r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r, x = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.min(1, Math.sqrt(x))); };
-function trkSimplify(P, maxN = 900) {
-  if (!P || P.length < 2) return P || []; const out = [P[0]];
-  for (let i = 1; i < P.length - 1; i++) if (hav2(out.at(-1), P[i]) >= 6) out.push(P[i]);
-  out.push(P.at(-1)); if (out.length <= maxN) return out;
+function trkSimplify(P, maxN = 4000) {
+  if (!P || P.length < 2) return P || []; let out = [P[0]];
+  for (let i = 1; i < P.length - 1; i++) if (hav2(out.at(-1), P[i]) >= 2) out.push(P[i]);
+  out.push(P.at(-1)); if (typeof trkDP === 'function') { let e = 1; out = trkDP(out, e); while (out.length > maxN && e < 200) { e *= 1.6; out = trkDP(out, e); } return out; }
+  if (out.length <= maxN) return out;
   const step = (out.length - 1) / (maxN - 1), r = []; for (let i = 0; i < maxN; i++) r.push(out[Math.round(i * step)]); return r;
 }
 // altitude lissée (médiane glissante) : le GPS du téléphone est bruité
@@ -116,21 +117,23 @@ function gpsSheet() {
 }
 function gpsStart(sp, ap, vo, iv) {
   closeSheet(); G = { sp, ap, vo, iv: iv || null, route: typeof rtLive === 'function' && !iv ? rtLive() : null, t0: Date.now(), run: 0, pausedAt: null, paused: false, auto: false, pts: [], dist: 0, alt: [], dplus: 0, dminus: 0, vmax: 0, cs: null, dem: false, start: Date.now(), ref: null, splits: [], lastAcc: null, stillSince: null, map: null, line: null, dot: null };
-  awakeOn(); gpsRender(); gpsCount(3);
+  awakeOn(); gpsRender(); if (typeof gpsWarmStart === 'function') gpsWarmStart(); else gpsCount(3);
 }
 function gpsCount(n) {
-  const el = $('#gpsCd'); if (n <= 0) { if (el) el.remove(); G.t0 = Date.now(); G.go = true; if (G.vo) say('C’est parti'); gpsWatch(); return; }
+  const el = $('#gpsCd'); if (n <= 0) { if (el) el.remove(); G.t0 = Date.now(); G.go = true; if (G.vo) say('C’est parti'); if (G.wid == null) gpsWatch(); return; }
   if (el) el.textContent = n; if (G.vo) say(String(n)); setTimeout(() => gpsCount(n - 1), 1000);
 }
 function gpsWatch() {
   G.wid = navigator.geolocation.watchPosition(gpsPos, e => { G.err = e.code === 1 ? 'Autorisez la localisation pour Safari (Réglages › Confidentialité › Service de localisation)' : 'Signal GPS perdu'; gpsUi(); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   G.tick = setInterval(gpsUi, 1000);
 }
-const gpsElapsed = () => G ? (G.paused ? G.run : G.run + (Date.now() - G.t0) / 1000) : 0;
+const gpsElapsed = () => G && G.go !== false && (G.go || !G.warm) ? (G.paused ? G.run : G.run + (Date.now() - G.t0) / 1000) : 0;
 function gpsPos(pos) {
-  if (!G || !G.go) return; const c = pos.coords, p = [Math.round(c.latitude * 1e6) / 1e6, Math.round(c.longitude * 1e6) / 1e6, c.altitude != null ? Math.round(c.altitude * 10) / 10 : null, Math.round(gpsElapsed())];
+  if (!G) return; if (!G.go) { if (G.warm && typeof gpsWarm === 'function') gpsWarm(pos); return; } const c = pos.coords, p = [Math.round(c.latitude * 1e6) / 1e6, Math.round(c.longitude * 1e6) / 1e6, c.altitude != null ? Math.round(c.altitude * 10) / 10 : null, Math.round(gpsElapsed())];
   G.lastAcc = c.accuracy; G.err = null; G.here = p; if (typeof gpsSpeedIn === 'function') gpsSpeedIn(c);
   if (c.accuracy > 35) return gpsUi(); // trop imprécis : on attend un meilleur signal
+  let kh = -1; // filtre de Kalman : position lissée, points aberrants écartés
+  if (typeof kfStep === 'function' && S.gpsKf !== false) { if (!G.kf) G.kf = kfNew(c.latitude, c.longitude, pos.timestamp, KF_SA[G.sp] || 1.5); const f = kfStep(G.kf, c.latitude, c.longitude, c.accuracy, pos.timestamp, c.speed, c.heading); if (!f) return gpsUi(); p[0] = Math.round(f.lat * 1e6) / 1e6; p[1] = Math.round(f.lon * 1e6) / 1e6; kh = f.h; }
   const last = G.pts.at(-1), v = GSP[G.sp];
   if (last) {
     const d = hav2(last, p), dt = Math.max(1, (pos.timestamp - (G.lastTs || pos.timestamp)) / 1000), spd = d / dt;
@@ -138,10 +141,10 @@ function gpsPos(pos) {
     // pause automatique
     if (G.ap) { if (spd < v.ap) { G.stillSince = G.stillSince || Date.now(); if (!G.paused && Date.now() - G.stillSince > 12000) gpsPause(true); }
       else { G.stillSince = null; if (G.paused && G.auto) gpsResume(); } }
-    if (G.paused || d < 3) { G.lastTs = pos.timestamp; return gpsUi(); }
+    if (G.paused || d < (kh >= 0 ? 1.5 : 3)) { G.lastTs = pos.timestamp; return gpsUi(); }
     G.dist += d;
   }
-  G.lastTs = pos.timestamp; G.pts.push(p); if (G.route && typeof rtStep === 'function') rtStep(p, c.accuracy);
+  G.lastTs = pos.timestamp; G.pts.push(p); if (kh >= 0 && G.kf.hist[kh]) G.kf.hist[kh].idx = G.pts.length - 1; if (G.route && typeof rtStep === 'function') rtStep(p, c.accuracy);
   // dénivelé (altitude lissée, seuil de 3 m)
   if (typeof gpsDem === 'function') { const was = G.dem; gpsDem(p); if (G.dem && !was) { /* recalcul déjà fait */ } else gpsAltStep(p[2]); } else if (p[2] != null) gpsAltStep(p[2]);
   // kilomètre passé
@@ -183,7 +186,7 @@ function gpsMapUpd() {
 function gpsUi() {
   if (!G || !$('#gps')) return; if (G.iv && typeof ivTick === 'function') ivTick(); const t = gpsElapsed(), set = (id, v) => { const e = $('#' + id); if (e) e.textContent = v; };
   set('gpsT', fmtClock(t)); gmUpdate(); if (typeof vocTick === 'function') vocTick();
-  const sig = $('#gpsSig'); if (sig) sig.textContent = G.err ? '⚠️ ' + G.err : G.lastAcc == null ? '📡 recherche du signal…' : G.lastAcc <= 12 ? '📡 GPS précis' : G.lastAcc <= 35 ? '📡 GPS moyen' : '📡 GPS faible';
+  const sig = $('#gpsSig'); if (sig) sig.textContent = G.err ? '⚠️ ' + G.err : G.lastAcc == null ? '📡 recherche du signal…' : (G.lastAcc <= 12 ? '📡 GPS précis' : G.lastAcc <= 35 ? '📡 GPS moyen' : '📡 GPS faible') + ` ±${Math.round(G.lastAcc)} m`;
   const pb = $('#gpsPB'); if (pb) pb.textContent = G.paused ? (G.auto ? '▶ Reprendre (pause auto)' : '▶ Reprendre') : '⏸ Pause';
   $('#gps').classList.toggle('paused', G.paused);
 }
@@ -197,9 +200,10 @@ function gpsStop() {
     <label class="f">Effort ressenti (1 = très facile, 10 = maximal)<input type="range" min="1" max="10" value="6" id="gR" oninput="$('#gRv').textContent=this.value" style="width:100%"><b id="gRv">6</b>/10</label>
     <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="if(confirm('Supprimer cette sortie ?')){gpsClear();closeSheet()}">Supprimer</button><button class="btn pri" onclick="gpsSave('${sp}')">Enregistrer</button></div>`);
 }
-function gpsEnd() { try { G.map && G.map.remove(); } catch (e) {} G.map = null; if (G.wid != null) navigator.geolocation.clearWatch(G.wid); clearInterval(G.tick); const el = $('#gps'); if (el) el.remove(); document.body.style.overflow = ''; if (!S.awakeAll) awakeOff(); }
+function gpsEnd() { try { G.map && G.map.remove(); } catch (e) {} G.map = null; if (G.wid != null) navigator.geolocation.clearWatch(G.wid); clearInterval(G.tick); clearInterval(G.warmT); const el = $('#gps'); if (el) el.remove(); document.body.style.overflow = ''; if (!S.awakeAll) awakeOff(); }
 function gpsClear() { try { localStorage.removeItem(GPS_KEY); } catch (e) {} G = null; }
 async function gpsSave(sp) {
+  if (typeof gpsSmoothApply === 'function') gpsSmoothApply();
   const P = trkSimplify(G.pts), st = trkStats(P), id = uid(), t = gpsElapsed(), vmax = G.vmax, dem = G.dem, dmin = G.dminus;
   const s = { id, date: today(), sport: sp, nom: ($('#gN').value || GSP[G.sp].n).slice(0, 60), dur: Math.max(1, Math.round(t / 60)), dist: +(G.dist / 1000).toFixed(2), rpe: +$('#gR').value, notes: typeof ivNotes === 'function' ? ivNotes(G.iv) : '', ...(G.iv && G.iv.res.length ? { iv: G.iv.res } : {}), trk: P.length,
     ext: { src: 'gps', start: new Date(Date.now() - t * 1000).toISOString().slice(0, 16) }, splits: st.splits.filter(x => !x.part).map(x => x.sec) };
