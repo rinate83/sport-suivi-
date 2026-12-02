@@ -110,6 +110,6 @@ async function snapRestore(k) {
 }
 // plusieurs onglets ouverts : on suit les changements faits ailleurs pour ne jamais écraser une version plus récente
 window.addEventListener('storage', e => {
-  if (e.key !== KEY || !e.newValue) return;
+  if (e.key !== 'apexfit_v3' || !e.newValue) return;
   try { const o = JSON.parse(e.newValue); if (o && o.v === 3 && (o._ts || 0) > (S._ts || 0)) { S = migrate(Object.assign(blank(), o)); if (!L && !TS) render(); } } catch (x) {}
 });

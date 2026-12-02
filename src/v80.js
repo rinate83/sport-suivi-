@@ -55,7 +55,7 @@ const FEAT = [
 ];
 let SRCH = '';
 function searchSheet() {
-  sheet(`<h2>🔍 Rechercher</h2><input class="in" id="srchI" type="search" placeholder="Pesée, GPS, PDF, Strava, squat, Murph…" value="${esc(SRCH)}" oninput="SRCH=this.value;searchRun()" autocomplete="off" style="font-size:17px">
+  sheet(`<h2>🔍 Rechercher</h2><input class="in" id="srchI" type="search" placeholder="Fonction, exercice…" value="${esc(SRCH)}" oninput="SRCH=this.value;searchRun()" autocomplete="off" style="font-size:17px">
     <div id="srchR" style="margin-top:10px"></div>`);
   searchRun(); setTimeout(() => { const i = $('#srchI'); if (i) i.focus(); }, 120);
 }

@@ -371,5 +371,16 @@ await t('audit lot 2 : modifier une séance, D+ unique, Élite cohérent', () =>
   const r = trkStats(P), sum = r.splits.reduce((a, x) => a + (x.dz || 0), 0); assert.ok(Math.abs(sum - r.dplus) <= 1, 'somme des D+ par km = D+ total ' + sum + '/' + r.dplus); assert.ok(r.dminus > 0);
   assert.equal(frDec(82.5), '82,5');
 });
+await t('audit lot 3 : vrais cycles 5/3/1, dictée (listes, bench, sports libres, mixte)', () => {
+  const p = PROGRAMS.find(x => x.id === 'p531'), W = p.weeks; assert.equal(W.length, 12);
+  assert.deepEqual(W.slice(0, 4).map(w => w[0].items[0].reps), [5, 3, 3, 5]); assert.ok(W[3][0].items[0].rm < W[2][0].items[0].rm, 'décharge plus légère');
+  assert.ok(W[4][0].items[0].rm > W[0][0].items[0].rm, 'cycle 2 plus lourd'); assert.equal(W[5][1].key, '5-1');
+  assert.ok(PROGRAMS.find(x => x.id === 'ppl6').weeks[3][0].items[0].sets < PROGRAMS.find(x => x.id === 'ppl6').weeks[1][0].items[0].sets);
+  const reps = t => parseLog(t).items[0].sets.map(z => z.reps).join('/');
+  assert.equal(reps('squat 10, 8, 8, 6 à 80 kg'), '10/8/8/6'); assert.equal(reps('tractions 5 reps, 5 reps, 4 reps'), '5/5/4'); assert.equal(reps('squat 3x10 à 60 kg'), '10/10/10');
+  assert.equal(parseLog('bench 3 séries de 8 à 70 kg').items[0].mv, 'dc');
+  assert.equal(parseLog('yoga 45 minutes').sport, 'mobilite'); assert.equal(parseLog('tennis une heure').dur, 60); assert.equal(parseLog('foot 90 minutes').sport, 'collectif');
+  const m = parseLog('footing 5 km en 30 minutes puis pompes 3 séries de 20'); assert.equal(m.sport, 'muscu'); assert.equal(m.also.sport, 'course'); assert.equal(m.also.dist, 5);
+});
 console.log(`\n${ok} tests réussis`);
 

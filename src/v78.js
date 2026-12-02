@@ -271,9 +271,10 @@ async function pdfMake(mo) {
   y += 30;
   const weeks = Math.max(1, (new Date(dEnd) - new Date(d0)) / 864e5 / 7 + 1 / 7), per = ms.ms / weeks, want = wantPerWeek();
   T(`Régularité : ${per.toFixed(1).replace('.', ',')} séance(s) par semaine en moyenne (objectif : ${want}). ${per >= want * .9 ? 'Objectif tenu, bravo.' : per >= want * .6 ? 'Presque : visez une séance de plus par semaine.' : 'À renforcer : des séances courtes mais régulières valent mieux que rien.'}`, M, y, { s: 9.5 }); y += 4;
-  // histogramme par semaine
+  // histogramme par semaine (lundi → dimanche, heure locale)
+  function addD(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
   H2('Activité semaine par semaine');
-  const wk = []; for (let d = monday(new Date(d0)); ymd(d) <= dEnd; d = new Date(d.getTime() + 7 * 864e5)) { const a = ymd(d), b = ymd(new Date(d.getTime() + 6 * 864e5)); const X = L.filter(s => s.date >= a && s.date <= b); wk.push({ l: fmtDate(a < d0 ? d0 : a, { day: 'numeric', month: 'short' }), n: X.length, m: X.reduce((t, s) => t + (+s.dur || 0), 0) }); }
+  const wk = []; for (let d = monday(parseD(d0)); ymd(d) <= dEnd; d = addD(d, 7)) { const a = ymd(d), b = ymd(addD(d, 6)); const X = L.filter(s => s.date >= a && s.date <= b); wk.push({ l: fmtDate(a < d0 ? d0 : a, { day: 'numeric', month: 'short' }), n: X.length, m: X.reduce((t, s) => t + (+s.dur || 0), 0) }); }
   const mx = Math.max(60, ...wk.map(w => w.m)), ch = 34, cw = (W - 2 * M) / wk.length; need(ch + 12);
   wk.forEach((w, i) => { const h = w.m / mx * ch, x = M + i * cw + cw * .2; doc.setFillColor(16, 185, 129); doc.rect(x, y + ch - h, cw * .6, h, 'F'); T(w.m ? (w.m < 60 ? `${w.m} min` : `${String(Math.round(w.m / 6) / 10).replace('.', ',')} h`) : '-', x + cw * .3, y + ch - h - 1.5, { s: 7.5, al: 'center', c: [71, 85, 105] }); T(`sem. du ${w.l}`, x + cw * .3, y + ch + 4.5, { s: 7, al: 'center', c: [100, 116, 139] }); T(`${w.n} séance${w.n > 1 ? 's' : ''}`, x + cw * .3, y + ch + 8, { s: 7, al: 'center', c: [100, 116, 139] }); });
   doc.setDrawColor(203, 213, 225); doc.line(M, y + ch, W - M, y + ch); y += ch + 12;

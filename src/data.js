@@ -286,8 +286,8 @@ const PROGRAMS = [
       { nom: 'Force haut', sport: 'muscu', items: [T('jj', 2, 45, 30), T('worlds', 1, 40, 15), I('pompearch', 4, 6, 150), I('tractions', 4, 6, 150, { tempo: 'lent' }), I('hspu', 3, 5, 150), I('dips', 3, 8, 120), T('lsit', 3, 15, 60), T('diaphragme', 1, 120, 0)] },
       { nom: 'Force bas', sport: 'muscu', items: [T('jj', 2, 45, 30), T('hipcircles', 1, 40, 15), I('pistol', 4, 5, 150), I('nordic', 3, 5, 150), I('bulgare', 3, 10, 90, { tempo: 'lent' }), I('molletexc', 3, 12, 60), T('hollow', 3, 30, 45), T('diaphragme', 1, 120, 0)] }
     ] },
-  { id: 'pdcx', nom: 'Express 20 min — sans matériel', obj: 'forme', niv: 1, sem: 4, freq: 5, mat: 'aucun', ic: '⏱', pdc: 1,
-    desc: 'Pas le temps ? Deux mini-séances de 20 min à alterner, matin ou soir, 4 à 6 fois par semaine.',
+  { id: 'pdcx', nom: 'Express 20 min — sans matériel', obj: 'forme', niv: 1, sem: 4, freq: 4, mat: 'aucun', ic: '⏱', pdc: 1,
+    desc: 'Pas le temps ? Deux mini-séances de 20 min (haut / bas) en alternance, 4 fois par semaine : chaque séance revient 2 fois.',
     prog: 'Même logique de progression ; deux courtes séances valent une longue si la régularité est là.',
     seances: [
       { nom: 'Express haut', sport: 'muscu', items: [T('jj', 1, 60, 20), I('pompe', 3, 10, 75), I('rowinv', 3, 10, 75), I('pikepush', 2, 8, 75), T('gainage', 2, 30, 30), T('diaphragme', 1, 90, 0)] },

@@ -70,3 +70,36 @@ function edSave() {
   const i = S.sessions.findIndex(x => x.id === s.id); if (i < 0) return; S.sessions[i] = s; S.sessions.sort((a, b) => a.date.localeCompare(b.date)); ED = null; save();
   try { syncSoon(); closeSheet(); render(); toast('✅ Séance modifiée'); setTimeout(() => openSession(s.id), 250); } catch (e) {} return true;
 }
+
+// ---------- Vrais cycles semaine par semaine (5/3/1, powerbuilding, PPL) ----------
+// Chaque semaine a ses propres % et volumes ; les clés `semaine-séance` restent celles d’avant (progression conservée).
+function cycleBuild(p, wk) {
+  if (!p || p.weeks || !p.seances) return;
+  p.weeks = Array.from({ length: p.sem }, (_, w) => p.seances.map((s0, i) => {
+    const s = JSON.parse(JSON.stringify(s0)), lab = wk(w, s); return { ...s, nom: `Sem. ${w + 1} · ${s0.nom}${lab ? ' · ' + lab : ''}`, key: `${w}-${i}`, week: w + 1 };
+  }));
+}
+const deload = it => { it.sets = Math.max(2, Math.ceil(it.sets / 2)); if (it.rm) it.rm = +(it.rm * .8).toFixed(3); delete it.amrap; if (it.rir != null) it.rir = Math.max(it.rir, 3); };
+function cyclesInstall() {
+  const P = id => PROGRAMS.find(p => p.id === id);
+  // 5/3/1 : vague de 4 semaines (5s, 3s, 5/3/1, décharge) ; max d’entraînement +2,5 % par cycle
+  cycleBuild(P('p531'), (w, s) => {
+    const ph = w % 4, cyc = Math.floor(w / 4), up = 1 + .025 * cyc, main = s.items[0], bbb = s.items[1];
+    if (ph === 3) { main.sets = 3; main.reps = 5; main.rm = +(.54 * up).toFixed(3); delete main.amrap; bbb.sets = 3; bbb.reps = 5; bbb.rm = .4; s.items.slice(2).forEach(deload); return 'décharge'; }
+    main.reps = [5, 3, 3][ph]; main.rm = +([.765, .81, .855][ph] * up).toFixed(3); main.amrap = 1; bbb.rm = +(.45 * up).toFixed(3);
+    return ['3 × 5+', '3 × 3+', '5/3/1+'][ph];
+  });
+  // Powerbuilding : lourd ondulé 3 semaines puis décharge ; le lourd monte de 2,5 % par bloc
+  cycleBuild(P('powerb'), (w, s) => {
+    const ph = w % 4, blk = Math.floor(w / 4), up = 1 + .025 * blk;
+    if (ph === 3) { s.items.forEach(deload); return 'décharge'; }
+    s.items.forEach(it => { if (it.rm) { it.rm = +(it.rm * [.96, 1, 1.03][ph] * up).toFixed(3); it.reps = Math.max(2, it.reps + [1, 0, -1][ph]); } });
+    return ['volume', 'intensité', 'pic'][ph];
+  });
+  // PPL : double progression, +1 série sur le premier exercice en semaines 2-3 et 6-7, décharge en 4 et 8
+  cycleBuild(P('ppl6'), (w, s) => {
+    if (w % 4 === 3) { s.items.forEach(deload); return 'décharge'; }
+    if (w % 4 >= 1) s.items[0].sets += 1; return '';
+  });
+}
+cyclesInstall();
