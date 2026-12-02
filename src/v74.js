@@ -53,7 +53,7 @@ async function shareImage(id) {
   const st = [];
   if (s.dist) st.push([sp.dist === 'm' ? s.dist + ' m' : String(s.dist).replace('.', ',') + ' km', 'distance']);
   if (s.dur) st.push([hmin(s.dur), 'durée']);
-  if (s.dist && s.dur && sp.dist !== 'm') st.push([pace(s.dur / s.dist), 'allure /km']);
+  if (s.dist && s.dur && sp.dist !== 'm') st.push([pace((s.sec ? s.sec / 60 : s.dur) / s.dist), 'allure /km']);
   if (s.deniv) st.push(['+' + s.deniv + ' m', 'dénivelé']);
   if (s.items) st.push([Math.round(volKg(s)).toLocaleString('fr-FR') + ' kg', 'soulevés']);
   if (s.ext && s.ext.hr) st.push([s.ext.hr + ' bpm', 'pouls moyen']);

@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '7.9.2', APP_DATE = '2026-12-02';
+const APP_VERSION = '7.9.3', APP_DATE = '2026-12-02';
 const CHANGELOG = [
+  ['7.9.3', '02/12/2026', 'Bouton « ✏️ Modifier » sur chaque séance (date, durée, effort, distance, séries, charges, exercices), nom de la séance en direct sur sa propre ligne, dénivelé et allure calculés pareil partout, « Élite » cohérent, messages en haut de l’écran et regroupés.'],
   ['7.9.2', '02/12/2026', 'Audit : faille des liens partagés corrigée, saisies de séries contrôlées (virgule acceptée, charges improbables à confirmer, records faussés nettoyés), antécédent santé jamais perdu à l’inscription, profil santé appliqué partout (programmes conseillés, échauffements, WOD du jour, exercices remplacés au lieu d’être retirés)'],
   ['7.9.1', '02/12/2026', 'Dictée de séance corrigée : nombres en toutes lettres, phrases sans virgules, « 3 séries de 10 squats », minutes et secondes, rameur · bouton micro qui écoute jusqu’à ce qu’on le touche · si le micro de l’appli est bloqué sur iPhone, bascule sur la dictée du clavier · aperçu en direct pendant la frappe'],
   ['7.9', '02/12/2026', 'Menus réorganisés : chaque onglet a un rôle clair et chaque fonction une seule place · recherche 🔍 dans toute l’appli · 2 séances par jour (proposition de la 2e séance, muscles déjà travaillés, charge du jour) · « kg par haltère » affiché en séance'],

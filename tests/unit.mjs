@@ -362,5 +362,14 @@ await t('audit lot 1 : sécurité des identifiants, séries absurdes, santé par
   const a = safeAlt('burpee'); assert.ok(a && !mvRisk(a.id), 'remplaçant sûr ' + (a && a.id));
   st.health = hv;
 });
+await t('audit lot 2 : modifier une séance, D+ unique, Élite cohérent', () => {
+  const st = S(), sv = st.sessions; st.sessions = [{ id: 'e1', date: '2026-11-20', sport: 'muscu', nom: 'Test', dur: 40, items: [{ mv: 'squat', sets: [{ reps: 8, kg: 80, done: true }] }] }];
+  ED = JSON.parse(JSON.stringify(st.sessions[0])); ED.items[0].sets[0].kg = 600; assert.equal(edSave(), false, 'charge absurde refusée');
+  ED.items[0].sets[0].kg = 82.5; ED.dur = 45; ED.date = '2026-11-21'; edSave(); assert.equal(st.sessions[0].items[0].sets[0].kg, 82.5); assert.equal(st.sessions[0].dur, 45); assert.equal(st.sessions[0].date, '2026-11-21');
+  ED = JSON.parse(JSON.stringify(st.sessions[0])); ED.date = '2999-01-01'; assert.equal(edSave(), false, 'date future refusée'); ED = null; st.sessions = sv;
+  const P = []; for (let i = 0; i <= 300; i++) P.push([45 + i * 0.00009, 6, 100 + (i < 150 ? i * 0.2 : 30 - (i - 150) * 0.2), i * 6]);
+  const r = trkStats(P), sum = r.splits.reduce((a, x) => a + (x.dz || 0), 0); assert.ok(Math.abs(sum - r.dplus) <= 1, 'somme des D+ par km = D+ total ' + sum + '/' + r.dplus); assert.ok(r.dminus > 0);
+  assert.equal(frDec(82.5), '82,5');
+});
 console.log(`\n${ok} tests réussis`);
 

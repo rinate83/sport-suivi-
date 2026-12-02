@@ -38,12 +38,12 @@ function trkSimplify(P, maxN = 4000) {
 function altSmooth(P) { const a = P.map(p => p[2]); return a.map((v, i) => { const w = a.slice(Math.max(0, i - 3), i + 4).filter(x => x != null).sort((x, y) => x - y); return w.length ? w[w.length >> 1] : null; }); }
 function trkStats(P) {
   const n = P.length, d = [0], alt = altSmooth(P); for (let i = 1; i < n; i++) d.push(d[i - 1] + hav2(P[i - 1], P[i]));
-  let up = 0, ref = null; alt.forEach(v => { if (v == null) return; if (ref == null) ref = v; if (v - ref >= 3) { up += v - ref; ref = v; } else if (ref - v >= 3) ref = v; });
+  let up = 0, dn = 0, ref = null; const cu = alt.map(v => { if (v != null) { if (ref == null) ref = v; if (v - ref >= 3) { up += v - ref; ref = v; } else if (ref - v >= 3) { dn += ref - v; ref = v; } } return up; }); // un seul calcul de D+ pour tout l’écran
   const splits = []; let k = 1, i0 = 0;
   for (let i = 1; i < n; i++) if (d[i] >= k * 1000) { const f = (k * 1000 - d[i - 1]) / Math.max(1, d[i] - d[i - 1]), t = P[i - 1][3] + f * (P[i][3] - P[i - 1][3]), t0 = splits.length ? splits.at(-1).t : P[0][3];
-    const a0 = alt[i0], a1 = alt[i]; splits.push({ km: k, sec: Math.round(t - t0), t, dz: a0 != null && a1 != null ? Math.round(a1 - a0) : null }); k++; i0 = i; }
-  const rest = d[n - 1] - (k - 1) * 1000; if (rest > 100 && n > 1) splits.push({ km: +((k - 1) + rest / 1000).toFixed(2), frac: rest / 1000, sec: Math.round(P[n - 1][3] - (splits.length ? splits.at(-1).t : P[0][3])), part: true, dz: null });
-  return { dist: d[n - 1] || 0, dplus: Math.round(up), splits, d, alt, sec: n ? P[n - 1][3] - P[0][3] : 0 };
+    splits.push({ km: k, sec: Math.round(t - t0), t, dz: Math.round(cu[i] - cu[i0]) }); k++; i0 = i; }
+  const rest = d[n - 1] - (k - 1) * 1000; if (rest > 100 && n > 1) splits.push({ km: +((k - 1) + rest / 1000).toFixed(2), frac: rest / 1000, sec: Math.round(P[n - 1][3] - (splits.length ? splits.at(-1).t : P[0][3])), part: true, dz: Math.round(cu[n - 1] - cu[i0]) });
+  return { dist: d[n - 1] || 0, dplus: Math.round(up), dminus: Math.round(dn), splits, d, alt, sec: n ? P[n - 1][3] - P[0][3] : 0 };
 }
 async function trkPut(id, P) { try { await idbPut('trk_' + id, P); } catch (e) {} }
 async function trkGet(id) { if (id === '_shared_') return window.__sharedTrk; try { return await idbGet('trk_' + id); } catch (e) { return null; } }
@@ -62,7 +62,7 @@ async function trkDraw(s) {
   // temps au kilomètre
   const best = Math.min(...st.splits.filter(x => !x.part).map(x => x.sec));
   $('#trkSplits').innerHTML = st.splits.length ? `<h3 class="sec">⏱️ Temps au kilomètre</h3>${st.splits.map(x => { const per = x.part ? x.sec / x.frac : x.sec, w = Math.max(8, Math.min(100, best / per * 100));
-    return `<div class="split"><span>${x.part ? x.km.toFixed(2).replace('.', ',') : x.km}</span><div class="split-b"><i style="width:${w}%;${!x.part && x.sec === best ? 'background:#22c55e' : ''}"></i></div><b>${pace(per / 60)}</b><small>${x.dz != null ? (x.dz > 0 ? '+' : '') + x.dz + ' m' : ''}</small></div>`; }).join('')}` : '';
+    return `<div class="split"><span>${x.part ? x.km.toFixed(2).replace('.', ',') : x.km}</span><div class="split-b"><i style="width:${w}%;${!x.part && x.sec === best ? 'background:#22c55e' : ''}"></i></div><b>${pace(per / 60)}</b><small>${x.dz ? 'D+ ' + x.dz + ' m' : ''}</small></div>`; }).join('')}` : '';
   // profil d’altitude
   const cv = $('#trkAlt'); if (cv && st.alt.some(v => v != null)) { const W = cv.width = cv.clientWidth * 2, H = cv.height = 220, c = cv.getContext('2d'), A = st.alt.map((v, i) => [st.d[i], v]).filter(x => x[1] != null), mn = Math.min(...A.map(x => x[1])), mx = Math.max(...A.map(x => x[1])), rg = Math.max(10, mx - mn), D = st.dist || 1;
     const X = x => x / D * W, Y = y => H - 18 - (y - mn) / rg * (H - 44);
@@ -207,9 +207,9 @@ async function gpsSave(sp) {
   const P = trkSimplify(G.pts), st = trkStats(P), id = uid(), t = gpsElapsed(), vmax = G.vmax, dem = G.dem, dmin = G.dminus;
   const s = { id, date: today(), sport: sp, nom: ($('#gN').value || GSP[G.sp].n).slice(0, 60), dur: Math.max(1, Math.round(t / 60)), dist: +(G.dist / 1000).toFixed(2), rpe: +$('#gR').value, notes: typeof ivNotes === 'function' ? ivNotes(G.iv) : '', ...(G.iv && G.iv.res.length ? { iv: G.iv.res } : {}), trk: P.length,
     ext: { src: 'gps', start: new Date(Date.now() - t * 1000).toISOString().slice(0, 16) }, splits: st.splits.filter(x => !x.part).map(x => x.sec) };
-  if (SPORTS[sp] && SPORTS[sp].deniv) s.deniv = Math.round(G.dplus);
+  if (SPORTS[sp] && SPORTS[sp].deniv) s.deniv = st.dplus; s.sec = Math.round(t);
   if (G.route) { s.route = G.route.n; const g = rtGhostGap(); if (g != null) s.ghost = Math.round(g); }
-  if (vmax) s.vmax = +(vmax * 3.6).toFixed(1); if (dmin) s.dminus = Math.round(dmin); if (dem) s.altSrc = 'dem';
+  if (vmax) s.vmax = +(vmax * 3.6).toFixed(1); if (st.dminus) s.dminus = st.dminus; if (dem) s.altSrc = 'dem';
   await trkPut(id, P); gpsClear(); closeSheet(); addSession(s); setTimeout(() => openSession(id), 400); if (typeof demFixSession === 'function') setTimeout(() => demFixSession(id), 1500);
 }
 // reprise après fermeture accidentelle de l’appli
@@ -277,6 +277,6 @@ function stravaBoot() {
 }
 
 function trkSpeedLine(s) {
-  if (!s.dist || !s.dur) return ''; const v = s.dist / ((s.dur || 1) / 60);
+  if (!s.dist || !s.dur) return ''; const v = s.dist / ((s.sec ? s.sec / 60 : s.dur || 1) / 60);
   return `<div class="mu small" style="margin:-4px 0 8px">🚀 Vitesse moy. <b>${v.toFixed(1).replace('.', ',')} km/h</b>${s.vmax ? ` · max <b>${String(s.vmax).replace('.', ',')} km/h</b>` : ''}${s.deniv != null ? ` · D+ <b>${s.deniv} m</b>` : ''}${s.dminus ? ` · D− <b>${s.dminus} m</b>` : ''}</div>`;
 }
