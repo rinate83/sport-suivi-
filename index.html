@@ -2752,8 +2752,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '8.0', APP_DATE = '2026-12-02';
+const APP_VERSION = '8.1', APP_DATE = '2026-12-02';
 const CHANGELOG = [
+  ['8.1', '02/12/2026', 'Pénalités : bouton « 💪 Faire ma pénalité » (accueil et Progrès), lancement direct (burpees, pompes, gainage, course, séance bonus ou la vôtre), pénalité marquée « Faite » et non comptée dans l’objectif de la semaine ; pénalités toutes prêtes et objectifs modifiables. Jusqu’à 7 séances par semaine partout (programme sur mesure en PPL × 2, + récup active le 7ᵉ jour).'],
   ['8.0', '02/12/2026', 'Vrais cycles semaine par semaine (5/3/1, powerbuilding, PPL avec décharges), dictée améliorée (listes « 10, 8, 8, 6 », bench, yoga/tennis/foot, cardio + muscu dans la même phrase), colonne kg masquée au poids du corps (bouton « + Lest »), bannière masquable, textes plus lisibles et boutons plus faciles à toucher, saisie rapide contrôlée, PDF semaine du lundi, photos préchargées seulement en Wi-Fi.'],
   ['7.9.3', '02/12/2026', 'Bouton « ✏️ Modifier » sur chaque séance (date, durée, effort, distance, séries, charges, exercices), nom de la séance en direct sur sa propre ligne, dénivelé et allure calculés pareil partout, « Élite » cohérent, messages en haut de l’écran et regroupés.'],
   ['7.9.2', '02/12/2026', 'Audit : faille des liens partagés corrigée, saisies de séries contrôlées (virgule acceptée, charges improbables à confirmer, records faussés nettoyés), antécédent santé jamais perdu à l’inscription, profil santé appliqué partout (programmes conseillés, échauffements, WOD du jour, exercices remplacés au lieu d’être retirés)'],
@@ -2877,14 +2878,16 @@ const SLOTS = { squat: ['squat', 'goblet', 'squath', 'bulgare', 'squatchaise'], 
   arms: ['curl', 'marteau', 'curlbarre'], tri: ['triceps', 'barrefront', 'dips', 'dipschaise'], core: ['gainage', 'deadbug', 'releve', 'gainlat'], shoulder: ['elev', 'facepull', 'oiseau', 'bandpa'], calf: ['mollets', 'molletexc'] };
 function slot(k, used) { const c = (SLOTS[k] || []).map(mvById).filter(m => m && matOk(m) && !used.includes(m.id)); return c[0] ? c[0].id : null; }
 function buildCustomProg() {
-  const P = S.profile, t = S.tests.at(-1), lvl = t ? t.level : 1, days = clamp(+P.jours || 3, 2, 5), O = RX_OBJ[P.obj] || RX_OBJ.forme;
+  const P = S.profile, t = S.tests.at(-1), lvl = t ? t.level : 1, days = clamp(+P.jours || 3, 1, 7), O = RX_OBJ[P.obj] || RX_OBJ.forme;
   const sem = lvl === 1 ? 8 : lvl === 2 ? 10 : 12;
   const splits = days <= 3 ? [['A · Corps entier', ['squat', 'push', 'row', 'ham', 'core']], ['B · Corps entier', ['hinge', 'pushv', 'pull', 'legs2', 'core']], ['C · Corps entier', ['legs2', 'push', 'pull', 'shoulder', 'arms']]].slice(0, days)
     : days === 4 ? [['Haut A', ['push', 'row', 'pushv', 'arms', 'tri']], ['Bas A', ['squat', 'ham', 'legs2', 'calf', 'core']], ['Haut B', ['pull', 'push', 'shoulder', 'tri', 'arms']], ['Bas B', ['hinge', 'legs2', 'squat', 'calf', 'core']]]
-    : [['Poussée', ['push', 'pushv', 'tri', 'shoulder']], ['Tirage', ['pull', 'row', 'arms', 'shoulder']], ['Jambes', ['squat', 'ham', 'legs2', 'calf']], ['Haut', ['push', 'pull', 'pushv', 'core']], ['Bas', ['hinge', 'legs2', 'squat', 'core']]];
+    : days === 5 ? [['Poussée', ['push', 'pushv', 'tri', 'shoulder']], ['Tirage', ['pull', 'row', 'arms', 'shoulder']], ['Jambes', ['squat', 'ham', 'legs2', 'calf']], ['Haut', ['push', 'pull', 'pushv', 'core']], ['Bas', ['hinge', 'legs2', 'squat', 'core']]]
+    : [['Poussée A', ['push', 'pushv', 'tri', 'shoulder']], ['Tirage A', ['pull', 'row', 'arms', 'shoulder']], ['Jambes A', ['squat', 'ham', 'legs2', 'calf']], ['Poussée B', ['pushv', 'push', 'tri', 'core']], ['Tirage B', ['row', 'pull', 'arms', 'shoulder']], ['Jambes B', ['hinge', 'legs2', 'squat', 'core']]].concat(days === 7 ? [['Récup active · mobilité', 'MOB']] : []); /* 6-7 j : PPL × 2 (+ 1 récup active) */
   // phases : volume → décharge → force → décharge… (bloc de 4 semaines)
   const phase = w => (w + 1) % 4 === 0 ? 'D' : Math.floor(w / 4) % 2 === 0 ? 'V' : 'F';
   const weeks = Array.from({ length: sem }, (_, w) => splits.map(([nom, slots], i) => {
+    if (slots === 'MOB') return { nom: `Sem. ${w + 1} · ${nom}`, sport: 'mobilite', items: [['chatvache', 60], ['chien', 45], ['fentebasse', 45], ['pigeon', 60], ['enfant', 60]].filter(([id]) => mvById(id)).map(([mv, sec]) => ({ mv, sets: 2, sec, rest: 10 })), key: `${w}-${i}`, week: w + 1, ph: 'R' };
     const ph = phase(w), used = [], items = slots.map(k => { const id = slot(k, used); if (!id) return null; used.push(id); const m = mvById(id), poly = isPoly(m), timed = m.t || /gainage|deadbug|gainlat/.test(id);
       if (timed) return { mv: id, sets: ph === 'D' ? 2 : 3, sec: 30 + Math.min(30, w * 3), rest: 30 };
       const base = poly ? O.r[0] : O.r[1], reps = ph === 'V' ? base + 2 : ph === 'F' ? Math.max(3, base - 2) : base, sets = ph === 'D' ? 2 : (lvl >= 4 ? 5 : lvl >= 2 ? 4 : 3);
@@ -3744,7 +3747,7 @@ function onboardRender0() {
     <div class="grid3"><label class="f">Sexe<select class="in" id="oS"><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option></select></label><label class="f">Taille (cm)<input class="in" type="number" inputmode="numeric" id="oT" value="${P.taille || ''}"></label><label class="f">Poids (kg)<input class="in" type="number" inputmode="decimal" id="oW" value="${P.poids || ''}"></label></div>`, `${back}${next()}`);
   if (st === 1) return obShell('Votre point de départ', `<label class="f">Aujourd’hui, vous êtes…</label>${Object.entries(STARTS).map(([k, [e, l]]) => `<button class="li ${P.start === k ? 'sel' : ''}" onclick="S.profile.start='${k}';onboardRender()"><span class="em">${e}</span><span class="t"><b>${l}</b></span>${P.start === k ? ic('check') : ''}</button>`).join('')}
     <label class="f" style="margin-top:12px">Objectif principal<select class="in" id="oO">${Object.entries(OBJ).filter(([k]) => k !== 'sport').map(([k, v]) => `<option value="${k}" ${P.obj === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-    <label class="f">Séances possibles par semaine<select class="in" id="oJ">${[2, 3, 4, 5, 6].map(n => `<option ${+P.jours === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`, `${back}${next()}`);
+    <label class="f">Séances possibles par semaine<select class="in" id="oJ">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option ${+P.jours === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`, `${back}${next()}`);
   if (st === 2) return obShell('Matériel et sports', `<label class="f">Matériel disponible</label><div class="chips" style="flex-wrap:wrap">${[['aucun', 'Rien (maison)'], ['halteres', 'Haltères / kettlebell'], ['barre', 'Barre de traction'], ['salle', 'Salle de sport'], ['piscine', 'Piscine'], ['velo', 'Vélo']].map(([k, v]) => `<button class="chip ${(P.mat || []).includes(k) ? 'on' : ''}" onclick="this.classList.toggle('on')" data-m="${k}">${v}</button>`).join('')}</div>
     <label class="f" style="margin-top:12px">Sports que vous pratiquez (préparation spécifique)</label>${sportChips(P.pratique || [], 'oSp')}`, `${back}${next()}`);
   if (st === 3) {
@@ -6266,6 +6269,46 @@ function cyclesInstall() {
 }
 cyclesInstall();
 
+// ---------- Pénalités : choisir, faire, valider ----------
+const PEN = [
+  { t: '1 séance bonus', ic: '➕' },
+  { t: '50 burpees', ic: '🔥', items: [['burpee', 5, 10]] },
+  { t: '100 pompes', ic: '💪', items: [['pompe', 10, 10]] },
+  { t: '5 min de gainage', ic: '🧱', items: [['gainage', 5, 0, 60]] },
+  { t: '100 squats sautés', ic: '🦘', items: [['squatjump', 5, 20]] },
+  { t: '3 km de course', ic: '🏃', run: 3 }
+];
+const penKey = g => g.id + '|' + ymd(weekStats(-1).a);
+function penDone(g) { return !!(S.penDone || {})[penKey(g)]; }
+function penMark(gid) { const g = S.goals.find(x => x.id === gid); if (!g) return; S.penDone = S.penDone || {}; S.penDone[penKey(g)] = today(); Object.keys(S.penDone).forEach(k => { if (k.split('|')[1] < ymd(weekStats(-8).a)) delete S.penDone[k]; }); }
+// une séance faite « pour la pénalité » ne compte pas dans l’objectif de la semaine en cours
+var PEN_GO = null, PEN_GO_T = 0;
+function penTag(s) { if (PEN_GO && PEN_GO_T && Date.now() - PEN_GO_T > 6 * 3600e3) PEN_GO = null; /* valable 6 h */ if (!PEN_GO || !s || s.pen) return; s.pen = PEN_GO; penMark(PEN_GO); PEN_GO = null; setTimeout(() => toast('✅ Pénalité faite, bravo !'), 900); }
+function penItems(g) {
+  const p = PEN.find(x => x.t.toLowerCase() === String(g.penalite || '').trim().toLowerCase());
+  if (p && p.items) return p.items.filter(([id]) => mvById(id)).map(([mv, sets, reps, sec]) => ({ mv, rest: 60, sets: Array.from({ length: sets }, () => sec ? { sec } : { reps, kg: '' }) }));
+  if (p) return null;
+  try { const s = parseLog(g.penalite || ''); if (s && s.items && s.items.length) return s.items.map(it => ({ ...it, rest: 60, sets: it.sets.map(z => z.sec ? { sec: z.sec } : { reps: z.reps, kg: z.kg || '' }) })); } catch (e) {}
+  return null;
+}
+function penSheet(gid) {
+  const g = S.goals.find(x => x.id === gid); if (!g) return; const items = penItems(g), p = PEN.find(x => x.t.toLowerCase() === String(g.penalite || '').toLowerCase());
+  sheet(`<h2>💪 Ma pénalité</h2><p class="small">Objectif manqué la semaine dernière : <b>${esc(g.titre)}</b><br>Pénalité : <b style="color:#fda4af">${esc(g.penalite || '—')}</b></p>
+    <p class="mu small">Elle ne compte pas dans l’objectif de cette semaine : c’est en plus.</p>
+    ${items ? `<button class="btn pri w" onclick="penLive('${g.id}')">▶️ Lancer la pénalité</button>`
+      : p && p.run ? `<button class="btn pri w" onclick="PEN_GO='${g.id}';PEN_GO_T=Date.now();closeSheet();try{gpsStart('course')}catch(e){logForm('course')}">▶️ Lancer la course (GPS)</button><button class="btn w" style="margin-top:8px" onclick="PEN_GO='${g.id}';PEN_GO_T=Date.now();closeSheet();logForm('course')">✍️ Je l’ai faite, je la note</button>`
+      : `<button class="btn pri w" onclick="PEN_GO='${g.id}';PEN_GO_T=Date.now();closeSheet();plusMenu()">▶️ Faire ma séance bonus</button><p class="mu tiny" style="margin:6px 2px 0">La prochaine séance que vous lancez ou enregistrez comptera comme pénalité.</p>`}
+    <button class="btn w" style="margin-top:8px" onclick="penMark('${g.id}');save();closeSheet();render();toast('✅ Pénalité validée')">✓ Déjà faite autrement</button>
+    <button class="btn ghost w" style="margin-top:6px" onclick="PEN_GO=null;closeSheet()">Plus tard</button>`);
+}
+function penLive(gid) { const g = S.goals.find(x => x.id === gid); if (!g) return; PEN_GO = gid; PEN_GO_T = Date.now(); closeSheet(); startLive({ sport: 'muscu', nom: 'Pénalité : ' + String(g.penalite).slice(0, 60), items: penItems(g) }); }
+function penMissed() { const a = weekStats(-1).a; return S.sessions.some(x => parseD(x.date) < a) ? S.goals.filter(g => goalProgress(g, -1).p < 1) : []; }
+function penCard(missed) {
+  if (!missed.length) return '';
+  return `<div class="card" style="border-color:rgba(244,63,94,.4)"><b>⚠️ Semaine dernière : objectif manqué</b>${missed.map(g => `<div class="row" style="justify-content:space-between;gap:8px;margin-top:8px"><span class="small" style="flex:1">${esc(g.titre)} → <b style="color:#fda4af">${esc(g.penalite || '—')}</b></span>${penDone(g) ? '<span class="pill ok">✅ Faite</span>' : `<button class="btn sm pri" onclick="penSheet('${g.id}')">💪 Faire ma pénalité</button>`}</div>`).join('')}</div>`;
+}
+function penChips(cur) { return `<div class="chips" style="margin-top:6px">${PEN.map(p => `<button type="button" class="chip ${cur === p.t ? 'on' : ''}" onclick="$('#gP').value='${p.t}';[...this.parentNode.children].forEach(c=>c.classList.remove('on'));this.classList.add('on')">${p.ic} ${p.t}</button>`).join('')}</div>`; }
+
 </script>
 <script>
 const APEX_ID = 'apexfit-rinate83-7f3c9e'; // empreinte de l’auteur original
@@ -7179,7 +7222,7 @@ function vHome() {
   const w = weekStats(), goal = +S.profile.jours || 3, p = clamp(Math.round(w.days / goal * 100), 0, 100), prev = weekStats(-1);
   const delta = w.min - prev.min, nx = nextProgSession(), lastTest = S.tests.at(-1), r = readyToday(), tp = plannedMap().get(today());
   const doneToday = S.sessions.filter(x => x.date === today()), ph = phase();
-  const nb = isNewbie(); let h = homeBanner() + coachMsgCard() + syncNewerCard() + healthHomeCard() + firstStepsCard();
+  const nb = isNewbie(); let h = homeBanner() + penCard(penMissed().filter(g => !penDone(g))) + coachMsgCard() + syncNewerCard() + healthHomeCard() + firstStepsCard();
   // ---- carte unique « Aujourd'hui » : séance, forme du jour, douleurs, phase
   {
     const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'} aujourd’hui` : nx ? (tp && tp.express ? '⏱ Aujourd’hui (journée chargée)' : tp ? '🔔 Séance prévue aujourd’hui' : 'Prochaine séance') : 'Aujourd’hui';
@@ -7558,7 +7601,7 @@ function lfSave() {
   addSession(s); closeSheet();
 }
 function addSession(s) {
-  S.sessions.push(s); if (!S.profile.sports.includes(s.sport)) S.profile.sports.push(s.sport);
+  penTag(s); S.sessions.push(s); if (!S.profile.sports.includes(s.sport)) S.profile.sports.push(s.sport);
   save(); syncSoon(true); socSoon(true); coachShare(); render(); toast(`✅ Séance enregistrée${streak() > 1 ? ` · série de ${streak()} jours 🔥` : ''}`); checkBadges(); checkRank();
 }
 
@@ -7881,7 +7924,7 @@ function pickExo() {
     <p class="mu tiny" style="margin:4px 2px 0">Touchez autant d’exercices que vous voulez : ils s’ajoutent à la séance.</p>${libExplorer('pick')}
     <button class="li" style="margin-top:10px" onclick="const n=prompt('Nom de l’exercice :');if(n){L.items.push({mv:'perso_'+uid(),n,rest:90,sets:[{reps:10,kg:''},{reps:10,kg:''},{reps:10,kg:''}]});closeSheet();renderLive()}"><span class="em">✍️</span><span class="t"><b>Exercice personnalisé</b><small>Hors bibliothèque</small></span>${ic('plus')}</button>`);
 }
-function quitLive() { if (L.tplMode || confirm('Quitter la séance sans l’enregistrer ?')) endLive(); }
+function quitLive() { if (L.tplMode || confirm('Quitter la séance sans l’enregistrer ?')) { PEN_GO = null; endLive(); } }
 function endLive() { liveClear(); clearInterval(liveTick); clearInterval(L && L.t2); restStop(); awakeOff(); L = null; const el = $('#live'); if (el) el.remove(); document.body.style.overflow = ''; }
 function finishLive() {
   const sp = SPORTS[L.sport], dur = Math.max(1, Math.round((Date.now() - L.start) / 60000));
@@ -7973,7 +8016,7 @@ function renderTest() {
       <div class="grid2"><label class="f">Prénom<input class="in" id="tP" value="${esc(P.prenom)}"></label>${birthInput('tA')}</div>
       <div class="grid3"><label class="f">Sexe<select class="in" id="tS"><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option></select></label><label class="f">Poids (kg)<input class="in" type="number" id="tW" value="${P.poids || ''}"></label><label class="f">Taille (cm)<input class="in" type="number" id="tH" value="${P.taille || ''}"></label></div>
       <label class="f">Objectif principal<select class="in" id="tO">${Object.entries(OBJ).map(([k, v]) => `<option value="${k}" ${P.obj === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-      <label class="f">Séances possibles par semaine<select class="in" id="tJ">${[2, 3, 4, 5].map(n => `<option ${+P.jours === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="f">Séances possibles par semaine<select class="in" id="tJ">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option ${+P.jours === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="f">Vous pratiquez un sport ? (préparation spécifique)</label>${sportChips(P.pratique || [], 'tSp')}
       <label class="f">Matériel disponible</label><div class="chips" style="flex-wrap:wrap">${[['aucun', 'Rien (maison)'], ['halteres', 'Haltères / kettlebell'], ['barre', 'Barre de traction'], ['salle', 'Salle de sport'], ['piscine', 'Piscine'], ['velo', 'Vélo']].map(([k, v]) => `<button class="chip ${P.mat.includes(k) ? 'on' : ''}" onclick="this.classList.toggle('on')" data-m="${k}">${v}</button>`).join('')}</div>
       <div class="tip" style="margin-top:14px">⚠️ En cas de problème de santé, de douleur ou de reprise après une longue pause, demandez l’avis d’un médecin avant les tests d’effort maximal.</div>`,
@@ -8148,13 +8191,13 @@ function personalize(s) {
 
 // ===================== PROFIL & OBJECTIFS =====================
 function goalProgress(g, off = 0) {
-  const w = weekStats(off), L = w.L.filter(x => g.sport === 'all' || x.sport === g.sport);
+  const w = weekStats(off), L = w.L.filter(x => !x.pen && (g.sport === 'all' || x.sport === g.sport));
   const v = g.type === 'km' ? L.reduce((a, x) => a + distKm(x), 0) : g.type === 'minutes' ? L.reduce((a, x) => a + (+x.dur || 0), 0) : L.length;
   return { v, p: clamp(v / g.target, 0, 1) };
 }
 function profilRaw() {
   const first = S.sessions.length ? monday(parseD(S.sessions.map(x => x.date).sort()[0])) : new Date(), P = S.profile, rate = (() => { let ok = 0, n = 0; for (let w = 1; w <= 8; w++) { if (weekStats(-w).a < first) break; S.goals.forEach(g => { n++; if (goalProgress(g, -w).p >= 1) ok++; }); } return n ? Math.round(ok / n * 100) + '<small>%</small>' : '—'; })();
-  const missed = S.goals.filter(g => goalProgress(g, -1).p < 1 && S.sessions.some(x => parseD(x.date) < weekStats(-1).a));
+  const missed = penMissed();
   let h = `<h1 class="vt">Profil</h1><div class="card"><div class="row"><div class="em" style="font-size:30px">👤</div><div style="flex:1"><b style="font-size:17px">${esc(P.prenom || 'Sportif')}</b><div class="mu small">${P.age ? P.age + ' ans · ' : ''}${OBJ[P.obj]} · ${P.jours} séances/sem.</div></div><button class="btn sm" onclick="editProfile()">${ic('edit')}</button></div>
     <div class="grid3" style="margin-top:12px"><div class="kpi"><div class="l">Séances</div><div class="v">${S.sessions.length}</div></div><div class="kpi"><div class="l">Temps total</div><div class="v" style="font-size:19px">${hmin(S.sessions.reduce((a, x) => a + (+x.dur || 0), 0))}</div></div><div class="kpi"><div class="l">Objectifs tenus</div><div class="v">${rate}</div></div></div>
     <p class="mu small" style="margin:10px 0 0" onclick="kcalInfo()">🔥 Dépense totale estimée : <b style="color:var(--tx)">${kcTxt(S.sessions.reduce((a, x) => a + kc(x), 0))}</b> · ce mois-ci ${kcTxt(S.sessions.filter(x => x.date.startsWith(today().slice(0, 7))).reduce((a, x) => a + kc(x), 0))} <span style="color:var(--ac2)">ⓘ</span></p></div>`;
@@ -8172,9 +8215,9 @@ function profilRaw() {
   h += '<!--§connex-->' + `<h3 class="sec">Connexions & coach</h3>${stravaCard()}<div class="card"><div class="grid2"><button class="btn" onclick="openConnect()">⌚ Garmin & Strava</button><button class="btn" onclick="openCoach()">🤖 Coach${aiOn() ? ' IA ✓' : ''}</button></div><p class="mu tiny" style="margin:8px 0 0">${S.sessions.filter(x => x.ext).length} activité(s) importée(s) · IA ${aiOn() ? 'activée' : 'non activée (facultative)'}</p></div>`;
   h += '<!--§sante-->' + healthSection() + '<!--§corps-->' + bodySection() + '<!--§duo-->' + partnersHtml() + '<!--§rappels-->' + remindSection();
   h += '<!--§goals-->' + `<h3 class="sec">Objectifs de la semaine <a onclick="goalForm()">+ Ajouter</a></h3>`;
-  h += S.goals.map(g => { const r = goalProgress(g); return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(g.titre)}</b><button class="btn sm ghost" onclick="S.goals=S.goals.filter(x=>x.id!=='${g.id}');save();render()">${ic('trash')}</button></div>
+  h += S.goals.map(g => { const r = goalProgress(g); return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(g.titre)}</b><span><button class="btn sm ghost" onclick="goalForm('${g.id}')" aria-label="Modifier">✏️</button><button class="btn sm ghost" onclick="S.goals=S.goals.filter(x=>x.id!=='${g.id}');save();render()" aria-label="Supprimer">${ic('trash')}</button></span></div>
     <div class="pbar" style="margin:10px 0 6px"><i style="width:${r.p * 100}%"></i></div><div class="row" style="justify-content:space-between"><span class="mu small">${g.type === 'km' ? r.v.toFixed(1) : Math.round(r.v)} / ${g.target} ${g.type === 'km' ? 'km' : g.type === 'minutes' ? 'min' : 'séances'}</span>${r.p >= 1 ? '<span class="pill ok">Réussi ✓</span>' : `<span class="pill dan">Pénalité : ${esc(g.penalite || '—')}</span>`}</div></div>`; }).join('') || '<div class="card empty">Aucun objectif.</div>';
-  if (missed.length) h += `<div class="card" style="border-color:rgba(244,63,94,.4)"><b>⚠️ Semaine dernière : objectif manqué</b><div class="mu small" style="margin-top:6px">${missed.map(g => `${esc(g.titre)} → <b style="color:#fda4af">${esc(g.penalite)}</b>`).join('<br>')}</div></div>`;
+  h += penCard(missed);
   h += '<!--§tests-->' + `<h3 class="sec">Tests de capacités</h3>${testEvo()}${tmodSection()}${retestDue() ? '<div class="tip" style="margin-bottom:8px">🧪 Votre dernier test date de plus de 6 semaines : refaites-le pour mesurer vos progrès.</div>' : ''}${S.tests.length ? S.tests.map((t, i) => `<button class="li" onclick="showTest(${i})"><span class="em">🧪</span><span class="t"><b>${t.levelTxt} · ${t.avg.toFixed(1)}/5</b><small>${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>${ic('right')}</button>`).reverse().join('') : ''}<button class="btn w" style="margin-top:8px" onclick="startTest()">${ic('test')}${S.tests.length ? 'Refaire le test (conseillé toutes les 6 semaines)' : 'Faire le test'}</button>`;
   h += '<!--§data-->' + `<h3 class="sec">Données</h3><button class="li" onclick="pdfSheet()"><span class="em">📄</span><span class="t"><b>Bilan mensuel en PDF</b><small>À garder ou à envoyer à votre coach, kiné ou médecin</small></span>${ic('right')}</button><div class="card"><p class="mu small" style="margin-top:0">Vos données restent sur cet appareil (<a onclick="privacySheet()">en savoir plus</a>). Sauvegardez-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde fichier : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div id="svSt" style="margin:-2px 0 10px"></div><div class="grid2" style="margin-bottom:8px"><button class="btn" onclick="qrSendSheet()">📤 Envoyer (QR)</button><button class="btn" onclick="qrRecvSheet()">📥 Recevoir (QR)</button></div><div class="grid2"><button class="btn" onclick="exportData()">⬇️ Sauvegarder</button><label class="btn" style="cursor:pointer">⬆️ Restaurer<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label></div>
     <button class="btn dan w" style="margin-top:8px" onclick="if(confirm('Effacer toutes les données ?')&&confirm('Vraiment tout effacer ?')){localStorage.removeItem(KEY);localStorage.removeItem('apexfit_state');S=blank();save();render()}">Tout effacer</button></div>
@@ -8188,15 +8231,20 @@ function editProfile() {
     <label class="f">Séances visées par semaine<input class="in" type="number" min="1" max="7" id="pJ" value="${P.jours}"></label>
     <button class="btn pri w" style="margin-top:14px" onclick="if(!birthRead('pA'))return;Object.assign(S.profile,{prenom:$('#pP').value.trim(),obj:$('#pO').value,jours:clamp(+$('#pJ').value||3,1,7)});save();closeSheet();render()">Enregistrer</button>`);
 }
-function goalForm() {
-  sheet(`<h2>Nouvel objectif hebdo</h2><label class="f">Type<select class="in" id="gT"><option value="seances">Nombre de séances</option><option value="km">Kilomètres</option><option value="minutes">Minutes d’activité</option></select></label>
-    <label class="f">Sport<select class="in" id="gS"><option value="all">Tous les sports</option>${Object.keys(SPORTS).map(k => `<option value="${k}">${SPORTS[k].nom}</option>`).join('')}</select></label>
-    <label class="f">Cible par semaine<input class="in" type="number" id="gV" value="3"></label><label class="f">Pénalité si raté<input class="in" id="gP" placeholder="Ex. : 50 burpees"></label>
-    <button class="btn pri w" style="margin-top:14px" onclick="goalAdd()">Ajouter</button>`);
+function goalForm(id) {
+  const g = id ? S.goals.find(x => x.id === id) : null, o = (v, cur, lab) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${lab}</option>`;
+  sheet(`<h2>${g ? 'Modifier l’objectif' : 'Nouvel objectif hebdo'}</h2><label class="f">Type<select class="in" id="gT">${o('seances', g && g.type, 'Nombre de séances')}${o('km', g && g.type, 'Kilomètres')}${o('minutes', g && g.type, 'Minutes d’activité')}</select></label>
+    <label class="f">Sport<select class="in" id="gS">${o('all', g ? g.sport : 'all', 'Tous les sports')}${Object.keys(SPORTS).map(k => o(k, g && g.sport, SPORTS[k].nom)).join('')}</select></label>
+    <label class="f">Cible par semaine<input class="in" type="text" inputmode="decimal" id="gV" value="${g ? String(g.target).replace('.', ',') : 3}"></label>
+    <label class="f">Pénalité si raté<input class="in" id="gP" maxlength="60" value="${g ? esc(g.penalite === '—' ? '' : g.penalite || '') : '1 séance bonus'}" placeholder="Ex. : 50 burpees"></label>${penChips(g ? g.penalite : '1 séance bonus')}
+    <p class="mu tiny" style="margin:6px 2px 0">Écrivez la vôtre si vous voulez (« 30 tractions », « 10 min de corde »…) : l’appli la lance comme une séance quand c’est possible.</p>
+    <button class="btn pri w" style="margin-top:14px" onclick="goalAdd(${g ? `'${g.id}'` : ''})">${g ? 'Enregistrer' : 'Ajouter'}</button>`);
 }
-function goalAdd() {
-  const t = $('#gT').value, sp = $('#gS').value, v = +$('#gV').value; if (!v) return toast('Indiquez une cible');
-  S.goals.push({ id: uid(), type: t, sport: sp, target: v, penalite: $('#gP').value.trim() || '—', titre: `${v} ${t === 'km' ? 'km' : t === 'minutes' ? 'min' : 'séances'}${sp === 'all' ? '' : ' de ' + SPORTS[sp].nom.toLowerCase()} par semaine` }); save(); closeSheet(); render();
+function goalAdd(id) {
+  const t = $('#gT').value, sp = $('#gS').value, v = +String($('#gV').value).replace(',', '.');
+  if (!(v > 0) || v > (t === 'km' ? 2000 : t === 'minutes' ? 5000 : 21)) return toast(t === 'seances' ? 'Entre 1 et 21 séances par semaine' : 'Cible invalide');
+  const o = { type: t, sport: sp, target: v, penalite: $('#gP').value.trim().slice(0, 60) || '—', titre: `${String(v).replace('.', ',')} ${t === 'km' ? 'km' : t === 'minutes' ? 'min' : v > 1 ? 'séances' : 'séance'}${sp === 'all' ? '' : ' de ' + SPORTS[sp].nom.toLowerCase()} par semaine` };
+  const g = id && S.goals.find(x => x.id === id); if (g) Object.assign(g, o); else S.goals.push({ id: uid(), ...o }); save(); closeSheet(); render(); toast(g ? '✅ Objectif modifié' : '✅ Objectif ajouté');
 }
 
 // ===================== CORPS : POIDS, MENSURATIONS, PHOTOS =====================

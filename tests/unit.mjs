@@ -382,5 +382,19 @@ await t('audit lot 3 : vrais cycles 5/3/1, dictée (listes, bench, sports libres
   assert.equal(parseLog('yoga 45 minutes').sport, 'mobilite'); assert.equal(parseLog('tennis une heure').dur, 60); assert.equal(parseLog('foot 90 minutes').sport, 'collectif');
   const m = parseLog('footing 5 km en 30 minutes puis pompes 3 séries de 20'); assert.equal(m.sport, 'muscu'); assert.equal(m.also.sport, 'course'); assert.equal(m.also.dist, 5);
 });
+await t('pénalités et 7 séances par semaine', () => {
+  const st = S(), sv = [st.sessions, st.goals, st.profile.jours];
+  const lw = ymd(weekStats(-1).a); st.goals = [{ id: 'g1', type: 'seances', sport: 'all', target: 3, titre: '3 séances par semaine', penalite: '50 burpees' }];
+  st.sessions = [{ id: 'a', date: lw, sport: 'muscu', dur: 30 }];
+  assert.ok(/Faire ma pénalité/.test(penCard(st.goals)));
+  const it = penItems(st.goals[0]); assert.equal(it[0].mv, 'burpee'); assert.equal(it[0].sets.length, 5);
+  assert.equal(penItems({ penalite: '30 tractions' })[0].mv, 'tractions'); assert.equal(penItems({ penalite: '1 séance bonus' }), null);
+  PEN_GO = 'g1'; PEN_GO_T = Date.now(); const s = { id: 'p', date: today(), sport: 'hiit', dur: 10 }; penTag(s); assert.equal(s.pen, 'g1'); assert.ok(penDone(st.goals[0]));
+  st.sessions.push(s); assert.equal(goalProgress(st.goals[0]).v, 0, 'la pénalité ne compte pas');
+  assert.ok(/Faite/.test(penCard(st.goals)));
+  st.profile.jours = 7; const c = buildCustomProg(); assert.equal(c.freq, 7); assert.equal(c.weeks[0].length, 7); assert.equal(c.weeks[0][6].sport, 'mobilite');
+  st.profile.jours = 6; assert.equal(buildCustomProg().weeks[0].length, 6); st.profile.jours = 1; assert.equal(buildCustomProg().weeks[0].length, 1);
+  [st.sessions, st.goals, st.profile.jours] = sv;
+});
 console.log(`\n${ok} tests réussis`);
 

@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '8.0', APP_DATE = '2026-12-02';
+const APP_VERSION = '8.1', APP_DATE = '2026-12-02';
 const CHANGELOG = [
+  ['8.1', '02/12/2026', 'Pénalités : bouton « 💪 Faire ma pénalité » (accueil et Progrès), lancement direct (burpees, pompes, gainage, course, séance bonus ou la vôtre), pénalité marquée « Faite » et non comptée dans l’objectif de la semaine ; pénalités toutes prêtes et objectifs modifiables. Jusqu’à 7 séances par semaine partout (programme sur mesure en PPL × 2, + récup active le 7ᵉ jour).'],
   ['8.0', '02/12/2026', 'Vrais cycles semaine par semaine (5/3/1, powerbuilding, PPL avec décharges), dictée améliorée (listes « 10, 8, 8, 6 », bench, yoga/tennis/foot, cardio + muscu dans la même phrase), colonne kg masquée au poids du corps (bouton « + Lest »), bannière masquable, textes plus lisibles et boutons plus faciles à toucher, saisie rapide contrôlée, PDF semaine du lundi, photos préchargées seulement en Wi-Fi.'],
   ['7.9.3', '02/12/2026', 'Bouton « ✏️ Modifier » sur chaque séance (date, durée, effort, distance, séries, charges, exercices), nom de la séance en direct sur sa propre ligne, dénivelé et allure calculés pareil partout, « Élite » cohérent, messages en haut de l’écran et regroupés.'],
   ['7.9.2', '02/12/2026', 'Audit : faille des liens partagés corrigée, saisies de séries contrôlées (virgule acceptée, charges improbables à confirmer, records faussés nettoyés), antécédent santé jamais perdu à l’inscription, profil santé appliqué partout (programmes conseillés, échauffements, WOD du jour, exercices remplacés au lieu d’être retirés)'],
@@ -128,14 +129,16 @@ const SLOTS = { squat: ['squat', 'goblet', 'squath', 'bulgare', 'squatchaise'], 
   arms: ['curl', 'marteau', 'curlbarre'], tri: ['triceps', 'barrefront', 'dips', 'dipschaise'], core: ['gainage', 'deadbug', 'releve', 'gainlat'], shoulder: ['elev', 'facepull', 'oiseau', 'bandpa'], calf: ['mollets', 'molletexc'] };
 function slot(k, used) { const c = (SLOTS[k] || []).map(mvById).filter(m => m && matOk(m) && !used.includes(m.id)); return c[0] ? c[0].id : null; }
 function buildCustomProg() {
-  const P = S.profile, t = S.tests.at(-1), lvl = t ? t.level : 1, days = clamp(+P.jours || 3, 2, 5), O = RX_OBJ[P.obj] || RX_OBJ.forme;
+  const P = S.profile, t = S.tests.at(-1), lvl = t ? t.level : 1, days = clamp(+P.jours || 3, 1, 7), O = RX_OBJ[P.obj] || RX_OBJ.forme;
   const sem = lvl === 1 ? 8 : lvl === 2 ? 10 : 12;
   const splits = days <= 3 ? [['A · Corps entier', ['squat', 'push', 'row', 'ham', 'core']], ['B · Corps entier', ['hinge', 'pushv', 'pull', 'legs2', 'core']], ['C · Corps entier', ['legs2', 'push', 'pull', 'shoulder', 'arms']]].slice(0, days)
     : days === 4 ? [['Haut A', ['push', 'row', 'pushv', 'arms', 'tri']], ['Bas A', ['squat', 'ham', 'legs2', 'calf', 'core']], ['Haut B', ['pull', 'push', 'shoulder', 'tri', 'arms']], ['Bas B', ['hinge', 'legs2', 'squat', 'calf', 'core']]]
-    : [['Poussée', ['push', 'pushv', 'tri', 'shoulder']], ['Tirage', ['pull', 'row', 'arms', 'shoulder']], ['Jambes', ['squat', 'ham', 'legs2', 'calf']], ['Haut', ['push', 'pull', 'pushv', 'core']], ['Bas', ['hinge', 'legs2', 'squat', 'core']]];
+    : days === 5 ? [['Poussée', ['push', 'pushv', 'tri', 'shoulder']], ['Tirage', ['pull', 'row', 'arms', 'shoulder']], ['Jambes', ['squat', 'ham', 'legs2', 'calf']], ['Haut', ['push', 'pull', 'pushv', 'core']], ['Bas', ['hinge', 'legs2', 'squat', 'core']]]
+    : [['Poussée A', ['push', 'pushv', 'tri', 'shoulder']], ['Tirage A', ['pull', 'row', 'arms', 'shoulder']], ['Jambes A', ['squat', 'ham', 'legs2', 'calf']], ['Poussée B', ['pushv', 'push', 'tri', 'core']], ['Tirage B', ['row', 'pull', 'arms', 'shoulder']], ['Jambes B', ['hinge', 'legs2', 'squat', 'core']]].concat(days === 7 ? [['Récup active · mobilité', 'MOB']] : []); /* 6-7 j : PPL × 2 (+ 1 récup active) */
   // phases : volume → décharge → force → décharge… (bloc de 4 semaines)
   const phase = w => (w + 1) % 4 === 0 ? 'D' : Math.floor(w / 4) % 2 === 0 ? 'V' : 'F';
   const weeks = Array.from({ length: sem }, (_, w) => splits.map(([nom, slots], i) => {
+    if (slots === 'MOB') return { nom: `Sem. ${w + 1} · ${nom}`, sport: 'mobilite', items: [['chatvache', 60], ['chien', 45], ['fentebasse', 45], ['pigeon', 60], ['enfant', 60]].filter(([id]) => mvById(id)).map(([mv, sec]) => ({ mv, sets: 2, sec, rest: 10 })), key: `${w}-${i}`, week: w + 1, ph: 'R' };
     const ph = phase(w), used = [], items = slots.map(k => { const id = slot(k, used); if (!id) return null; used.push(id); const m = mvById(id), poly = isPoly(m), timed = m.t || /gainage|deadbug|gainlat/.test(id);
       if (timed) return { mv: id, sets: ph === 'D' ? 2 : 3, sec: 30 + Math.min(30, w * 3), rest: 30 };
       const base = poly ? O.r[0] : O.r[1], reps = ph === 'V' ? base + 2 : ph === 'F' ? Math.max(3, base - 2) : base, sets = ph === 'D' ? 2 : (lvl >= 4 ? 5 : lvl >= 2 ? 4 : 3);

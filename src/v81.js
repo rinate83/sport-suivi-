@@ -103,3 +103,43 @@ function cyclesInstall() {
   });
 }
 cyclesInstall();
+
+// ---------- Pénalités : choisir, faire, valider ----------
+const PEN = [
+  { t: '1 séance bonus', ic: '➕' },
+  { t: '50 burpees', ic: '🔥', items: [['burpee', 5, 10]] },
+  { t: '100 pompes', ic: '💪', items: [['pompe', 10, 10]] },
+  { t: '5 min de gainage', ic: '🧱', items: [['gainage', 5, 0, 60]] },
+  { t: '100 squats sautés', ic: '🦘', items: [['squatjump', 5, 20]] },
+  { t: '3 km de course', ic: '🏃', run: 3 }
+];
+const penKey = g => g.id + '|' + ymd(weekStats(-1).a);
+function penDone(g) { return !!(S.penDone || {})[penKey(g)]; }
+function penMark(gid) { const g = S.goals.find(x => x.id === gid); if (!g) return; S.penDone = S.penDone || {}; S.penDone[penKey(g)] = today(); Object.keys(S.penDone).forEach(k => { if (k.split('|')[1] < ymd(weekStats(-8).a)) delete S.penDone[k]; }); }
+// une séance faite « pour la pénalité » ne compte pas dans l’objectif de la semaine en cours
+var PEN_GO = null, PEN_GO_T = 0;
+function penTag(s) { if (PEN_GO && PEN_GO_T && Date.now() - PEN_GO_T > 6 * 3600e3) PEN_GO = null; /* valable 6 h */ if (!PEN_GO || !s || s.pen) return; s.pen = PEN_GO; penMark(PEN_GO); PEN_GO = null; setTimeout(() => toast('✅ Pénalité faite, bravo !'), 900); }
+function penItems(g) {
+  const p = PEN.find(x => x.t.toLowerCase() === String(g.penalite || '').trim().toLowerCase());
+  if (p && p.items) return p.items.filter(([id]) => mvById(id)).map(([mv, sets, reps, sec]) => ({ mv, rest: 60, sets: Array.from({ length: sets }, () => sec ? { sec } : { reps, kg: '' }) }));
+  if (p) return null;
+  try { const s = parseLog(g.penalite || ''); if (s && s.items && s.items.length) return s.items.map(it => ({ ...it, rest: 60, sets: it.sets.map(z => z.sec ? { sec: z.sec } : { reps: z.reps, kg: z.kg || '' }) })); } catch (e) {}
+  return null;
+}
+function penSheet(gid) {
+  const g = S.goals.find(x => x.id === gid); if (!g) return; const items = penItems(g), p = PEN.find(x => x.t.toLowerCase() === String(g.penalite || '').toLowerCase());
+  sheet(`<h2>💪 Ma pénalité</h2><p class="small">Objectif manqué la semaine dernière : <b>${esc(g.titre)}</b><br>Pénalité : <b style="color:#fda4af">${esc(g.penalite || '—')}</b></p>
+    <p class="mu small">Elle ne compte pas dans l’objectif de cette semaine : c’est en plus.</p>
+    ${items ? `<button class="btn pri w" onclick="penLive('${g.id}')">▶️ Lancer la pénalité</button>`
+      : p && p.run ? `<button class="btn pri w" onclick="PEN_GO='${g.id}';PEN_GO_T=Date.now();closeSheet();try{gpsStart('course')}catch(e){logForm('course')}">▶️ Lancer la course (GPS)</button><button class="btn w" style="margin-top:8px" onclick="PEN_GO='${g.id}';PEN_GO_T=Date.now();closeSheet();logForm('course')">✍️ Je l’ai faite, je la note</button>`
+      : `<button class="btn pri w" onclick="PEN_GO='${g.id}';PEN_GO_T=Date.now();closeSheet();plusMenu()">▶️ Faire ma séance bonus</button><p class="mu tiny" style="margin:6px 2px 0">La prochaine séance que vous lancez ou enregistrez comptera comme pénalité.</p>`}
+    <button class="btn w" style="margin-top:8px" onclick="penMark('${g.id}');save();closeSheet();render();toast('✅ Pénalité validée')">✓ Déjà faite autrement</button>
+    <button class="btn ghost w" style="margin-top:6px" onclick="PEN_GO=null;closeSheet()">Plus tard</button>`);
+}
+function penLive(gid) { const g = S.goals.find(x => x.id === gid); if (!g) return; PEN_GO = gid; PEN_GO_T = Date.now(); closeSheet(); startLive({ sport: 'muscu', nom: 'Pénalité : ' + String(g.penalite).slice(0, 60), items: penItems(g) }); }
+function penMissed() { const a = weekStats(-1).a; return S.sessions.some(x => parseD(x.date) < a) ? S.goals.filter(g => goalProgress(g, -1).p < 1) : []; }
+function penCard(missed) {
+  if (!missed.length) return '';
+  return `<div class="card" style="border-color:rgba(244,63,94,.4)"><b>⚠️ Semaine dernière : objectif manqué</b>${missed.map(g => `<div class="row" style="justify-content:space-between;gap:8px;margin-top:8px"><span class="small" style="flex:1">${esc(g.titre)} → <b style="color:#fda4af">${esc(g.penalite || '—')}</b></span>${penDone(g) ? '<span class="pill ok">✅ Faite</span>' : `<button class="btn sm pri" onclick="penSheet('${g.id}')">💪 Faire ma pénalité</button>`}</div>`).join('')}</div>`;
+}
+function penChips(cur) { return `<div class="chips" style="margin-top:6px">${PEN.map(p => `<button type="button" class="chip ${cur === p.t ? 'on' : ''}" onclick="$('#gP').value='${p.t}';[...this.parentNode.children].forEach(c=>c.classList.remove('on'));this.classList.add('on')">${p.ic} ${p.t}</button>`).join('')}</div>`; }
