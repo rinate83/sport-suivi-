@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '7.9.1', APP_DATE = '2026-12-02';
+const APP_VERSION = '7.9.2', APP_DATE = '2026-12-02';
 const CHANGELOG = [
+  ['7.9.2', '02/12/2026', 'Audit : faille des liens partagés corrigée, saisies de séries contrôlées (virgule acceptée, charges improbables à confirmer, records faussés nettoyés), antécédent santé jamais perdu à l’inscription, profil santé appliqué partout (programmes conseillés, échauffements, WOD du jour, exercices remplacés au lieu d’être retirés)'],
   ['7.9.1', '02/12/2026', 'Dictée de séance corrigée : nombres en toutes lettres, phrases sans virgules, « 3 séries de 10 squats », minutes et secondes, rameur · bouton micro qui écoute jusqu’à ce qu’on le touche · si le micro de l’appli est bloqué sur iPhone, bascule sur la dictée du clavier · aperçu en direct pendant la frappe'],
   ['7.9', '02/12/2026', 'Menus réorganisés : chaque onglet a un rôle clair et chaque fonction une seule place · recherche 🔍 dans toute l’appli · 2 séances par jour (proposition de la 2e séance, muscles déjà travaillés, charge du jour) · « kg par haltère » affiché en séance'],
   ['7.8', '01/12/2026', 'GPS haute précision : calibrage avant le départ, filtre de Kalman (position + vitesse Doppler) qui écarte les sauts, lissage du tracé à l’enregistrement, tracés détaillés jusqu’à 4 000 points en gardant les virages, précision affichée en mètres'],
@@ -199,7 +200,7 @@ function warmCard() {
   if (!L || L.tplMode || !L.items || !L.items.length || L.warmDone || L.sport === 'mobilite') return '';
   const Z = sessZones().filter(k => WARM[k]).slice(0, 4);
   return `<div class="card warm"><div class="row" style="justify-content:space-between"><b>🔥 Échauffement ciblé · 5 min</b><button class="btn sm ghost" onclick="L.warmDone=1;renderLive()">Passer</button></div>
-    <ol class="how" style="margin:6px 0"><li>1 min 30 de cardio léger (jumping jacks, corde, rameur)</li>${Z.map(k => `<li>${WARM[k]} <span class="mu tiny">(${ZN[k]})</span></li>`).join('')}<li>Puis les séries d’approche indiquées sur le 1er gros exercice</li></ol>
+    <ol class="how" style="margin:6px 0"><li>${typeof warmCardioTxt === 'function' ? warmCardioTxt() : '1 min 30 de cardio léger'}</li>${Z.map(k => `<li>${WARM[k]} <span class="mu tiny">(${ZN[k]})</span></li>`).join('')}<li>Puis les séries d’approche indiquées sur le 1er gros exercice</li></ol>
     <div class="grid2"><button class="btn sm" onclick="countdown(300,'Échauffement',()=>{L.warmDone=1;renderLive()})">${ic('play')}Minuteur 5 min</button><button class="btn sm pri" onclick="L.warmDone=1;renderLive();toast('🔥 Échauffé, c’est parti !')">${ic('check')}C’est fait</button></div></div>`;
 }
 function coolHtml(items) {

@@ -95,7 +95,8 @@ async function friendHash() {
     route = { v: 'wods' }; render(); setTimeout(() => { wodSheet(w.id, o.r && o.r.lv); }, 300);
     toast(`🔥 ${esc(o.f || 'Un ami')} vous défie sur ${w.n}${res ? ' : ' + res : ''}`, 5000);
   } else {
-    const P = (o.p || []).map(p => [p[0] / 1e5, p[1] / 1e5, p[2], p[3]]); if (P.length < 2) return;
+    o.dist = +o.dist || 0; o.dur = +o.dur || 0; o.dz = +o.dz || 0; o.d = /^\d{4}-\d{2}-\d{2}$/.test(o.d || '') ? o.d : ''; o.sp = SPORTS[o.sp] ? o.sp : 'course'; o.n = String(o.n || '').slice(0, 60); o.f = String(o.f || '').slice(0, 30);
+    const P = (o.p || []).filter(p => Array.isArray(p)).map(p => [+p[0] / 1e5, +p[1] / 1e5, p[2] == null ? null : +p[2], +p[3] || 0]).filter(p => isFinite(p[0]) && isFinite(p[1])); if (P.length < 2) return;
     const sp = SPORTS[o.sp] || SPORTS.autre;
     sheet(`<h2>🗺️ ${esc(o.n || 'Parcours')}</h2><p class="mu small">${o.f ? 'Partagé par ' + esc(o.f) + ' · ' : ''}${sp.ic} ${sp.nom}${o.d ? ' · ' + fmtDate(o.d, { day: 'numeric', month: 'long' }) : ''}</p>
       <div class="grid3" style="margin:10px 0"><div class="kpi"><div class="l">Distance</div><div class="v">${o.dist ? String(o.dist).replace('.', ',') + '<small> km</small>' : '—'}</div></div><div class="kpi"><div class="l">Durée</div><div class="v">${o.dur ? hmin(o.dur) : '—'}</div></div><div class="kpi"><div class="l">D+</div><div class="v">${o.dz != null ? o.dz + '<small> m</small>' : '—'}</div></div></div>

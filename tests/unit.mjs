@@ -6,7 +6,7 @@ globalThis.window = globalThis; globalThis.__TEST__ = true;
 globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
 globalThis.document = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], createElement: el, body: el(), documentElement: el() };
 globalThis.matchMedia = () => ({ matches: false }); globalThis.addEventListener = () => {}; globalThis.innerWidth = 390; globalThis.innerHeight = 844;
-const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v51.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v53.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v54.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v56.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v57.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v58.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v59.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v60.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v62.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v65.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v66.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v67.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v68.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v70.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v72.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v73.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v74.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v75.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v76.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v77.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v78.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v79.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v80.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/libx.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v5.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v51.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v53.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v54.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v56.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v57.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v58.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v59.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v60.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v62.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v65.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v66.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v67.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v68.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v70.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v72.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v73.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v74.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v75.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v76.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v77.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v78.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v79.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v80.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/v81.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 (0, eval)(src.replace(/^(const|let) /gm, 'var ') + '\nglobalThis.__ctx = { get S() { return S; }, set S(v) { S = v; } };');
 let ok = 0; const t = (name, f) => Promise.resolve().then(f).then(() => { ok++; console.log('✓', name); }).catch(e => { console.error('✗', name, '\n ', e.message); process.exitCode = 1; });
 const S = () => __ctx.S;
@@ -37,10 +37,10 @@ await t('périodisation : affûtage la dernière semaine, -40 % de séries', () 
   d.setDate(d.getDate() + 14); S().event.date = ymd(d); assert.equal(phase().k, 'intensif');
   S().event = null; assert.equal(phase(), null);
 });
-await t('douleurs : genou à 5/10 retire squat et fentes, garde les pompes', () => {
+await t('douleurs : genou à 5/10 remplace squat et fentes par un exercice sûr, garde les pompes', () => {
   S().pain = { genou: { lvl: 5, since: today() } };
   const s = filterPain({ items: [{ mv: 'squat' }, { mv: 'fentes' }, { mv: 'pompe' }] });
-  assert.deepEqual(s.items.map(i => i.mv), ['pompe']); assert.equal(s.painRemoved.length, 2);
+  const ids = s.items.map(i => i.mv); assert.ok(ids.includes('pompe') && !ids.includes('squat') && !ids.includes('fentes') && ids.every(id => !mvZones(id).includes('genou')), ids.join()); assert.equal(s.painRemoved.length, 2);
   S().pain = { genou: { lvl: 2, since: today() } }; assert.equal(filterPain({ items: [{ mv: 'squat' }] }).items.length, 1); S().pain = {};
 });
 await t('import FIT : séance de course lue correctement', () => {
@@ -351,6 +351,16 @@ await t('v7.9.1 : dictée naturelle (nombres en lettres, sans virgules, chiffres
   assert.equal(r('rameur 2000 mètres en 8 minutes'), 'ergo 8 2000 | ');
   assert.equal(r('Séance de 50 minutes : squat 5 séries de 5 à 100 kg et fentes 3 séries de 10'), 'muscu 50 | squat 5x5@100, fentes 3x10');
   assert.equal(frNum('soixante-dix quatre-vingt-dix vingt et un cent quarante'), '70 90 21 140');
+});
+await t('audit lot 1 : sécurité des identifiants, séries absurdes, santé partout', () => {
+  const o = migrate(Object.assign(blank(), { v: 3, sessions: [{ id: "a');alert(1)//", date: '2026-12-01', sport: 'muscu', items: [{ mv: "x');window.P=1;//", sets: [{ reps: -5, kg: 9999, done: true, pr: true }] }] }] }));
+  assert.ok(!/['"<>`]/.test(o.sessions[0].id + o.sessions[0].items[0].mv), 'identifiants nettoyés');
+  const z = o.sessions[0].items[0].sets[0]; assert.equal(z.kg, ''); assert.equal(z.reps, 5); assert.equal(z.pr, false);
+  const st = S(), hv = st.health; st.health = { done: '2026-11-01', items: [{ id: 'h', zone: 'genou', type: 'ligament', date: ymd(new Date(Date.now() - 100 * 864e5)).slice(0, 7), status: 'gene' }], conds: {} };
+  assert.ok(progHealthWhy(PROGRAMS.find(p => p.id === '5k')), 'course déconseillée genou protégé'); assert.ok(!recommend().some(p => (p.p || p).id === '5k'));
+  assert.ok(!wodRisk(wodOfDay(), 'deb')); assert.ok(/sans sauter/.test(warmCardioTxt()));
+  const a = safeAlt('burpee'); assert.ok(a && !mvRisk(a.id), 'remplaçant sûr ' + (a && a.id));
+  st.health = hv;
 });
 console.log(`\n${ok} tests réussis`);
 

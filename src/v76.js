@@ -110,7 +110,7 @@ function strScore(mv, e1, bw) {
 function tmForceSave() {
   if ($('#tmBw') && +$('#tmBw').value) { S.profile.poids = +$('#tmBw').value; }
   const bw = bodyKg ? bodyKg() : +S.profile.poids, res = {};
-  for (const [mv] of TM_LIFTS[TMF]) { const kg = +String($('#tmK_' + mv).value).replace(',', '.'), r = +$('#tmR_' + mv).value; if (!kg && !r) continue; if (!kg || !r) return toast('Indiquez la charge ET les répétitions'); if (r > 12) return toast('12 répétitions maximum : prenez plus lourd'); const e1 = e1rm(kg, r); res[mv] = { kg, reps: r, e1: Math.round(e1 * 10) / 10, s: strScore(mv, e1, bw) }; }
+  for (const [mv] of TM_LIFTS[TMF]) { const kg = +String($('#tmK_' + mv).value).replace(',', '.'), r = +$('#tmR_' + mv).value; if (!kg && !r) continue; if (!kg || !r) return toast('Indiquez la charge ET les répétitions'); if (r > 12) return toast('12 répétitions maximum : prenez plus lourd'); if (kg > 500 || kg < 1) return toast('Charge invalide (1 à 500 kg)'); const e1 = e1rm(kg, r); res[mv] = { kg, reps: r, e1: Math.round(e1 * 10) / 10, s: strScore(mv, e1, bw) }; }
   const v = Object.values(res); if (!v.length) return toast('Renseignez au moins un mouvement');
   tmSave({ k: 'force', eq: TMF, bw, res, sc: Math.round(v.reduce((a, x) => a + x.s, 0) / v.length) });
 }
