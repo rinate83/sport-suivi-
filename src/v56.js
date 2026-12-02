@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '7.9', APP_DATE = '2026-12-02';
+const APP_VERSION = '7.9.1', APP_DATE = '2026-12-02';
 const CHANGELOG = [
+  ['7.9.1', '02/12/2026', 'Dictée de séance corrigée : nombres en toutes lettres, phrases sans virgules, « 3 séries de 10 squats », minutes et secondes, rameur · bouton micro qui écoute jusqu’à ce qu’on le touche · si le micro de l’appli est bloqué sur iPhone, bascule sur la dictée du clavier · aperçu en direct pendant la frappe'],
   ['7.9', '02/12/2026', 'Menus réorganisés : chaque onglet a un rôle clair et chaque fonction une seule place · recherche 🔍 dans toute l’appli · 2 séances par jour (proposition de la 2e séance, muscles déjà travaillés, charge du jour) · « kg par haltère » affiché en séance'],
   ['7.8', '01/12/2026', 'GPS haute précision : calibrage avant le départ, filtre de Kalman (position + vitesse Doppler) qui écarte les sauts, lissage du tracé à l’enregistrement, tracés détaillés jusqu’à 4 000 points en gardant les virages, précision affichée en mètres'],
   ['7.7', '01/12/2026', 'GPS : suivre un parcours (sortie passée, lien d’ami ou fichier GPX) avec alerte hors parcours, course contre son fantôme, annonces vocales au choix (fréquence + contenu), cartes hors ligne · bilan mensuel en PDF · défi du mois entre amis (séances, km, jours actifs, D+, heures)'],

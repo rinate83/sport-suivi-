@@ -485,6 +485,7 @@ body:has(#gps) .sheet-bg{z-index:250}
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.92)}}
 .srch{background:none;border:1px solid var(--line);color:inherit;border-radius:12px;width:38px;height:38px;font-size:17px;margin-left:auto;margin-right:8px;flex:none}
 .start4{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 4px}.start4 button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:linear-gradient(160deg,rgba(74,222,128,.14),rgba(56,189,248,.06));border:1px solid rgba(74,222,128,.3);border-radius:18px;padding:14px;color:inherit;min-height:96px}.start4 button span{font-size:26px}.start4 button b{font-size:15px}.start4 button small{color:var(--mu);font-size:11.5px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.btn.rec{background:#dc2626;border-color:#dc2626;color:#fff;animation:pulse 1.4s infinite}
 
 </style>
 </head>
@@ -2738,8 +2739,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '7.9', APP_DATE = '2026-12-02';
+const APP_VERSION = '7.9.1', APP_DATE = '2026-12-02';
 const CHANGELOG = [
+  ['7.9.1', '02/12/2026', 'Dictée de séance corrigée : nombres en toutes lettres, phrases sans virgules, « 3 séries de 10 squats », minutes et secondes, rameur · bouton micro qui écoute jusqu’à ce qu’on le touche · si le micro de l’appli est bloqué sur iPhone, bascule sur la dictée du clavier · aperçu en direct pendant la frappe'],
   ['7.9', '02/12/2026', 'Menus réorganisés : chaque onglet a un rôle clair et chaque fonction une seule place · recherche 🔍 dans toute l’appli · 2 séances par jour (proposition de la 2e séance, muscles déjà travaillés, charge du jour) · « kg par haltère » affiché en séance'],
   ['7.8', '01/12/2026', 'GPS haute précision : calibrage avant le départ, filtre de Kalman (position + vitesse Doppler) qui écarte les sauts, lissage du tracé à l’enregistrement, tracés détaillés jusqu’à 4 000 points en gardant les virages, précision affichée en mètres'],
   ['7.7', '01/12/2026', 'GPS : suivre un parcours (sortie passée, lien d’ami ou fichier GPX) avec alerte hors parcours, course contre son fantôme, annonces vocales au choix (fréquence + contenu), cartes hors ligne · bilan mensuel en PDF · défi du mois entre amis (séances, km, jours actifs, D+, heures)'],
@@ -6885,52 +6887,114 @@ function nutritionCard() {
 
 // ===================== SAISIE RAPIDE : DICTÉE OU TEXTE =====================
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-var ALIAS = { 'pompe': 'pompe', 'traction': 'tractions', 'squat': 'squat', 'gainage': 'gainage', 'planche': 'gainage', 'dips': 'dips', 'developpe couche': 'dc', 'developpe militaire': 'dm', 'souleve de terre': 'sdt',
-  'fente': 'fentes', 'abdo': 'releve', 'burpee': 'burpee', 'corde': 'corde', 'curl': 'curl', 'hip thrust': 'hipthrust', 'rowing': 'rowh', 'mollet': 'mollets', 'jumping jack': 'jj', 'mountain': 'climber', 'kettlebell': 'swing', 'shadow': 'shadow', 'sac': 'sac', 'gainage lateral': 'gainlat' };
+var ALIAS = { 'pompe': 'pompe', 'pompes diamant': 'pompediam', 'traction': 'tractions', 'traction lestee': 'tracleste', 'muscle up': 'muscleup', 'squat': 'squat', 'squat goblet': 'goblet', 'goblet': 'goblet', 'squat avant': 'squatfront', 'front squat': 'squatfront', 'squat bulgare': 'bulgare', 'fente bulgare': 'bulgare',
+  'gainage': 'gainage', 'planche': 'gainage', 'gainage lateral': 'gainlat', 'dips': 'dips', 'developpe couche': 'dc', 'developpe couche haltere': 'dch', 'developpe incline': 'dcincl', 'developpe militaire': 'dm', 'developpe epaules': 'dmh', 'souleve de terre': 'sdt', 'souleve de terre roumain': 'sdtr', 'terre roumain': 'sdtr',
+  'fente': 'fentes', 'fentes marchees': 'fentesmarchees', 'abdo': 'releve', 'crunch': 'releve', 'releve de jambes': 'relevesusp', 'burpee': 'burpee', 'corde a sauter': 'corde', 'corde': 'corde', 'curl': 'curl', 'curl marteau': 'marteau', 'hip thrust': 'hipthrust', 'rowing': 'rowh', 'rowing barre': 'rowb', 'rowing haltere': 'rowh', 'tirage vertical': 'tirage', 'tirage poulie': 'tirage',
+  'presse': 'presse', 'presse a cuisses': 'presse', 'leg curl': 'legcurl', 'leg extension': 'legext', 'extension triceps': 'extcorde', 'elevation laterale': 'elev', 'oiseau': 'oiseau', 'face pull': 'facepull', 'shrug': 'shrugb', 'mollet': 'mollets', 'jumping jack': 'jj', 'mountain climber': 'climber', 'mountain': 'climber',
+  'kettlebell': 'swing', 'swing': 'swing', 'wall ball': 'wallball', 'thruster': 'thruster', 'box jump': 'boxjump', 'rameur': 'rameur', 'skierg': 'skierg', 'ski erg': 'skierg', 'chaise': 'chaise', 'shadow': 'shadow', 'sac de frappe': 'sac', 'sac': 'sac' };
 function matchMv(f) {
   const t = norm(f); let best = null, sc = 0;
-  Object.entries(ALIAS).forEach(([a, id]) => { if (t.includes(a) && a.length + 2 > sc) { best = id; sc = a.length + 2; } });
-  LIB.forEach(m => { const w = [...new Set(norm(m.n).split(/[^a-z0-9]+/).filter(x => x.length > 3))]; const k = w.filter(x => t.includes(x)).length, v = k * 4 + k / w.length; if (k && v > sc) { best = m.id; sc = v; } });
+  Object.entries(ALIAS).forEach(([a, id]) => { if (t.includes(a) && a.length + 2 > sc && mvById(id)) { best = id; sc = a.length + 2; } });
+  if (best) return best;
+  LIB.forEach(m => { const w = [...new Set(norm(m.n).split(/[^a-z0-9]+/).filter(x => x.length > 3))]; const k = w.filter(x => t.includes(x) || t.includes(x.replace(/s$/, ''))).length, v = k * 4 + k / w.length; if (k && v > sc) { best = m.id; sc = v; } });
   return best;
 }
+// nombres dictés en toutes lettres → chiffres (« quatre séries de huit », « quarante-cinq minutes », « une heure et demie »)
+const NUMW = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, vingts: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100, cents: 100, mille: 1000 };
+function frNum(t) {
+  const W = Object.keys(NUMW).join('|'), re = new RegExp(`\\b(?:${W})(?:(?:[\\s-]+(?:et[\\s-]+)?)(?:${W}))*\\b`, 'g');
+  t = t.replace(re, m => {
+    const out = []; let tot = 0, cur = 0, last = null;
+    const flush = () => { if (last !== null) out.push(String(tot + cur)); tot = 0; cur = 0; last = null; };
+    m.split(/(\s+et\s+|[\s-]+)/).forEach(tok => {
+      const w = tok.trim(); if (!w || w === 'et' || /^[\s-]+$/.test(tok)) return; const v = NUMW[w];
+      const joins = last !== null && ((v === 100 && tot === 0 && cur >= 1 && cur <= 9) || v === 1000 || (v === 20 && cur % 100 === 4) || (last >= 20 && last % 10 === 0 && last < 100 && v < (last === 60 || last === 80 ? 20 : 10)) || (last >= 100 && v < 100 && cur % 100 === 0));
+      if (!joins) flush();
+      if (v === 100) cur = (cur || 1) * 100; else if (v === 1000) { tot += (cur || 1) * 1000; cur = 0; } else if (v === 20 && cur % 100 === 4) cur += 76; else cur += v; last = v === 20 && cur % 100 === 80 ? 80 : v;
+    }); flush(); return out.join(' ');
+  });
+  return t.replace(/(\d+)\s*(?:h|heures?)\s*(?:et\s*)?demie?\b/g, (m, h) => `${h} h 30`).replace(/(\d+)\s*(km|kilometres?)\s*et\s*demi\b/g, (m, k, u) => `${+k + .5} ${u}`).replace(/(\d+)\s*(?:min|minutes?)\s*et\s*demie?\b/g, (m, k) => `${k} min 30 s`);
+}
+const SER = /(\d+)\s*(?:series?|sets?|x|×|fois)\s*(?:de\s*)?(\d+(?:[.,]\d+)?)/;
+// repère chaque exercice cité dans le texte (même sans virgule : la dictée n’en met pas)
+function mvMentions(t) {
+  const H = [], add = (re, id) => { let m; while ((m = re.exec(t))) H.push({ i: m.index, e: m.index + m[0].length, id }); };
+  Object.entries(ALIAS).forEach(([a, id]) => { if (mvById(id)) add(new RegExp(`\\b${a.split(' ').map(w => w + 's?').join('\\s+')}\\b`, 'g'), id); });
+  LIB.forEach(m => { const n = norm(m.n).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); if (n.length >= 5 && n.split(' ').length <= 5) add(new RegExp(`\\b${n.split(' ').map(w => w + 's?').join('\\s+')}\\b`, 'g'), m.id); });
+  H.sort((a, b) => a.i - b.i || (b.e - b.i) - (a.e - a.i)); const out = []; H.forEach(h => { const l = out.at(-1); if (l && h.i < l.e) return; out.push(h); }); return out;
+}
+function segSets(f) { // chiffres d’un exercice : séries × répétitions, charge, durée
+  f = f.replace(/(\d+)\s*(?:min|minutes?)\s+(\d{1,2})\b(?!\s*(?:km|kg|kilos?|series?|sets?|x|fois|m\b|metres?|h\b|rep))/g, (m, a, b) => `${+a * 60 + +b} s`).replace(/(\d+)\s*(?:min|minutes?)\s*(\d{1,2})\s*(?:s\b|sec|secondes?)/g, (m, a, b) => `${+a * 60 + +b} s`);
+  const num = x => +String(x).replace(',', '.'), sr = f.match(SER), tm = f.match(/(\d+)\s*(?:s\b|sec|secondes?)/), mi = f.match(/(\d+)\s*(?:min|minutes?)\b/);
+  const kg = f.match(/(\d+(?:[.,]\d+)?)\s*(?:kg|kilos?|kilogrammes?)\b/) || f.match(/\b(?:a|avec)\s+(\d+(?:[.,]\d+)?)\b(?!\s*(?:series?|sets?|x|fois|rep|min|s\b|sec|m\b|metres?))/);
+  const timed = (sr && new RegExp(sr[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*(?:s\\b|sec|secondes?|min|minutes?)').test(f)) || (!sr && (tm || mi));
+  if (timed) { const secs = tm ? +tm[1] + (mi && !sr ? +mi[1] * 60 : 0) : mi ? +mi[1] * 60 : sr ? num(sr[2]) : 30, n = sr ? clamp(+sr[1], 1, 20) : 1; return Array.from({ length: n }, () => ({ sec: sr && !tm && !mi ? num(sr[2]) : secs, done: true })); }
+  const nums = (f.match(/\d+(?:[.,]\d+)?/g) || []).map(num).filter(v => !kg || v !== num(kg[1]));
+  const n = sr ? clamp(+sr[1], 1, 20) : 1, reps = sr ? clamp(num(sr[2]), 1, 300) : nums.length ? clamp(nums[0], 1, 300) : 10;
+  return Array.from({ length: sr || nums.length ? n : 3 }, () => ({ reps, kg: kg ? num(kg[1]) : '', done: true }));
+}
 function parseLog(txt) {
-  const t = norm(txt), num = s => +String(s).replace(',', '.');
-  const card = t.match(/(cour[su]|footing|jogging|run|velo|vtt|natation|nage|marche|rando)/);
-  const km = t.match(/(\d+(?:[.,]\d+)?)\s*(km|kilometre)/), mn = t.match(/(\d+)\s*(min|minute)/), hh = t.match(/(\d+)\s*h\s*(\d+)?/);
-  const dur = hh ? +hh[1] * 60 + (+hh[2] || 0) : mn ? +mn[1] : 0;
-  if (card && (km || dur)) {
-    const sp = /velo|vtt/.test(card[1]) ? 'velo' : /nat|nage/.test(card[1]) ? 'natation' : /marche|rando/.test(card[1]) ? 'marche' : 'course';
-    const s = { id: uid(), date: today(), sport: sp, nom: SPORTS[sp].nom, dur: dur || Math.round(num(km[1]) * 6), rpe: 6, notes: txt.slice(0, 200) };
-    if (km) s.dist = sp === 'natation' ? Math.round(num(km[1]) * 1000) : num(km[1]);
-    const m = t.match(/(\d+)\s*m(?:etres)?\b/); if (sp === 'natation' && !km && m) s.dist = +m[1];
+  const t = frNum(norm(txt).replace(/['’]/g, ' ')), num = x => +String(x).replace(',', '.');
+  const card = t.match(/\b(cour[su]?|couru|course|footing|jogging|run|trail|velo|vtt|roule|natation|nage|nager|marche|rando(?:nnee)?|rameur|skierg|ski erg|ergometre)\b/);
+  const km = t.match(/(\d+(?:[.,]\d+)?)\s*(km|kilometres?)\b/), hh = t.match(/(\d+)\s*(?:h|heures?)\s*(\d+)?/), mn = t.match(/(\d+)\s*(?:min|minutes?)\b/);
+  const H = mvMentions(t), withSets = H.some(h => SER.test(t.slice(h.i, (H[H.indexOf(h) + 1] || { i: t.length }).i)));
+  const mm = t.match(/(\d+)\s*(?:m|metres?)\b/);
+  if (card && (km || hh || mn || (mm && /rameur|ski|ergo|nat|nag/.test(card[1]))) && !withSets) {
+    const sp = /velo|vtt|roule/.test(card[1]) ? 'velo' : /nat|nag/.test(card[1]) ? 'natation' : /marche|rando/.test(card[1]) ? 'marche' : /rameur|ski|ergo/.test(card[1]) ? 'ergo' : 'course';
+    const dur = hh ? +hh[1] * 60 + (+hh[2] || 0) : mn ? +mn[1] : 0;
+    const s = { id: uid(), date: today(), sport: sp, nom: sp === 'ergo' ? (/ski/.test(card[1]) ? 'SkiErg' : 'Rameur') : SPORTS[sp].nom, dur: dur || Math.round(num(km[1]) * (sp === 'velo' ? 2.4 : 6)), rpe: 6, notes: txt.slice(0, 200) };
+    if (km) s.dist = SPORTS[sp].dist === 'm' ? Math.round(num(km[1]) * 1000) : num(km[1]);
+    if (SPORTS[sp].dist === 'm' && !km && mm) s.dist = +mm[1];
+    if (sp === 'ergo' && s.dist && !dur) s.dur = Math.max(1, Math.round(s.dist / 250));
+    const ms = t.match(/(\d+)\s*(?:min|minutes?)\s*(\d{1,2})\b/); if (sp === 'ergo' && ms) s.sec = +ms[1] * 60 + +ms[2];
     return s;
   }
-  const items = [];
-  t.split(/,|;|\n|\bpuis\b|\bensuite\b|\bet apres\b|\.\s/).forEach(f => {
-    const mv = matchMv(f); if (!mv) return;
-    const sr = f.match(/(\d+)\s*(?:series?|x|fois|×)\s*(?:de\s*)?(\d+)/), kg = f.match(/(\d+(?:[.,]\d+)?)\s*(?:kg|kilo)/), sec = f.match(/(\d+)\s*(?:s|sec|secondes?)\b/), mi = f.match(/(\d+)\s*min/);
-    const n = sr ? clamp(+sr[1], 1, 15) : 3, reps = sr ? clamp(+sr[2], 1, 200) : 10, secs = sec ? +sec[1] : mi ? +mi[1] * 60 : 0;
-    items.push({ mv, rest: 90, sets: Array.from({ length: n }, () => secs ? { sec: secs, done: true } : { reps, kg: kg ? num(kg[1]) : '', done: true }) });
-  });
+  const dm = t.match(/(?:seance|entrainement|duree|pendant|en)\s*(?:de\s*)?(\d+)\s*(?:min|minutes?)\b/), dh = t.match(/(?:seance|entrainement|duree|pendant|en)\s*(?:de\s*)?(\d+)\s*(?:h|heures?)\s*(\d+)?/);
+  const dur = dh ? +dh[1] * 60 + (+dh[2] || 0) : dm ? +dm[1] : 0, items = [];
+  if (H.length) {
+    const pre = t.slice(0, H[0].i), before = SER.test(pre) || /^\s*(?:j ai fait\s*)?\d/.test(pre.replace(/.*:/, '')); // « 3 séries de 10 squats » : chiffres AVANT l’exercice
+    H.forEach((h, k) => {
+      let f;
+      if (!before) f = t.slice(h.i, k + 1 < H.length ? H[k + 1].i : t.length);
+      else { const from = k ? H[k - 1].e : 0, head = t.slice(from, h.i), st = head.search(/\d+\s*(?:series?|sets?|x|×|fois)|\d+\s*$|\d+\s+\D{0,12}$/), tail = t.slice(h.e, k + 1 < H.length ? H[k + 1].i : t.length); f = (st >= 0 ? head.slice(st) : head) + ' ' + tail.split(/\d+\s*(?:series?|sets?|x|×|fois)/)[0]; }
+      if (dm && f.includes(dm[0])) f = f.replace(dm[0], ' ');
+      const sets = segSets(f), last = items.at(-1); if (last && last.mv === h.id) return; items.push({ mv: h.id, rest: 90, sets });
+    });
+  } else t.split(/,|;|\n|\bpuis\b|\bensuite\b|\bet apres\b|\.\s/).forEach(f => { const mv = matchMv(f); if (mv) items.push({ mv, rest: 90, sets: segSets(f) }); });
   if (!items.length) return null;
   return { id: uid(), date: today(), sport: items.some(it => SPORTS[(LIB.find(m => m.id === it.mv) || {}).s || 'muscu'].kind === 'force') ? 'muscu' : 'hiit', nom: 'Séance dictée', dur: dur || Math.max(10, items.reduce((a, it) => a + it.sets.length, 0) * 3), rpe: 7, notes: txt.slice(0, 200), items };
 }
 function quickLog() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  sheet(`<h2>🎙️ Raconter sa séance</h2><p class="mu small">Dites ou écrivez ce que vous avez fait, par exemple :<br>« squat 4 séries de 8 à 80 kg, pompes 3 x 15, gainage 3 fois 45 secondes »<br>« course 8 km en 45 minutes »</p>
-    <textarea class="in" id="qlT" rows="4" placeholder="Ce que j’ai fait aujourd’hui…" style="margin-top:10px"></textarea>
-    <div class="grid2" style="margin-top:10px">${SR ? `<button class="btn" id="qlMic" onclick="qlListen()">🎤 Dicter</button>` : `<div class="mu tiny" style="align-self:center">Astuce : touchez le micro 🎤 du clavier pour dicter.</div>`}<button class="btn pri" onclick="qlParse()">Analyser</button></div>
+  sheet(`<h2>🎙️ Raconter sa séance</h2><p class="mu small" style="line-height:1.5">Parlez naturellement, par exemple :<br>« squat quatre séries de huit à 80 kilos, pompes trois fois quinze, gainage trois fois 45 secondes »<br>« j’ai couru huit kilomètres en quarante-cinq minutes »</p>
+    ${SR ? `<button class="btn pri w" id="qlMic" style="margin-top:10px;font-size:17px;padding:14px" onclick="qlListen()">🎤 Appuyer et parler</button>` : ''}
+    <div id="qlHint" class="mu small" style="margin:8px 2px;line-height:1.5">${SR ? '' : '🎤 Touchez la zone de texte, puis la touche <b>micro du clavier</b> (en bas) et parlez.'}</div>
+    <textarea class="in" id="qlT" rows="4" placeholder="Ce que j’ai fait aujourd’hui…" oninput="clearTimeout(window.qlTo);window.qlTo=setTimeout(()=>qlParse(true),500)"></textarea>
+    <button class="btn w" style="margin-top:8px" onclick="qlParse()">Analyser</button>
     <div id="qlOut" style="margin-top:12px"></div>`);
 }
+let QLR = null;
+function qlKeyboard(msg) { const h = $('#qlHint'), t = $('#qlT'); if (h) h.innerHTML = `${msg ? msg + '<br>' : ''}🎤 Utilisez plutôt la <b>dictée du clavier</b> : touchez la zone de texte, puis la touche micro en bas du clavier.`; if (t) t.focus(); const b = $('#qlMic'); if (b) b.style.display = 'none'; }
 function qlListen() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, r = new SR(), b = $('#qlMic'); r.lang = 'fr-FR'; r.interimResults = true;
-  r.onresult = e => { $('#qlT').value = [...e.results].map(x => x[0].transcript).join(' '); };
-  r.onend = () => { if (b) b.textContent = '🎤 Dicter'; qlParse(); }; r.onerror = () => toast('Micro indisponible : utilisez la dictée du clavier');
-  try { r.start(); if (b) b.textContent = '⏺ J’écoute…'; } catch (e) {}
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, b = $('#qlMic');
+  if (QLR) { try { QLR.stop(); } catch (e) {} return; }
+  if (!SR) return qlKeyboard();
+  let r; try { r = new SR(); } catch (e) { return qlKeyboard('La dictée de l’appli n’est pas disponible ici.'); }
+  QLR = r; r.lang = 'fr-FR'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
+  const base = ($('#qlT').value || '').trim(); let heard = false;
+  r.onresult = e => { const all = [...e.results].map(x => x[0].transcript.trim()).filter(Boolean).join(' '); heard = true; /* texte reconstruit à chaque fois : Safari renvoie parfois les mêmes résultats */ const t = $('#qlT'); if (t) t.value = ((base ? base + ' ' : '') + all).trim(); clearTimeout(window.qlTo); window.qlTo = setTimeout(() => qlParse(true), 400); };
+  r.onerror = e => { const c = e && e.error; QLR = null; if (b) { b.textContent = '🎤 Appuyer et parler'; b.classList.remove('rec'); }
+    if (c === 'no-speech') return toast('Je n’ai rien entendu : réessayez en parlant près du téléphone');
+    if (c === 'aborted') return;
+    qlKeyboard(c === 'not-allowed' ? 'Le micro est refusé pour l’appli (Réglages › Safari › Microphone).' : c === 'service-not-allowed' ? 'Sur iPhone, la dictée intégrée ne marche pas toujours depuis l’écran d’accueil.' : c === 'network' ? 'La dictée de l’appli a besoin d’Internet.' : 'La dictée de l’appli a échoué.'); };
+  r.onend = () => { QLR = null; clearTimeout(window.qlStop); if (b) { b.textContent = '🎤 Appuyer et parler'; b.classList.remove('rec'); } if (heard && ($('#qlT').value || '').trim()) qlParse(); };
+  try { r.start(); if (b) { b.textContent = '⏹ J’écoute… touchez pour finir'; b.classList.add('rec'); } window.qlStop = setTimeout(() => { try { r.stop(); } catch (e) {} }, 90000); }
+  catch (e) { QLR = null; qlKeyboard('La dictée de l’appli n’a pas pu démarrer.'); }
 }
-async function qlParse() {
-  const txt = ($('#qlT').value || '').trim(), out = $('#qlOut'); if (!txt) return;
+async function qlParse(quiet) {
+  const txt = ($('#qlT').value || '').trim(), out = $('#qlOut'); if (!txt || !out) return;
   let s = parseLog(txt);
+  if (!s && quiet) { out.innerHTML = ''; return; }
   if (!s && aiOn()) {
     out.innerHTML = '<div class="aiload"><i></i><i></i><i></i> L’IA interprète…</div>';
     try {
@@ -6944,7 +7008,8 @@ async function qlParse() {
   if (!s) { out.innerHTML = '<div class="tip">🤔 Je n’ai pas reconnu d’exercice. Essayez « squat 3 séries de 10 » ou « course 5 km en 30 minutes ».</div>'; return; }
   window.QL = s;
   out.innerHTML = `<div class="kpi"><b>${SPORTS[s.sport].ic} ${esc(s.nom)}</b><div class="mu small">${s.dur} min${s.dist ? ' · ' + s.dist + ' ' + SPORTS[s.sport].dist : ''}</div>
-    ${s.items ? `<div class="spl">${s.items.map(it => `<div class="spi">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${it.sets.length} × ${it.sets[0].sec ? it.sets[0].sec + ' s' : it.sets[0].reps}${it.sets[0].kg ? ' à ' + it.sets[0].kg + ' kg' : ''}</small></span></div>`).join('')}</div>` : ''}</div>
+    ${s.items ? `<div class="spl">${s.items.map(it => `<div class="spi">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${it.sets.length} × ${it.sets[0].sec ? it.sets[0].sec + ' s' : it.sets[0].reps}${it.sets[0].kg ? ' à ' + String(it.sets[0].kg).replace('.', ',') + ' kg' : ''}</small></span></div>`).join('')}</div>` : ''}</div>
+    <p class="mu tiny" style="margin:8px 2px 0">Une erreur ? Corrigez le texte au-dessus : l’aperçu se met à jour. Vous pourrez aussi modifier la séance après l’enregistrement.</p>
     <button class="btn pri w" style="margin-top:10px" onclick="closeSheet();addSession(QL)">${ic('check')}Enregistrer</button>`;
 }
 

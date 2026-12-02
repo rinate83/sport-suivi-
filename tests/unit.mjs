@@ -339,5 +339,18 @@ await t('v7.9 : recherche, haltères, deuxième séance du jour', () => {
   assert.ok(/chargée/.test(secondSession([{ sport: 'course', dur: 90, rpe: 8 }], null)));
   assert.ok(/récupération/.test(secondSession([legs[0], legs[0]], nx))); st.profile.perDay = pd;
 });
+await t('v7.9.1 : dictée naturelle (nombres en lettres, sans virgules, chiffres avant l’exercice)', () => {
+  const r = t => { const s = parseLog(t); return s && (s.sport + ' ' + s.dur + (s.dist ? ' ' + s.dist : '') + ' | ' + (s.items || []).map(it => it.mv + ' ' + it.sets.length + 'x' + (it.sets[0].sec ? it.sets[0].sec + 's' : it.sets[0].reps) + (it.sets[0].kg ? '@' + it.sets[0].kg : '')).join(', ')); };
+  assert.equal(r('Squat quatre séries de huit à 80 kg pompes trois séries de 15 gainage trois fois 45 secondes'), 'muscu 30 | squat 4x8@80, pompe 3x15, gainage 3x45s');
+  assert.equal(r("J'ai fait trois séries de dix squats avec 60 kilos puis quatre séries de huit tractions"), 'muscu 21 | squat 3x10@60, tractions 4x8');
+  assert.equal(r("J'ai couru huit kilomètres en quarante-cinq minutes"), 'course 45 8 | ');
+  assert.equal(r('vélo une heure et demie 35 km'), 'velo 90 35 | ');
+  assert.equal(r('trois séries de douze répétitions à quatre-vingts kilos de développé couché'), 'muscu 10 | dc 3x12@80');
+  assert.equal(r('50 pompes et 30 tractions'), 'muscu 10 | pompe 1x50, tractions 1x30');
+  assert.equal(r('gainage 3 fois 1 minute 30'), 'muscu 10 | gainage 3x90s');
+  assert.equal(r('rameur 2000 mètres en 8 minutes'), 'ergo 8 2000 | ');
+  assert.equal(r('Séance de 50 minutes : squat 5 séries de 5 à 100 kg et fentes 3 séries de 10'), 'muscu 50 | squat 5x5@100, fentes 3x10');
+  assert.equal(frNum('soixante-dix quatre-vingt-dix vingt et un cent quarante'), '70 90 21 140');
+});
 console.log(`\n${ok} tests réussis`);
 
