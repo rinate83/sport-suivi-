@@ -75,11 +75,11 @@ let route = { v: 'home' }, calMonth = (() => { const d = new Date(); return new 
 function go(v, p = {}) { if (v === 'sport' && p.sp !== route.sp) { spTab = 'suivi'; libQ = ''; libG = 'Tous'; } route = Object.assign({ v }, p); render(); window.scrollTo(0, 0); navPage(); }
 function render() {
   const v = route.v; document.body.classList.toggle('calm', !!S.calm); document.body.classList.toggle('orig', !!S.imgOrig); ageSync();
-  $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || ((v === 'sport' || v === 'charges') && b.dataset.v === 'sports') || ((v === 'lib' || v === 'defis' || v === 'wods') && b.dataset.v === 'programmes')));
+  $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || ((v === 'sport' || v === 'charges') && b.dataset.v === 'sports') || ((v === 'lib' || v === 'wods') && b.dataset.v === 'programmes') || ((v === 'defis' || v === 'coach') && b.dataset.v === 'sports')));
   const back = ['sport', 'lib', 'defis', 'charges'].includes(v), bT = v === 'lib' ? '📚 Exercices' : v === 'defis' ? '🏆 Défis' : v === 'charges' ? '📈 Charges' : '';
-  $('#top').innerHTML = `${back ? `<button class="back" onclick="go(route.v === 'sport' || route.v === 'charges' ? 'sports' : route.v === 'lib' || route.v === 'defis' || route.v === 'wods' ? 'programmes' : route.v === 'coach' ? 'profil' : 'home')">${ic('left')}</button>` : '<img src="icons/icon.svg" alt="">'}
+  $('#top').innerHTML = `${back ? `<button class="back" onclick="route.v === 'defis' || route.v === 'coach' ? go('sports', { t: 'amis' }) : go(route.v === 'sport' || route.v === 'charges' ? 'sports' : route.v === 'lib' || route.v === 'wods' ? 'programmes' : 'home')">${ic('left')}</button>` : '<img src="icons/icon.svg" alt="">'}
     <div><b>${back ? esc(bT || SPORTS[route.sp].ic + ' ' + SPORTS[route.sp].nom) : 'APEX<span>FIT</span>'}</b><small>${back ? (bT ? 'ApexFit' : 'Suivi, mouvements, séances types') : greeting()}</small></div>
-    <div class="streak ${streak() ? 'hot' : ''}">${ic('flame')}<span>${streak()} j</span></div>`;
+    <button class="srch" onclick="searchSheet()" aria-label="Rechercher">🔍</button><div class="streak ${streak() ? 'hot' : ''}">${ic('flame')}<span>${streak()} j</span></div>`;
   try { ({ home: vHome, sports: vProgres, sport: vSport, programmes: vProgrammes, profil: vProfil, coach: vCoach, wods: vWods, lib: vLib, defis: vDefis, charges: vCharges })[v](); if (v !== 'charges') $('#view').insertAdjacentHTML('beforeend', versionFooter());
   enhance(); if ($('#svSt')) saveStatusHtml().then(h => { const e = $('#svSt'); if (e) e.innerHTML = h; });
   }
@@ -821,7 +821,7 @@ function vHome() {
     h += `<div class="card today"><div class="mu tiny" style="text-transform:uppercase;letter-spacing:.08em;font-weight:800">${title}</div><div style="font-size:16px;font-weight:700;margin-top:6px;line-height:1.35">${sub}</div>
       ${nx && !doneToday.length ? `<div class="pbar" style="margin:10px 0 4px"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><div class="mu tiny">${esc(nx.p.nom)} · ${nx.done}/${nx.total} séances${ph ? ' · ' + PH[ph.k][0] + ' ' + PH[ph.k][1] : ''}</div>` : ''}
       <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="chipb ${r ? 'ok' : ''}" onclick="readyForm()">${r ? MODE[r.mode][0] + ' ' + MODE[r.mode][1] : '📝 Forme du jour'}</button>${diffChip()}${activePain().length ? `<button class="chipb bad" onclick="painForm()">🩹 ${activePain().map(z => ZONES[z]).join(', ')}</button>` : ''}<button class="chipb" onclick="openCoach()">🤖 Coach</button></div>
-      ${doneToday.length ? '' : `<div class="grid2" style="margin-top:12px"><button class="btn pri" style="grid-column:1/-1" onclick="dayPlanSheet()">⚡ Séance du jour (20 · 40 · 60 min)</button>${nx ? `<button class="btn" onclick="startAdapted()">${ic('play')}${r && r.mode !== 'go' ? 'Séance adaptée' : 'Programme'}</button><button class="btn" onclick="startProgSession(1)">⏱ Express</button>` : `<button class="btn pri" onclick="plusMenu()">${ic('plus')}Nouvelle séance</button><button class="btn" onclick="go('programmes')">📋 Programmes</button>`}</div>`}</div>`;
+      ${doneToday.length ? secondSession(doneToday, nx) : `<div class="grid2" style="margin-top:12px"><button class="btn pri" style="grid-column:1/-1" onclick="dayPlanSheet()">⚡ Séance du jour (20 · 40 · 60 min)</button>${nx ? `<button class="btn" onclick="startAdapted()">${ic('play')}${r && r.mode !== 'go' ? 'Séance adaptée' : 'Programme'}</button><button class="btn" onclick="startProgSession(1)">⏱ Express</button>` : `<button class="btn pri" onclick="plusMenu()">${ic('plus')}Nouvelle séance</button><button class="btn" onclick="go('programmes')">📋 Programmes</button>`}</div>`}</div>`;
   }
   h += rehCard() + (nb ? '' : beginnerCard());
   // ---- semaine + défi du mois
@@ -846,7 +846,6 @@ function vHome() {
   if (!S.profile.naissance && S.health && S.health.done && !S.birthHide) alerts.push(`<div class="card row" style="gap:12px"><span style="font-size:26px">🎂</span><div style="flex:1"><b>Votre date de naissance</b><div class="mu small">Pour que l’âge (FC max, barèmes, calories) se mette à jour tout seul.</div></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm pri" onclick="editProfile()">Ajouter</button><button class="btn sm ghost" onclick="S.birthHide=1;save();render()">Non</button></div></div>`);
   if (needBackup()) alerts.push(`<div class="card row" onclick="exportData()" style="cursor:pointer;border-color:rgba(56,189,248,.4)"><div class="em" style="font-size:26px">💾</div><div style="flex:1"><b>Pensez à sauvegarder</b><div class="mu small">${S.lastBackup ? 'Dernière sauvegarde il y a ' + daysSince(S.lastBackup) + ' jours.' : 'Aucune sauvegarde : un geste suffit (Fichiers, iCloud, AirDrop).'}</div></div>${ic('right')}</div>`);
   h += alerts.slice(0, 2).join('');
-  h += quickRow();
   const last = [...S.sessions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
   h += last.length ? `<h3 class="sec">Dernières séances <a onclick="go('sports',{t:'sports'})">Tout voir</a></h3>${last.map(sessRow).join('')}` : `<div class="card empty"><div class="e">🏁</div>Enregistrez une première séance avec le bouton <b>+</b>.</div>`;
   $('#view').innerHTML = h;
@@ -1126,13 +1125,17 @@ function replay(id) { const s = S.sessions.find(x => x.id === id); closeSheet();
 
 // ===================== + : DÉMARRER / ENREGISTRER =====================
 function plusMenu() {
-  sheet(`<h2>Nouvelle séance</h2><p class="mu small">Que voulez-vous faire ?</p>
-    ${nextProgSession() ? `<button class="li" onclick="closeSheet();startProgSession()"><span class="em">📋</span><span class="t"><b>Séance du programme</b><small>${esc(nextProgSession().s.nom)}</small></span>${ic('right')}</button>` : ''}
-    <button class="li" onclick="startPicker()"><span class="em">▶️</span><span class="t"><b>Démarrer une séance</b><small>Chrono, séries, minuteur de repos</small></span>${ic('right')}</button>
-    <button class="li" onclick="quickLog()"><span class="em">🎙️</span><span class="t"><b>Raconter sa séance</b><small>Dictée ou texte : « squat 3 séries de 10 »</small></span>${ic('right')}</button>
-    <button class="li" onclick="gpsSheet()"><span class="em">🛰️</span><span class="t"><b>Sortie GPS en direct</b><small>Course, vélo, marche : tracé, allure, temps au km</small></span>${ic('right')}</button>
-    <button class="li" onclick="closeSheet();logForm()"><span class="em">✍️</span><span class="t"><b>Enregistrer une séance faite</b><small>Course, vélo, natation, autre…</small></span>${ic('right')}</button>
-    <button class="li" onclick="closeSheet();startTest()"><span class="em">🧪</span><span class="t"><b>Test de capacités</b><small>Évaluer son niveau et recevoir un programme</small></span>${ic('right')}</button>`);
+  const nx = nextProgSession();
+  sheet(`<h2>Que voulez-vous faire ?</h2>
+    <h3 class="sec" style="margin-top:6px">Commencer maintenant</h3>
+    ${nx ? `<button class="li" onclick="closeSheet();startProgSession()"><span class="em">📋</span><span class="t"><b>Séance du programme</b><small>${esc(nx.s.nom)}</small></span>${ic('right')}</button>` : ''}
+    <button class="li" onclick="startPicker()"><span class="em">▶️</span><span class="t"><b>Séance libre</b><small>Chrono, séries, minuteur de repos</small></span>${ic('right')}</button>
+    <button class="li" onclick="gpsSheet()"><span class="em">🛰️</span><span class="t"><b>Sortie GPS</b><small>Course, vélo, marche : tracé et vitesse en direct</small></span>${ic('right')}</button>
+    <h3 class="sec">Enregistrer</h3>
+    <button class="li" onclick="closeSheet();logForm()"><span class="em">✍️</span><span class="t"><b>Une séance déjà faite</b><small>Course, vélo, natation, sport collectif…</small></span>${ic('right')}</button>
+    <button class="li" onclick="quickLog()"><span class="em">🎙️</span><span class="t"><b>En la racontant</b><small>Dictée ou texte : « squat 3 séries de 10 »</small></span>${ic('right')}</button>
+    <button class="li" onclick="closeSheet();mesStart()"><span class="em">⚖️</span><span class="t"><b>Pesée et mensurations</b><small>Poids, tour de taille, photo</small></span>${ic('right')}</button>
+    <button class="li" onclick="fcRestSheet()"><span class="em">💓</span><span class="t"><b>Pouls au repos</b><small>Au réveil, sur 1 minute</small></span>${ic('right')}</button>`);
 }
 function startPicker(k) {
   if (!k) return sheet(`<h2>Quel sport ?</h2><div class="sports" style="margin-top:12px">${Object.keys(SPORTS).map(s => `<button class="sp" style="--c:${SPORTS[s].c}" onclick="startPicker('${s}')"><span class="e">${SPORTS[s].ic}</span><b>${SPORTS[s].nom}</b></button>`).join('')}</div>`);
@@ -1432,7 +1435,7 @@ function renderLive() {
         <div class="row" style="justify-content:space-between;margin:-2px 0 8px;flex-wrap:wrap;gap:6px">${rirPill(it)}${it.pyr ? '<span class="pill ok">🔺 Pyramide : montez puis redescendez</span>' : it.test ? '<span class="pill warn">🏁 Test : le maximum de répétitions propres</span>' : '<span></span>'}<span class="stepper sm"><span class="mu tiny" style="margin-right:4px">⏱ Repos</span><button onclick="liveRest(${i},-15)">−</button><span id="lr${i}">${restTxt(it.rest || 0)}</span><button onclick="liveRest(${i},15)">+</button></span></div>
         ${it.rx && !it.sug ? `<div class="last" style="color:#a5b4fc">${esc(it.rx)}</div>` : ''}${!L.tplMode && stagnation(it.mv) ? `<div class="sug down" onclick="stagnationSheet('${it.mv}')" style="cursor:pointer">📉 Stagne depuis 3 séances : touchez pour les solutions</div>` : ''}${it.sug && !L.tplMode ? `<div class="sug ${it.sug.up ? 'up' : it.sug.down ? 'down' : ''}">${esc(it.sug.why)}${it.sug.next ? ` <button class="btn sm pri" style="margin-left:6px;padding:4px 10px" onclick="switchMv(${i},'${it.sug.next}')">Passer</button>` : ''}</div>` : ''}${it.tempo && TEMPO[it.tempo] ? `<div class="last">${TEMPO[it.tempo][0]} Tempo : ${TEMPO[it.tempo][1]}</div>` : ''}${!L.tplMode && hasKg && it.sets[0] && warmup(it.mv, +it.sets[0].kg) ? `<div class="last">🔥 ${warmup(it.mv, +it.sets[0].kg)}</div>` : ''}
         ${last && !L.tplMode ? `<div class="last">Dernière fois (${fmtDate(last.date, { day: 'numeric', month: 'short' })}) : ${last.sets.map(z => z.sec ? z.sec + ' s' : z.reps + (z.kg ? '×' + z.kg : '')).join(' · ')}</div>` : ''}
-        <div class="set ${timed ? 't3' : hasKg ? '' : 't3'}"><span></span>${timed ? '<span class="lab">Durée (s)</span>' : '<span class="lab">Reps</span>' + (hasKg ? `<span class="lab" onclick="plateCalc(+L.items[${i}].sets[0].kg||60)" style="cursor:pointer">Kg 🧮</span>` : '')}<span></span></div>
+        <div class="set ${timed ? 't3' : hasKg ? '' : 't3'}"><span></span>${timed ? '<span class="lab">Durée (s)</span>' : '<span class="lab">Reps</span>' + (hasKg ? `<span class="lab" onclick="plateCalc(+L.items[${i}].sets[0].kg||60)" style="cursor:pointer">${kgLab(m)}</span>` : '')}<span></span></div>
         ${it.sets.map((z, j) => `<div class="set ${timed || !hasKg ? 't3' : ''} ${z.done ? 'done' : ''}"><span class="n ${z.w ? 'w' + z.w : ''}" onclick="cycleSetType(${i},${j})" title="Type de série">${z.w ? SET_TYPES[z.w][0] : j + 1}</span>
           ${timed ? `<input type="number" inputmode="numeric" value="${z.sec ?? ''}" onchange="L.items[${i}].sets[${j}].sec=+this.value">` : `<input type="number" inputmode="numeric" value="${z.reps ?? ''}" onchange="L.items[${i}].sets[${j}].reps=+this.value">${hasKg ? `<input type="number" inputmode="decimal" step="0.5" value="${z.kg ?? ''}" placeholder="—" onchange="L.items[${i}].sets[${j}].kg=this.value===''?'':+this.value">` : ''}`}
           ${L.tplMode ? `<button class="ok" onclick="L.items[${i}].sets.splice(${j},1);renderLive()">${ic('x')}</button>` : `<button class="ok" onclick="toggleSet(${i},${j})">${timed && !z.done ? ic('play') : ic('check')}</button>`}</div>${feelRow(i, j)}${L.tplMode ? '' : duoRow(i, j, timed, hasKg)}`).join('')}

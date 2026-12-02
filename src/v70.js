@@ -55,7 +55,7 @@ async function api(path, body, method = 'POST') {
 }
 const auth = () => ({ uid: SO().uid, key: SO().key });
 async function socEnsure(pseudo, quiet) {
-  if (!SRV()) throw new Error('Aucun serveur configuré (Profil › Paramètres › Serveur)');
+  if (!SRV()) throw new Error('Aucun serveur configuré (Profil › Notifications et sauvegarde en ligne)');
   S.social = S.social || {}; const O = S.social; if (!O.uid) { O.uid = rid(24); O.key = rid(40); }
   O.pseudo = pseudo || O.pseudo || (S.profile.prenom || 'Sportif'); O.av = O.av || '💪';
   const r = await api('/me', { ...auth(), pseudo: O.pseudo, av: O.av, pub: !!O.pub, st: socStats() }); O.groupsSrv = r.groups; O.pushedAt = Date.now(); O.pushedSt = JSON.stringify(socStats()); save(); if (!quiet) render(); return O;
@@ -68,7 +68,7 @@ function socSoon(now) { if (!SO().uid || !SRV()) return; clearTimeout(SOC_T); SO
 let SOCT = 'grp', GVIEW = {}, TOP = null;
 function amisHtml() {
   const O = SO();
-  if (!SRV()) return `<div class="card"><b>🏆 Classements entre amis</b><p class="mu small">Ils passent par le serveur ApexFit. Indiquez son adresse dans Profil › Paramètres › Serveur.</p></div>`;
+  if (!SRV()) return `<div class="card"><b>🏆 Classements entre amis</b><p class="mu small">Ils passent par le serveur ApexFit. Indiquez son adresse dans Profil › Notifications et sauvegarde en ligne.</p></div>`;
   if (!O.uid) return `<div class="card"><b>🏆 Rejoignez vos amis</b><p class="mu small" style="line-height:1.5">Créez des groupes, comparez votre <b>régularité</b> de la semaine et votre progression. Seuls un pseudo et des chiffres d’entraînement sont partagés : jamais votre santé, votre poids ou votre nom.</p>${socForm()}</div>`;
   let h = `<div class="card row" style="gap:12px"><span style="font-size:30px">${O.av}</span><div style="flex:1"><b>${esc(O.pseudo)}</b><div class="mu tiny">${O.pub ? 'Visible dans le classement général' : 'Visible seulement dans vos groupes'}</div></div><button class="btn sm" onclick="socEdit()">Modifier</button></div>
     <div class="seg" style="margin-top:6px"><button class="${SOCT === 'grp' ? 'on' : ''}" onclick="SOCT='grp';render()">Mes groupes</button><button class="${SOCT === 'top' ? 'on' : ''}" onclick="SOCT='top';render()">Général</button></div>`;
@@ -197,14 +197,14 @@ let CDATA = {}, CLIST = null;
 function vCoach() {
   const C = (S.coach || {}).space;
   let h = `<h1 class="vt">🧑‍🏫 Espace coach</h1>`;
-  if (!SRV()) h += `<div class="card">Configurez d’abord le serveur (Profil › Paramètres › Serveur).</div>`;
+  if (!SRV()) h += `<div class="card">Configurez d’abord le serveur (Profil › Notifications et sauvegarde en ligne).</div>`;
   else if (!C) h += `<div class="card"><b>Suivez vos clients dans ApexFit</b><p class="mu small" style="line-height:1.5">Vous recevez un code à donner à vos clients. Chacun choisit ce qu’il partage (séances, tests, douleurs…), <b>chiffré de bout en bout</b> : seuls vous et lui pouvez le lire. Vous voyez qui s’entraîne, qui décroche, qui a mal, et vous leur envoyez un programme.</p>
     <label class="f">Nom affiché à vos clients<input class="in" id="coN" maxlength="20" value="${esc(SO().pseudo || S.profile.prenom || '')}" placeholder="Coach Marc"></label><button class="btn pri w" onclick="coachCreate()">Créer mon espace coach</button></div>`;
   else {
     const code = C.id + '-' + C.k;
     h += `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(C.n)}</b><button class="btn sm" onclick="coachInvite()">📨 Inviter un client</button></div><div class="mu tiny" style="margin-top:6px">Code client : <b style="font-family:ui-monospace,monospace;user-select:all;word-break:break-all">${code}</b></div><div class="mu tiny" style="margin-top:4px">⚠️ Ce code contient la clé de lecture : ne le donnez qu’à vos clients.</div></div>`;
     if (!CLIST) { h += '<div class="mu small" style="padding:12px">Chargement des clients…</div>'; setTimeout(coachLoad, 0); }
-    else if (!CLIST.length) h += `<div class="card mu small">Aucun client pour l’instant. Donnez-leur votre code : ils l’entrent dans Profil › Paramètres › Amis et coach.</div>`;
+    else if (!CLIST.length) h += `<div class="card mu small">Aucun client pour l’instant. Donnez-leur votre code : ils l’entrent dans Progrès › Amis &amp; défis.</div>`;
     else {
       const rows = CLIST.map(c => ({ c, d: CDATA[c.id] })).sort((a, b) => coachAlert(b.d) - coachAlert(a.d));
       const act = rows.filter(r => r.d && r.d.week && r.d.week.s > 0).length;

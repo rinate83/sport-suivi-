@@ -233,7 +233,7 @@ function trkFromImport(a) {
 const STV = () => S.strava || {};
 const STRAVA_TYPE = t => { t = String(t || ''); return /Ski|Snowboard|Kitesurf|Surf|Windsurf/.test(t) ? 'ski' : /Tennis|Padel|Badminton|Squash|Pickleball|Racquet/.test(t) ? 'raquette' : /Soccer|Football|Basket|Rugby|Volley|Hockey/.test(t) ? 'collectif' : /Climb/.test(t) ? 'escalade' : /Box|Martial|Judo|Kick/.test(t) ? 'combat' : /Row/.test(t) ? 'ergo' : /Run|Trail/.test(t) ? 'course' : /Ride|Velomobile|Handcycle/.test(t) ? 'velo' : /Swim/.test(t) ? 'natation' : /Walk|Hike/.test(t) ? 'marche' : /Weight|Crossfit|Workout/.test(t) ? (/Weight/.test(t) ? 'muscu' : 'hiit') : /Yoga|Pilates|Stretch/.test(t) ? 'mobilite' : 'autre'; }; // seuls les sports suivis par ApexFit (les autres vont dans « Autre sport »)
 async function stravaConnect() {
-  if (!SRV()) return toast('Indiquez d’abord le serveur (Profil › Paramètres › Serveur)');
+  if (!SRV()) return toast('Indiquez d’abord le serveur (Profil › Notifications et sauvegarde en ligne)');
   if (!(S.consent || {}).strava) { if (!confirm('ApexFit va importer vos activités Strava (parcours, durée, distance, pouls). Le serveur ApexFit garde un accès en lecture seule à Strava, que vous pouvez retirer à tout moment. Ces données ne sont visibles que par vous.\n\nContinuer ?')) return; S.consent = Object.assign(S.consent || {}, { strava: today() }); }
   S.strava = Object.assign({ k: rid(40) }, S.strava || {}); save();
   try { const r = await api('/strava/init', { k: S.strava.k, r: location.origin + location.pathname }); location.href = r.url; } catch (e) { toast('⚠️ ' + e.message, 5000); }

@@ -1,7 +1,7 @@
 // =====================================================================
 // ApexFit v6.0 : difficulté réglable pour chaque programme (5 crans) + coach qui analyse vos séances
 // (séries réussies, ressenti, « facile / à fond », douleur) et conseille de monter, garder ou baisser.
-// Avis de l’IA en plus si elle est activée (clé personnelle, Profil › Coach).
+// Avis de l’IA en plus si elle est activée (clé personnelle, Profil › Montre, Strava et zones cardio).
 // =====================================================================
 const DIFF = { '-2': ['🐢', 'Très allégé', 'Variantes plus faciles, une série de moins, 30 % de répétitions en moins, repos +30 s'], '-1': ['🌿', 'Allégé', '15 % de répétitions en moins, repos +15 s'],
   '0': ['⚖️', 'Normal', 'Le programme tel qu’il a été conçu pour votre niveau'], '1': ['🔥', 'Renforcé', '15 % de répétitions en plus (ou une série), repos -15 s'], '2': ['🚀', 'Très renforcé', 'Variantes plus difficiles, une série de plus, 20 % de répétitions en plus'] };
@@ -51,7 +51,7 @@ function diffSheet() {
     <div class="card"><div class="small" style="line-height:1.5">${coachLine(p.id)}</div>${c.why.length ? `<ul class="mu small" style="margin:6px 0 0;padding-left:18px;line-height:1.5">${c.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
     ${c.dir ? `<button class="btn pri w" style="margin-top:10px" onclick="diffSet('${p.id}',${d + c.dir})">${c.dir > 0 ? '⬆️ Monter' : '⬇️ Baisser'} d’un cran</button>` : ''}</div>
     <h3 class="sec">Repères</h3><div class="mu small" style="line-height:1.6">• Bon niveau : vous finissez toutes les séries avec 1 à 3 répétitions « en réserve », ressenti 6 à 8 sur 10.<br>• Trop facile : tout est réussi, ressenti ≤ 5, envie d’en faire plus → montez.<br>• Trop dur : séries ratées, ressenti 9-10, courbatures fortes plus de 3 jours ou douleur → baissez.${p.reh ? '<br>• Rééducation : la douleur décide. Au-dessus de 5/10, on baisse toujours.' : ''}</div>
-    ${aiOn() ? `<button class="btn w" style="margin-top:12px" onclick="diffAI('${p.id}')">🤖 Demander l’avis détaillé de l’IA</button><div id="diffAI"></div>` : `<p class="mu tiny" style="margin-top:12px">Pour un avis rédigé par l’IA, activez-la dans Profil › Coach (facultatif). Le coach intégré fonctionne sans.</p>`}`);
+    ${aiOn() ? `<button class="btn w" style="margin-top:12px" onclick="diffAI('${p.id}')">🤖 Demander l’avis détaillé de l’IA</button><div id="diffAI"></div>` : `<p class="mu tiny" style="margin-top:12px">Pour un avis rédigé par l’IA, activez-la dans Profil › Montre, Strava et zones cardio (facultatif). Le coach intégré fonctionne sans.</p>`}`);
 }
 function diffSet(pid, k) { S.diff = S.diff || {}; S.diff[pid] = clamp(k, -2, 2); save(); closeSheet(); render(); toast(`🎚️ Difficulté : ${DIFF[S.diff[pid]][0]} ${DIFF[S.diff[pid]][1]} (appliquée dès la prochaine séance)`, 3500); }
 async function diffAI(pid) {
