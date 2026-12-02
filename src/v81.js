@@ -59,12 +59,12 @@ function edSave() {
   if (s.dur !== '' && s.dur != null && !(s.dur >= 1 && s.dur <= 900)) return bad('Durée entre 1 et 900 min');
   if (s.rpe !== '' && s.rpe != null && !(s.rpe >= 1 && s.rpe <= 10)) return bad('Effort entre 1 et 10');
   if (s.dist !== '' && s.dist != null && !(s.dist >= 0 && s.dist <= (SPORTS[s.sport].dist === 'm' ? 100000 : 1000))) return bad('Distance invalide');
-  for (const it of s.items || []) for (const z of it.sets) {
-    if (z.sec != null && z.sec !== '' && !(z.sec >= 1 && z.sec <= 3600)) return bad('Durée de série entre 1 s et 1 h');
-    if (z.sec == null && !(z.reps >= 0 && z.reps <= 100)) return bad('Répétitions entre 0 et 100');
+  for (const it of s.items || []) { const timed = it.sets.some(z => z.sec != null); for (const z of it.sets) {
+    if (timed && z.sec !== '' && z.sec != null && !(z.sec >= 1 && z.sec <= 3600)) return bad('Durée de série entre 1 s et 1 h');
+    if (!timed && !(z.reps === '' || z.reps == null || (z.reps >= 0 && z.reps <= 100))) return bad('Répétitions entre 0 et 100');
     if (z.kg !== '' && z.kg != null && !(z.kg >= 0 && z.kg <= 500)) return bad('Charge entre 0 et 500 kg');
-    z.reps = z.reps === '' ? z.reps : z.reps != null ? Math.round(z.reps) : z.reps; z.done = true; z.pr = false;
-  }
+    if (!timed && typeof z.reps === 'number') z.reps = Math.round(z.reps); z.done = true; z.pr = false;
+  } }
   if (s.items) s.items = s.items.filter(it => it.sets.length);
   s.nom = String(s.nom || '').slice(0, 80); s.edited = today();
   const i = S.sessions.findIndex(x => x.id === s.id); if (i < 0) return; S.sessions[i] = s; S.sessions.sort((a, b) => a.date.localeCompare(b.date)); ED = null; save();

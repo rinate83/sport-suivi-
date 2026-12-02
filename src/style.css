@@ -468,7 +468,7 @@ body:has(#gps) .sheet-bg{z-index:250}
 .lh.lh2{flex-direction:column;align-items:stretch;gap:2px}.lh-row{display:flex;align-items:center;gap:6px}.lh-sp{font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.lh-name{margin:0;padding:4px 8px;font-weight:800;font-size:18px;background:transparent;border-color:transparent;width:100%}.lh-name:focus{border-color:var(--line);background:var(--card)}
 .ed-set{gap:6px;margin:6px 0}.ed-set .in{margin:0;padding:8px;width:64px;text-align:center}
 #toasts{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translateX(-50%);z-index:400;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:max-content;max-width:92vw}
-#toasts .toast{position:static;transform:none;left:auto;bottom:auto;pointer-events:auto;animation:tIn .2s ease-out}
+#toasts .toast{position:static;transform:none;left:auto;bottom:auto;pointer-events:none;animation:tIn .2s ease-out}
 @keyframes tIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 .mg-x{position:absolute;top:6px;right:6px;z-index:3;width:32px;height:32px;border-radius:50%;border:2px solid #0b0b0f;background:#fff;color:#0b0b0f;font-weight:900;font-size:14px;display:grid;place-items:center;padding:0}
 .cap1{display:inline-block}.cap1::first-letter{text-transform:uppercase}p.cap1{display:block}

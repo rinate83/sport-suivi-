@@ -42,7 +42,7 @@ function toast(t, ms = 2200) { try { toast0(t, ms); } catch (e) {} }
 function toast0(t, ms) { /* toasts en haut, empilés (2 max), sans doublon */
   let box = document.querySelector('#toasts'); if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
   [...box.children].forEach(c => { if (c.textContent === t) c.remove(); }); while (box.children.length >= 2) box.firstChild.remove();
-  const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; d.onclick = () => d.remove(); box.appendChild(d); setTimeout(() => d.remove(), Math.min(ms, 4000) + Math.min(1500, t.length * 15)); }
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; box.appendChild(d); setTimeout(() => d.remove(), Math.min(ms, 4000) + Math.min(1500, t.length * 15)); }
 function frDec(v) { return v == null || v === '' ? '' : String(v).replace('.', ','); }
 function beep(f = 880, ms = 180) { try { const a = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)()), o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.25, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + ms / 1000); o.start(); o.stop(a.currentTime + ms / 1000); } catch (e) {} try { navigator.vibrate && navigator.vibrate(200); } catch (e) {} }
 
@@ -215,7 +215,7 @@ function mangaSplash(kind, sub, ms = 1500) {
   if (S.manga === false || S.calm) return;
   const d = document.createElement('div'); d.className = 'mg-splash';
   d.innerHTML = mangaBanner(MG_SPECIAL[kind], { cls: 'slam big', sub: sub || MG_SPECIAL[kind].s });
-  d.onclick = () => d.remove(); document.body.appendChild(d); haptic([20, 30, 40]);
+  document.body.appendChild(d); haptic([20, 30, 40]);
   setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 350); }, ms);
 }
 
