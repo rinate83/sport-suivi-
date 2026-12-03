@@ -396,5 +396,10 @@ await t('pénalités et 7 séances par semaine', () => {
   st.profile.jours = 6; assert.equal(buildCustomProg().weeks[0].length, 6); st.profile.jours = 1; assert.equal(buildCustomProg().weeks[0].length, 1);
   [st.sessions, st.goals, st.profile.jours] = sv;
 });
+await t('bannières Bogatyr (proverbes, mots, légendes)', () => {
+  const seen = new Set(); for (let k = 0; k < BOG_ORDER.length; k++) { const h = bogOfDay(k, {}); assert.ok(/^<div class="bog/.test(h) && /<svg/.test(h)); seen.add(h); }
+  assert.equal(seen.size, BOG_PROV.length + BOG_MOTS.length + BOG_LEG.length, 'chaque bannière apparaît une fois par cycle');
+  assert.ok(/VICTOIRE/.test(bogB(['VICTOIRE', 'Bravo'], {})));
+});
 console.log(`\n${ok} tests réussis`);
 

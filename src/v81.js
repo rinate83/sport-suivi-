@@ -172,3 +172,71 @@ if (typeof window !== 'undefined' && window.visualViewport) {
   document.addEventListener('focusout', () => setTimeout(() => { window.scrollTo(window.scrollX, window.scrollY); navFix(); }, 250));
   window.addEventListener('orientationchange', () => setTimeout(navFix, 400));
 }
+
+// ---------- Bannières Bogatyr (remplacent le manga) : proverbes, mots, légendes ----------
+const BOG_PROV = [
+  ['Qui va doucement va loin.', 'Régularité avant intensité.'],
+  ['Patience et travail viennent à bout de tout.', 'Une séance de plus, c’est une marche de plus.'],
+  ['Les yeux ont peur, les mains font.', 'Commence la première série, le reste suit.'],
+  ['Mesure sept fois, coupe une fois.', 'La technique d’abord, la charge ensuite.'],
+  ['Le matin est plus sage que le soir.', 'Dors bien : c’est là que tu progresses.'],
+  ['Sans effort, pas de poisson hors de l’étang.', 'Rien ne vient sans travail.']
+];
+const BOG_MOTS = [
+  ['FORCE', 'Aujourd’hui, pousse un peu plus loin.'], ['VOLONTÉ', 'Ton corps suit ta tête.'], ['PATIENCE', 'Les vrais progrès prennent des mois.'],
+  ['COURAGE', 'La série difficile est celle qui compte.'], ['CONSTANCE', 'Mieux vaut 3 séances par semaine qu’une seule énorme.'], ['ENDURANCE', 'Tiens le rythme jusqu’au bout.'], ['DISCIPLINE', 'Pas besoin d’envie, juste de commencer.']
+];
+const BOG_LEG = [
+  ['ILYA MOUROMETS', 'Il est resté assis 33 ans, puis il s’est levé.', 'Il n’est jamais trop tard pour reprendre. Même après une blessure.'],
+  ['DOBRYNIA', 'Il a vaincu le dragon à trois têtes.', 'Une tête à la fois : une série après l’autre.'],
+  ['ALIOCHA POPOVITCH', 'Le plus jeune des trois héros gagnait par la ruse.', 'La bonne technique bat la force brute.'],
+  ['SVIATOGOR', 'Si fort que la terre peinait à le porter.', 'La force sans contrôle ne mène nulle part.'],
+  ['MIKOULA LE LABOUREUR', 'Sa besace était trop lourde pour tous les héros.', 'La vraie force se construit au quotidien.']
+];
+const BG = { k: '#0d0d0d', c: '#efe6d2', r: '#b3201f', g: '#d4a64a' };
+function bogHelm(x, y, s, c) {
+  return `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}" fill-rule="evenodd"><path d="M0.5 -0.30 L0.565 0.03 L0.435 0.03 Z"/><circle cx="0.5" cy="-0.32" r="0.05"/><path d="M0.07 0.5 C0.07 0.2 0.28 0.05 0.5 0.01 C0.72 0.05 0.93 0.2 0.93 0.5 Z M0.485 0.06 L0.515 0.06 L0.515 0.47 L0.485 0.47 Z"/><rect x="0" y="0.47" width="1" height="0.13" rx="0.03"/><path d="M0.04 0.63 L0.96 0.63 L0.96 0.86 Q0.5 1.1 0.04 0.86 Z M0.11 0.69 Q0.27 0.64 0.43 0.72 L0.43 0.8 Q0.27 0.75 0.11 0.81 Z M0.89 0.69 Q0.73 0.64 0.57 0.72 L0.57 0.8 Q0.73 0.75 0.89 0.81 Z M0.454 0.63 L0.476 0.63 L0.476 0.99 L0.454 0.99 Z M0.524 0.63 L0.546 0.63 L0.546 0.99 L0.524 0.99 Z"/></g>`;
+}
+function bogWrap(t, n) { const L = []; let cur = ''; String(t).split(' ').forEach(w => { if ((cur + ' ' + w).trim().length > n && cur) { L.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }); if (cur) L.push(cur); return L; }
+const RUSSO = `font-family="'Russo One',Impact,sans-serif"`, INTER = `font-family="Inter,-apple-system,sans-serif"`;
+function bogBox(svg, opt) {
+  return `<div class="bog ${opt.cls || ''}" ${opt.click ? `onclick="${opt.click}" role="button" aria-label="Bannière suivante"` : ''}><svg viewBox="0 0 680 300" role="img" aria-label="${esc(opt.aria || 'Bannière Bogatyr')}">${svg}</svg>${opt.click ? `<button class="mg-x" aria-label="Masquer les bannières" onclick="event.stopPropagation();mgHide()">✕</button>` : ''}</div>`;
+}
+function bogA(p, opt = {}) { // proverbe, affiche constructiviste
+  const L = bogWrap(p[0].toUpperCase(), 17).slice(0, 3), big = L.length < 3, lh = big ? 36 : 32, y0 = big ? 98 : 82, E = bogWrap(p[1], 36).slice(0, 2), ey = y0 + (L.length - 1) * lh + (big ? 32 : 26);
+  return bogBox(`<rect width="680" height="300" fill="${BG.c}"/><path d="M0 262 L680 146 L680 214 L0 330 Z" fill="${BG.r}"/><circle cx="586" cy="118" r="80" fill="${BG.k}"/>${bogHelm(538, 96, 96, BG.c)}<rect x="36" y="34" width="8" height="${big ? 74 : 98}" fill="${BG.k}"/>
+    <text x="56" y="52" ${RUSSO} font-size="15" letter-spacing="3" fill="${BG.k}">${esc(opt.tag || 'PROVERBE RUSSE')}</text>
+    ${L.map((l, i) => `<text x="56" y="${y0 + i * lh}" ${RUSSO} font-size="${big ? 31 : 28}" fill="${BG.k}">${esc(l)}</text>`).join('')}
+    ${E.map((l, i) => `<text x="56" y="${ey + i * 22}" ${INTER} font-size="17" font-weight="700" fill="${BG.k}">${esc(l)}</text>`).join('')}`, { ...opt, aria: p[0] });
+}
+function bogB(m, opt = {}) { // mot géant
+  const fs = Math.min(116, Math.round(420 / (m[0].length * .74)));
+  return bogBox(`<rect width="680" height="300" fill="${BG.k}"/><path d="M560 0 L680 0 L680 300 L450 300 Z" fill="${BG.r}"/><path d="M450 300 L560 0 L580 0 L470 300 Z" fill="${BG.c}"/>
+    <text x="34" y="${110 + fs * .42}" ${RUSSO} font-size="${fs}" fill="${BG.c}">${esc(m[0])}</text>
+    <text x="38" y="208" ${RUSSO} font-size="16" letter-spacing="4" fill="${BG.g}">${esc(opt.tag || 'LE MOT DU JOUR')}</text>
+    ${bogWrap(m[1], 34).slice(0, 2).map((l, i) => `<text x="38" y="${246 + i * 28}" ${INTER} font-size="21" font-weight="800" fill="${BG.c}">${esc(l)}</text>`).join('')}
+    ${bogHelm(520, 96, 110, BG.k)}`, { ...opt, aria: m[0] + ' · ' + m[1] });
+}
+function bogC(g, opt = {}) { // légende des bogatyrs
+  const t = bogWrap(g[1], 30).slice(0, 2), m = bogWrap(g[2], 44).slice(0, 2);
+  return bogBox(`<rect width="680" height="300" fill="#14100c"/><rect x="14" y="14" width="652" height="272" fill="none" stroke="${BG.g}" stroke-width="2"/>${Array.from({ length: 23 }, (_, i) => `<path d="M${20 + i * 28} 268 l12 -12 l12 12 l-12 12 Z" fill="${BG.r}"/>`).join('')}${bogHelm(40, 82, 120, BG.g)}
+    <text x="190" y="62" ${RUSSO} font-size="15" letter-spacing="4" fill="${BG.g}">${esc(g[0])}</text>
+    ${t.map((l, i) => `<text x="190" y="${102 + i * 32}" ${INTER} font-size="25" font-weight="800" fill="${BG.c}">${esc(l)}</text>`).join('')}
+    ${m.map((l, i) => `<text x="190" y="${110 + t.length * 32 + 8 + i * 25}" ${INTER} font-size="17" fill="#cbbfa6">${esc(l)}</text>`).join('')}
+    <text x="190" y="238" ${RUSSO} font-size="12" letter-spacing="4" fill="${BG.g}">${esc(opt.tag || 'LÉGENDE DU JOUR')}</text>`, { ...opt, aria: g[0] + ' · ' + g[1] });
+}
+// une bannière par jour, qui tourne entre les 3 styles ; un toucher passe à la suivante
+const BOG_ALL = [...BOG_PROV.map(p => o => bogA(p, o)), ...BOG_MOTS.map(m => o => bogB(m, o)), ...BOG_LEG.map(g => o => bogC(g, o))];
+const BOG_ORDER = (() => { const a = [], n = Math.max(BOG_PROV.length, BOG_MOTS.length, BOG_LEG.length); for (let i = 0; i < n; i++) { if (BOG_PROV[i]) a.push(i); if (BOG_MOTS[i]) a.push(BOG_PROV.length + i); if (BOG_LEG[i]) a.push(BOG_PROV.length + BOG_MOTS.length + i); } return a; })();
+function bogOfDay(k, opt) { const i = BOG_ORDER[((k % BOG_ORDER.length) + BOG_ORDER.length) % BOG_ORDER.length]; return BOG_ALL[i](opt); }
+// écran plein de lancement / record : rayons rouges, casque, « AU COMBAT ! »
+function bogSplash(title, sub, ms = 1400) {
+  if (S.manga === false || S.calm) return;
+  const rays = Array.from({ length: 20 }, (_, i) => { const a = i * 18 * Math.PI / 180, b = (i * 18 + 7) * Math.PI / 180; return `<path d="M195 420 L${(195 + 900 * Math.cos(a)).toFixed(0)} ${(420 + 900 * Math.sin(a)).toFixed(0)} L${(195 + 900 * Math.cos(b)).toFixed(0)} ${(420 + 900 * Math.sin(b)).toFixed(0)} Z" fill="#c42b26"/>`; }).join('');
+  const d = document.createElement('div'); d.className = 'bog-splash';
+  d.innerHTML = `<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-400" y="-400" width="1200" height="1700" fill="${BG.r}"/>${rays}<path d="M-400 785 L800 350 L800 440 L-400 875 Z" fill="${BG.k}"/><circle cx="195" cy="318" r="142" fill="${BG.k}"/>${bogHelm(105, 250, 180, BG.r)}
+    <text x="195" y="606" text-anchor="middle" ${RUSSO} font-size="${title.length > 12 ? 34 : 44}" fill="${BG.c}">${esc(title)}</text>
+    ${bogWrap(sub || '', 28).slice(0, 2).map((l, i) => `<text x="195" y="${740 + i * 30}" text-anchor="middle" ${INTER} font-size="22" font-weight="800" fill="${BG.c}">${esc(l)}</text>`).join('')}</svg>`;
+  document.body.appendChild(d); try { haptic([20, 30, 40]); } catch (e) {}
+  setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 350); }, ms);
+}

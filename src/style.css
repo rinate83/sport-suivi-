@@ -482,3 +482,12 @@ body:has(#gps) .sheet-bg{z-index:250}
 #top b .wm{height:19px;width:auto;display:block;margin:3px 0 2px}
 .land-wm .wm{height:46px;width:auto;display:block;margin:0 auto}
 .nav.kb{opacity:0;pointer-events:none}.nav{transition:opacity .15s}
+/* bannières Bogatyr */
+@font-face{font-family:'Russo One';src:url(fonts/RussoOne.ttf) format('truetype');font-display:swap}
+.bog{position:relative;margin:0 0 14px;border-radius:20px;overflow:hidden;cursor:pointer;box-shadow:0 10px 30px -16px rgba(0,0,0,.8)}
+.bog svg{display:block;width:100%;height:auto}
+.bog.slam{animation:bogIn .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes bogIn{from{transform:scale(.94);opacity:.4}to{transform:none;opacity:1}}
+.bog-splash{position:fixed;inset:0;z-index:300;animation:bogIn .3s ease-out;transition:opacity .3s}
+.bog-splash svg{width:100%;height:100%;display:block}
+.bog-splash.out{opacity:0}
