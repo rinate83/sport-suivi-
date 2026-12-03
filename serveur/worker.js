@@ -1,5 +1,5 @@
 // =====================================================================
-// ApexFit — serveur gratuit (Cloudflare Workers)
+// Bogatyr — serveur gratuit (Cloudflare Workers)
 // Rôle : 1) envoyer les rappels (séances, pesée du mois) en notification
 //        2) garder une sauvegarde CHIFFRÉE sur le téléphone (le serveur ne peut pas la lire)
 // Installation : voir serveur/LISEZMOI.md
@@ -74,7 +74,7 @@ async function tick(env) {
     for (const k of L.keys) {
       const m = k.metadata || {}, id = k.name.slice(4), now = local(m.tz), out = [];
       if (m.md && now.day === m.md && inWin(now.min, hm(m.mt || '07:30'))) out.push(['⚖️ Pesée et mensurations du mois', 'À jeun, avant le petit-déjeuner : 2 minutes pour suivre votre évolution.', './?a=pesee']);
-      if (m.sd && m.sd.includes(now.wd) && inWin(now.min, hm(m.st))) out.push(['💪 Séance du jour', 'C’est l’heure de votre séance ApexFit.', './?a=jour']);
+      if (m.sd && m.sd.includes(now.wd) && inWin(now.min, hm(m.st))) out.push(['💪 Séance du jour', 'C’est l’heure de votre séance Bogatyr.', './?a=jour']);
       if (!out.length) continue;
       try { await push(env, id, m.e, { title: out.map(o => o[0]).join(' · '), body: out.map(o => o[1]).join('\n'), url: out[0][2] }, v, cache); sent++; } catch (e) {}
     }
@@ -231,20 +231,20 @@ async function strava(req, env, b) {
     const st = rcode(24).toLowerCase(); await env.DB.put('sn:' + st, JSON.stringify({ h: await sha(o.k), r: o.r }), { expirationTtl: 900 }); return json({ ok: true, url: `${u.origin}/api/strava/start?s=${st}` });
   }
   if (b === 'start') {
-    const st = u.searchParams.get('s') || ''; if (!/^[a-z0-9]{24}$/.test(st) || !(await env.DB.get('sn:' + st))) return html('Strava', '<h2>Lien expiré</h2><p>Revenez dans ApexFit et touchez à nouveau « Connecter Strava ».</p>', 400);
+    const st = u.searchParams.get('s') || ''; if (!/^[a-z0-9]{24}$/.test(st) || !(await env.DB.get('sn:' + st))) return html('Strava', '<h2>Lien expiré</h2><p>Revenez dans Bogatyr et touchez à nouveau « Connecter Strava ».</p>', 400);
     const q = new URLSearchParams({ client_id: env.STRAVA_ID, response_type: 'code', redirect_uri: `${u.origin}/api/strava/cb`, approval_prompt: 'auto', scope: 'read,activity:read_all', state: st });
     return Response.redirect('https://www.strava.com/oauth/authorize?' + q, 302);
   }
   if (b === 'cb') {
-    const st = u.searchParams.get('state') || '', P = /^[a-z0-9]{24}$/.test(st) && await env.DB.get('sn:' + st, 'json'); if (!P) return html('Strava', '<h2>Lien expiré</h2><p>Recommencez depuis ApexFit.</p>', 400);
-    await env.DB.delete('sn:' + st); const back = `<p><a href="${P.r}?strava=ok" style="display:inline-block;margin-top:16px;padding:14px 22px;border-radius:14px;background:#22c55e;color:#04210f;font-weight:800;text-decoration:none">Revenir dans ApexFit</a></p>`;
+    const st = u.searchParams.get('state') || '', P = /^[a-z0-9]{24}$/.test(st) && await env.DB.get('sn:' + st, 'json'); if (!P) return html('Strava', '<h2>Lien expiré</h2><p>Recommencez depuis Bogatyr.</p>', 400);
+    await env.DB.delete('sn:' + st); const back = `<p><a href="${P.r}?strava=ok" style="display:inline-block;margin-top:16px;padding:14px 22px;border-radius:14px;background:#22c55e;color:#04210f;font-weight:800;text-decoration:none">Revenir dans Bogatyr</a></p>`;
     if (u.searchParams.get('error') || !u.searchParams.get('code')) return html('Strava', '<h2>Connexion annulée</h2><p>Aucune donnée n’a été partagée.</p>' + back.replace('?strava=ok', ''));
-    if (!/activity:read/.test(u.searchParams.get('scope') || '')) return html('Strava', '<h2>Autorisation incomplète</h2><p>Cochez « Voir les données de vos activités » pour qu’ApexFit puisse importer vos séances.</p>' + back.replace('?strava=ok', ''));
+    if (!/activity:read/.test(u.searchParams.get('scope') || '')) return html('Strava', '<h2>Autorisation incomplète</h2><p>Cochez « Voir les données de vos activités » pour qu’Bogatyr puisse importer vos séances.</p>' + back.replace('?strava=ok', ''));
     const r = await fetch('https://www.strava.com/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: env.STRAVA_ID, client_secret: env.STRAVA_SECRET, code: u.searchParams.get('code'), grant_type: 'authorization_code' }) });
     if (!r.ok) return html('Strava', '<h2>Strava a refusé la connexion</h2><p>Réessayez dans quelques minutes.</p>' + back.replace('?strava=ok', ''), 502);
     const o = await r.json(), ath = o.athlete || {};
     await env.DB.put('st:' + P.h, JSON.stringify({ at: o.access_token, rt: o.refresh_token, exp: o.expires_at, id: ath.id, n: [ath.firstname, ath.lastname].filter(Boolean).join(' ').slice(0, 40), t: Date.now() }));
-    return html('Strava connecté', `<div style="font-size:56px">✅</div><h2>Strava est connecté</h2><p>Vos activités arriveront automatiquement dans ApexFit.</p>${back}<p style="color:#94a3b8;font-size:13px">Si ApexFit est installé sur l’écran d’accueil, fermez cette page et rouvrez l’appli depuis son icône.</p>`);
+    return html('Strava connecté', `<div style="font-size:56px">✅</div><h2>Strava est connecté</h2><p>Vos activités arriveront automatiquement dans Bogatyr.</p>${back}<p style="color:#94a3b8;font-size:13px">Si Bogatyr est installé sur l’écran d’accueil, fermez cette page et rouvrez l’appli depuis son icône.</p>`);
   }
   const o = await req.json().catch(() => ({})); if (!SKEY.test(o.k || '')) return json({ ok: false, err: 'clé invalide' }, 400);
   const h = await sha(o.k);
@@ -283,7 +283,7 @@ export default {
     if (env.ASSETS && !/^\/(api|vapid|sub|test|msg|sync|me|grp|top|coach|strava)(\/|$)/.test(u0.pathname) && req.method === 'GET') return Response.redirect(u0.origin + '/' + u0.search, 302);
     const u = new URL(req.url), [, a, b] = u.pathname.replace(/^\/api(?=\/|$)/, '').split('/'); // accepte /api/… (appli et serveur sur le même projet)
     try {
-      if (!a) return json({ ok: true, app: 'ApexFit', v: VERSION });
+      if (!a) return json({ ok: true, app: 'Bogatyr', v: VERSION });
       if (a === 'vapid') return json({ key: (await vapid(env)).pub });
       // ----- abonnement aux rappels -----
       if (a === 'sub' && req.method === 'POST') {
@@ -298,10 +298,10 @@ export default {
       if (a === 'test' && req.method === 'POST' && ID.test(b || '')) {
         if (limited(req, 'test', 3)) return json({ ok: false, err: 'patientez une minute' }, 429);
         const k = await env.DB.getWithMetadata('sub:' + b); if (!k.metadata) return json({ ok: false, err: 'pas abonné' }, 404);
-        const st = await push(env, b, k.metadata.e, { title: '✅ Notifications ApexFit actives', body: 'Vous recevrez vos rappels de séance et de pesée.', url: './' }, await vapid(env), {});
+        const st = await push(env, b, k.metadata.e, { title: '✅ Notifications Bogatyr actives', body: 'Vous recevrez vos rappels de séance et de pesée.', url: './' }, await vapid(env), {});
         return json({ ok: st < 300, status: st });
       }
-      if (a === 'msg' && ID.test(b || '')) return json((await env.DB.get('msg:' + b, 'json')) || { title: 'ApexFit', body: 'Ouvrez l’appli', url: './' });
+      if (a === 'msg' && ID.test(b || '')) return json((await env.DB.get('msg:' + b, 'json')) || { title: 'Bogatyr', body: 'Ouvrez l’appli', url: './' });
       // ----- sauvegarde chiffrée (le serveur ne voit que des données illisibles) -----
       if (a === 'sync' && ID.test(b || '')) {
         if (req.method === 'PUT') {

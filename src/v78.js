@@ -262,7 +262,7 @@ async function pdfMake(mo) {
   const H2 = t => { need(14); y += 4; doc.setFillColor(16, 185, 129); doc.rect(M, y - 4, 2, 6, 'F'); T(t, M + 5, y + 1, { b: 1, s: 13, c: [15, 23, 42] }); y += 8; };
   const delta = (a, b, u = '') => b ? ` (${a >= b ? '+' : ''}${(Math.round((a - b) * 10) / 10).toLocaleString('fr-FR')}${u} vs mois précédent)` : '';
   // en-tête
-  doc.setFillColor(7, 11, 20); doc.rect(0, 0, W, 34, 'F'); T('ApexFit', M, 14, { b: 1, s: 20, c: [74, 222, 128] }); T(`Bilan de ${mName}`, M, 24, { b: 1, s: 15, c: [255, 255, 255] });
+  doc.setFillColor(7, 11, 20); doc.rect(0, 0, W, 34, 'F'); T('Bogatyr', M, 14, { b: 1, s: 20, c: [74, 222, 128] }); T(`Bilan de ${mName}`, M, 24, { b: 1, s: 15, c: [255, 255, 255] });
   T(`${P.prenom || ''}${P.age ? ' · ' + P.age + ' ans' : ''}${P.obj ? ' · objectif : ' + ((typeof OBJ_N !== 'undefined' && OBJ_N[P.obj]) || P.obj) : ''}`, M, 30.5, { s: 9, c: [148, 163, 184] }); T(`Généré le ${fmtDate(today(), { day: 'numeric', month: 'long', year: 'numeric' })}`, W - M, 30.5, { s: 8, c: [148, 163, 184], al: 'right' });
   y = 44;
   // chiffres clés
@@ -311,8 +311,8 @@ async function pdfMake(mo) {
   if (S.prog) { const p = PROGRAMS.find(x => x.id === S.prog.id); if (p) { H2('Programme suivi'); T(`${p.nom} : ${S.prog.done.length} séance(s) faites au total`, M + 1, y, { s: 9.5 }); y += 6; } }
   if (withH && typeof healthZones === 'function') { const z = healthZones(); if (z.length) { H2('Santé'); T(`Zones à protéger déclarées : ${z.map(k => (H_ZONES()[k] || k)).join(', ')}`, M + 1, y, { s: 9.5 }); y += 6; } }
   // pied de page
-  const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++) { doc.setPage(i); T(`ApexFit · bilan de ${mName} · document personnel, sans valeur médicale · page ${i}/${n}`, W / 2, 291, { s: 7.5, al: 'center', c: [148, 163, 184] }); }
-  const name = `ApexFit-bilan-${mo}.pdf`, blob = doc.output('blob'), file = new File([blob], name, { type: 'application/pdf' });
-  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: `Bilan ApexFit — ${mName}` }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++) { doc.setPage(i); T(`Bogatyr · bilan de ${mName} · document personnel, sans valeur médicale · page ${i}/${n}`, W / 2, 291, { s: 7.5, al: 'center', c: [148, 163, 184] }); }
+  const name = `Bogatyr-bilan-${mo}.pdf`, blob = doc.output('blob'), file = new File([blob], name, { type: 'application/pdf' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: `Bilan Bogatyr — ${mName}` }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); toast('✅ Bilan PDF créé');
 }

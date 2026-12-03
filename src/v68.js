@@ -1,10 +1,10 @@
 // =====================================================================
-// ApexFit v6.8 : serveur facultatif (Cloudflare Workers gratuit, voir serveur/LISEZMOI.md)
+// Bogatyr v6.8 : serveur facultatif (Cloudflare Workers gratuit, voir serveur/LISEZMOI.md)
 //  • vraies notifications : rappels de séance et pesée du mois (iPhone : appli installée sur l’écran d’accueil, iOS 16.4+)
 //  • sauvegarde en ligne CHIFFRÉE sur le téléphone avec un code secret : le serveur ne peut pas lire les données
 // Sans serveur configuré, l’appli fonctionne exactement comme avant (100 % sur le téléphone).
 // =====================================================================
-const APP_HOST = 'https://sport-suivi.rtoukbaev.workers.dev'; /* SEULE adresse à changer si le sous-domaine Cloudflare change */
+const APP_HOST = 'https://sport-suivi.bogatyr.workers.dev'; /* SEULE adresse à changer si le sous-domaine Cloudflare change */
 const SRV_DEF = typeof location !== 'undefined' && /\.workers\.dev$/.test(location.hostname) ? location.origin : APP_HOST; // serveur de l’appli (modifiable dans les réglages)
 const SRV = () => (S.server == null ? SRV_DEF : S.server).replace(/\/+$/, '').replace(/\/api$/, '');
 async function srv(path, opt = {}) {
@@ -119,7 +119,7 @@ function syncCreate() {
 // ---------- section des réglages ----------
 function serverSection() {
   const on = !!SRV(), ps = S.pushOn ? '🔔 activées' : 'désactivées';
-  return `<div class="card"><label class="f">Adresse du serveur<input class="in" id="srvU" placeholder="https://apexfit.votre-nom.workers.dev" value="${esc(SRV())}" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></label>
+  return `<div class="card"><label class="f">Adresse du serveur<input class="in" id="srvU" placeholder="https://sport-suivi.bogatyr.workers.dev" value="${esc(SRV())}" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></label>
     <div class="grid2"><button class="btn" onclick="srvSave()">Enregistrer</button><button class="btn" onclick="srvTest()">Tester</button></div>
     <p class="mu tiny" style="margin:8px 0 0">Rien n’est envoyé tant que vous n’activez pas les notifications ou la sauvegarde en ligne. Champ vide = aucun serveur. <a onclick="privacySheet()">Vos données ›</a></p></div>
     ${on ? `<h3 class="sec">Notifications</h3><div class="card"><div class="small">Rappels de séance (selon vos jours de rappel) et pesée du mois (le ${mesDay()} à 7 h 30) : <b>${ps}</b></div>
@@ -136,11 +136,11 @@ function srvSave() {
   let u = $('#srvU').value.trim(); if (u && !/^https:\/\//.test(u)) u = 'https://' + u.replace(/^http:\/\//, '');
   S.server = u; save(); render(); toast(u ? 'Serveur enregistré' : 'Serveur retiré'); if (u) srvTest();
 }
-async function srvTest() { try { const o = await (await srv('/')).json(); toast(o.ok ? `✅ Serveur ApexFit joignable (v${o.v})` : '⚠️ ' + (o.err || 'réponse inattendue'), 4000); } catch (e) { toast('⚠️ Serveur injoignable : ' + e.message, 5000); } }
+async function srvTest() { try { const o = await (await srv('/')).json(); toast(o.ok ? `✅ Serveur Bogatyr joignable (v${o.v})` : '⚠️ ' + (o.err || 'réponse inattendue'), 4000); } catch (e) { toast('⚠️ Serveur injoignable : ' + e.message, 5000); } }
 
 // ---------- confidentialité : ce qui reste sur le téléphone, ce qui part (et seulement si vous l’activez) ----------
 function privacySheet() {
-  sheet(`<h2>🔒 Vos données</h2><p class="small" style="line-height:1.5">ApexFit n’a pas de compte, pas de publicité, pas de mesure d’audience. Par défaut, <b>tout reste sur ce téléphone</b> (profil, santé, séances, mesures, photos, vidéos).</p>
+  sheet(`<h2>🔒 Vos données</h2><p class="small" style="line-height:1.5">Bogatyr n’a pas de compte, pas de publicité, pas de mesure d’audience. Par défaut, <b>tout reste sur ce téléphone</b> (profil, santé, séances, mesures, photos, vidéos).</p>
     <h3 class="sec">Seulement si vous l’activez</h3>
     <div class="card small" style="line-height:1.5"><b>☁️ Sauvegarde en ligne</b> : vos données (sans photos ni vidéos), y compris votre profil santé, sont <b>chiffrées sur le téléphone</b> avec votre code secret avant l’envoi. Le serveur ne stocke que des données illisibles ; sans le code, personne ne peut les lire, ni le propriétaire du serveur ni Cloudflare. Vous pouvez les effacer à tout moment (« Arrêter et effacer en ligne »).</div>
     <div class="card small" style="line-height:1.5"><b>🔔 Notifications</b> : le serveur garde l’adresse technique de notification de votre téléphone, votre fuseau horaire, vos jours et heure de rappel et le jour de pesée. Aucune donnée de santé, aucun nom. « Désactiver » efface tout.</div>
@@ -150,14 +150,14 @@ function privacySheet() {
     <div class="card small" style="line-height:1.5"><b>🧑‍🏫 Coach</b> : vous choisissez ce que vous partagez ; c’est chiffré avec la clé du code de votre coach, que le serveur ne connaît pas. Quitter le coach efface vos données partagées.</div>
     <div class="card small" style="line-height:1.5"><b>⌚ Montre / Strava</b> : uniquement des fichiers que vous importez vous-même ; rien n’est envoyé.</div>
     <h3 class="sec">Hébergement</h3><p class="small mu" style="line-height:1.5">Appli : GitHub Pages et Cloudflare. Serveur facultatif : Cloudflare Workers. Code source ouvert : chacun peut vérifier ce que fait l’appli et installer son propre serveur.</p>
-    <p class="mu tiny">ApexFit donne des conseils généraux de sport et ne remplace pas l’avis d’un médecin ou d’un kinésithérapeute.</p>`);
+    <p class="mu tiny">Bogatyr donne des conseils généraux de sport et ne remplace pas l’avis d’un médecin ou d’un kinésithérapeute.</p>`);
 }
 // accord explicite avant le premier envoi (les données de santé sont des données sensibles)
 function consentOk(kind) {
   if ((S.consent || {})[kind]) return true;
-  const t = { sync: 'Vos données, y compris votre profil santé, seront chiffrées sur ce téléphone puis envoyées sur le serveur ApexFit (Cloudflare). Sans votre code secret, elles sont illisibles. Vous pourrez tout effacer à tout moment.',
-    push: 'Le serveur ApexFit (Cloudflare) gardera l’adresse de notification de ce téléphone, votre fuseau horaire et vos jours de rappel. Aucune donnée de santé.',
+  const t = { sync: 'Vos données, y compris votre profil santé, seront chiffrées sur ce téléphone puis envoyées sur le serveur Bogatyr (Cloudflare). Sans votre code secret, elles sont illisibles. Vous pourrez tout effacer à tout moment.',
+    push: 'Le serveur Bogatyr (Cloudflare) gardera l’adresse de notification de ce téléphone, votre fuseau horaire et vos jours de rappel. Aucune donnée de santé.',
     social: 'Votre pseudo, votre avatar et vos chiffres d’entraînement (séances et minutes de la semaine, XP, rang, série, nombre de succès) seront visibles par les membres de vos groupes, et dans le classement général si vous le cochez. Jamais votre santé, votre poids ni votre nom. Vous pourrez tout supprimer.',
-    coach: 'Les informations que vous cochez seront chiffrées sur ce téléphone avec la clé du code de votre coach, puis déposées sur le serveur ApexFit. Seul votre coach pourra les lire. Vous pourrez arrêter à tout moment.' }[kind] + '\n\nAccepter ?';
+    coach: 'Les informations que vous cochez seront chiffrées sur ce téléphone avec la clé du code de votre coach, puis déposées sur le serveur Bogatyr. Seul votre coach pourra les lire. Vous pourrez arrêter à tout moment.' }[kind] + '\n\nAccepter ?';
   if (!confirm(t)) return false; S.consent = Object.assign(S.consent || {}, { [kind]: today() }); save(); return true;
 }

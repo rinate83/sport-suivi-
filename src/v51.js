@@ -1,5 +1,5 @@
 // =====================================================================
-// ApexFit v5.1 : test plus juste (préparation 5 s, récupération entre tests, Ruffier guidé, barèmes revus),
+// Bogatyr v5.1 : test plus juste (préparation 5 s, récupération entre tests, Ruffier guidé, barèmes revus),
 // charges / répétitions / repos personnalisés, analyse du repos, choix d’exercices simplifié
 // =====================================================================
 

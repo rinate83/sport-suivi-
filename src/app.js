@@ -83,7 +83,7 @@ function render() {
   $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || ((v === 'sport' || v === 'charges') && b.dataset.v === 'sports') || ((v === 'lib' || v === 'wods') && b.dataset.v === 'programmes') || ((v === 'defis' || v === 'coach') && b.dataset.v === 'sports')));
   const back = ['sport', 'lib', 'defis', 'charges'].includes(v), bT = v === 'lib' ? '📚 Exercices' : v === 'defis' ? '🏆 Défis' : v === 'charges' ? '📈 Charges' : '';
   $('#top').innerHTML = `${back ? `<button class="back" onclick="route.v === 'defis' || route.v === 'coach' ? go('sports', { t: 'amis' }) : go(route.v === 'sport' || route.v === 'charges' ? 'sports' : route.v === 'lib' || route.v === 'wods' ? 'programmes' : 'home')">${ic('left')}</button>` : '<img src="icons/icon.svg" alt="">'}
-    <div><b>${back ? esc(bT || SPORTS[route.sp].ic + ' ' + SPORTS[route.sp].nom) : 'APEX<span>FIT</span>'}</b><small>${back ? (bT ? 'ApexFit' : 'Suivi, mouvements, séances types') : greeting()}</small></div>
+    <div><b>${back ? esc(bT || SPORTS[route.sp].ic + ' ' + SPORTS[route.sp].nom) : 'BOGA<span>TYR</span>'}</b><small>${back ? (bT ? 'Bogatyr' : 'Suivi, mouvements, séances types') : greeting()}</small></div>
     <button class="srch" onclick="searchSheet()" aria-label="Rechercher">🔍</button><div class="streak ${streak() ? 'hot' : ''}">${ic('flame')}<span>${streak()} j</span></div>`;
   try { ({ home: vHome, sports: vProgres, sport: vSport, programmes: vProgrammes, profil: vProfil, coach: vCoach, wods: vWods, lib: vLib, defis: vDefis, charges: vCharges })[v](); if (v !== 'charges') $('#view').insertAdjacentHTML('beforeend', versionFooter());
   enhance(); if ($('#svSt')) saveStatusHtml().then(h => { const e = $('#svSt'); if (e) e.innerHTML = h; });
@@ -315,7 +315,7 @@ function aiContext() {
     prochaine_seance: nx ? { nom: nx.s.nom, sport: nx.s.sport, exercices: (nx.s.items || []).map(it => ({ id: it.mv, nom: mvName(it), series: it.sets, reps: it.reps, sec: it.sec, repos: it.rest })), blocs: nx.s.blocks } : null,
     seances_28_jours: ses });
 }
-const AI_SYS = 'Tu es le coach sportif de l’application ApexFit. Réponds en français, de façon concrète, bienveillante et concise (moins de 220 mots), avec des listes courtes. Base-toi uniquement sur les données fournies. Tu n’es pas médecin : en cas de douleur, de malaise ou de problème de santé, conseille de consulter un professionnel. Ne propose jamais de régime extrême ni de surentraînement.';
+const AI_SYS = 'Tu es le coach sportif de l’application Bogatyr. Réponds en français, de façon concrète, bienveillante et concise (moins de 220 mots), avec des listes courtes. Base-toi uniquement sur les données fournies. Tu n’es pas médecin : en cas de douleur, de malaise ou de problème de santé, conseille de consulter un professionnel. Ne propose jamais de régime extrême ni de surentraînement.';
 // rendu simple : **gras**, listes, retours à la ligne
 const mdLite = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#{1,4} ?(.+)$/gm, '<b>$1</b>').replace(/^\s*[-*•] (.+)$/gm, '<li>$1</li>').replace(/(<li>.*<\/li>\n?)+/g, m => `<ul>${m.replace(/\n/g, '')}</ul>`).replace(/\n{2,}/g, '\n').replace(/\n/g, '<br>').replace(/<br><ul>/g, '<ul>');
 async function aiAsk(kind) {
@@ -536,10 +536,10 @@ async function exportData() {
   const ph = {}, raw = {}; let all = {}; try { all = await idbAll(); } catch (e) {}
   for (const [k, v] of Object.entries(all)) { if (/^vid_/.test(k)) continue; try { if (v instanceof Blob) { const u = await toDataURL(v); if (u) ph[k] = u; } else if (typeof v === 'string') ph[k] = v; else raw[k] = v; } catch (e) {} }
   S.lastBackup = today(); save();
-  const name = `apexfit_${(S.profile.prenom || 'sauvegarde').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_')}_${today()}.json`;
+  const name = `bogatyr_${(S.profile.prenom || 'sauvegarde').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_')}_${today()}.json`;
   const file = new File([JSON.stringify({ ...S, syncCode: undefined, _photos: ph, _idb: raw, _exported: new Date().toISOString(), _app: APP_VERSION })], name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Sauvegarde ApexFit' }); toast('💾 Sauvegarde prête'); render(); return; } catch (e) { if (e.name === 'AbortError') { render(); return; } }
+    try { await navigator.share({ files: [file], title: 'Sauvegarde Bogatyr' }); toast('💾 Sauvegarde prête'); render(); return; } catch (e) { if (e.name === 'AbortError') { render(); return; } }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('💾 Sauvegarde téléchargée'); render();
 }
@@ -667,8 +667,8 @@ const appUrl = () => location.href.split('#')[0].split('?')[0];
 function normItems(items) { return (items || []).map(it => ({ mv: it.mv, n: it.n || undefined, rest: it.rest || 60, sets: Array.isArray(it.sets) ? it.sets.map(z => ({ reps: z.reps, sec: z.sec })) : Array.from({ length: it.sets || 3 }, () => ({ reps: it.reps, sec: it.sec })) })); }
 async function shareSession(s) {
   const o = { v: 1, from: S.profile.prenom || '', nom: s.nom, sport: s.sport, items: s.items ? normItems(s.items) : null, blocks: s.blocks || null };
-  const url = appUrl() + '#s=' + await pack(o), text = `💪 ${o.from ? o.from + ' te partage' : 'Séance partagée'} : « ${s.nom} » sur ApexFit`;
-  if (navigator.share) { try { await navigator.share({ title: 'Séance ApexFit', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const url = appUrl() + '#s=' + await pack(o), text = `💪 ${o.from ? o.from + ' te partage' : 'Séance partagée'} : « ${s.nom} » sur Bogatyr`;
+  if (navigator.share) { try { await navigator.share({ title: 'Séance Bogatyr', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast('🔗 Lien copié : envoyez-le à vos amis'); } catch (e) { prompt('Copiez ce lien :', url); }
 }
 const shareTpl = id => { const t = S.templates.find(x => x.id === id); if (t) shareSession(t); };
@@ -728,7 +728,7 @@ async function monthReport(off) {
   const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0b1220'); bg.addColorStop(1, '#111b2e'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.save(); g.translate(W * .78, 260); for (let i = 0; i < 72; i++) { g.rotate(Math.PI / 36); g.fillStyle = i % 2 ? 'rgba(34,197,94,.10)' : 'rgba(56,189,248,.06)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(1400, -24); g.lineTo(1400, 24); g.fill(); } g.restore();
   const F = (w, s) => `${w} ${s}px -apple-system, "Segoe UI", Roboto, sans-serif`;
-  g.fillStyle = '#22c55e'; g.font = F(900, 40); g.fillText('APEXFIT', 80, 120);
+  g.fillStyle = '#22c55e'; g.font = F(900, 40); g.fillText('BOGATYR', 80, 120);
   g.fillStyle = '#fff'; g.font = F(900, 92); g.fillText('BILAN', 80, 240); g.fillStyle = '#86efac'; g.fillText(mois.toUpperCase(), 80, 340);
   if (S.profile.prenom) { g.fillStyle = '#94a3b8'; g.font = F(700, 40); g.fillText(S.profile.prenom, 80, 400); }
   const kcal = L.reduce((a, x) => a + kc(x), 0), stats = [[L.length, `séances · ${days} jours`], [hmin(min), 'd’entraînement'], [kcal ? '≈ ' + kcal.toLocaleString('fr-FR') : '—', 'kcal dépensées (est.)'], [km ? km.toFixed(km < 100 ? 1 : 0) + ' km' : '—', 'parcourus'], [pr, 'records battus'], [fav ? SPORTS[fav[0]].ic + ' ' + SPORTS[fav[0]].nom : '—', 'sport favori']];
@@ -737,9 +737,9 @@ async function monthReport(off) {
   const wk = [0, 0, 0, 0, 0]; L.forEach(x => { const i = Math.min(4, Math.floor((+x.date.slice(8) - 1) / 7)); wk[i] += +x.dur || 0; }); const mx = Math.max(60, ...wk);
   wk.forEach((v, i) => { const h = v / mx * 110, x = 100 + i * 190; g.fillStyle = v ? '#22c55e' : 'rgba(255,255,255,.1)'; g.fillRect(x, 1220 - h, 120, Math.max(6, h)); g.fillStyle = '#64748b'; g.font = F(700, 26); g.fillText('S' + (i + 1), x + 40, 1250); });
   g.fillStyle = '#64748b'; g.font = F(600, 26); g.fillText(`${(S.badges || []).length} trophées · ${appUrl().replace(/^https?:\/\//, '')}`, 80, 1310);
-  const blob = await new Promise(r => c.toBlob(r, 'image/png')), file = new File([blob], `apexfit-bilan-${pre}.png`, { type: 'image/png' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Mon bilan ApexFit' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  sheet(`<h2>📸 Bilan de ${mois}</h2><img src="${URL.createObjectURL(blob)}" style="width:100%;border-radius:16px;margin-top:10px" alt="Bilan du mois"><a class="btn pri w" style="margin-top:12px" href="${URL.createObjectURL(blob)}" download="apexfit-bilan-${pre}.png">⬇️ Enregistrer l’image</a>`);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')), file = new File([blob], `bogatyr-bilan-${pre}.png`, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Mon bilan Bogatyr' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  sheet(`<h2>📸 Bilan de ${mois}</h2><img src="${URL.createObjectURL(blob)}" style="width:100%;border-radius:16px;margin-top:10px" alt="Bilan du mois"><a class="btn pri w" style="margin-top:12px" href="${URL.createObjectURL(blob)}" download="bogatyr-bilan-${pre}.png">⬇️ Enregistrer l’image</a>`);
 }
 
 // ===================== ÉVOLUTION DU TEST =====================
@@ -1911,7 +1911,7 @@ function profilRaw() {
   h += '<!--§tests-->' + `<h3 class="sec">Tests de capacités</h3>${testEvo()}${tmodSection()}${retestDue() ? '<div class="tip" style="margin-bottom:8px">🧪 Votre dernier test date de plus de 6 semaines : refaites-le pour mesurer vos progrès.</div>' : ''}${S.tests.length ? S.tests.map((t, i) => `<button class="li" onclick="showTest(${i})"><span class="em">🧪</span><span class="t"><b>${t.levelTxt} · ${t.avg.toFixed(1)}/5</b><small>${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>${ic('right')}</button>`).reverse().join('') : ''}<button class="btn w" style="margin-top:8px" onclick="startTest()">${ic('test')}${S.tests.length ? 'Refaire le test (conseillé toutes les 6 semaines)' : 'Faire le test'}</button>`;
   h += '<!--§data-->' + `<h3 class="sec">Données</h3><button class="btn pri w" style="min-height:56px;flex-direction:column;gap:2px" onclick="exportData()"><b>💾 Tout sauvegarder (un seul fichier)</b><small style="font-weight:500;opacity:.85">Toutes les séances depuis le début, programmes, tests, pesées, photos, tracés GPS, réglages</small></button><label class="btn w" style="cursor:pointer;margin:8px 0 14px">⬆️ Restaurer une sauvegarde<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label><button class="li" onclick="pdfSheet()"><span class="em">📄</span><span class="t"><b>Bilan mensuel en PDF</b><small>Un résumé lisible d’un mois (ce n’est pas une sauvegarde)</small></span>${ic('right')}</button><div class="card"><p class="mu small" style="margin-top:0">Vos données restent sur cet appareil (<a onclick="privacySheet()">en savoir plus</a>). Sauvegardez-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde fichier : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div id="svSt" style="margin:-2px 0 10px"></div><div class="grid2" style="margin-bottom:8px"><button class="btn" onclick="qrSendSheet()">📤 Envoyer (QR)</button><button class="btn" onclick="qrRecvSheet()">📥 Recevoir (QR)</button></div>
     <button class="btn dan w" style="margin-top:8px" onclick="if(confirm('Effacer toutes les données ?')&&confirm('Vraiment tout effacer ?')){localStorage.removeItem(KEY);localStorage.removeItem('apexfit_state');S=blank();save();render()}">Tout effacer</button></div>
-    <p class="mu tiny" style="text-align:center;margin:18px 0">ApexFit v${APP_VERSION} · données sur votre téléphone, rien n’est envoyé sans votre accord · <a onclick="privacySheet()">confidentialité</a><br>Photos d’exercices : free-exercise-db (domaine public) · Planche anatomique : react-body-highlighter (MIT, © GV79)</p>`;
+    <p class="mu tiny" style="text-align:center;margin:18px 0">Bogatyr v${APP_VERSION} · données sur votre téléphone, rien n’est envoyé sans votre accord · <a onclick="privacySheet()">confidentialité</a><br>Photos d’exercices : free-exercise-db (domaine public) · Planche anatomique : react-body-highlighter (MIT, © GV79)</p>`;
   return h;
 }
 function editProfile() {
@@ -2024,7 +2024,7 @@ function remindForm() {
     <div class="grid2"><label class="f">Heure<input class="in" type="time" id="rT" value="${R0.time}"></label><label class="f">Alerte<select class="in" id="rA">${[[0, 'À l’heure'], [15, '15 min avant'], [30, '30 min avant'], [60, '1 h avant']].map(([v, l]) => `<option value="${v}" ${R0.alert === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
     <button class="btn pri w" style="margin-top:14px" onclick="remindSave()">📅 Ajouter à mon calendrier</button>
     ${S.remind ? `<button class="btn dan w" style="margin-top:8px" onclick="S.remind=null;save();closeSheet();render();toast('Rappels désactivés dans l’appli (supprimez aussi l’événement du calendrier)')">Désactiver les rappels</button>` : ''}
-    <p class="mu tiny" style="margin-top:10px">Sur iPhone : touchez le fichier téléchargé puis « Ajouter tout ». Pour changer d’horaire, supprimez l’ancien événement « ApexFit » de votre calendrier.</p>`);
+    <p class="mu tiny" style="margin-top:10px">Sur iPhone : touchez le fichier téléchargé puis « Ajouter tout ». Pour changer d’horaire, supprimez l’ancien événement « Bogatyr » de votre calendrier.</p>`);
 }
 function remindSave() {
   const days = $$('#rD .chip.on').map(b => +b.dataset.d).sort(); if (!days.length) return toast('Choisissez au moins un jour');
@@ -2033,11 +2033,11 @@ function remindSave() {
   while (!days.includes((d.getDay() + 6) % 7) || d < new Date()) d.setDate(d.getDate() + 1);
   const f = x => `${x.getFullYear()}${pad(x.getMonth() + 1)}${pad(x.getDate())}T${pad(x.getHours())}${pad(x.getMinutes())}00`, now = new Date();
   const p = S.prog && PROGRAMS.find(x => x.id === S.prog.id);
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ApexFit//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:apexfit-rappel-${uid()}@apexfit`, `DTSTAMP:${f(now)}`, `DTSTART:${f(d)}`, 'DURATION:PT1H',
-    `RRULE:FREQ=WEEKLY;BYDAY=${days.map(i => ICSD[i]).join(',')}`, `SUMMARY:💪 Séance ApexFit${p ? ' — ' + p.nom : ''}`, `DESCRIPTION:Ouvrez ApexFit pour démarrer votre séance : ${location.href.split('#')[0]}`,
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:C’est l’heure de votre séance ApexFit 💪', `TRIGGER:-PT${S.remind.alert}M`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Bogatyr//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:apexfit-rappel-${uid()}@apexfit`, `DTSTAMP:${f(now)}`, `DTSTART:${f(d)}`, 'DURATION:PT1H',
+    `RRULE:FREQ=WEEKLY;BYDAY=${days.map(i => ICSD[i]).join(',')}`, `SUMMARY:💪 Séance Bogatyr${p ? ' — ' + p.nom : ''}`, `DESCRIPTION:Ouvrez Bogatyr pour démarrer votre séance : ${location.href.split('#')[0]}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:C’est l’heure de votre séance Bogatyr 💪', `TRIGGER:-PT${S.remind.alert}M`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' }), a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'apexfit-rappels.ics'; document.body.appendChild(a); a.click(); a.remove();
+  a.href = URL.createObjectURL(blob); a.download = 'bogatyr-rappels.ics'; document.body.appendChild(a); a.click(); a.remove();
   closeSheet(); lastKey = ''; render(); toast('📅 Fichier calendrier créé : ouvrez-le pour ajouter les rappels', 4500);
 }
 
@@ -2109,7 +2109,7 @@ if (!window.__TEST__) {
 
 $('#nav').innerHTML = `<button data-v="home" onclick="go('home')">${ic('home')}Accueil</button><button data-v="programmes" onclick="go('programmes')">${ic('dumb')}S’entraîner</button>
   <button class="plus" onclick="plusMenu()" aria-label="Nouvelle séance">${ic('plus')}</button><button data-v="sports" onclick="go('sports')">${ic('trend')}Progrès</button><button data-v="profil" onclick="go('profil')">${ic('user')}Profil</button>`;
-save(); ageSync(true); render(); checkBadges(true); addBadges(); ZRE.ventre = /crunch|sit-up|relevé|roue abdo|v-up|jackknife|portefeuille|dragon|hollow/; mvZoneCacheReset(); rescoreTests(); if (S.awakeAll) awakeOn(); if (!S.health && !S.sessions.length && !S.profile.start) { if (!SHARED_IN) setTimeout(() => (!STANDALONE() && !S.landSeen ? landingShow() : onboardStart()), 600); } inviteLinks(); setTimeout(() => { coachMsgCheck(); socSoon(); if (S.myCoach && Date.now() - (S.myCoach.sent || 0) > 6 * 36e5) coachShare(1); }, 3000); urlAction(); storageBoot(); setTimeout(friendHash, 900); window.addEventListener('hashchange', friendHash); gpsResumeCheck(); setTimeout(stravaBoot, 2000); setTimeout(() => { syncCheck(); pushRefresh(); }, 2500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncCheck(); coachMsgCheck(); if (STV().on && Date.now() - (STV().at || 0) > 9e5) stravaSync(); } else if (S.syncCode && S.syncT !== S._ts) syncUp(); }); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ ApexFit mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
+save(); ageSync(true); render(); checkBadges(true); addBadges(); ZRE.ventre = /crunch|sit-up|relevé|roue abdo|v-up|jackknife|portefeuille|dragon|hollow/; mvZoneCacheReset(); rescoreTests(); if (S.awakeAll) awakeOn(); if (!S.health && !S.sessions.length && !S.profile.start) { if (!SHARED_IN) setTimeout(() => (!STANDALONE() && !S.landSeen ? landingShow() : onboardStart()), 600); } inviteLinks(); setTimeout(() => { coachMsgCheck(); socSoon(); if (S.myCoach && Date.now() - (S.myCoach.sent || 0) > 6 * 36e5) coachShare(1); }, 3000); urlAction(); storageBoot(); setTimeout(friendHash, 900); window.addEventListener('hashchange', friendHash); gpsResumeCheck(); setTimeout(stravaBoot, 2000); setTimeout(() => { syncCheck(); pushRefresh(); }, 2500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncCheck(); coachMsgCheck(); if (STV().on && Date.now() - (STV().at || 0) > 9e5) stravaSync(); } else if (S.syncCode && S.syncT !== S._ts) syncUp(); }); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ Bogatyr mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
 window.addEventListener('resize', () => { if (route.v === 'home') weekChart(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

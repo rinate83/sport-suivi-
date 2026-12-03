@@ -1,5 +1,5 @@
 // =====================================================================
-// ApexFit v7.1 : tracé GPS
+// Bogatyr v7.1 : tracé GPS
 //  • Course GPS en direct : carte, chrono, distance, allure, temps au km annoncés, pente, dénivelé, pause auto
 //  • Tracé des séances (GPS, fichiers GPX/TCX/FIT, Strava) : carte colorée selon la vitesse, profil d’altitude, temps au km
 //  • Connexion Strava : import automatique des activités (via le serveur, jetons en lecture seule)
@@ -231,10 +231,10 @@ function trkFromImport(a) {
 
 // ---------- Strava ----------
 const STV = () => S.strava || {};
-const STRAVA_TYPE = t => { t = String(t || ''); return /Ski|Snowboard|Kitesurf|Surf|Windsurf/.test(t) ? 'ski' : /Tennis|Padel|Badminton|Squash|Pickleball|Racquet/.test(t) ? 'raquette' : /Soccer|Football|Basket|Rugby|Volley|Hockey/.test(t) ? 'collectif' : /Climb/.test(t) ? 'escalade' : /Box|Martial|Judo|Kick/.test(t) ? 'combat' : /Row/.test(t) ? 'ergo' : /Run|Trail/.test(t) ? 'course' : /Ride|Velomobile|Handcycle/.test(t) ? 'velo' : /Swim/.test(t) ? 'natation' : /Walk|Hike/.test(t) ? 'marche' : /Weight|Crossfit|Workout/.test(t) ? (/Weight/.test(t) ? 'muscu' : 'hiit') : /Yoga|Pilates|Stretch/.test(t) ? 'mobilite' : 'autre'; }; // seuls les sports suivis par ApexFit (les autres vont dans « Autre sport »)
+const STRAVA_TYPE = t => { t = String(t || ''); return /Ski|Snowboard|Kitesurf|Surf|Windsurf/.test(t) ? 'ski' : /Tennis|Padel|Badminton|Squash|Pickleball|Racquet/.test(t) ? 'raquette' : /Soccer|Football|Basket|Rugby|Volley|Hockey/.test(t) ? 'collectif' : /Climb/.test(t) ? 'escalade' : /Box|Martial|Judo|Kick/.test(t) ? 'combat' : /Row/.test(t) ? 'ergo' : /Run|Trail/.test(t) ? 'course' : /Ride|Velomobile|Handcycle/.test(t) ? 'velo' : /Swim/.test(t) ? 'natation' : /Walk|Hike/.test(t) ? 'marche' : /Weight|Crossfit|Workout/.test(t) ? (/Weight/.test(t) ? 'muscu' : 'hiit') : /Yoga|Pilates|Stretch/.test(t) ? 'mobilite' : 'autre'; }; // seuls les sports suivis par Bogatyr (les autres vont dans « Autre sport »)
 async function stravaConnect() {
   if (!SRV()) return toast('Indiquez d’abord le serveur (Profil › Notifications et sauvegarde en ligne)');
-  if (!(S.consent || {}).strava) { if (!confirm('ApexFit va importer vos activités Strava (parcours, durée, distance, pouls). Le serveur ApexFit garde un accès en lecture seule à Strava, que vous pouvez retirer à tout moment. Ces données ne sont visibles que par vous.\n\nContinuer ?')) return; S.consent = Object.assign(S.consent || {}, { strava: today() }); }
+  if (!(S.consent || {}).strava) { if (!confirm('Bogatyr va importer vos activités Strava (parcours, durée, distance, pouls). Le serveur Bogatyr garde un accès en lecture seule à Strava, que vous pouvez retirer à tout moment. Ces données ne sont visibles que par vous.\n\nContinuer ?')) return; S.consent = Object.assign(S.consent || {}, { strava: today() }); }
   S.strava = Object.assign({ k: rid(40) }, S.strava || {}); save();
   try { const r = await api('/strava/init', { k: S.strava.k, r: location.origin + location.pathname }); location.href = r.url; } catch (e) { toast('⚠️ ' + e.message, 5000); }
 }
@@ -265,7 +265,7 @@ async function stravaSync(manual) {
   } catch (e) { if (/déconnecté/.test(e.message)) { V.on = false; save(); } if (manual) toast('⚠️ ' + e.message, 5000); }
   finally { V.busy = false; }
 }
-async function stravaOff() { if (!confirm('Déconnecter Strava ? Les activités déjà importées restent dans ApexFit.')) return; try { await api('/strava/off', { k: STV().k }); } catch (e) {} delete S.strava; save(); render(); toast('Strava déconnecté'); }
+async function stravaOff() { if (!confirm('Déconnecter Strava ? Les activités déjà importées restent dans Bogatyr.')) return; try { await api('/strava/off', { k: STV().k }); } catch (e) {} delete S.strava; save(); render(); toast('Strava déconnecté'); }
 function stravaCard() {
   const V = STV();
   if (V.on) return `<div class="card row" style="gap:12px;border-color:rgba(252,82,0,.5)"><span style="font-size:26px">🟧</span><div style="flex:1"><b>Strava connecté${V.n ? ' · ' + esc(V.n) : ''}</b><div class="mu tiny">Import automatique · dernier : ${V.at ? new Date(V.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'}</div></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm" onclick="stravaSync(1)">Synchroniser</button><button class="btn sm ghost" onclick="stravaOff()">Déconnecter</button></div></div>`;

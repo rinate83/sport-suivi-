@@ -1,5 +1,5 @@
 // =====================================================================
-// ApexFit v7.1 : WOD (entraînements du jour) — les grands classiques : « Girls », « Heroes », compétitions, sans matériel
+// Bogatyr v7.1 : WOD (entraînements du jour) — les grands classiques : « Girls », « Heroes », compétitions, sans matériel
 // Chaque WOD a 3 versions (Rx = officielle, Allégée, Débutant), un chrono adapté (For Time, AMRAP, EMOM, Tabata),
 // l’historique et le record, et une alerte selon le profil santé.
 // Charges : homme / femme.

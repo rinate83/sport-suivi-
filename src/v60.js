@@ -1,5 +1,5 @@
 // =====================================================================
-// ApexFit v6.0 : difficulté réglable pour chaque programme (5 crans) + coach qui analyse vos séances
+// Bogatyr v6.0 : difficulté réglable pour chaque programme (5 crans) + coach qui analyse vos séances
 // (séries réussies, ressenti, « facile / à fond », douleur) et conseille de monter, garder ou baisser.
 // Avis de l’IA en plus si elle est activée (clé personnelle, Profil › Montre, Strava et zones cardio).
 // =====================================================================

@@ -1,5 +1,5 @@
 // =====================================================================
-// ApexFit v6.3 : Android (Chrome, Samsung Internet…) aussi bien que l’iPhone
+// Bogatyr v6.3 : Android (Chrome, Samsung Internet…) aussi bien que l’iPhone
 // - bouton « Installer l’appli » (invite d’installation Android) + mode d’emploi iPhone
 // - bouton retour d’Android : ferme la fenêtre ouverte / revient à l’accueil au lieu de quitter l’appli
 // - raccourcis sur l’icône (appui long sur Android), vibrations, écran allumé natifs
@@ -7,10 +7,10 @@
 const ANDROID = /Android/i.test(navigator.userAgent), STANDALONE = () => matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 let INSTALL_EVT = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL_EVT = e; if (typeof render === 'function' && route && ['home', 'profil'].includes(route.v)) render(); });
-window.addEventListener('appinstalled', () => { INSTALL_EVT = null; toast('✅ ApexFit est installée : retrouvez-la sur votre écran d’accueil'); });
+window.addEventListener('appinstalled', () => { INSTALL_EVT = null; toast('✅ Bogatyr est installée : retrouvez-la sur votre écran d’accueil'); });
 async function installApp() {
   if (INSTALL_EVT) { INSTALL_EVT.prompt(); const r = await INSTALL_EVT.userChoice.catch(() => ({})); INSTALL_EVT = null; if (r.outcome === 'accepted') toast('📲 Installation en cours…'); render(); return; }
-  sheet(`<h2>📲 Installer ApexFit</h2>${IOS ? `<ol class="how"><li>Dans <b>Safari</b>, touchez le bouton Partager ⬆️ en bas de l’écran.</li><li>Choisissez <b>« Sur l’écran d’accueil »</b> puis « Ajouter ».</li><li>Ouvrez ApexFit depuis la nouvelle icône : plein écran, comme une vraie appli.</li></ol>`
+  sheet(`<h2>📲 Installer Bogatyr</h2>${IOS ? `<ol class="how"><li>Dans <b>Safari</b>, touchez le bouton Partager ⬆️ en bas de l’écran.</li><li>Choisissez <b>« Sur l’écran d’accueil »</b> puis « Ajouter ».</li><li>Ouvrez Bogatyr depuis la nouvelle icône : plein écran, comme une vraie appli.</li></ol>`
     : `<ol class="how"><li>Dans <b>Chrome</b>, touchez le menu <b>⋮</b> en haut à droite.</li><li>Choisissez <b>« Installer l’application »</b> (ou « Ajouter à l’écran d’accueil »).</li><li>Samsung Internet : menu ☰ › « Ajouter la page à » › « Écran d’accueil ».</li></ol>`}
     <p class="mu small">L’appli fonctionne ensuite hors ligne, en plein écran, et garde vos données sur le téléphone.</p>`);
 }

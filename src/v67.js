@@ -1,5 +1,5 @@
 // =====================================================================
-// ApexFit v6.7 : âge suivi à partir de la date de naissance (recalculé tout seul, anniversaire)
+// Bogatyr v6.7 : âge suivi à partir de la date de naissance (recalculé tout seul, anniversaire)
 // + rendez-vous mensuel « pesée & mensurations » toujours au même jour du mois (rappel calendrier possible)
 // =====================================================================
 function ageFrom(d, at) {
@@ -100,10 +100,10 @@ function mesSettings() {
 }
 function mesIcs() {
   const d = new Date(mesNext() + 'T07:30'), f = x => `${x.getFullYear()}${pad(x.getMonth() + 1)}${pad(x.getDate())}T${pad(x.getHours())}${pad(x.getMinutes())}00`;
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ApexFit//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:apexfit-pesee-${uid()}@apexfit`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(d)}`, 'DURATION:PT15M',
-    `RRULE:FREQ=MONTHLY;BYMONTHDAY=${mesDay()}`, 'SUMMARY:⚖️ Pesée et mensurations ApexFit', `DESCRIPTION:À jeun, avant le petit-déjeuner. Ouvrez ApexFit : ${location.href.split(/[?#]/)[0]}`,
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Bogatyr//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:apexfit-pesee-${uid()}@apexfit`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(d)}`, 'DURATION:PT15M',
+    `RRULE:FREQ=MONTHLY;BYMONTHDAY=${mesDay()}`, 'SUMMARY:⚖️ Pesée et mensurations Bogatyr', `DESCRIPTION:À jeun, avant le petit-déjeuner. Ouvrez Bogatyr : ${location.href.split(/[?#]/)[0]}`,
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Pesée et mensurations du mois ⚖️', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); a.download = 'apexfit-pesee.ics'; document.body.appendChild(a); a.click(); a.remove();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); a.download = 'bogatyr-pesee.ics'; document.body.appendChild(a); a.click(); a.remove();
   closeSheet(); render(); toast('📅 Ouvrez le fichier pour ajouter le rappel mensuel', 4000);
 }
 function mesLine() { return `<div class="row small" style="gap:8px;margin:6px 0 10px;cursor:pointer" onclick="mesSettings()"><span>⚖️</span><span style="flex:1">Pesée et mensurations : le <b>${mesDay()}</b> de chaque mois${S.mesOff ? ' (rappel désactivé)' : (mesDue() ? (Date.now() - new Date(mesSlot() + 'T12:00') > 864e5 ? ` · <b style="color:#fbbf24">en retard</b> (prévue le ${fmtDate(mesSlot(), { day: 'numeric', month: 'long' })})` : ` · <b style="color:#a78bfa">à faire aujourd’hui</b>`) : ` · prochaine le ${fmtDate(mesNext(), { day: 'numeric', month: 'long' })}`)}</span><span class="mu">Régler ›</span></div>`; }

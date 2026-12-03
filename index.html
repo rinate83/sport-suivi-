@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<!-- ApexFit — © rinate83 — https://github.com/rinate83/sport-suivi- — empreinte : apexfit-rinate83-7f3c9e -->
+<!-- Bogatyr — © rinate83 — https://github.com/rinate83/sport-suivi- — empreinte : apexfit-rinate83-7f3c9e -->
 <meta name="author" content="rinate83">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -10,11 +10,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="ApexFit">
+<meta name="apple-mobile-web-app-title" content="Bogatyr">
 <meta name="description" content="Programmes, test de capacités et rééducation adaptés à vos antécédents de santé. Gratuit, sans compte, sans pub : vos données restent à vous.">
-<meta property="og:title" content="ApexFit — Le coach qui s’adapte à ton corps">
+<meta property="og:title" content="Bogatyr — Le coach qui s’adapte à ton corps">
 <meta property="og:description" content="Programmes, test de capacités et rééducation adaptés à votre santé. Gratuit, sans compte, sans pub.">
-<title>ApexFit — Le coach qui s’adapte à ton corps, blessures comprises</title>
+<title>Bogatyr — Le coach qui s’adapte à ton corps, blessures comprises</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1838,14 +1838,14 @@ const ZOVR = { squat: [['quadris', 'fessiers'], ['adducteurs', 'lombaires', 'abd
 Object.entries(ZOVR).forEach(([id, [pk, sk]]) => { const m = LIB.find(x => x.id === id); if (m) { m.pk = pk; m.sk = sk; } });
 
 // =====================================================================
-// ApexFit v5.0 : bibliothèque complète (dossiers + silhouette), supersets / circuits, coach vocal,
+// Bogatyr v5.0 : bibliothèque complète (dossiers + silhouette), supersets / circuits, coach vocal,
 // courbes par exercice, carte des muscles, score de forme, défis entre amis, hors ligne, disques, nutrition
 // =====================================================================
 
 // ---------- silhouette musculaire (face / dos), zones cliquables ----------
 // chaque zone : liste de tracés pour le côté gauche (le côté droit est dessiné en miroir)
 // planche anatomique (face / dos) : tracés des muscles issus de « react-body-highlighter » (licence MIT, © 2020 GV79),
-// adaptés aux zones d’ApexFit. Chaque polygone = un muscle réel (pectoraux, obliques, vastes du quadriceps, soléaire…).
+// adaptés aux zones d’Bogatyr. Chaque polygone = un muscle réel (pectoraux, obliques, vastes du quadriceps, soléaire…).
 const BODY_DATA = {"f":[["pecs",["51.8 41.6 51 55.1 58 58 67.8 55.5 70.6 47.3 62 41.6","29.8 46.5 31.4 55.5 40.8 58 48.2 55.1 47.8 42 37.6 42"]],["abdos",["68.6 63.3 67.3 57.1 58.8 59.6 60 64.1 60.4 83.3 65.7 78.8 66.5 69.8","33.9 78.4 33.1 71.8 31 63.3 32.2 57.1 40.8 59.2 39.2 63.3 39.2 83.7"]],["abdos",["56.3 59.2 58 64.1 58.4 78 58.4 92.7 56.3 98.4 55.1 104.1 51.4 107.8 51 84.5 50.6 67.3 51 57.1","43.7 58.8 48.6 57.1 49 67.3 48.6 84.5 48.2 107.3 44.5 103.7 40.8 91.4 40.8 78.4 41.2 64.5"]],["biceps",["16.7 68.2 18 71.4 22.9 66.1 29 53.9 27.8 49.4 20.4 55.9","71.4 49.4 70.2 54.7 76.3 66.1 81.6 71.8 82.9 69 78.8 55.5"]],["triceps",["69.4 55.5 69.4 61.6 75.9 72.7 77.6 70.2 75.5 67.3","22.4 69.4 29.8 55.5 29.8 60.8 22.9 73.1"]],["cou",["55.5 23.7 50.6 33.5 50.6 39.2 61.6 40 70.6 44.9 69.4 36.7 63.3 35.1 58.4 30.6","29 44.9 30.2 37.1 36.3 35.1 41.2 30.2 44.5 24.5 49 33.9 48.6 39.2 38 39.6"]],["epaules",["78.4 53.1 79.6 47.8 79.2 41.2 75.9 38 71 36.3 72.2 42.9 71.4 47.3","28.2 47.3 21.2 53.1 20 47.8 20.4 40.8 24.5 37.1 28.6 37.1 26.9 43.3"]],["",["42.4 2.9 40 11.8 42 19.6 46.1 23.3 49.8 25.3 54.7 22.4 57.6 19.2 59.2 10.2 57.1 2.4 49.8 0"]],["adducteurs",["52.7 110.2 54.3 124.9 60 110.2 62 100 64.9 94.3 60 92.7 56.7 104.5","47.8 110.6 44.9 125.3 42 115.9 40.4 113.1 39.6 107.3 38 102.4 34.7 93.9 39.6 92.2 41.6 99.2 43.7 105.3"]],["quadris",["34.7 98.8 37.1 108.2 37.1 127.8 34.3 137.1 31 132.7 29.4 120 28.2 111.4 29.4 100.8 32.2 94.7","63.3 105.7 64.5 100 66.9 94.7 70.2 101.2 71 111.8 68.2 133.1 65.3 137.6 62.4 128.6 62 111.4","38.8 129.4 38.4 112.2 41.2 118.4 44.5 129.4 42.9 135.1 40 146.1 36.3 146.5 35.5 140","59.6 145.7 55.5 129 60.8 113.9 61.2 130.2 64.1 139.6 62.9 146.5","32.7 138.4 26.5 145.7 25.7 136.7 25.7 127.3 26.9 114.3 29.4 133.5","71.8 113.1 73.9 124.1 73.9 140.4 72.7 145.7 66.5 138.4 70.2 133.5"]],["",["33.9 140 34.7 143.3 35.5 147.3 36.3 151 35.1 156.7 29.8 156.7 27.3 152.7 27.3 147.3 30.2 144.1","65.7 140 72.2 147.8 72.2 152.2 69.8 157.1 64.9 156.7 62.9 151"]],["mollets",["71.4 160.4 73.5 153.5 76.7 161.2 79.6 167.8 78.4 187.8 79.6 195.5 74.7 195.5","24.9 194.7 27.8 164.9 28.2 160.4 26.1 154.3 24.9 157.6 22.4 161.6 20.8 167.8 22 188.2 20.8 195.5","72.7 195.1 69.8 159.2 65.3 158.4 64.1 162.4 64.1 165.3 65.7 177.1","35.5 158.4 35.9 162.4 35.9 166.9 35.1 172.2 35.1 176.7 32.2 182 30.6 187.3 26.9 194.7 27.3 187.8 28.2 180.4 28.6 175.5 29 169.8 29.8 164.1 30.2 158.8"]],["avantbras",["6.1 88.6 10.2 75.1 14.7 70.2 16.3 74.3 19.2 73.5 4.5 97.6 0 100","84.5 69.8 83.3 73.5 80 73.1 95.1 98.4 100 100.4 93.5 89.4 89.8 76.3","77.6 72.2 77.6 77.6 80.4 84.1 85.3 89.8 92.2 101.2 94.7 99.6","6.9 101.2 13.5 90.6 18.8 84.1 21.6 77.1 21.2 71.8 4.9 98.8"]]],"b":[["",["50.6 0 46 0.9 40.9 5.5 40.4 12.8 45.1 20 55.7 20 59.1 13.6 59.6 4.7 55.7 1.3"]],["trapezes",["44.7 21.7 47.7 21.7 47.2 38.3 47.7 64.7 38.3 53.2 35.3 40.9 31.1 36.6 39.1 33.2 43.8 27.2","52.3 21.7 55.7 21.7 56.6 27.2 60.9 32.8 68.9 36.6 64.7 40.4 61.7 53.2 52.3 64.7 53.2 38.3"]],["epaules",["29.4 37 23 39.1 17.4 44.3 18.3 53.6 24.3 49.4 27.2 46.4","71.1 37 78.3 39.6 82.6 44.7 81.7 53.6 74.9 48.9 72.3 45.1"]],["dorsaux|milieudos",["31.1 38.7 28.1 48.9 28.5 55.3 34 75.3 47.2 71.1 47.2 66.4 36.6 54 33.6 41.3","68.9 38.7 71.9 49.4 71.5 56.2 66 75.3 52.8 71.1 52.8 66.4 63.4 54.5 66.4 41.7"]],["triceps",["26.8 49.8 17.9 55.7 14.5 72.3 16.6 81.7 21.7 63.8 26.8 55.7","73.6 50.2 82.1 55.7 86 73.2 83.4 82.1 77.9 63 73.2 55.7","26.8 58.3 26.8 68.5 23 75.3 19.1 77.4 22.6 65.5","72.8 58.3 77 64.7 80.4 77.4 76.6 75.3 72.8 68.9"]],["lombaires",["47.7 72.8 34.5 77 35.3 83.4 49.4 102.1 46.8 83","52.3 72.8 65.5 77 64.7 83.4 50.6 102.1 53.2 83.8"]],["avantbras",["86.4 75.7 91.1 83.4 93.2 94 100 106.4 96.2 104.3 88.1 89.4 84.3 83.8","13.6 75.7 8.9 83.8 6.8 93.6 0 106.4 3.8 104.3 12.3 88.5 15.7 83","81.3 79.6 77.4 77.9 79.1 84.7 91.1 103.8 93.2 108.9 94.5 104.7","18.7 79.6 22.1 77.9 20.9 84.3 9.4 103 6.8 108.5 5.1 104.7"]],["fessiers",["44.7 99.6 30.2 108.5 29.8 118.7 31.5 126 47.2 121.3 49.4 114.9","55.3 99.1 51.1 114.5 52.3 120.9 68.1 126 69.8 119.1 69.4 108.5"]],["abducteurs",["48.1 123 44.7 123 41.3 125.5 45.1 144.3 48.5 135.7 48.9 129.4","51.9 122.6 55.7 123.4 59.1 126 54.9 144.3 51.9 136.2 51.1 129.4"]],["ischios",["28.9 122.1 31.1 129.4 36.6 126 35.3 135.3 34.5 150.2 29.4 158.3 28.9 146.8 27.7 141.3 27.2 131.5","71.5 121.7 69.4 128.9 63.8 126 65.5 136.6 66.4 150.2 71.1 158.3 71.5 147.7 72.8 142.1 73.6 131.9","38.7 125.5 44.3 146 40.4 166.8 36.2 152.8 37 135.3","61.7 125.5 63.4 136.2 64.3 153.2 60 166.8 56.2 146.4"]],["",["34.5 153.2 31.1 159.1 33.6 166.4 37.4 162.6","66.4 153.6 63 163 66.8 166.4 69.4 159.1"]],["mollets",["29.4 160.4 28.5 167.2 24.7 179.6 23.8 192.8 25.5 197 28.5 193.2 29.8 180 31.9 171.1 31.9 166.8","37.4 165.1 35.3 167.7 33.2 171.9 31.1 180.4 30.2 191.9 34 200 38.7 190.6 39.1 168.9","63 165.1 61.3 168.5 61.7 190.6 66.4 199.6 70.6 191.9 68.9 179.6 66.8 170.2","70.6 160.4 72.3 168.5 75.7 179.1 76.6 192.8 74.5 196.6 72.3 193.6 70.6 179.6 68.1 168.1"]],["mollets",["28.5 195.7 30.2 195.7 33.6 201.7 30.6 220 28.5 213.6 26.8 198.3"]],["mollets",["69.8 195.7 71.9 195.7 73.6 198.3 71.9 213.2 70.2 219.6 67.2 202.1"]]]};
 const BODY_F = {}, BODY_B = {};
 BODY_DATA.f.forEach(([z]) => z && z.split('|').forEach(k => BODY_F[k] = 1)); BODY_DATA.b.forEach(([z]) => z && z.split('|').forEach(k => BODY_B[k] = 1));
@@ -2123,8 +2123,8 @@ async function defiSave(id, share) {
   if (v > 0) { const old = d.scores[me()], better = !old || (DEFI_T[d.kind][3] === 'min' ? v < old.v : v > old.v) || ['km', 'seances'].includes(d.kind); if (better) d.scores[me()] = { v, d: today() }; save(); }
   if (!share) { toast('💾 Score enregistré'); return defiOpen(id); }
   const url = appUrl() + '#d=' + await pack({ i: d.id, n: d.nom, k: d.kind, m: d.mv, a: d.debut, f: d.fin, b: d.by, s: d.scores }), R = defiRank(d);
-  const text = `🏆 Défi ApexFit « ${d.nom} » : ${R.length ? R.slice(0, 3).map(([n, x], i) => `${i + 1}. ${n} (${fmtV(d, x.v)})`).join(', ') : 'à toi de commencer'}. Relève le défi !`;
-  if (navigator.share) { try { await navigator.share({ title: 'Défi ApexFit', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const text = `🏆 Défi Bogatyr « ${d.nom} » : ${R.length ? R.slice(0, 3).map(([n, x], i) => `${i + 1}. ${n} (${fmtV(d, x.v)})`).join(', ') : 'à toi de commencer'}. Relève le défi !`;
+  if (navigator.share) { try { await navigator.share({ title: 'Défi Bogatyr', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text + ' ' + url); toast('🔗 Lien du défi copié'); } catch (e) { prompt('Copiez ce lien :', url); }
 }
 async function checkDefi() {
@@ -2203,7 +2203,7 @@ function createSession() {
 }
 
 // =====================================================================
-// ApexFit v5.1 : test plus juste (préparation 5 s, récupération entre tests, Ruffier guidé, barèmes revus),
+// Bogatyr v5.1 : test plus juste (préparation 5 s, récupération entre tests, Ruffier guidé, barèmes revus),
 // charges / répétitions / repos personnalisés, analyse du repos, choix d’exercices simplifié
 // =====================================================================
 
@@ -2376,7 +2376,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 ['touchend', 'click'].forEach(ev => document.addEventListener(ev, () => { if (AW.want && ((!AW.lock && 'wakeLock' in navigator) || (AW.vid && AW.vid.paused))) awakeApply(); }, { passive: true, capture: true }));
 
 // =====================================================================
-// ApexFit v5.3 : séance du jour, remplacement d’exercice, charge ajustée en direct, bilans, stagnations,
+// Bogatyr v5.3 : séance du jour, remplacement d’exercice, charge ajustée en direct, bilans, stagnations,
 // raccourcis iPhone, pouls de la montre, photo du mois (face / profil, superposition), mode partenaire
 // =====================================================================
 
@@ -2632,7 +2632,7 @@ function applyDeload(items) {
 function partDel(i) { const n = Object.keys(S.partners || {})[i]; if (n != null && confirm(`Effacer l’historique de ${n} ?`)) { delete S.partners[n]; save(); render(); } }
 
 // =====================================================================
-// ApexFit v5.4 : sauvegarde fiable de la progression
+// Bogatyr v5.4 : sauvegarde fiable de la progression
 // - double enregistrement : stockage principal + copie de secours (IndexedDB) + 10 copies datées
 // - restauration automatique si le stockage principal est vide, abîmé ou plus ancien
 // - séance et test en cours sauvegardés en continu, reprise après fermeture ou appel
@@ -2748,12 +2748,13 @@ window.addEventListener('storage', e => {
 });
 
 // =====================================================================
-// ApexFit v5.6 : programme sur mesure périodisé, objectifs datés avec prévision, échauffement / retour au calme,
+// Bogatyr v5.6 : programme sur mesure périodisé, objectifs datés avec prévision, échauffement / retour au calme,
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '8.1.1', APP_DATE = '2026-12-02';
+const APP_VERSION = '8.2', APP_DATE = '2026-12-02';
 const CHANGELOG = [
+  ['8.2', '03/12/2026', 'L’appli s’appelle désormais Bogatyr (богатырь, le héros-guerrier des légendes russes). Nouvelle adresse : sport-suivi.bogatyr.workers.dev. Vos données et vos sauvegardes restent compatibles.'],
   ['8.1.1', '03/12/2026', 'Bouton « 💾 Tout sauvegarder (un seul fichier) » en tête de Sauvegarde et données : toutes les séances depuis le début, photos, tracés GPS (désormais inclus) et réglages ; restauration complète.'],
   ['8.1', '02/12/2026', 'Pénalités : bouton « 💪 Faire ma pénalité » (accueil et Progrès), lancement direct (burpees, pompes, gainage, course, séance bonus ou la vôtre), pénalité marquée « Faite » et non comptée dans l’objectif de la semaine ; pénalités toutes prêtes et objectifs modifiables. Jusqu’à 7 séances par semaine partout (programme sur mesure en PPL × 2, + récup active le 7ᵉ jour).'],
   ['8.0', '02/12/2026', 'Vrais cycles semaine par semaine (5/3/1, powerbuilding, PPL avec décharges), dictée améliorée (listes « 10, 8, 8, 6 », bench, yoga/tennis/foot, cardio + muscu dans la même phrase), colonne kg masquée au poids du corps (bouton « + Lest »), bannière masquable, textes plus lisibles et boutons plus faciles à toucher, saisie rapide contrôlée, PDF semaine du lundi, photos préchargées seulement en Wi-Fi.'],
@@ -2767,7 +2768,7 @@ const CHANGELOG = [
   ['7.5', '30/11/2026', 'Tests complémentaires facultatifs (force en salle, cardio course/rameur/vélo/natation, mobilité & équilibre, saut) et profil par qualité · charges de départ calculées sur le 1RM · bilan du mois avec check-list (pesée, mensurations, photo, pouls au repos, tests) et alerte claire en cas de retard'],
   ['7.4', '30/11/2026', 'Rameur & SkiErg : nouveau sport (allure /500 m, records 500 m à 10 km), 6 programmes (débuter, progresser, performer), SkiErg dans la bibliothèque, 2 cardios guidés et 5 WOD'],
   ['7.3', '30/11/2026', 'Carte GPS gratuite sans clé (OpenFreeMap) · 6 programmes confirmés (5/3/1, PPL 6 jours, powerbuilding, calisthénie avancée, HYROX, course 10 km/semi) avec % du 1RM et RIR/RPE · fractionné GPS guidé à la voix · nouveaux sports : combat, collectifs, raquette, escalade, ski'],
-  ['7.2.1', '30/11/2026', 'Bouton « Partager ApexFit à mes proches » dans Profil : lien (WhatsApp, Messages…) ou QR code à scanner'],
+  ['7.2.1', '30/11/2026', 'Bouton « Partager Bogatyr à mes proches » dans Profil : lien (WhatsApp, Messages…) ou QR code à scanner'],
   ['7.2', '30/11/2026', 'Partager à un ami : image de la séance (stats, parcours, WOD), défi WOD avec score à battre, envoi du parcours sur la carte, « Refais ma séance »'],
   ['7.1', '30/11/2026', 'Sortie GPS en direct (carte, allure, temps au km annoncés, pente, D+), tracé coloré des séances importées, bouton « Connecter Strava » (import automatique), 45 WOD célèbres en 3 versions avec chrono For Time / AMRAP / EMOM / Tabata'],
   ['7.0', '28/11/2026', '« Le coach qui s’adapte à ton corps » : page de présentation, exercices au style visuel unique et animés (ralenti, pause), classements entre amis et général (régularité), mode coach chiffré de bout en bout'],
@@ -2796,7 +2797,7 @@ const CHANGELOG = [
   ['4.0', '22/11/2026', 'Plus d’exercices, repos avant la séance, statistiques de fin de séance, programmes pompes / tractions / course'],
   ['3.9', '20/11/2026', 'Programmes sans matériel inspirés de Lafay, calories brûlées']
 ];
-function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="checkUpdate(1)">🔄 Vérifier la mise à jour</button><p onclick="changelogSheet()">ApexFit v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
+function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="checkUpdate(1)">🔄 Vérifier la mise à jour</button><p onclick="changelogSheet()">Bogatyr v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
 // mise à jour sans geste de rechargement (appli installée sur l’écran d’accueil)
 async function checkUpdate(manual) {
   if (!manual && (L || TS)) return; // pas d’interruption pendant une séance ou un test
@@ -3061,7 +3062,7 @@ async function qrSendSheet() {
   const data = await packAll(), size = 900, id = Math.random().toString(36).slice(2, 6), parts = [];
   for (let i = 0; i < data.length; i += size) parts.push(data.slice(i, i + size)); const n = parts.length;
   QX = { parts: parts.map((p, i) => `AFX|${id}|${i}|${n}|${p}`), k: 0 };
-  sheet(`<h2>📤 Envoyer vers un autre téléphone</h2><p class="mu small" style="line-height:1.5">Sur le nouveau téléphone : ApexFit › Profil › « Recevoir ». Visez cet écran : les ${n} codes défilent en boucle, le transfert se termine tout seul. Photos et vidéos non incluses (utilisez la sauvegarde fichier pour elles).</p>
+  sheet(`<h2>📤 Envoyer vers un autre téléphone</h2><p class="mu small" style="line-height:1.5">Sur le nouveau téléphone : Bogatyr › Profil › « Recevoir ». Visez cet écran : les ${n} codes défilent en boucle, le transfert se termine tout seul. Photos et vidéos non incluses (utilisez la sauvegarde fichier pour elles).</p>
     <div id="qrBox" style="background:#fff;border-radius:16px;padding:14px;margin:10px auto;max-width:320px"></div><div class="mu small" style="text-align:center" id="qrN"></div>`);
   clearInterval(QX.iv); const draw = () => { const b = $('#qrBox'); if (!b) return clearInterval(QX.iv); const q = qrcode(0, 'L'); q.addData(QX.parts[QX.k]); q.make(); b.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); $('#qrN').textContent = `Code ${QX.k + 1} / ${n}`; QX.k = (QX.k + 1) % n; };
   draw(); QX.iv = setInterval(draw, 450);
@@ -3086,7 +3087,7 @@ async function qrRecvSheet() {
 function gardeMangerUrl() { const N = nutPlan(); return 'https://rinate83.github.io/planificateur-repas/' + (N ? `?apexfit=${N.kcal},${N.prot},${N.carb},${N.fat},${encodeURIComponent(S.profile.obj || 'forme')}` : ''); }
 
 // =====================================================================
-// ApexFit v5.7 : course à pied et vélo construits comme un coach (zones, prédictions, plans sur mesure,
+// Bogatyr v5.7 : course à pied et vélo construits comme un coach (zones, prédictions, plans sur mesure,
 // volume hebdo), et barèmes / programmes prévus aussi pour les athlètes très forts (niveau Élite)
 // =====================================================================
 // ---------- profil d’endurance ----------
@@ -3222,7 +3223,7 @@ function eliteOf(res) {
 }
 
 // =====================================================================
-// ApexFit v5.8 : 70 succès en 6 familles, parcours débutant (mode simplifié, « trop dur ? », lexique),
+// Bogatyr v5.8 : 70 succès en 6 familles, parcours débutant (mode simplifié, « trop dur ? », lexique),
 // programmes Premiers pas, Je cours 30 min, Remise en forme au féminin, Reprise après bébé, suivi du cycle (facultatif)
 // =====================================================================
 
@@ -3427,7 +3428,7 @@ function rankUp(i) {
 }
 
 // =====================================================================
-// ApexFit v5.9 : rééducation et reconstruction après blessure ou opération
+// Bogatyr v5.9 : rééducation et reconstruction après blessure ou opération
 // (ligament croisé, genou, entorse de cheville, tendinite d’Achille, épaule, dos, césarienne, coude, fracture de jambe, fracture du poignet)
 // Phases progressives, critères pour avancer, suivi de la douleur après chaque séance (règle des feux).
 // Ne remplace pas le kiné : chaque programme demande son accord avant de commencer.
@@ -3541,7 +3542,7 @@ function rehCard() {
 }
 
 // =====================================================================
-// ApexFit v6.0 : difficulté réglable pour chaque programme (5 crans) + coach qui analyse vos séances
+// Bogatyr v6.0 : difficulté réglable pour chaque programme (5 crans) + coach qui analyse vos séances
 // (séries réussies, ressenti, « facile / à fond », douleur) et conseille de monter, garder ou baisser.
 // Avis de l’IA en plus si elle est activée (clé personnelle, Profil › Montre, Strava et zones cardio).
 // =====================================================================
@@ -3608,7 +3609,7 @@ function diffAfterSave(s) {
 }
 
 // =====================================================================
-// ApexFit v6.3 : Android (Chrome, Samsung Internet…) aussi bien que l’iPhone
+// Bogatyr v6.3 : Android (Chrome, Samsung Internet…) aussi bien que l’iPhone
 // - bouton « Installer l’appli » (invite d’installation Android) + mode d’emploi iPhone
 // - bouton retour d’Android : ferme la fenêtre ouverte / revient à l’accueil au lieu de quitter l’appli
 // - raccourcis sur l’icône (appui long sur Android), vibrations, écran allumé natifs
@@ -3616,10 +3617,10 @@ function diffAfterSave(s) {
 const ANDROID = /Android/i.test(navigator.userAgent), STANDALONE = () => matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 let INSTALL_EVT = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL_EVT = e; if (typeof render === 'function' && route && ['home', 'profil'].includes(route.v)) render(); });
-window.addEventListener('appinstalled', () => { INSTALL_EVT = null; toast('✅ ApexFit est installée : retrouvez-la sur votre écran d’accueil'); });
+window.addEventListener('appinstalled', () => { INSTALL_EVT = null; toast('✅ Bogatyr est installée : retrouvez-la sur votre écran d’accueil'); });
 async function installApp() {
   if (INSTALL_EVT) { INSTALL_EVT.prompt(); const r = await INSTALL_EVT.userChoice.catch(() => ({})); INSTALL_EVT = null; if (r.outcome === 'accepted') toast('📲 Installation en cours…'); render(); return; }
-  sheet(`<h2>📲 Installer ApexFit</h2>${IOS ? `<ol class="how"><li>Dans <b>Safari</b>, touchez le bouton Partager ⬆️ en bas de l’écran.</li><li>Choisissez <b>« Sur l’écran d’accueil »</b> puis « Ajouter ».</li><li>Ouvrez ApexFit depuis la nouvelle icône : plein écran, comme une vraie appli.</li></ol>`
+  sheet(`<h2>📲 Installer Bogatyr</h2>${IOS ? `<ol class="how"><li>Dans <b>Safari</b>, touchez le bouton Partager ⬆️ en bas de l’écran.</li><li>Choisissez <b>« Sur l’écran d’accueil »</b> puis « Ajouter ».</li><li>Ouvrez Bogatyr depuis la nouvelle icône : plein écran, comme une vraie appli.</li></ol>`
     : `<ol class="how"><li>Dans <b>Chrome</b>, touchez le menu <b>⋮</b> en haut à droite.</li><li>Choisissez <b>« Installer l’application »</b> (ou « Ajouter à l’écran d’accueil »).</li><li>Samsung Internet : menu ☰ › « Ajouter la page à » › « Écran d’accueil ».</li></ol>`}
     <p class="mu small">L’appli fonctionne ensuite hors ligne, en plein écran, et garde vos données sur le téléphone.</p>`);
 }
@@ -3656,7 +3657,7 @@ window.addEventListener('popstate', () => {
 function navPage() { if (route.v !== 'home' && !(history.state && (history.state.r || history.state.m))) history.pushState({ r: 1 }, ''); }
 
 // =====================================================================
-// ApexFit v6.5 : création du profil à la première ouverture (identité, niveau, objectif, matériel, sports)
+// Bogatyr v6.5 : création du profil à la première ouverture (identité, niveau, objectif, matériel, sports)
 // + profil santé : antécédents (blessures, opérations) datés et conditions médicales.
 // Chaque antécédent devient un niveau de protection par zone, recalculé selon le temps écoulé :
 //  strict (exercices de la zone retirés) → prudence (pas d’impact, pas de charge maximale) → vigilance (échauffement ciblé).
@@ -3743,7 +3744,7 @@ function onboardClose() { const el = $('#onb'); if (el) el.remove(); OB = null; 
 function onboardRender() { const r = onboardRender0(); try { obHDRestore(); } catch (e) {} return r; }
 function onboardRender0() {
   const P = S.profile, H = S.health, st = OB.step, back = st ? `<button class="btn" onclick="obSave();OB.step--;onboardRender()">Retour</button>` : '<span></span>', next = l => `<button class="btn pri" onclick="if(obSave()!==false){OB.step++;onboardRender()}">${l || 'Continuer'}</button>`;
-  if (st === 0) return obShell('Bienvenue sur ApexFit 👋', `<p class="mu">Quelques questions (2 minutes) pour un programme vraiment adapté à vous, sans risque de blessure. Tout reste sur votre téléphone : rien n’est envoyé sans votre accord.</p>
+  if (st === 0) return obShell('Bienvenue sur Bogatyr 👋', `<p class="mu">Quelques questions (2 minutes) pour un programme vraiment adapté à vous, sans risque de blessure. Tout reste sur votre téléphone : rien n’est envoyé sans votre accord.</p>
     <div class="grid2"><label class="f">Prénom<input class="in" id="oP" value="${esc(P.prenom || '')}"></label>${birthInput('oA')}</div>
     <div class="grid3"><label class="f">Sexe<select class="in" id="oS"><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option></select></label><label class="f">Taille (cm)<input class="in" type="number" inputmode="numeric" id="oT" value="${P.taille || ''}"></label><label class="f">Poids (kg)<input class="in" type="number" inputmode="decimal" id="oW" value="${P.poids || ''}"></label></div>`, `${back}${next()}`);
   if (st === 1) return obShell('Votre point de départ', `<label class="f">Aujourd’hui, vous êtes…</label>${Object.entries(STARTS).map(([k, [e, l]]) => `<button class="li ${P.start === k ? 'sel' : ''}" onclick="S.profile.start='${k}';onboardRender()"><span class="em">${e}</span><span class="t"><b>${l}</b></span>${P.start === k ? ic('check') : ''}</button>`).join('')}
@@ -3815,7 +3816,7 @@ function testWarm(L) {
 if (typeof MutationObserver !== 'undefined') new MutationObserver(() => { document.body.style.overflow = document.getElementById('onb') ? 'hidden' : ''; }).observe(document.body, { childList: true });
 
 // =====================================================================
-// ApexFit v6.6 : réorganisation de l’interface
+// Bogatyr v6.6 : réorganisation de l’interface
 //  Accueil = aujourd’hui (quoi faire maintenant)   ·   S’entraîner = programmes, séances, outils
 //  Progrès = statistiques, calendrier, corps, tests, succès   ·   Profil = moi, santé, réglages
 // Pour un nouveau venu : une seule carte « Vos premiers pas » qui guide étape par étape.
@@ -3917,7 +3918,7 @@ function vProgrammes() {
 }
 
 // =====================================================================
-// ApexFit v6.7 : âge suivi à partir de la date de naissance (recalculé tout seul, anniversaire)
+// Bogatyr v6.7 : âge suivi à partir de la date de naissance (recalculé tout seul, anniversaire)
 // + rendez-vous mensuel « pesée & mensurations » toujours au même jour du mois (rappel calendrier possible)
 // =====================================================================
 function ageFrom(d, at) {
@@ -4018,10 +4019,10 @@ function mesSettings() {
 }
 function mesIcs() {
   const d = new Date(mesNext() + 'T07:30'), f = x => `${x.getFullYear()}${pad(x.getMonth() + 1)}${pad(x.getDate())}T${pad(x.getHours())}${pad(x.getMinutes())}00`;
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ApexFit//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:apexfit-pesee-${uid()}@apexfit`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(d)}`, 'DURATION:PT15M',
-    `RRULE:FREQ=MONTHLY;BYMONTHDAY=${mesDay()}`, 'SUMMARY:⚖️ Pesée et mensurations ApexFit', `DESCRIPTION:À jeun, avant le petit-déjeuner. Ouvrez ApexFit : ${location.href.split(/[?#]/)[0]}`,
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Bogatyr//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:apexfit-pesee-${uid()}@apexfit`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(d)}`, 'DURATION:PT15M',
+    `RRULE:FREQ=MONTHLY;BYMONTHDAY=${mesDay()}`, 'SUMMARY:⚖️ Pesée et mensurations Bogatyr', `DESCRIPTION:À jeun, avant le petit-déjeuner. Ouvrez Bogatyr : ${location.href.split(/[?#]/)[0]}`,
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Pesée et mensurations du mois ⚖️', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); a.download = 'apexfit-pesee.ics'; document.body.appendChild(a); a.click(); a.remove();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); a.download = 'bogatyr-pesee.ics'; document.body.appendChild(a); a.click(); a.remove();
   closeSheet(); render(); toast('📅 Ouvrez le fichier pour ajouter le rappel mensuel', 4000);
 }
 function mesLine() { return `<div class="row small" style="gap:8px;margin:6px 0 10px;cursor:pointer" onclick="mesSettings()"><span>⚖️</span><span style="flex:1">Pesée et mensurations : le <b>${mesDay()}</b> de chaque mois${S.mesOff ? ' (rappel désactivé)' : (mesDue() ? (Date.now() - new Date(mesSlot() + 'T12:00') > 864e5 ? ` · <b style="color:#fbbf24">en retard</b> (prévue le ${fmtDate(mesSlot(), { day: 'numeric', month: 'long' })})` : ` · <b style="color:#a78bfa">à faire aujourd’hui</b>`) : ` · prochaine le ${fmtDate(mesNext(), { day: 'numeric', month: 'long' })}`)}</span><span class="mu">Régler ›</span></div>`; }
@@ -4033,12 +4034,12 @@ function mesMonthly() {
 }
 
 // =====================================================================
-// ApexFit v6.8 : serveur facultatif (Cloudflare Workers gratuit, voir serveur/LISEZMOI.md)
+// Bogatyr v6.8 : serveur facultatif (Cloudflare Workers gratuit, voir serveur/LISEZMOI.md)
 //  • vraies notifications : rappels de séance et pesée du mois (iPhone : appli installée sur l’écran d’accueil, iOS 16.4+)
 //  • sauvegarde en ligne CHIFFRÉE sur le téléphone avec un code secret : le serveur ne peut pas lire les données
 // Sans serveur configuré, l’appli fonctionne exactement comme avant (100 % sur le téléphone).
 // =====================================================================
-const APP_HOST = 'https://sport-suivi.rtoukbaev.workers.dev'; /* SEULE adresse à changer si le sous-domaine Cloudflare change */
+const APP_HOST = 'https://sport-suivi.bogatyr.workers.dev'; /* SEULE adresse à changer si le sous-domaine Cloudflare change */
 const SRV_DEF = typeof location !== 'undefined' && /\.workers\.dev$/.test(location.hostname) ? location.origin : APP_HOST; // serveur de l’appli (modifiable dans les réglages)
 const SRV = () => (S.server == null ? SRV_DEF : S.server).replace(/\/+$/, '').replace(/\/api$/, '');
 async function srv(path, opt = {}) {
@@ -4153,7 +4154,7 @@ function syncCreate() {
 // ---------- section des réglages ----------
 function serverSection() {
   const on = !!SRV(), ps = S.pushOn ? '🔔 activées' : 'désactivées';
-  return `<div class="card"><label class="f">Adresse du serveur<input class="in" id="srvU" placeholder="https://apexfit.votre-nom.workers.dev" value="${esc(SRV())}" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></label>
+  return `<div class="card"><label class="f">Adresse du serveur<input class="in" id="srvU" placeholder="https://sport-suivi.bogatyr.workers.dev" value="${esc(SRV())}" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></label>
     <div class="grid2"><button class="btn" onclick="srvSave()">Enregistrer</button><button class="btn" onclick="srvTest()">Tester</button></div>
     <p class="mu tiny" style="margin:8px 0 0">Rien n’est envoyé tant que vous n’activez pas les notifications ou la sauvegarde en ligne. Champ vide = aucun serveur. <a onclick="privacySheet()">Vos données ›</a></p></div>
     ${on ? `<h3 class="sec">Notifications</h3><div class="card"><div class="small">Rappels de séance (selon vos jours de rappel) et pesée du mois (le ${mesDay()} à 7 h 30) : <b>${ps}</b></div>
@@ -4170,11 +4171,11 @@ function srvSave() {
   let u = $('#srvU').value.trim(); if (u && !/^https:\/\//.test(u)) u = 'https://' + u.replace(/^http:\/\//, '');
   S.server = u; save(); render(); toast(u ? 'Serveur enregistré' : 'Serveur retiré'); if (u) srvTest();
 }
-async function srvTest() { try { const o = await (await srv('/')).json(); toast(o.ok ? `✅ Serveur ApexFit joignable (v${o.v})` : '⚠️ ' + (o.err || 'réponse inattendue'), 4000); } catch (e) { toast('⚠️ Serveur injoignable : ' + e.message, 5000); } }
+async function srvTest() { try { const o = await (await srv('/')).json(); toast(o.ok ? `✅ Serveur Bogatyr joignable (v${o.v})` : '⚠️ ' + (o.err || 'réponse inattendue'), 4000); } catch (e) { toast('⚠️ Serveur injoignable : ' + e.message, 5000); } }
 
 // ---------- confidentialité : ce qui reste sur le téléphone, ce qui part (et seulement si vous l’activez) ----------
 function privacySheet() {
-  sheet(`<h2>🔒 Vos données</h2><p class="small" style="line-height:1.5">ApexFit n’a pas de compte, pas de publicité, pas de mesure d’audience. Par défaut, <b>tout reste sur ce téléphone</b> (profil, santé, séances, mesures, photos, vidéos).</p>
+  sheet(`<h2>🔒 Vos données</h2><p class="small" style="line-height:1.5">Bogatyr n’a pas de compte, pas de publicité, pas de mesure d’audience. Par défaut, <b>tout reste sur ce téléphone</b> (profil, santé, séances, mesures, photos, vidéos).</p>
     <h3 class="sec">Seulement si vous l’activez</h3>
     <div class="card small" style="line-height:1.5"><b>☁️ Sauvegarde en ligne</b> : vos données (sans photos ni vidéos), y compris votre profil santé, sont <b>chiffrées sur le téléphone</b> avec votre code secret avant l’envoi. Le serveur ne stocke que des données illisibles ; sans le code, personne ne peut les lire, ni le propriétaire du serveur ni Cloudflare. Vous pouvez les effacer à tout moment (« Arrêter et effacer en ligne »).</div>
     <div class="card small" style="line-height:1.5"><b>🔔 Notifications</b> : le serveur garde l’adresse technique de notification de votre téléphone, votre fuseau horaire, vos jours et heure de rappel et le jour de pesée. Aucune donnée de santé, aucun nom. « Désactiver » efface tout.</div>
@@ -4184,20 +4185,20 @@ function privacySheet() {
     <div class="card small" style="line-height:1.5"><b>🧑‍🏫 Coach</b> : vous choisissez ce que vous partagez ; c’est chiffré avec la clé du code de votre coach, que le serveur ne connaît pas. Quitter le coach efface vos données partagées.</div>
     <div class="card small" style="line-height:1.5"><b>⌚ Montre / Strava</b> : uniquement des fichiers que vous importez vous-même ; rien n’est envoyé.</div>
     <h3 class="sec">Hébergement</h3><p class="small mu" style="line-height:1.5">Appli : GitHub Pages et Cloudflare. Serveur facultatif : Cloudflare Workers. Code source ouvert : chacun peut vérifier ce que fait l’appli et installer son propre serveur.</p>
-    <p class="mu tiny">ApexFit donne des conseils généraux de sport et ne remplace pas l’avis d’un médecin ou d’un kinésithérapeute.</p>`);
+    <p class="mu tiny">Bogatyr donne des conseils généraux de sport et ne remplace pas l’avis d’un médecin ou d’un kinésithérapeute.</p>`);
 }
 // accord explicite avant le premier envoi (les données de santé sont des données sensibles)
 function consentOk(kind) {
   if ((S.consent || {})[kind]) return true;
-  const t = { sync: 'Vos données, y compris votre profil santé, seront chiffrées sur ce téléphone puis envoyées sur le serveur ApexFit (Cloudflare). Sans votre code secret, elles sont illisibles. Vous pourrez tout effacer à tout moment.',
-    push: 'Le serveur ApexFit (Cloudflare) gardera l’adresse de notification de ce téléphone, votre fuseau horaire et vos jours de rappel. Aucune donnée de santé.',
+  const t = { sync: 'Vos données, y compris votre profil santé, seront chiffrées sur ce téléphone puis envoyées sur le serveur Bogatyr (Cloudflare). Sans votre code secret, elles sont illisibles. Vous pourrez tout effacer à tout moment.',
+    push: 'Le serveur Bogatyr (Cloudflare) gardera l’adresse de notification de ce téléphone, votre fuseau horaire et vos jours de rappel. Aucune donnée de santé.',
     social: 'Votre pseudo, votre avatar et vos chiffres d’entraînement (séances et minutes de la semaine, XP, rang, série, nombre de succès) seront visibles par les membres de vos groupes, et dans le classement général si vous le cochez. Jamais votre santé, votre poids ni votre nom. Vous pourrez tout supprimer.',
-    coach: 'Les informations que vous cochez seront chiffrées sur ce téléphone avec la clé du code de votre coach, puis déposées sur le serveur ApexFit. Seul votre coach pourra les lire. Vous pourrez arrêter à tout moment.' }[kind] + '\n\nAccepter ?';
+    coach: 'Les informations que vous cochez seront chiffrées sur ce téléphone avec la clé du code de votre coach, puis déposées sur le serveur Bogatyr. Seul votre coach pourra les lire. Vous pourrez arrêter à tout moment.' }[kind] + '\n\nAccepter ?';
   if (!confirm(t)) return false; S.consent = Object.assign(S.consent || {}, { [kind]: today() }); save(); return true;
 }
 
 // =====================================================================
-// ApexFit v7.0
+// Bogatyr v7.0
 //  • Positionnement : « Le coach qui s’adapte à ton corps, blessures comprises. » + page de présentation
 //  • Classements : groupes d’amis (code d’invitation) et classement général facultatif, fondés sur la régularité
 //  • Mode coach : un coach invite ses clients ; le client choisit ce qu’il partage, chiffré de bout en bout
@@ -4218,7 +4219,7 @@ function landingShow(fromProfile) {
     ['🧑‍🏫', 'Mode coach', 'Votre coach suit vos séances et vous envoie votre programme.'],
     ['🔒', 'Privé par défaut', 'Pas de compte, pas de pub, pas de pistage. Sauvegarde en ligne chiffrée si vous le voulez.']];
   el.innerHTML = `<div class="land">
-    <div class="land-hero"><div class="land-logo">${typeof emblem === 'function' ? emblem(3, 64) : '⚡'}</div><div class="land-brand">APEX<span>FIT</span></div>
+    <div class="land-hero"><div class="land-logo">${typeof emblem === 'function' ? emblem(3, 64) : '⚡'}</div><div class="land-brand">BOGA<span>TYR</span></div>
       <h1>${SLOGAN}</h1><p>${SUB}</p>
       <button class="btn pri land-cta" onclick="landStart()">Commencer gratuitement</button>
       <button class="btn ghost w" style="margin-top:8px" onclick="landClose();syncRestoreForm()">J’ai déjà mes données (code de sauvegarde)</button>
@@ -4230,14 +4231,14 @@ function landingShow(fromProfile) {
     <h2 class="land-h">L’installer sur votre téléphone</h2>
     <div class="land-f" style="text-align:left"><p><b>iPhone</b> : dans Safari, bouton Partager › <b>Sur l’écran d’accueil</b>.<br><b>Android</b> : menu ⋮ › <b>Installer l’application</b>.<br>Elle s’ouvre ensuite comme une vraie appli, même sans réseau.</p></div>
     <button class="btn pri land-cta" style="margin-top:18px" onclick="landStart()">Créer mon profil</button>
-    <p class="land-foot">ApexFit donne des conseils sportifs généraux et ne remplace pas un avis médical. · <a onclick="privacySheet()">Vos données</a>${fromProfile ? ` · <a onclick="landShare()">Partager</a>` : ''}</p>
+    <p class="land-foot">Bogatyr donne des conseils sportifs généraux et ne remplace pas un avis médical. · <a onclick="privacySheet()">Vos données</a>${fromProfile ? ` · <a onclick="landShare()">Partager</a>` : ''}</p>
     ${fromProfile || S.landSeen ? `<button class="btn sm ghost land-x" onclick="landClose()">${ic('x')}</button>` : ''}</div>`;
   document.body.style.overflow = 'hidden'; el.scrollTop = 0;
 }
 const nExFmt = n => Math.floor(n / 50) * 50 + '+';
 function landClose() { const el = $('#land'); if (el) el.remove(); S.landSeen = 1; save(); document.body.style.overflow = ''; }
 function landStart() { landClose(); if (!(S.health && S.health.done)) onboardStart(); else render(); }
-function landShare() { const url = location.origin + location.pathname, t = `ApexFit — ${SLOGAN}`; if (navigator.share) navigator.share({ title: 'ApexFit', text: t, url }).catch(() => {}); else copyTxt(url, 'Lien copié'); }
+function landShare() { const url = location.origin + location.pathname, t = `Bogatyr — ${SLOGAN}`; if (navigator.share) navigator.share({ title: 'Bogatyr', text: t, url }).catch(() => {}); else copyTxt(url, 'Lien copié'); }
 
 // ---------- identité sociale (sans compte) ----------
 const AVATARS = ['💪', '🏃', '🚴', '🏊', '🧘', '🥊', '🏋️', '⚡', '🔥', '🦁', '🐺', '🦅', '🐉', '🌟', '🎯', '🏔️'];
@@ -4266,7 +4267,7 @@ function socSoon(now) { if (!SO().uid || !SRV()) return; clearTimeout(SOC_T); SO
 let SOCT = 'grp', GVIEW = {}, TOP = null;
 function amisHtml() {
   const O = SO();
-  if (!SRV()) return `<div class="card"><b>🏆 Classements entre amis</b><p class="mu small">Ils passent par le serveur ApexFit. Indiquez son adresse dans Profil › Notifications et sauvegarde en ligne.</p></div>`;
+  if (!SRV()) return `<div class="card"><b>🏆 Classements entre amis</b><p class="mu small">Ils passent par le serveur Bogatyr. Indiquez son adresse dans Profil › Notifications et sauvegarde en ligne.</p></div>`;
   if (!O.uid) return `<div class="card"><b>🏆 Rejoignez vos amis</b><p class="mu small" style="line-height:1.5">Créez des groupes, comparez votre <b>régularité</b> de la semaine et votre progression. Seuls un pseudo et des chiffres d’entraînement sont partagés : jamais votre santé, votre poids ou votre nom.</p>${socForm()}</div>`;
   let h = `<div class="card row" style="gap:12px"><span style="font-size:30px">${O.av}</span><div style="flex:1"><b>${esc(O.pseudo)}</b><div class="mu tiny">${O.pub ? 'Visible dans le classement général' : 'Visible seulement dans vos groupes'}</div></div><button class="btn sm" onclick="socEdit()">Modifier</button></div>
     <div class="seg" style="margin-top:6px"><button class="${SOCT === 'grp' ? 'on' : ''}" onclick="SOCT='grp';render()">Mes groupes</button><button class="${SOCT === 'top' ? 'on' : ''}" onclick="SOCT='top';render()">Général</button></div>`;
@@ -4320,8 +4321,8 @@ async function grpJoin(code) {
 }
 async function grpLeave(code) { if (!confirm('Quitter ce groupe ?')) return; try { await api(`/grp/${code}/leave`, auth()); } catch (e) {} S.social.groups = SO().groups.filter(g => g.code !== code); delete GVIEW[code]; save(); render(); }
 function grpInvite(code) {
-  const url = `${location.origin}${location.pathname}?g=${code}`, t = `Rejoins mon groupe ApexFit ! Code : ${code}`;
-  if (navigator.share) navigator.share({ title: 'ApexFit', text: t, url }).catch(() => {}); else copyTxt(t + ' ' + url, 'Invitation copiée : ' + code);
+  const url = `${location.origin}${location.pathname}?g=${code}`, t = `Rejoins mon groupe Bogatyr ! Code : ${code}`;
+  if (navigator.share) navigator.share({ title: 'Bogatyr', text: t, url }).catch(() => {}); else copyTxt(t + ' ' + url, 'Invitation copiée : ' + code);
 }
 async function socDelete() {
   if (!confirm('Supprimer votre pseudo, vos groupes et votre place au classement sur le serveur ?')) return;
@@ -4396,7 +4397,7 @@ function vCoach() {
   const C = (S.coach || {}).space;
   let h = `<h1 class="vt">🧑‍🏫 Espace coach</h1>`;
   if (!SRV()) h += `<div class="card">Configurez d’abord le serveur (Profil › Notifications et sauvegarde en ligne).</div>`;
-  else if (!C) h += `<div class="card"><b>Suivez vos clients dans ApexFit</b><p class="mu small" style="line-height:1.5">Vous recevez un code à donner à vos clients. Chacun choisit ce qu’il partage (séances, tests, douleurs…), <b>chiffré de bout en bout</b> : seuls vous et lui pouvez le lire. Vous voyez qui s’entraîne, qui décroche, qui a mal, et vous leur envoyez un programme.</p>
+  else if (!C) h += `<div class="card"><b>Suivez vos clients dans Bogatyr</b><p class="mu small" style="line-height:1.5">Vous recevez un code à donner à vos clients. Chacun choisit ce qu’il partage (séances, tests, douleurs…), <b>chiffré de bout en bout</b> : seuls vous et lui pouvez le lire. Vous voyez qui s’entraîne, qui décroche, qui a mal, et vous leur envoyez un programme.</p>
     <label class="f">Nom affiché à vos clients<input class="in" id="coN" maxlength="20" value="${esc(SO().pseudo || S.profile.prenom || '')}" placeholder="Coach Marc"></label><button class="btn pri w" onclick="coachCreate()">Créer mon espace coach</button></div>`;
   else {
     const code = C.id + '-' + C.k;
@@ -4427,8 +4428,8 @@ async function coachCreate() {
   try { if (!SO().uid) await socEnsure(n, true); const r = await api('/coach', { ...auth(), name: n }); S.coach = { space: { id: r.id, k: [...crypto.getRandomValues(new Uint8Array(20))].map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join(''), n } }; save(); CLIST = []; render(); coachInvite(); } catch (e) { toast('⚠️ ' + e.message, 4000); }
 }
 function coachInvite() {
-  const C = S.coach.space, code = `${C.id}-${C.k}`, url = `${location.origin}${location.pathname}?coach=${code}`, t = `Votre coach ${C.n} vous invite sur ApexFit. Code : ${code}`;
-  if (navigator.share) navigator.share({ title: 'ApexFit coach', text: t, url }).catch(() => {}); else copyTxt(t + '\n' + url, 'Invitation copiée');
+  const C = S.coach.space, code = `${C.id}-${C.k}`, url = `${location.origin}${location.pathname}?coach=${code}`, t = `Votre coach ${C.n} vous invite sur Bogatyr. Code : ${code}`;
+  if (navigator.share) navigator.share({ title: 'Bogatyr coach', text: t, url }).catch(() => {}); else copyTxt(t + '\n' + url, 'Invitation copiée');
 }
 async function coachLoad() {
   const C = S.coach.space;
@@ -4478,7 +4479,7 @@ function inviteLinks() {
 function copyTxt(t, ok) { try { navigator.clipboard.writeText(t).then(() => toast(ok, 3500), () => sheet(`<h2>Copiez ce texte</h2><textarea class="in" rows="4" readonly onclick="this.select()">${esc(t)}</textarea>`)); } catch (e) { sheet(`<h2>Copiez ce texte</h2><textarea class="in" rows="4" readonly>${esc(t)}</textarea>`); } }
 
 // =====================================================================
-// ApexFit v7.1 : tracé GPS
+// Bogatyr v7.1 : tracé GPS
 //  • Course GPS en direct : carte, chrono, distance, allure, temps au km annoncés, pente, dénivelé, pause auto
 //  • Tracé des séances (GPS, fichiers GPX/TCX/FIT, Strava) : carte colorée selon la vitesse, profil d’altitude, temps au km
 //  • Connexion Strava : import automatique des activités (via le serveur, jetons en lecture seule)
@@ -4710,10 +4711,10 @@ function trkFromImport(a) {
 
 // ---------- Strava ----------
 const STV = () => S.strava || {};
-const STRAVA_TYPE = t => { t = String(t || ''); return /Ski|Snowboard|Kitesurf|Surf|Windsurf/.test(t) ? 'ski' : /Tennis|Padel|Badminton|Squash|Pickleball|Racquet/.test(t) ? 'raquette' : /Soccer|Football|Basket|Rugby|Volley|Hockey/.test(t) ? 'collectif' : /Climb/.test(t) ? 'escalade' : /Box|Martial|Judo|Kick/.test(t) ? 'combat' : /Row/.test(t) ? 'ergo' : /Run|Trail/.test(t) ? 'course' : /Ride|Velomobile|Handcycle/.test(t) ? 'velo' : /Swim/.test(t) ? 'natation' : /Walk|Hike/.test(t) ? 'marche' : /Weight|Crossfit|Workout/.test(t) ? (/Weight/.test(t) ? 'muscu' : 'hiit') : /Yoga|Pilates|Stretch/.test(t) ? 'mobilite' : 'autre'; }; // seuls les sports suivis par ApexFit (les autres vont dans « Autre sport »)
+const STRAVA_TYPE = t => { t = String(t || ''); return /Ski|Snowboard|Kitesurf|Surf|Windsurf/.test(t) ? 'ski' : /Tennis|Padel|Badminton|Squash|Pickleball|Racquet/.test(t) ? 'raquette' : /Soccer|Football|Basket|Rugby|Volley|Hockey/.test(t) ? 'collectif' : /Climb/.test(t) ? 'escalade' : /Box|Martial|Judo|Kick/.test(t) ? 'combat' : /Row/.test(t) ? 'ergo' : /Run|Trail/.test(t) ? 'course' : /Ride|Velomobile|Handcycle/.test(t) ? 'velo' : /Swim/.test(t) ? 'natation' : /Walk|Hike/.test(t) ? 'marche' : /Weight|Crossfit|Workout/.test(t) ? (/Weight/.test(t) ? 'muscu' : 'hiit') : /Yoga|Pilates|Stretch/.test(t) ? 'mobilite' : 'autre'; }; // seuls les sports suivis par Bogatyr (les autres vont dans « Autre sport »)
 async function stravaConnect() {
   if (!SRV()) return toast('Indiquez d’abord le serveur (Profil › Notifications et sauvegarde en ligne)');
-  if (!(S.consent || {}).strava) { if (!confirm('ApexFit va importer vos activités Strava (parcours, durée, distance, pouls). Le serveur ApexFit garde un accès en lecture seule à Strava, que vous pouvez retirer à tout moment. Ces données ne sont visibles que par vous.\n\nContinuer ?')) return; S.consent = Object.assign(S.consent || {}, { strava: today() }); }
+  if (!(S.consent || {}).strava) { if (!confirm('Bogatyr va importer vos activités Strava (parcours, durée, distance, pouls). Le serveur Bogatyr garde un accès en lecture seule à Strava, que vous pouvez retirer à tout moment. Ces données ne sont visibles que par vous.\n\nContinuer ?')) return; S.consent = Object.assign(S.consent || {}, { strava: today() }); }
   S.strava = Object.assign({ k: rid(40) }, S.strava || {}); save();
   try { const r = await api('/strava/init', { k: S.strava.k, r: location.origin + location.pathname }); location.href = r.url; } catch (e) { toast('⚠️ ' + e.message, 5000); }
 }
@@ -4744,7 +4745,7 @@ async function stravaSync(manual) {
   } catch (e) { if (/déconnecté/.test(e.message)) { V.on = false; save(); } if (manual) toast('⚠️ ' + e.message, 5000); }
   finally { V.busy = false; }
 }
-async function stravaOff() { if (!confirm('Déconnecter Strava ? Les activités déjà importées restent dans ApexFit.')) return; try { await api('/strava/off', { k: STV().k }); } catch (e) {} delete S.strava; save(); render(); toast('Strava déconnecté'); }
+async function stravaOff() { if (!confirm('Déconnecter Strava ? Les activités déjà importées restent dans Bogatyr.')) return; try { await api('/strava/off', { k: STV().k }); } catch (e) {} delete S.strava; save(); render(); toast('Strava déconnecté'); }
 function stravaCard() {
   const V = STV();
   if (V.on) return `<div class="card row" style="gap:12px;border-color:rgba(252,82,0,.5)"><span style="font-size:26px">🟧</span><div style="flex:1"><b>Strava connecté${V.n ? ' · ' + esc(V.n) : ''}</b><div class="mu tiny">Import automatique · dernier : ${V.at ? new Date(V.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'}</div></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm" onclick="stravaSync(1)">Synchroniser</button><button class="btn sm ghost" onclick="stravaOff()">Déconnecter</button></div></div>`;
@@ -4761,7 +4762,7 @@ function trkSpeedLine(s) {
 }
 
 // =====================================================================
-// ApexFit v7.1 : WOD (entraînements du jour) — les grands classiques : « Girls », « Heroes », compétitions, sans matériel
+// Bogatyr v7.1 : WOD (entraînements du jour) — les grands classiques : « Girls », « Heroes », compétitions, sans matériel
 // Chaque WOD a 3 versions (Rx = officielle, Allégée, Débutant), un chrono adapté (For Time, AMRAP, EMOM, Tabata),
 // l’historique et le record, et une alerte selon le profil santé.
 // Charges : homme / femme.
@@ -4932,9 +4933,9 @@ function wodSave(id, lv, sec, cap) {
 }
 
 // =====================================================================
-// ApexFit v7.2 : partager à un ami
+// Bogatyr v7.2 : partager à un ami
 //  • une belle image de la séance (stats, parcours dessiné, résultat de WOD) à envoyer par Messages, WhatsApp, Instagram…
-//  • un lien « Refais ma séance » (exercices), « Défi WOD » (mon score à battre) ou « Mon parcours » (carte à ouvrir dans ApexFit)
+//  • un lien « Refais ma séance » (exercices), « Défi WOD » (mon score à battre) ou « Mon parcours » (carte à ouvrir dans Bogatyr)
 // Rien ne passe par un serveur : tout est dans l’image ou dans le lien.
 // =====================================================================
 const SHARED_IN = typeof location !== 'undefined' && /^#[wrsd]=/.test(location.hash); // lien reçu d’un ami : on l’affiche avant l’accueil
@@ -4943,13 +4944,13 @@ function shareSheet(id) {
   sheet(`<h2>📤 Partager à un ami</h2><p class="mu small">« ${esc(s.nom)} » · ${fmtDate(s.date, { day: 'numeric', month: 'long' })}</p>
     <button class="li" onclick="shareImage('${id}')"><span class="em">🖼️</span><span class="t"><b>Image de ma séance</b><small>Stats${s.trk ? ', parcours' : ''}${w ? ', résultat du WOD' : ''} : pour Messages, WhatsApp, Instagram…</small></span>${ic('right')}</button>
     ${w ? `<button class="li" onclick="wodChallenge('${id}')"><span class="em">🔥</span><span class="t"><b>Défier un ami sur ${esc(w.n)}</b><small>Il reçoit le WOD et votre score à battre</small></span>${ic('right')}</button>` : ''}
-    ${s.trk ? `<button class="li" onclick="shareRoute('${id}')"><span class="em">🗺️</span><span class="t"><b>Envoyer mon parcours</b><small>Votre ami l’ouvre sur la carte dans ApexFit</small></span>${ic('right')}</button>` : ''}
+    ${s.trk ? `<button class="li" onclick="shareRoute('${id}')"><span class="em">🗺️</span><span class="t"><b>Envoyer mon parcours</b><small>Votre ami l’ouvre sur la carte dans Bogatyr</small></span>${ic('right')}</button>` : ''}
     ${s.items && s.items.length ? `<button class="li" onclick="closeSheet();shareSession(S.sessions.find(x=>x.id==='${id}'))"><span class="em">🏋️</span><span class="t"><b>« Refais ma séance »</b><small>Lien avec les exercices, il la lance en un geste</small></span>${ic('right')}</button>` : ''}
     <p class="mu tiny" style="margin-top:10px">Rien ne passe par un serveur : tout est contenu dans l’image ou le lien.</p>`);
 }
 async function sendShare(o) {
   try { if (o.file && navigator.canShare && navigator.canShare({ files: [o.file] })) { await navigator.share({ files: [o.file], text: o.text || '' }); return; }
-    if (navigator.share && !o.file) { await navigator.share({ title: 'ApexFit', text: o.text, url: o.url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    if (navigator.share && !o.file) { await navigator.share({ title: 'Bogatyr', text: o.text, url: o.url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   if (o.file) { const a = document.createElement('a'); a.href = URL.createObjectURL(o.file); a.download = o.file.name; document.body.appendChild(a); a.click(); a.remove(); toast('🖼️ Image enregistrée : envoyez-la depuis vos photos', 4000); return; }
   copyTxt(o.text + '\n' + o.url, '🔗 Lien copié : collez-le dans un message');
 }
@@ -4996,11 +4997,11 @@ async function shareImage(id) {
   g.textAlign = 'left';
   // pied
   g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(60, 1130, W_ - 120, 2);
-  g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText('ApexFit', 70, 1205); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText('Le coach qui s’adapte à ton corps', 70, 1250);
+  g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText('Bogatyr', 70, 1205); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText('Le coach qui s’adapte à ton corps', 70, 1250);
   const r = rankOf(); g.textAlign = 'right'; g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText(`${r.r.ic} ${r.r.n}`, W_ - 70, 1205); if (streak() > 1) { g.fillStyle = '#fb923c'; g.font = F(28, 700); g.fillText(`🔥 ${streak()} jours de suite`, W_ - 70, 1250); } g.textAlign = 'left';
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   const file = new File([blob], `apexfit-${s.date}.png`, { type: 'image/png' });
-  closeSheet(); sendShare({ file, text: `${sp.ic} ${s.nom} sur ApexFit` });
+  closeSheet(); sendShare({ file, text: `${sp.ic} ${s.nom} sur Bogatyr` });
 }
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 // ---------- défi WOD ----------
@@ -5008,14 +5009,14 @@ async function wodChallenge(sid, wid) {
   const s = sid && S.sessions.find(x => x.id === sid), id = wid || (s && s.wod), w = WODS.find(x => x.id === id); if (!w) return;
   const r = ((S.wods || {})[id] || []).slice(-1)[0], b = wodBest(id), best = b || r;
   const url = appUrl() + '#w=' + await pack({ i: id, f: S.profile.prenom || SO().pseudo || '', r: best ? { lv: best.lv, sec: best.sec, rounds: best.rounds, reps: best.reps, v: best.v, cap: best.cap } : null });
-  closeSheet(); sendShare({ url, text: `🔥 Défi ApexFit : ${w.n} ! ${best ? `Mon score : ${wodRes(w, best)}. ` : ''}À toi de battre ça 💪` });
+  closeSheet(); sendShare({ url, text: `🔥 Défi Bogatyr : ${w.n} ! ${best ? `Mon score : ${wodRes(w, best)}. ` : ''}À toi de battre ça 💪` });
 }
 // ---------- parcours ----------
 async function shareRoute(id) {
   const s = S.sessions.find(x => x.id === id), P = s && await trkGet(id); if (!P) return toast('Parcours indisponible');
   const Q = trkSimplify(P, 250).map(p => [Math.round(p[0] * 1e5), Math.round(p[1] * 1e5), p[2] != null ? Math.round(p[2]) : null, Math.round(p[3])]);
   const url = appUrl() + '#r=' + await pack({ n: s.nom, sp: s.sport, d: s.date, f: S.profile.prenom || '', dist: s.dist, dur: s.dur, dz: s.deniv, p: Q });
-  closeSheet(); sendShare({ url, text: `🗺️ ${S.profile.prenom ? S.profile.prenom + ' te partage' : 'Voici'} son parcours « ${s.nom} »${s.dist ? ' (' + String(s.dist).replace('.', ',') + ' km)' : ''} sur ApexFit` });
+  closeSheet(); sendShare({ url, text: `🗺️ ${S.profile.prenom ? S.profile.prenom + ' te partage' : 'Voici'} son parcours « ${s.nom} »${s.dist ? ' (' + String(s.dist).replace('.', ',') + ' km)' : ''} sur Bogatyr` });
 }
 // ---------- liens reçus ----------
 async function friendHash() {
@@ -5041,16 +5042,16 @@ async function friendHash() {
 
 // ---------- partager l’appli à ses proches (Profil) ----------
 const APP_LINK = (typeof location !== 'undefined' && /\.workers\.dev$/.test(location.hostname) ? location.origin : APP_HOST) + '/'; /* suit automatiquement l’adresse réelle */
-const APP_PITCH = 'Je m’entraîne avec ApexFit 💪 Programmes, WOD, course GPS, test de capacités et rééducation adaptés à ta santé. Gratuit, sans compte, sans pub. Installe-la ici :';
+const APP_PITCH = 'Je m’entraîne avec Bogatyr 💪 Programmes, WOD, course GPS, test de capacités et rééducation adaptés à ta santé. Gratuit, sans compte, sans pub. Installe-la ici :';
 function shareAppCard() {
-  return `<div class="card" style="border-color:rgba(34,197,94,.55);background:linear-gradient(135deg,rgba(34,197,94,.14),rgba(56,189,248,.08))"><div class="row" style="gap:12px"><span style="font-size:30px">📣</span><div style="flex:1"><b>Partager ApexFit à mes proches</b><div class="mu tiny">WhatsApp, Messages, Messenger, mail… ou un QR code à scanner.</div></div></div>
+  return `<div class="card" style="border-color:rgba(34,197,94,.55);background:linear-gradient(135deg,rgba(34,197,94,.14),rgba(56,189,248,.08))"><div class="row" style="gap:12px"><span style="font-size:30px">📣</span><div style="flex:1"><b>Partager Bogatyr à mes proches</b><div class="mu tiny">WhatsApp, Messages, Messenger, mail… ou un QR code à scanner.</div></div></div>
     <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="shareAppNow()">📤 Envoyer le lien</button><button class="btn" onclick="shareAppQr()">🔳 QR code</button></div></div>`;
 }
 function shareAppNow() { sendShare({ url: APP_LINK, text: APP_PITCH }); }
 async function shareAppQr() {
   try { await loadVendor('vendor/qrgen.min.js'); } catch (e) { return shareAppNow(); }
   const q = qrcode(0, 'M'); q.addData(APP_LINK); q.make();
-  sheet(`<h2>🔳 Scannez pour installer ApexFit</h2><p class="mu small">Votre proche ouvre l’appareil photo de son téléphone et vise ce code.</p>
+  sheet(`<h2>🔳 Scannez pour installer Bogatyr</h2><p class="mu small">Votre proche ouvre l’appareil photo de son téléphone et vise ce code.</p>
     <div style="background:#fff;border-radius:18px;padding:16px;margin:12px auto;max-width:300px">${q.createSvgTag({ cellSize: 6, margin: 1, scalable: true })}</div>
     <div class="mu small" style="text-align:center;word-break:break-all">${APP_LINK}</div>
     <div class="card small" style="margin-top:12px;line-height:1.6"><b>Ensuite, pour l’avoir comme une vraie appli :</b><br>• <b>iPhone</b> : dans Safari, Partager › <b>Sur l’écran d’accueil</b><br>• <b>Android</b> : menu ⋮ › <b>Installer l’application</b></div>
@@ -5933,7 +5934,7 @@ async function pdfMake(mo) {
   const H2 = t => { need(14); y += 4; doc.setFillColor(16, 185, 129); doc.rect(M, y - 4, 2, 6, 'F'); T(t, M + 5, y + 1, { b: 1, s: 13, c: [15, 23, 42] }); y += 8; };
   const delta = (a, b, u = '') => b ? ` (${a >= b ? '+' : ''}${(Math.round((a - b) * 10) / 10).toLocaleString('fr-FR')}${u} vs mois précédent)` : '';
   // en-tête
-  doc.setFillColor(7, 11, 20); doc.rect(0, 0, W, 34, 'F'); T('ApexFit', M, 14, { b: 1, s: 20, c: [74, 222, 128] }); T(`Bilan de ${mName}`, M, 24, { b: 1, s: 15, c: [255, 255, 255] });
+  doc.setFillColor(7, 11, 20); doc.rect(0, 0, W, 34, 'F'); T('Bogatyr', M, 14, { b: 1, s: 20, c: [74, 222, 128] }); T(`Bilan de ${mName}`, M, 24, { b: 1, s: 15, c: [255, 255, 255] });
   T(`${P.prenom || ''}${P.age ? ' · ' + P.age + ' ans' : ''}${P.obj ? ' · objectif : ' + ((typeof OBJ_N !== 'undefined' && OBJ_N[P.obj]) || P.obj) : ''}`, M, 30.5, { s: 9, c: [148, 163, 184] }); T(`Généré le ${fmtDate(today(), { day: 'numeric', month: 'long', year: 'numeric' })}`, W - M, 30.5, { s: 8, c: [148, 163, 184], al: 'right' });
   y = 44;
   // chiffres clés
@@ -5982,9 +5983,9 @@ async function pdfMake(mo) {
   if (S.prog) { const p = PROGRAMS.find(x => x.id === S.prog.id); if (p) { H2('Programme suivi'); T(`${p.nom} : ${S.prog.done.length} séance(s) faites au total`, M + 1, y, { s: 9.5 }); y += 6; } }
   if (withH && typeof healthZones === 'function') { const z = healthZones(); if (z.length) { H2('Santé'); T(`Zones à protéger déclarées : ${z.map(k => (H_ZONES()[k] || k)).join(', ')}`, M + 1, y, { s: 9.5 }); y += 6; } }
   // pied de page
-  const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++) { doc.setPage(i); T(`ApexFit · bilan de ${mName} · document personnel, sans valeur médicale · page ${i}/${n}`, W / 2, 291, { s: 7.5, al: 'center', c: [148, 163, 184] }); }
-  const name = `ApexFit-bilan-${mo}.pdf`, blob = doc.output('blob'), file = new File([blob], name, { type: 'application/pdf' });
-  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: `Bilan ApexFit — ${mName}` }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++) { doc.setPage(i); T(`Bogatyr · bilan de ${mName} · document personnel, sans valeur médicale · page ${i}/${n}`, W / 2, 291, { s: 7.5, al: 'center', c: [148, 163, 184] }); }
+  const name = `Bogatyr-bilan-${mo}.pdf`, blob = doc.output('blob'), file = new File([blob], name, { type: 'application/pdf' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: `Bilan Bogatyr — ${mName}` }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); toast('✅ Bilan PDF créé');
 }
 
@@ -6398,7 +6399,7 @@ function render() {
   $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || ((v === 'sport' || v === 'charges') && b.dataset.v === 'sports') || ((v === 'lib' || v === 'wods') && b.dataset.v === 'programmes') || ((v === 'defis' || v === 'coach') && b.dataset.v === 'sports')));
   const back = ['sport', 'lib', 'defis', 'charges'].includes(v), bT = v === 'lib' ? '📚 Exercices' : v === 'defis' ? '🏆 Défis' : v === 'charges' ? '📈 Charges' : '';
   $('#top').innerHTML = `${back ? `<button class="back" onclick="route.v === 'defis' || route.v === 'coach' ? go('sports', { t: 'amis' }) : go(route.v === 'sport' || route.v === 'charges' ? 'sports' : route.v === 'lib' || route.v === 'wods' ? 'programmes' : 'home')">${ic('left')}</button>` : '<img src="icons/icon.svg" alt="">'}
-    <div><b>${back ? esc(bT || SPORTS[route.sp].ic + ' ' + SPORTS[route.sp].nom) : 'APEX<span>FIT</span>'}</b><small>${back ? (bT ? 'ApexFit' : 'Suivi, mouvements, séances types') : greeting()}</small></div>
+    <div><b>${back ? esc(bT || SPORTS[route.sp].ic + ' ' + SPORTS[route.sp].nom) : 'BOGA<span>TYR</span>'}</b><small>${back ? (bT ? 'Bogatyr' : 'Suivi, mouvements, séances types') : greeting()}</small></div>
     <button class="srch" onclick="searchSheet()" aria-label="Rechercher">🔍</button><div class="streak ${streak() ? 'hot' : ''}">${ic('flame')}<span>${streak()} j</span></div>`;
   try { ({ home: vHome, sports: vProgres, sport: vSport, programmes: vProgrammes, profil: vProfil, coach: vCoach, wods: vWods, lib: vLib, defis: vDefis, charges: vCharges })[v](); if (v !== 'charges') $('#view').insertAdjacentHTML('beforeend', versionFooter());
   enhance(); if ($('#svSt')) saveStatusHtml().then(h => { const e = $('#svSt'); if (e) e.innerHTML = h; });
@@ -6630,7 +6631,7 @@ function aiContext() {
     prochaine_seance: nx ? { nom: nx.s.nom, sport: nx.s.sport, exercices: (nx.s.items || []).map(it => ({ id: it.mv, nom: mvName(it), series: it.sets, reps: it.reps, sec: it.sec, repos: it.rest })), blocs: nx.s.blocks } : null,
     seances_28_jours: ses });
 }
-const AI_SYS = 'Tu es le coach sportif de l’application ApexFit. Réponds en français, de façon concrète, bienveillante et concise (moins de 220 mots), avec des listes courtes. Base-toi uniquement sur les données fournies. Tu n’es pas médecin : en cas de douleur, de malaise ou de problème de santé, conseille de consulter un professionnel. Ne propose jamais de régime extrême ni de surentraînement.';
+const AI_SYS = 'Tu es le coach sportif de l’application Bogatyr. Réponds en français, de façon concrète, bienveillante et concise (moins de 220 mots), avec des listes courtes. Base-toi uniquement sur les données fournies. Tu n’es pas médecin : en cas de douleur, de malaise ou de problème de santé, conseille de consulter un professionnel. Ne propose jamais de régime extrême ni de surentraînement.';
 // rendu simple : **gras**, listes, retours à la ligne
 const mdLite = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#{1,4} ?(.+)$/gm, '<b>$1</b>').replace(/^\s*[-*•] (.+)$/gm, '<li>$1</li>').replace(/(<li>.*<\/li>\n?)+/g, m => `<ul>${m.replace(/\n/g, '')}</ul>`).replace(/\n{2,}/g, '\n').replace(/\n/g, '<br>').replace(/<br><ul>/g, '<ul>');
 async function aiAsk(kind) {
@@ -6851,10 +6852,10 @@ async function exportData() {
   const ph = {}, raw = {}; let all = {}; try { all = await idbAll(); } catch (e) {}
   for (const [k, v] of Object.entries(all)) { if (/^vid_/.test(k)) continue; try { if (v instanceof Blob) { const u = await toDataURL(v); if (u) ph[k] = u; } else if (typeof v === 'string') ph[k] = v; else raw[k] = v; } catch (e) {} }
   S.lastBackup = today(); save();
-  const name = `apexfit_${(S.profile.prenom || 'sauvegarde').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_')}_${today()}.json`;
+  const name = `bogatyr_${(S.profile.prenom || 'sauvegarde').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_')}_${today()}.json`;
   const file = new File([JSON.stringify({ ...S, syncCode: undefined, _photos: ph, _idb: raw, _exported: new Date().toISOString(), _app: APP_VERSION })], name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Sauvegarde ApexFit' }); toast('💾 Sauvegarde prête'); render(); return; } catch (e) { if (e.name === 'AbortError') { render(); return; } }
+    try { await navigator.share({ files: [file], title: 'Sauvegarde Bogatyr' }); toast('💾 Sauvegarde prête'); render(); return; } catch (e) { if (e.name === 'AbortError') { render(); return; } }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('💾 Sauvegarde téléchargée'); render();
 }
@@ -6982,8 +6983,8 @@ const appUrl = () => location.href.split('#')[0].split('?')[0];
 function normItems(items) { return (items || []).map(it => ({ mv: it.mv, n: it.n || undefined, rest: it.rest || 60, sets: Array.isArray(it.sets) ? it.sets.map(z => ({ reps: z.reps, sec: z.sec })) : Array.from({ length: it.sets || 3 }, () => ({ reps: it.reps, sec: it.sec })) })); }
 async function shareSession(s) {
   const o = { v: 1, from: S.profile.prenom || '', nom: s.nom, sport: s.sport, items: s.items ? normItems(s.items) : null, blocks: s.blocks || null };
-  const url = appUrl() + '#s=' + await pack(o), text = `💪 ${o.from ? o.from + ' te partage' : 'Séance partagée'} : « ${s.nom} » sur ApexFit`;
-  if (navigator.share) { try { await navigator.share({ title: 'Séance ApexFit', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const url = appUrl() + '#s=' + await pack(o), text = `💪 ${o.from ? o.from + ' te partage' : 'Séance partagée'} : « ${s.nom} » sur Bogatyr`;
+  if (navigator.share) { try { await navigator.share({ title: 'Séance Bogatyr', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast('🔗 Lien copié : envoyez-le à vos amis'); } catch (e) { prompt('Copiez ce lien :', url); }
 }
 const shareTpl = id => { const t = S.templates.find(x => x.id === id); if (t) shareSession(t); };
@@ -7043,7 +7044,7 @@ async function monthReport(off) {
   const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0b1220'); bg.addColorStop(1, '#111b2e'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.save(); g.translate(W * .78, 260); for (let i = 0; i < 72; i++) { g.rotate(Math.PI / 36); g.fillStyle = i % 2 ? 'rgba(34,197,94,.10)' : 'rgba(56,189,248,.06)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(1400, -24); g.lineTo(1400, 24); g.fill(); } g.restore();
   const F = (w, s) => `${w} ${s}px -apple-system, "Segoe UI", Roboto, sans-serif`;
-  g.fillStyle = '#22c55e'; g.font = F(900, 40); g.fillText('APEXFIT', 80, 120);
+  g.fillStyle = '#22c55e'; g.font = F(900, 40); g.fillText('BOGATYR', 80, 120);
   g.fillStyle = '#fff'; g.font = F(900, 92); g.fillText('BILAN', 80, 240); g.fillStyle = '#86efac'; g.fillText(mois.toUpperCase(), 80, 340);
   if (S.profile.prenom) { g.fillStyle = '#94a3b8'; g.font = F(700, 40); g.fillText(S.profile.prenom, 80, 400); }
   const kcal = L.reduce((a, x) => a + kc(x), 0), stats = [[L.length, `séances · ${days} jours`], [hmin(min), 'd’entraînement'], [kcal ? '≈ ' + kcal.toLocaleString('fr-FR') : '—', 'kcal dépensées (est.)'], [km ? km.toFixed(km < 100 ? 1 : 0) + ' km' : '—', 'parcourus'], [pr, 'records battus'], [fav ? SPORTS[fav[0]].ic + ' ' + SPORTS[fav[0]].nom : '—', 'sport favori']];
@@ -7052,9 +7053,9 @@ async function monthReport(off) {
   const wk = [0, 0, 0, 0, 0]; L.forEach(x => { const i = Math.min(4, Math.floor((+x.date.slice(8) - 1) / 7)); wk[i] += +x.dur || 0; }); const mx = Math.max(60, ...wk);
   wk.forEach((v, i) => { const h = v / mx * 110, x = 100 + i * 190; g.fillStyle = v ? '#22c55e' : 'rgba(255,255,255,.1)'; g.fillRect(x, 1220 - h, 120, Math.max(6, h)); g.fillStyle = '#64748b'; g.font = F(700, 26); g.fillText('S' + (i + 1), x + 40, 1250); });
   g.fillStyle = '#64748b'; g.font = F(600, 26); g.fillText(`${(S.badges || []).length} trophées · ${appUrl().replace(/^https?:\/\//, '')}`, 80, 1310);
-  const blob = await new Promise(r => c.toBlob(r, 'image/png')), file = new File([blob], `apexfit-bilan-${pre}.png`, { type: 'image/png' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Mon bilan ApexFit' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  sheet(`<h2>📸 Bilan de ${mois}</h2><img src="${URL.createObjectURL(blob)}" style="width:100%;border-radius:16px;margin-top:10px" alt="Bilan du mois"><a class="btn pri w" style="margin-top:12px" href="${URL.createObjectURL(blob)}" download="apexfit-bilan-${pre}.png">⬇️ Enregistrer l’image</a>`);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')), file = new File([blob], `bogatyr-bilan-${pre}.png`, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Mon bilan Bogatyr' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  sheet(`<h2>📸 Bilan de ${mois}</h2><img src="${URL.createObjectURL(blob)}" style="width:100%;border-radius:16px;margin-top:10px" alt="Bilan du mois"><a class="btn pri w" style="margin-top:12px" href="${URL.createObjectURL(blob)}" download="bogatyr-bilan-${pre}.png">⬇️ Enregistrer l’image</a>`);
 }
 
 // ===================== ÉVOLUTION DU TEST =====================
@@ -8226,7 +8227,7 @@ function profilRaw() {
   h += '<!--§tests-->' + `<h3 class="sec">Tests de capacités</h3>${testEvo()}${tmodSection()}${retestDue() ? '<div class="tip" style="margin-bottom:8px">🧪 Votre dernier test date de plus de 6 semaines : refaites-le pour mesurer vos progrès.</div>' : ''}${S.tests.length ? S.tests.map((t, i) => `<button class="li" onclick="showTest(${i})"><span class="em">🧪</span><span class="t"><b>${t.levelTxt} · ${t.avg.toFixed(1)}/5</b><small>${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>${ic('right')}</button>`).reverse().join('') : ''}<button class="btn w" style="margin-top:8px" onclick="startTest()">${ic('test')}${S.tests.length ? 'Refaire le test (conseillé toutes les 6 semaines)' : 'Faire le test'}</button>`;
   h += '<!--§data-->' + `<h3 class="sec">Données</h3><button class="btn pri w" style="min-height:56px;flex-direction:column;gap:2px" onclick="exportData()"><b>💾 Tout sauvegarder (un seul fichier)</b><small style="font-weight:500;opacity:.85">Toutes les séances depuis le début, programmes, tests, pesées, photos, tracés GPS, réglages</small></button><label class="btn w" style="cursor:pointer;margin:8px 0 14px">⬆️ Restaurer une sauvegarde<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label><button class="li" onclick="pdfSheet()"><span class="em">📄</span><span class="t"><b>Bilan mensuel en PDF</b><small>Un résumé lisible d’un mois (ce n’est pas une sauvegarde)</small></span>${ic('right')}</button><div class="card"><p class="mu small" style="margin-top:0">Vos données restent sur cet appareil (<a onclick="privacySheet()">en savoir plus</a>). Sauvegardez-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde fichier : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div id="svSt" style="margin:-2px 0 10px"></div><div class="grid2" style="margin-bottom:8px"><button class="btn" onclick="qrSendSheet()">📤 Envoyer (QR)</button><button class="btn" onclick="qrRecvSheet()">📥 Recevoir (QR)</button></div>
     <button class="btn dan w" style="margin-top:8px" onclick="if(confirm('Effacer toutes les données ?')&&confirm('Vraiment tout effacer ?')){localStorage.removeItem(KEY);localStorage.removeItem('apexfit_state');S=blank();save();render()}">Tout effacer</button></div>
-    <p class="mu tiny" style="text-align:center;margin:18px 0">ApexFit v${APP_VERSION} · données sur votre téléphone, rien n’est envoyé sans votre accord · <a onclick="privacySheet()">confidentialité</a><br>Photos d’exercices : free-exercise-db (domaine public) · Planche anatomique : react-body-highlighter (MIT, © GV79)</p>`;
+    <p class="mu tiny" style="text-align:center;margin:18px 0">Bogatyr v${APP_VERSION} · données sur votre téléphone, rien n’est envoyé sans votre accord · <a onclick="privacySheet()">confidentialité</a><br>Photos d’exercices : free-exercise-db (domaine public) · Planche anatomique : react-body-highlighter (MIT, © GV79)</p>`;
   return h;
 }
 function editProfile() {
@@ -8339,7 +8340,7 @@ function remindForm() {
     <div class="grid2"><label class="f">Heure<input class="in" type="time" id="rT" value="${R0.time}"></label><label class="f">Alerte<select class="in" id="rA">${[[0, 'À l’heure'], [15, '15 min avant'], [30, '30 min avant'], [60, '1 h avant']].map(([v, l]) => `<option value="${v}" ${R0.alert === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
     <button class="btn pri w" style="margin-top:14px" onclick="remindSave()">📅 Ajouter à mon calendrier</button>
     ${S.remind ? `<button class="btn dan w" style="margin-top:8px" onclick="S.remind=null;save();closeSheet();render();toast('Rappels désactivés dans l’appli (supprimez aussi l’événement du calendrier)')">Désactiver les rappels</button>` : ''}
-    <p class="mu tiny" style="margin-top:10px">Sur iPhone : touchez le fichier téléchargé puis « Ajouter tout ». Pour changer d’horaire, supprimez l’ancien événement « ApexFit » de votre calendrier.</p>`);
+    <p class="mu tiny" style="margin-top:10px">Sur iPhone : touchez le fichier téléchargé puis « Ajouter tout ». Pour changer d’horaire, supprimez l’ancien événement « Bogatyr » de votre calendrier.</p>`);
 }
 function remindSave() {
   const days = $$('#rD .chip.on').map(b => +b.dataset.d).sort(); if (!days.length) return toast('Choisissez au moins un jour');
@@ -8348,11 +8349,11 @@ function remindSave() {
   while (!days.includes((d.getDay() + 6) % 7) || d < new Date()) d.setDate(d.getDate() + 1);
   const f = x => `${x.getFullYear()}${pad(x.getMonth() + 1)}${pad(x.getDate())}T${pad(x.getHours())}${pad(x.getMinutes())}00`, now = new Date();
   const p = S.prog && PROGRAMS.find(x => x.id === S.prog.id);
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ApexFit//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:apexfit-rappel-${uid()}@apexfit`, `DTSTAMP:${f(now)}`, `DTSTART:${f(d)}`, 'DURATION:PT1H',
-    `RRULE:FREQ=WEEKLY;BYDAY=${days.map(i => ICSD[i]).join(',')}`, `SUMMARY:💪 Séance ApexFit${p ? ' — ' + p.nom : ''}`, `DESCRIPTION:Ouvrez ApexFit pour démarrer votre séance : ${location.href.split('#')[0]}`,
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:C’est l’heure de votre séance ApexFit 💪', `TRIGGER:-PT${S.remind.alert}M`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Bogatyr//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:apexfit-rappel-${uid()}@apexfit`, `DTSTAMP:${f(now)}`, `DTSTART:${f(d)}`, 'DURATION:PT1H',
+    `RRULE:FREQ=WEEKLY;BYDAY=${days.map(i => ICSD[i]).join(',')}`, `SUMMARY:💪 Séance Bogatyr${p ? ' — ' + p.nom : ''}`, `DESCRIPTION:Ouvrez Bogatyr pour démarrer votre séance : ${location.href.split('#')[0]}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:C’est l’heure de votre séance Bogatyr 💪', `TRIGGER:-PT${S.remind.alert}M`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' }), a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'apexfit-rappels.ics'; document.body.appendChild(a); a.click(); a.remove();
+  a.href = URL.createObjectURL(blob); a.download = 'bogatyr-rappels.ics'; document.body.appendChild(a); a.click(); a.remove();
   closeSheet(); lastKey = ''; render(); toast('📅 Fichier calendrier créé : ouvrez-le pour ajouter les rappels', 4500);
 }
 
@@ -8424,7 +8425,7 @@ if (!window.__TEST__) {
 
 $('#nav').innerHTML = `<button data-v="home" onclick="go('home')">${ic('home')}Accueil</button><button data-v="programmes" onclick="go('programmes')">${ic('dumb')}S’entraîner</button>
   <button class="plus" onclick="plusMenu()" aria-label="Nouvelle séance">${ic('plus')}</button><button data-v="sports" onclick="go('sports')">${ic('trend')}Progrès</button><button data-v="profil" onclick="go('profil')">${ic('user')}Profil</button>`;
-save(); ageSync(true); render(); checkBadges(true); addBadges(); ZRE.ventre = /crunch|sit-up|relevé|roue abdo|v-up|jackknife|portefeuille|dragon|hollow/; mvZoneCacheReset(); rescoreTests(); if (S.awakeAll) awakeOn(); if (!S.health && !S.sessions.length && !S.profile.start) { if (!SHARED_IN) setTimeout(() => (!STANDALONE() && !S.landSeen ? landingShow() : onboardStart()), 600); } inviteLinks(); setTimeout(() => { coachMsgCheck(); socSoon(); if (S.myCoach && Date.now() - (S.myCoach.sent || 0) > 6 * 36e5) coachShare(1); }, 3000); urlAction(); storageBoot(); setTimeout(friendHash, 900); window.addEventListener('hashchange', friendHash); gpsResumeCheck(); setTimeout(stravaBoot, 2000); setTimeout(() => { syncCheck(); pushRefresh(); }, 2500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncCheck(); coachMsgCheck(); if (STV().on && Date.now() - (STV().at || 0) > 9e5) stravaSync(); } else if (S.syncCode && S.syncT !== S._ts) syncUp(); }); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ ApexFit mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
+save(); ageSync(true); render(); checkBadges(true); addBadges(); ZRE.ventre = /crunch|sit-up|relevé|roue abdo|v-up|jackknife|portefeuille|dragon|hollow/; mvZoneCacheReset(); rescoreTests(); if (S.awakeAll) awakeOn(); if (!S.health && !S.sessions.length && !S.profile.start) { if (!SHARED_IN) setTimeout(() => (!STANDALONE() && !S.landSeen ? landingShow() : onboardStart()), 600); } inviteLinks(); setTimeout(() => { coachMsgCheck(); socSoon(); if (S.myCoach && Date.now() - (S.myCoach.sent || 0) > 6 * 36e5) coachShare(1); }, 3000); urlAction(); storageBoot(); setTimeout(friendHash, 900); window.addEventListener('hashchange', friendHash); gpsResumeCheck(); setTimeout(stravaBoot, 2000); setTimeout(() => { syncCheck(); pushRefresh(); }, 2500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncCheck(); coachMsgCheck(); if (STV().on && Date.now() - (STV().at || 0) > 9e5) stravaSync(); } else if (S.syncCode && S.syncT !== S._ts) syncUp(); }); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ Bogatyr mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
 window.addEventListener('resize', () => { if (route.v === 'home') weekChart(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

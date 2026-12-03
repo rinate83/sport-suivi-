@@ -1,6 +1,6 @@
-# Serveur ApexFit (gratuit, Cloudflare Workers)
+# Serveur Bogatyr (gratuit, Cloudflare Workers)
 
-Facultatif. Il ajoute à ApexFit :
+Facultatif. Il ajoute à Bogatyr :
 - **les classements** : groupes d'amis (code d'invitation) et classement général facultatif, avec un pseudo et des chiffres d'entraînement uniquement ;
 - **le mode coach** : le client partage ce qu'il choisit, chiffré avec la clé du code d'invitation (le serveur ne peut pas le lire) ;
 - **les notifications** : rappels de séance et pesée du mois, même appli fermée ;
@@ -14,7 +14,7 @@ Le fichier `wrangler.jsonc` à la racine du dépôt configure tout : l'appli, le
 
 Dans Cloudflare : **Workers & Pages** › **Créer** › **Importer un dépôt** › choisir `sport-suivi-`, puis laisser la commande `npx wrangler deploy`. Chaque modification poussée sur GitHub redéploie le tout.
 
-Vérification : `https://sport-suivi.VOTRE-SOUS-DOMAINE.workers.dev/api` doit afficher `{"ok":true,"app":"ApexFit",...}`.
+Vérification : `https://sport-suivi.VOTRE-SOUS-DOMAINE.workers.dev/api` doit afficher `{"ok":true,"app":"Bogatyr",...}`.
 
 ## Installation manuelle (variante sans GitHub, environ 10 minutes)
 
@@ -41,7 +41,7 @@ Vérification : `https://sport-suivi.VOTRE-SOUS-DOMAINE.workers.dev/api` doit af
 
 6. **Vérifier**
    - Ouvrez `https://apexfit.VOTRE-SOUS-DOMAINE.workers.dev`.
-   - Vous devez voir `{"ok":true,"app":"ApexFit",...}`.
+   - Vous devez voir `{"ok":true,"app":"Bogatyr",...}`.
    - Si la page parle de « Liaison KV manquante », refaites l'étape 4.
 
 ## Dans l'appli
@@ -61,13 +61,13 @@ Vérification : `https://sport-suivi.VOTRE-SOUS-DOMAINE.workers.dev/api` doit af
 ## Connexion Strava (facultative)
 
 1. Sur https://www.strava.com/settings/api, créez une application :
-   - Nom : `ApexFit` · Catégorie : `Training`
+   - Nom : `Bogatyr` · Catégorie : `Training`
    - Site web : `https://sport-suivi.VOTRE-SOUS-DOMAINE.workers.dev`
    - Domaine de rappel d'autorisation : `sport-suivi.VOTRE-SOUS-DOMAINE.workers.dev`
 2. Notez l'**ID client** et le **secret client**.
 3. Cloudflare › Worker `sport-suivi` › **Paramètres** › **Variables et secrets** › ajoutez deux **secrets** :
    `STRAVA_ID` (l'ID client) et `STRAVA_SECRET` (le secret client).
-4. Dans ApexFit : Profil › Paramètres › Montre, Strava et coach IA › **Connecter Strava**.
+4. Dans Bogatyr : Profil › Paramètres › Montre, Strava et coach IA › **Connecter Strava**.
 
 Une nouvelle application Strava ne fonctionne d'abord que pour son créateur ; pour d'autres utilisateurs, demandez une augmentation de la limite d'athlètes à Strava.
 Règles Strava : les données importées ne sont montrées qu'au sportif lui-même (elles ne vont ni au coach ni aux classements).

@@ -1,10 +1,11 @@
 // =====================================================================
-// ApexFit v5.6 : programme sur mesure périodisé, objectifs datés avec prévision, échauffement / retour au calme,
+// Bogatyr v5.6 : programme sur mesure périodisé, objectifs datés avec prévision, échauffement / retour au calme,
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '8.1.1', APP_DATE = '2026-12-02';
+const APP_VERSION = '8.2', APP_DATE = '2026-12-02';
 const CHANGELOG = [
+  ['8.2', '03/12/2026', 'L’appli s’appelle désormais Bogatyr (богатырь, le héros-guerrier des légendes russes). Nouvelle adresse : sport-suivi.bogatyr.workers.dev. Vos données et vos sauvegardes restent compatibles.'],
   ['8.1.1', '03/12/2026', 'Bouton « 💾 Tout sauvegarder (un seul fichier) » en tête de Sauvegarde et données : toutes les séances depuis le début, photos, tracés GPS (désormais inclus) et réglages ; restauration complète.'],
   ['8.1', '02/12/2026', 'Pénalités : bouton « 💪 Faire ma pénalité » (accueil et Progrès), lancement direct (burpees, pompes, gainage, course, séance bonus ou la vôtre), pénalité marquée « Faite » et non comptée dans l’objectif de la semaine ; pénalités toutes prêtes et objectifs modifiables. Jusqu’à 7 séances par semaine partout (programme sur mesure en PPL × 2, + récup active le 7ᵉ jour).'],
   ['8.0', '02/12/2026', 'Vrais cycles semaine par semaine (5/3/1, powerbuilding, PPL avec décharges), dictée améliorée (listes « 10, 8, 8, 6 », bench, yoga/tennis/foot, cardio + muscu dans la même phrase), colonne kg masquée au poids du corps (bouton « + Lest »), bannière masquable, textes plus lisibles et boutons plus faciles à toucher, saisie rapide contrôlée, PDF semaine du lundi, photos préchargées seulement en Wi-Fi.'],
@@ -18,7 +19,7 @@ const CHANGELOG = [
   ['7.5', '30/11/2026', 'Tests complémentaires facultatifs (force en salle, cardio course/rameur/vélo/natation, mobilité & équilibre, saut) et profil par qualité · charges de départ calculées sur le 1RM · bilan du mois avec check-list (pesée, mensurations, photo, pouls au repos, tests) et alerte claire en cas de retard'],
   ['7.4', '30/11/2026', 'Rameur & SkiErg : nouveau sport (allure /500 m, records 500 m à 10 km), 6 programmes (débuter, progresser, performer), SkiErg dans la bibliothèque, 2 cardios guidés et 5 WOD'],
   ['7.3', '30/11/2026', 'Carte GPS gratuite sans clé (OpenFreeMap) · 6 programmes confirmés (5/3/1, PPL 6 jours, powerbuilding, calisthénie avancée, HYROX, course 10 km/semi) avec % du 1RM et RIR/RPE · fractionné GPS guidé à la voix · nouveaux sports : combat, collectifs, raquette, escalade, ski'],
-  ['7.2.1', '30/11/2026', 'Bouton « Partager ApexFit à mes proches » dans Profil : lien (WhatsApp, Messages…) ou QR code à scanner'],
+  ['7.2.1', '30/11/2026', 'Bouton « Partager Bogatyr à mes proches » dans Profil : lien (WhatsApp, Messages…) ou QR code à scanner'],
   ['7.2', '30/11/2026', 'Partager à un ami : image de la séance (stats, parcours, WOD), défi WOD avec score à battre, envoi du parcours sur la carte, « Refais ma séance »'],
   ['7.1', '30/11/2026', 'Sortie GPS en direct (carte, allure, temps au km annoncés, pente, D+), tracé coloré des séances importées, bouton « Connecter Strava » (import automatique), 45 WOD célèbres en 3 versions avec chrono For Time / AMRAP / EMOM / Tabata'],
   ['7.0', '28/11/2026', '« Le coach qui s’adapte à ton corps » : page de présentation, exercices au style visuel unique et animés (ralenti, pause), classements entre amis et général (régularité), mode coach chiffré de bout en bout'],
@@ -47,7 +48,7 @@ const CHANGELOG = [
   ['4.0', '22/11/2026', 'Plus d’exercices, repos avant la séance, statistiques de fin de séance, programmes pompes / tractions / course'],
   ['3.9', '20/11/2026', 'Programmes sans matériel inspirés de Lafay, calories brûlées']
 ];
-function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="checkUpdate(1)">🔄 Vérifier la mise à jour</button><p onclick="changelogSheet()">ApexFit v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
+function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="checkUpdate(1)">🔄 Vérifier la mise à jour</button><p onclick="changelogSheet()">Bogatyr v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
 // mise à jour sans geste de rechargement (appli installée sur l’écran d’accueil)
 async function checkUpdate(manual) {
   if (!manual && (L || TS)) return; // pas d’interruption pendant une séance ou un test
@@ -312,7 +313,7 @@ async function qrSendSheet() {
   const data = await packAll(), size = 900, id = Math.random().toString(36).slice(2, 6), parts = [];
   for (let i = 0; i < data.length; i += size) parts.push(data.slice(i, i + size)); const n = parts.length;
   QX = { parts: parts.map((p, i) => `AFX|${id}|${i}|${n}|${p}`), k: 0 };
-  sheet(`<h2>📤 Envoyer vers un autre téléphone</h2><p class="mu small" style="line-height:1.5">Sur le nouveau téléphone : ApexFit › Profil › « Recevoir ». Visez cet écran : les ${n} codes défilent en boucle, le transfert se termine tout seul. Photos et vidéos non incluses (utilisez la sauvegarde fichier pour elles).</p>
+  sheet(`<h2>📤 Envoyer vers un autre téléphone</h2><p class="mu small" style="line-height:1.5">Sur le nouveau téléphone : Bogatyr › Profil › « Recevoir ». Visez cet écran : les ${n} codes défilent en boucle, le transfert se termine tout seul. Photos et vidéos non incluses (utilisez la sauvegarde fichier pour elles).</p>
     <div id="qrBox" style="background:#fff;border-radius:16px;padding:14px;margin:10px auto;max-width:320px"></div><div class="mu small" style="text-align:center" id="qrN"></div>`);
   clearInterval(QX.iv); const draw = () => { const b = $('#qrBox'); if (!b) return clearInterval(QX.iv); const q = qrcode(0, 'L'); q.addData(QX.parts[QX.k]); q.make(); b.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); $('#qrN').textContent = `Code ${QX.k + 1} / ${n}`; QX.k = (QX.k + 1) % n; };
   draw(); QX.iv = setInterval(draw, 450);

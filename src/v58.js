@@ -1,5 +1,5 @@
 // =====================================================================
-// ApexFit v5.8 : 70 succès en 6 familles, parcours débutant (mode simplifié, « trop dur ? », lexique),
+// Bogatyr v5.8 : 70 succès en 6 familles, parcours débutant (mode simplifié, « trop dur ? », lexique),
 // programmes Premiers pas, Je cours 30 min, Remise en forme au féminin, Reprise après bébé, suivi du cycle (facultatif)
 // =====================================================================
 

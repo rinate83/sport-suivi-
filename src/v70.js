@@ -1,5 +1,5 @@
 // =====================================================================
-// ApexFit v7.0
+// Bogatyr v7.0
 //  • Positionnement : « Le coach qui s’adapte à ton corps, blessures comprises. » + page de présentation
 //  • Classements : groupes d’amis (code d’invitation) et classement général facultatif, fondés sur la régularité
 //  • Mode coach : un coach invite ses clients ; le client choisit ce qu’il partage, chiffré de bout en bout
@@ -20,7 +20,7 @@ function landingShow(fromProfile) {
     ['🧑‍🏫', 'Mode coach', 'Votre coach suit vos séances et vous envoie votre programme.'],
     ['🔒', 'Privé par défaut', 'Pas de compte, pas de pub, pas de pistage. Sauvegarde en ligne chiffrée si vous le voulez.']];
   el.innerHTML = `<div class="land">
-    <div class="land-hero"><div class="land-logo">${typeof emblem === 'function' ? emblem(3, 64) : '⚡'}</div><div class="land-brand">APEX<span>FIT</span></div>
+    <div class="land-hero"><div class="land-logo">${typeof emblem === 'function' ? emblem(3, 64) : '⚡'}</div><div class="land-brand">BOGA<span>TYR</span></div>
       <h1>${SLOGAN}</h1><p>${SUB}</p>
       <button class="btn pri land-cta" onclick="landStart()">Commencer gratuitement</button>
       <button class="btn ghost w" style="margin-top:8px" onclick="landClose();syncRestoreForm()">J’ai déjà mes données (code de sauvegarde)</button>
@@ -32,14 +32,14 @@ function landingShow(fromProfile) {
     <h2 class="land-h">L’installer sur votre téléphone</h2>
     <div class="land-f" style="text-align:left"><p><b>iPhone</b> : dans Safari, bouton Partager › <b>Sur l’écran d’accueil</b>.<br><b>Android</b> : menu ⋮ › <b>Installer l’application</b>.<br>Elle s’ouvre ensuite comme une vraie appli, même sans réseau.</p></div>
     <button class="btn pri land-cta" style="margin-top:18px" onclick="landStart()">Créer mon profil</button>
-    <p class="land-foot">ApexFit donne des conseils sportifs généraux et ne remplace pas un avis médical. · <a onclick="privacySheet()">Vos données</a>${fromProfile ? ` · <a onclick="landShare()">Partager</a>` : ''}</p>
+    <p class="land-foot">Bogatyr donne des conseils sportifs généraux et ne remplace pas un avis médical. · <a onclick="privacySheet()">Vos données</a>${fromProfile ? ` · <a onclick="landShare()">Partager</a>` : ''}</p>
     ${fromProfile || S.landSeen ? `<button class="btn sm ghost land-x" onclick="landClose()">${ic('x')}</button>` : ''}</div>`;
   document.body.style.overflow = 'hidden'; el.scrollTop = 0;
 }
 const nExFmt = n => Math.floor(n / 50) * 50 + '+';
 function landClose() { const el = $('#land'); if (el) el.remove(); S.landSeen = 1; save(); document.body.style.overflow = ''; }
 function landStart() { landClose(); if (!(S.health && S.health.done)) onboardStart(); else render(); }
-function landShare() { const url = location.origin + location.pathname, t = `ApexFit — ${SLOGAN}`; if (navigator.share) navigator.share({ title: 'ApexFit', text: t, url }).catch(() => {}); else copyTxt(url, 'Lien copié'); }
+function landShare() { const url = location.origin + location.pathname, t = `Bogatyr — ${SLOGAN}`; if (navigator.share) navigator.share({ title: 'Bogatyr', text: t, url }).catch(() => {}); else copyTxt(url, 'Lien copié'); }
 
 // ---------- identité sociale (sans compte) ----------
 const AVATARS = ['💪', '🏃', '🚴', '🏊', '🧘', '🥊', '🏋️', '⚡', '🔥', '🦁', '🐺', '🦅', '🐉', '🌟', '🎯', '🏔️'];
@@ -68,7 +68,7 @@ function socSoon(now) { if (!SO().uid || !SRV()) return; clearTimeout(SOC_T); SO
 let SOCT = 'grp', GVIEW = {}, TOP = null;
 function amisHtml() {
   const O = SO();
-  if (!SRV()) return `<div class="card"><b>🏆 Classements entre amis</b><p class="mu small">Ils passent par le serveur ApexFit. Indiquez son adresse dans Profil › Notifications et sauvegarde en ligne.</p></div>`;
+  if (!SRV()) return `<div class="card"><b>🏆 Classements entre amis</b><p class="mu small">Ils passent par le serveur Bogatyr. Indiquez son adresse dans Profil › Notifications et sauvegarde en ligne.</p></div>`;
   if (!O.uid) return `<div class="card"><b>🏆 Rejoignez vos amis</b><p class="mu small" style="line-height:1.5">Créez des groupes, comparez votre <b>régularité</b> de la semaine et votre progression. Seuls un pseudo et des chiffres d’entraînement sont partagés : jamais votre santé, votre poids ou votre nom.</p>${socForm()}</div>`;
   let h = `<div class="card row" style="gap:12px"><span style="font-size:30px">${O.av}</span><div style="flex:1"><b>${esc(O.pseudo)}</b><div class="mu tiny">${O.pub ? 'Visible dans le classement général' : 'Visible seulement dans vos groupes'}</div></div><button class="btn sm" onclick="socEdit()">Modifier</button></div>
     <div class="seg" style="margin-top:6px"><button class="${SOCT === 'grp' ? 'on' : ''}" onclick="SOCT='grp';render()">Mes groupes</button><button class="${SOCT === 'top' ? 'on' : ''}" onclick="SOCT='top';render()">Général</button></div>`;
@@ -122,8 +122,8 @@ async function grpJoin(code) {
 }
 async function grpLeave(code) { if (!confirm('Quitter ce groupe ?')) return; try { await api(`/grp/${code}/leave`, auth()); } catch (e) {} S.social.groups = SO().groups.filter(g => g.code !== code); delete GVIEW[code]; save(); render(); }
 function grpInvite(code) {
-  const url = `${location.origin}${location.pathname}?g=${code}`, t = `Rejoins mon groupe ApexFit ! Code : ${code}`;
-  if (navigator.share) navigator.share({ title: 'ApexFit', text: t, url }).catch(() => {}); else copyTxt(t + ' ' + url, 'Invitation copiée : ' + code);
+  const url = `${location.origin}${location.pathname}?g=${code}`, t = `Rejoins mon groupe Bogatyr ! Code : ${code}`;
+  if (navigator.share) navigator.share({ title: 'Bogatyr', text: t, url }).catch(() => {}); else copyTxt(t + ' ' + url, 'Invitation copiée : ' + code);
 }
 async function socDelete() {
   if (!confirm('Supprimer votre pseudo, vos groupes et votre place au classement sur le serveur ?')) return;
@@ -198,7 +198,7 @@ function vCoach() {
   const C = (S.coach || {}).space;
   let h = `<h1 class="vt">🧑‍🏫 Espace coach</h1>`;
   if (!SRV()) h += `<div class="card">Configurez d’abord le serveur (Profil › Notifications et sauvegarde en ligne).</div>`;
-  else if (!C) h += `<div class="card"><b>Suivez vos clients dans ApexFit</b><p class="mu small" style="line-height:1.5">Vous recevez un code à donner à vos clients. Chacun choisit ce qu’il partage (séances, tests, douleurs…), <b>chiffré de bout en bout</b> : seuls vous et lui pouvez le lire. Vous voyez qui s’entraîne, qui décroche, qui a mal, et vous leur envoyez un programme.</p>
+  else if (!C) h += `<div class="card"><b>Suivez vos clients dans Bogatyr</b><p class="mu small" style="line-height:1.5">Vous recevez un code à donner à vos clients. Chacun choisit ce qu’il partage (séances, tests, douleurs…), <b>chiffré de bout en bout</b> : seuls vous et lui pouvez le lire. Vous voyez qui s’entraîne, qui décroche, qui a mal, et vous leur envoyez un programme.</p>
     <label class="f">Nom affiché à vos clients<input class="in" id="coN" maxlength="20" value="${esc(SO().pseudo || S.profile.prenom || '')}" placeholder="Coach Marc"></label><button class="btn pri w" onclick="coachCreate()">Créer mon espace coach</button></div>`;
   else {
     const code = C.id + '-' + C.k;
@@ -229,8 +229,8 @@ async function coachCreate() {
   try { if (!SO().uid) await socEnsure(n, true); const r = await api('/coach', { ...auth(), name: n }); S.coach = { space: { id: r.id, k: [...crypto.getRandomValues(new Uint8Array(20))].map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join(''), n } }; save(); CLIST = []; render(); coachInvite(); } catch (e) { toast('⚠️ ' + e.message, 4000); }
 }
 function coachInvite() {
-  const C = S.coach.space, code = `${C.id}-${C.k}`, url = `${location.origin}${location.pathname}?coach=${code}`, t = `Votre coach ${C.n} vous invite sur ApexFit. Code : ${code}`;
-  if (navigator.share) navigator.share({ title: 'ApexFit coach', text: t, url }).catch(() => {}); else copyTxt(t + '\n' + url, 'Invitation copiée');
+  const C = S.coach.space, code = `${C.id}-${C.k}`, url = `${location.origin}${location.pathname}?coach=${code}`, t = `Votre coach ${C.n} vous invite sur Bogatyr. Code : ${code}`;
+  if (navigator.share) navigator.share({ title: 'Bogatyr coach', text: t, url }).catch(() => {}); else copyTxt(t + '\n' + url, 'Invitation copiée');
 }
 async function coachLoad() {
   const C = S.coach.space;

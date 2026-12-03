@@ -1,5 +1,5 @@
 // =====================================================================
-// ApexFit v5.4 : sauvegarde fiable de la progression
+// Bogatyr v5.4 : sauvegarde fiable de la progression
 // - double enregistrement : stockage principal + copie de secours (IndexedDB) + 10 copies datées
 // - restauration automatique si le stockage principal est vide, abîmé ou plus ancien
 // - séance et test en cours sauvegardés en continu, reprise après fermeture ou appel

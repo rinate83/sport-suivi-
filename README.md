@@ -1,4 +1,4 @@
-# ApexFit — le coach qui s’adapte à ton corps, blessures comprises
+# Bogatyr — le coach qui s’adapte à ton corps, blessures comprises
 
 **Pour qui ?** Toute personne qui veut s’entraîner sans se blesser : débutants, sportifs confirmés, personnes qui reprennent après une blessure, une opération ou une grossesse. Programmes, tests de capacités et rééducation adaptés aux antécédents de santé. Gratuit, sans compte, sans pub.
 

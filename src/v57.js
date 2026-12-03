@@ -1,5 +1,5 @@
 // =====================================================================
-// ApexFit v5.7 : course à pied et vélo construits comme un coach (zones, prédictions, plans sur mesure,
+// Bogatyr v5.7 : course à pied et vélo construits comme un coach (zones, prédictions, plans sur mesure,
 // volume hebdo), et barèmes / programmes prévus aussi pour les athlètes très forts (niveau Élite)
 // =====================================================================
 // ---------- profil d’endurance ----------

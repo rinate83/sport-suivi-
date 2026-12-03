@@ -1,5 +1,5 @@
 // =====================================================================
-// ApexFit v5.3 : séance du jour, remplacement d’exercice, charge ajustée en direct, bilans, stagnations,
+// Bogatyr v5.3 : séance du jour, remplacement d’exercice, charge ajustée en direct, bilans, stagnations,
 // raccourcis iPhone, pouls de la montre, photo du mois (face / profil, superposition), mode partenaire
 // =====================================================================
 

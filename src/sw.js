@@ -14,7 +14,7 @@ self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(
 // notifications (serveur facultatif) : le message est vide, on va chercher le texte sur le serveur
 self.addEventListener('push', e => {
   e.waitUntil((async () => {
-    let m = { title: 'ApexFit', body: 'Ouvrez l’appli', url: './' };
+    let m = { title: 'Bogatyr', body: 'Ouvrez l’appli', url: './' };
     try { const c = await (await caches.open('apexfit-cfg')).match('cfg'), cfg = c && await c.json(); if (cfg) m = await (await fetch(cfg.srv + '/msg/' + cfg.id)).json(); } catch (x) {}
     return self.registration.showNotification(m.title, { body: m.body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: m.url || './' }, tag: 'apexfit' });
   })());

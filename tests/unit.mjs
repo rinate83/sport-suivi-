@@ -1,4 +1,4 @@
-// Tests des calculs d'ApexFit (sans navigateur) : node tests/unit.mjs
+// Tests des calculs d'Bogatyr (sans navigateur) : node tests/unit.mjs
 import fs from 'fs'; import assert from 'assert/strict';
 const store = {};
 const el = () => ({ innerHTML: '', style: {}, classList: { toggle() {}, add() {}, remove() {} }, appendChild() {}, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] });

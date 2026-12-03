@@ -1,5 +1,5 @@
 // =====================================================================
-// ApexFit v5.9 : rééducation et reconstruction après blessure ou opération
+// Bogatyr v5.9 : rééducation et reconstruction après blessure ou opération
 // (ligament croisé, genou, entorse de cheville, tendinite d’Achille, épaule, dos, césarienne, coude, fracture de jambe, fracture du poignet)
 // Phases progressives, critères pour avancer, suivi de la douleur après chaque séance (règle des feux).
 // Ne remplace pas le kiné : chaque programme demande son accord avant de commencer.

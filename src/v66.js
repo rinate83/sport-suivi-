@@ -1,5 +1,5 @@
 // =====================================================================
-// ApexFit v6.6 : réorganisation de l’interface
+// Bogatyr v6.6 : réorganisation de l’interface
 //  Accueil = aujourd’hui (quoi faire maintenant)   ·   S’entraîner = programmes, séances, outils
 //  Progrès = statistiques, calendrier, corps, tests, succès   ·   Profil = moi, santé, réglages
 // Pour un nouveau venu : une seule carte « Vos premiers pas » qui guide étape par étape.
