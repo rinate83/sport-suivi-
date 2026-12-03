@@ -16,7 +16,7 @@ async function installApp() {
 }
 function installCard() {
   if (STANDALONE() || S.installHide) return '';
-  return `<div class="card row" style="gap:12px;border-color:rgba(34,197,94,.45)"><span style="font-size:28px">📲</span><div style="flex:1"><b>Installez l’appli</b><div class="mu small">Plein écran, hors ligne, icône sur votre écran d’accueil${ANDROID ? ' (Android)' : IOS ? ' (iPhone)' : ''}.</div></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm pri" onclick="installApp()">Installer</button><button class="btn sm ghost" onclick="S.installHide=1;save();render()">Plus tard</button></div></div>`;
+  return `<div class="card row" style="gap:12px;border-color:rgba(var(--acR),.45)"><span style="font-size:28px">📲</span><div style="flex:1"><b>Installez l’appli</b><div class="mu small">Plein écran, hors ligne, icône sur votre écran d’accueil${ANDROID ? ' (Android)' : IOS ? ' (iPhone)' : ''}.</div></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm pri" onclick="installApp()">Installer</button><button class="btn sm ghost" onclick="S.installHide=1;save();render()">Plus tard</button></div></div>`;
 }
 // ---------- bouton retour (Android) ----------
 const OVERLAY = '.rankup, #guide, #sheetBg, #live';

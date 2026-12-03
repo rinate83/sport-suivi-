@@ -19,9 +19,9 @@ const isNewbie = () => !S.stepsHide && firstSteps().some(s => !s.ok && !s.opt) &
 function firstStepsCard() {
   if (!isNewbie()) return '';
   const L = firstSteps(), n = L.find(s => !s.ok), d = L.filter(s => s.ok).length;
-  return `<div class="card" style="border-color:rgba(34,197,94,.5)"><div class="row" style="justify-content:space-between"><b>🚀 Vos premiers pas</b><span class="mu tiny">${d}/${L.length}</span></div>
+  return `<div class="card" style="border-color:rgba(var(--acR),.5)"><div class="row" style="justify-content:space-between"><b>🚀 Vos premiers pas</b><span class="mu tiny">${d}/${L.length}</span></div>
     <div class="pbar" style="margin:8px 0 10px"><i style="width:${d / L.length * 100}%"></i></div>
-    ${L.map(s => `<div class="row small" style="padding:5px 0;gap:8px;${s.ok ? 'color:#4ade80' : s === n ? 'font-weight:800' : 'color:var(--mu)'}"><span>${s.ok ? '✅' : s === n ? '👉' : '⬜'}</span><span style="flex:1">${s.l}${s.opt ? ' <span class="mu tiny">(conseillé)</span>' : ''}</span></div>`).join('')}
+    ${L.map(s => `<div class="row small" style="padding:5px 0;gap:8px;${s.ok ? 'color:var(--ac2)' : s === n ? 'font-weight:800' : 'color:var(--mu)'}"><span>${s.ok ? '✅' : s === n ? '👉' : '⬜'}</span><span style="flex:1">${s.l}${s.opt ? ' <span class="mu tiny">(conseillé)</span>' : ''}</span></div>`).join('')}
     ${n ? `<div class="grid2" style="margin-top:10px"><button class="btn pri" style="${n.skip ? '' : 'grid-column:1/-1'}" onclick="${n.go}">${n.b}</button>${n.skip ? `<button class="btn ghost" onclick="${n.skip}">Plus tard</button>` : ''}</div>` : ''}
     <div class="mu tiny" style="text-align:right;margin-top:8px"><a onclick="S.stepsHide=1;save();render()">Masquer ce guide</a></div></div>`;
 }

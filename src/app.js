@@ -49,7 +49,7 @@ function beep(f = 880, ms = 180) { try { const a = beep.ctx || (beep.ctx = new (
 // ===================== DONNÉES =====================
 const KEY = 'apexfit_v3';
 let S = load();
-try { themeApply(S.theme); } catch (e) {}
+try { themeApply(S.theme); lightApply(); } catch (e) {}
 function blank() { return { v: 3, profile: { prenom: '', age: 30, sexe: 'h', poids: '', taille: '', obj: 'forme', jours: 3, mat: ['aucun'], sports: [] }, sessions: [], templates: [], tests: [], prog: null, goals: [], skipTest: false, body: [], remind: null, avail: {}, weekOk: {} }; }
 function load() {
   let raw = null; try { raw = localStorage.getItem(KEY); const s = JSON.parse(raw); if (s && s.v === 3) { return migrate(Object.assign(blank(), s)); } } catch (e) { try { if (raw) localStorage.setItem(KEY + '_abime_' + Date.now(), raw); } catch (e2) {} SV.corrupt = true; } // données abîmées : gardées à part, la copie de secours prendra le relais
@@ -913,7 +913,7 @@ function vHome() {
   const w = weekStats(), goal = +S.profile.jours || 3, p = clamp(Math.round(w.days / goal * 100), 0, 100), prev = weekStats(-1);
   const delta = w.min - prev.min, nx = nextProgSession(), lastTest = S.tests.at(-1), r = readyToday(), tp = plannedMap().get(today());
   const doneToday = S.sessions.filter(x => x.date === today()), ph = phase();
-  const nb = isNewbie(); let h = homeBanner() + penCard(penMissed().filter(g => !penDone(g))) + coachMsgCard() + syncNewerCard() + healthHomeCard() + firstStepsCard();
+  const nb = isNewbie(); let h = homeBanner() + penCard(penMissed().filter(g => !penDone(g))) + backupCard() + coachMsgCard() + syncNewerCard() + healthHomeCard() + firstStepsCard();
   // ---- carte unique « Aujourd'hui » : séance, forme du jour, douleurs, phase
   {
     const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'} aujourd’hui` : nx ? (tp && tp.express ? '⏱ Aujourd’hui (journée chargée)' : tp ? '🔔 Séance prévue aujourd’hui' : 'Prochaine séance') : 'Aujourd’hui';
@@ -929,7 +929,7 @@ function vHome() {
     <div class="ring" style="--p:${p}"><div><b>${w.days}/${goal}</b><small>jours</small></div></div>
     <div style="flex:1"><div class="mu small">Cette semaine</div><div style="font-size:22px;font-weight:800;margin:2px 0">${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min)}</div>
     <div class="mu small">${w.km ? w.km.toFixed(1) + ' km · ' : ''}${w.kcal ? '🔥 ' + kcTxt(w.kcal) + ' · ' : ''}${prev.min || w.min ? (delta >= 0 ? '▲ ' : '▼ ') + hmin(Math.abs(delta)) + ' vs sem. dernière' : 'Commencez votre semaine !'}</div></div></div>
-    <canvas class="ch" id="weekChart" height="110" style="margin-top:12px;position:relative"></canvas>${challengeLine()}</div>`;
+    <canvas class="ch" id="weekChart" height="110" style="margin-top:12px;position:relative"></canvas>${challengeLine()}${w.n ? `<button class="btn sm ghost w" style="margin-top:10px" onclick="weekRecapImage(0)">📤 Partager ma semaine</button>` : ''}</div>`;
   if (!nb) h += `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`; h += overloadCard() + ((S.objectifs || []).length ? goalsCard() : '');
   // ---- rappels utiles uniquement (au plus 2)
   const alerts = [];
@@ -1327,7 +1327,7 @@ function switchMv(i, to) {
 // total de répétitions (ou secondes) validées, comparé à la dernière fois
 function itTotal(sets) { return sets.filter(z => z.done !== false).reduce((a, z) => a + (z.sec != null ? +z.sec || 0 : +z.reps || 0), 0); }
 function totalsHtml(items) {
-  const rows = items.filter(it => !it.sets.some(z => +z.kg)).map(it => { const done = it.sets.filter(z => z.done); if (!done.length) return ''; const t = itTotal(done), lp = lastPerf(it.mv), p = lp ? itTotal(lp.sets) : null, u = done[0].sec != null ? ' s' : ''; return `<span class="chip" style="margin:3px 4px 0 0">${esc(mvName(it))} : <b>${t}${u}</b>${p != null ? ` <span style="color:${t >= p ? '#4ade80' : '#fb7185'}">${t >= p ? '+' : ''}${t - p}</span>` : ''}</span>`; }).filter(Boolean);
+  const rows = items.filter(it => !it.sets.some(z => +z.kg)).map(it => { const done = it.sets.filter(z => z.done); if (!done.length) return ''; const t = itTotal(done), lp = lastPerf(it.mv), p = lp ? itTotal(lp.sets) : null, u = done[0].sec != null ? ' s' : ''; return `<span class="chip" style="margin:3px 4px 0 0">${esc(mvName(it))} : <b>${t}${u}</b>${p != null ? ` <span style="color:${t >= p ? 'var(--ac2)' : '#fb7185'}">${t >= p ? '+' : ''}${t - p}</span>` : ''}</span>`; }).filter(Boolean);
   return rows.length ? `<div style="margin-top:8px"><div class="mu tiny">Total par exercice (vs dernière fois)</div><div style="display:flex;flex-wrap:wrap">${rows.join('')}</div></div>` : '';
 }
 function suggest(mv, targetReps, isTimed) {
@@ -1392,7 +1392,7 @@ function prepSheet(sess, opt) {
       <div class="stepper"><button onclick="prepRest(${i},-15)">−</button><span id="pr${i}">${restTxt(it.rest || 0)}</span><button onclick="prepRest(${i},15)">+</button></div></div>`).join('')}
     <h3 class="sec">Exercices chronométrés (gainage, tenues…)</h3>
     <div class="chips">${[0, 5, 10].map(v => `<button class="chip ${(S.prepSec ?? 5) === v ? 'on' : ''}" onclick="S.prepSec=${v};save();prepSheet(PREP.sess,PREP.opt)">${v ? v + ' s pour se placer' : 'Départ immédiat'}</button>`).join('')}</div>
-    <label class="row" style="margin-top:14px;gap:10px"><input type="checkbox" style="width:20px;height:20px;accent-color:#22c55e" ${S.prepSheet === false ? '' : 'checked'} onchange="S.prepSheet=this.checked;save()"> <span class="small">Afficher cet écran avant chaque séance</span></label>
+    <label class="row" style="margin-top:14px;gap:10px"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--ac)" ${S.prepSheet === false ? '' : 'checked'} onchange="S.prepSheet=this.checked;save()"> <span class="small">Afficher cet écran avant chaque séance</span></label>
     <button class="btn pri w" style="margin-top:14px" onclick="startLive(PREP.sess,Object.assign({},PREP.opt,{skipPrep:true}))">${ic('play')}C’est parti</button>`);
 }
 function prepRest(i, d) { const it = PREP.sess.items[i]; it.rest = clamp((it.rest || 0) + d, 0, 600); $('#pr' + i).textContent = restTxt(it.rest); $('#prepDur').textContent = estDur(PREP.sess.items) + ' min'; }
@@ -1498,7 +1498,7 @@ function statsHtml(s, st) {
     ${st.prs.length ? `<h3 class="sec">🏅 Records</h3>${st.prs.map(p => `<div class="pr">${esc(p)}</div>`).join('')}` : ''}
     <h3 class="sec">Déroulé des séries <span class="mu tiny" style="text-transform:none;letter-spacing:0">hauteur = effort de la série</span></h3><div class="tl">${bars}</div>
     <div class="row" style="flex-wrap:wrap;gap:6px 12px;margin-top:6px">${names.map((n, k) => `<span class="mu tiny"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${COLS[k % COLS.length]};margin-right:4px"></i>${esc(n)}</span>`).join('')}</div>
-    ${eff.length ? `<h3 class="sec">Effet de la séance</h3><div class="effbar">${eff.map(([k, v], i) => `<span style="flex:${v};background:${['#f43f5e', '#22c55e', '#38bdf8', '#818cf8'][Object.keys(st.effect).indexOf(k)]}"></span>`).join('')}</div>
+    ${eff.length ? `<h3 class="sec">Effet de la séance</h3><div class="effbar">${eff.map(([k, v], i) => `<span style="flex:${v};background:${['#f43f5e', 'var(--ac)', '#38bdf8', '#818cf8'][Object.keys(st.effect).indexOf(k)]}"></span>`).join('')}</div>
       <div class="row" style="flex-wrap:wrap;gap:4px 12px;margin-top:6px">${eff.map(([k, v]) => `<span class="small"><b>${k}</b> <span class="mu">${Math.round(v / effT * 100)} %</span></span>`).join('')}</div>
       <p class="mu tiny" style="margin:4px 0 0">Force : 1–5 reps lourdes · Hypertrophie : 6–15 · Endurance musculaire : 16 et plus.</p>` : ''}
     ${mus.length ? `<h3 class="sec">Muscles travaillés <span class="mu tiny" style="text-transform:none;letter-spacing:0">séries</span></h3>${mus.map(([g, n]) => `<div class="mrow"><span>${g}</span><div class="pbar" style="flex:1"><i style="width:${n / mm * 100}%"></i></div><b>${Math.round(n * 10) / 10}</b></div>`).join('')}` : ''}
@@ -1625,10 +1625,10 @@ function finishLive() {
   sheet(`${S.manga === false ? '<h2>Bravo ! 🎉</h2>' : bogB(['VICTOIRE', 'Séance terminée. Tu as gagné ce combat.'], { cls: 'slam', tag: 'SÉANCE TERMINÉE' })}<p class="mu small">${L.items ? doneSets + ' séries validées · ' : ''}${hmin(dur)}</p>
     <div class="grid2"><label class="f">Durée (min)<input class="in" type="number" id="fiT" value="${dur}" oninput="fiKcal()"></label>${sp.dist ? `<label class="f">Distance (${sp.dist})<input class="in" type="number" step="0.01" inputmode="decimal" id="fiD" value="${L.dist || ''}" oninput="fiKcal()"></label>` : '<span></span>'}</div>
     ${sp.deniv ? '<label class="f">Dénivelé + (m)<input class="in" type="number" id="fiE"></label>' : ''}
-    <label class="f">Ressenti de l'effort : <b id="fiRv">7</b>/10<input type="range" min="1" max="10" value="7" id="fiR" oninput="$('#fiRv').textContent=this.value;fiKcal()"></label>
+    <label class="f">Ressenti de l'effort : <b id="fiRv">7</b>/10<input type="range" min="1" max="10" value="7" id="fiR" class="rpe-range" oninput="$('#fiRv').textContent=this.value;fiKcal()"></label>${rpeBtns('fiR', 7)}
     <p class="mu small" id="fiK" onclick="kcalInfo()" style="margin:6px 0 0"></p>${L.items ? '<div id="fiStats"></div>' + coolHtml(L.items) : ''}${painHtml()}
     <label class="f">Notes<textarea class="in" id="fiN" placeholder="Sensations, douleurs…"></textarea></label>
-    <label class="row" style="margin-top:14px;gap:10px;font-weight:650"><input type="checkbox" id="fiTpl" style="width:22px;height:22px;accent-color:#22c55e" ${L.src && L.src.type === 'tpl' ? '' : ''}> Enregistrer comme séance type</label>
+    <label class="row" style="margin-top:14px;gap:10px;font-weight:650"><input type="checkbox" id="fiTpl" style="width:22px;height:22px;accent-color:var(--ac)" ${L.src && L.src.type === 'tpl' ? '' : ''}> Enregistrer comme séance type</label>
     <button class="btn pri w" style="margin-top:14px" onclick="saveLive()">${ic('check')}Enregistrer la séance</button>`);
   fiKcal();
 }
@@ -1807,7 +1807,7 @@ function saveTest(silent) {
   endTest(); confetti(120); if (!silent) { go('programmes'); toast('Résultats enregistrés ✅ Voici vos programmes conseillés'); }
 }
 function showTest(i) { const t = S.tests[i]; sheet(`<h2>Test du ${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</h2>${testResultHTML(t)}${i > 0 ? compareTests(S.tests[i - 1], t) : ''}`); setTimeout(() => drawRadar(t.scores), 30); }
-function compareTests(a, b) { const R = ['pompes', 'squats', 'gainage', 'tractions', 'cooper']; const rows = R.filter(k => a.res[k] != null && b.res[k] != null).map(k => { const d = b.res[k] - a.res[k]; return `<div class="row" style="justify-content:space-between;padding:4px 0"><span class="mu small">${TESTS.find(t => t.id === k)?.nom || 'Cooper (m)'}</span><b>${a.res[k]} → ${b.res[k]} <span style="color:${d >= 0 ? '#4ade80' : '#fb7185'}">${d >= 0 ? '+' : ''}${d}</span></b></div>`; }); return rows.length ? `<h3 class="sec">Évolution depuis le test précédent</h3><div class="card">${rows.join('')}</div>` : ''; }
+function compareTests(a, b) { const R = ['pompes', 'squats', 'gainage', 'tractions', 'cooper']; const rows = R.filter(k => a.res[k] != null && b.res[k] != null).map(k => { const d = b.res[k] - a.res[k]; return `<div class="row" style="justify-content:space-between;padding:4px 0"><span class="mu small">${TESTS.find(t => t.id === k)?.nom || 'Cooper (m)'}</span><b>${a.res[k]} → ${b.res[k]} <span style="color:${d >= 0 ? 'var(--ac2)' : '#fb7185'}">${d >= 0 ? '+' : ''}${d}</span></b></div>`; }); return rows.length ? `<h3 class="sec">Évolution depuis le test précédent</h3><div class="card">${rows.join('')}</div>` : ''; }
 // recommandation : objectif, niveau, matériel et disponibilité
 function recommend(r) {
   const t = r || S.tests.at(-1), P = S.profile, lvl = t ? t.level : 1, mat = P.mat || ['aucun'];
@@ -1895,7 +1895,7 @@ function profilRaw() {
   const prt = S.profile.pratique || [];
   h += '<!--§moi-->' + `<h3 class="sec">Mes sports pratiqués <a onclick="sportsPicker()">Modifier</a></h3><div class="card">${prt.length ? `<div class="chips" style="flex-wrap:wrap">${prt.map(k => `<button class="chip on" onclick="openSpec('${k}')">${SPEC[k].ic} ${SPEC[k].nom}</button>`).join('')}</div>` : '<p class="mu small" style="margin:0">Ajoutez votre sport pour recevoir une préparation spécifique.</p>'}</div>
     <h3 class="sec">Ma semaine</h3><div class="card"><p class="mu small" style="margin-top:0">Indiquez vos jours indisponibles ou chargés : les séances sont réparties automatiquement.</p><div class="grid2"><button class="btn" onclick="openPlanner(0)">📅 Cette semaine</button><button class="btn" onclick="openPlanner(1)">📅 Semaine prochaine</button></div></div>`;
-  h += '<!--§theme-->' + themeCard() + '<!--§motiv-->' + `<h3 class="sec">Motivation</h3><div class="card"><label class="row" style="gap:12px;cursor:pointer"><span class="em" style="font-size:26px">🛡️</span><span style="flex:1"><b>Bannières Bogatyr</b><span class="mu small" style="display:block">Proverbes, mots et légendes du jour ; écran « Au combat ! » au départ de séance, records et victoire</span></span><input type="checkbox" style="width:24px;height:24px;accent-color:#22c55e" ${S.manga === false ? '' : 'checked'} onchange="S.manga=this.checked;save();toast(this.checked?'💥 Bannières activées':'Bannières désactivées')"></label></div>`;
+  h += '<!--§theme-->' + themeCard() + '<!--§motiv-->' + `<h3 class="sec">Motivation</h3><div class="card"><label class="row" style="gap:12px;cursor:pointer"><span class="em" style="font-size:26px">🛡️</span><span style="flex:1"><b>Bannières Bogatyr</b><span class="mu small" style="display:block">Proverbes, mots et légendes du jour ; écran « Au combat ! » au départ de séance, records et victoire</span></span><input type="checkbox" style="width:24px;height:24px;accent-color:var(--ac)" ${S.manga === false ? '' : 'checked'} onchange="S.manga=this.checked;save();toast(this.checked?'💥 Bannières activées':'Bannières désactivées')"></label></div>`;
   h += '<!--§succes-->' + badgesSectionV2() + `<div class="grid2" style="margin-top:10px"><button class="btn" onclick="monthReport()">📸 Bilan du mois</button><button class="btn" onclick="shareApp()">📤 Partager l’appli</button></div>`;
   h += '<!--§entr-->' + `<h3 class="sec">Entraînement</h3><div class="grid3"><button class="btn" onclick="eventForm()">🎯 Objectif</button><button class="btn" onclick="painForm()">🩹 Douleurs</button><button class="btn" onclick="openCoach()">❤️ Zones</button></div>${eventCard()}${painNote()}` + nutritionCard();
   h += '<!--§affich-->' + `<h3 class="sec">Affichage & séance</h3><div class="card">${[['voice', '🔊 Annonces vocales pendant la séance (repos, départ)'], ['big', '🔠 Grand affichage en séance (mode salle)'], ['calm', '🌿 Réduire les animations'], ['imgOrig', '🖼️ Photos d’exercices en couleurs d’origine'], ['rirMode', '🎯 Noter l’effort en RIR / RPE (confirmés)']].map(([k, l]) => `<label class="row tgl"><span style="flex:1">${l}</span><input type="checkbox" ${S[k] ? 'checked' : ''} onchange="S.${k}=this.checked;save();render()"></label>`).join('')}
@@ -1950,7 +1950,7 @@ function bodySection() {
   const P = S.profile, imc = last && last.poids && P.taille ? last.poids / (P.taille / 100) ** 2 : 0;
   h += `<div class="card"><div class="chips" style="margin-bottom:10px">${keys.map(k => `<button class="chip ${k === bodyM ? 'on' : ''}" onclick="bodyM='${k}';render()">${MES[k][0]}</button>`).join('')}</div>
     <div class="grid3"><div class="kpi"><div class="l">Actuel</div><div class="v">${last ? String(last[bodyM]).replace('.', ',') : '—'}<small> ${MES[bodyM][1]}</small></div></div>
-    <div class="kpi"><div class="l">Évolution</div><div class="v" style="color:${d <= 0 ? '#4ade80' : '#fbbf24'}">${d > 0 ? '+' : ''}${d.toFixed(1).replace('.', ',')}<small> ${MES[bodyM][1]}</small></div></div>
+    <div class="kpi"><div class="l">Évolution</div><div class="v" style="color:${d <= 0 ? 'var(--ac2)' : '#fbbf24'}">${d > 0 ? '+' : ''}${d.toFixed(1).replace('.', ',')}<small> ${MES[bodyM][1]}</small></div></div>
     <div class="kpi"><div class="l">${imc ? 'IMC' : 'Mesures'}</div><div class="v">${imc ? imc.toFixed(1).replace('.', ',') : B.length}</div></div></div>
     <canvas class="ch" id="bodyChart" height="180" style="margin-top:10px"></canvas></div>`;
   const ph = B.filter(b => b.photo);

@@ -171,7 +171,7 @@ function muscleMapCard() {
   const Z = weekZones(), any = Object.values(Z).some(v => v), main = ['pecs', 'dorsaux', 'epaules', 'quadris', 'ischios', 'fessiers', 'abdos', 'biceps', 'triceps', 'mollets'];
   const low = main.filter(k => Z[k] < 4);
   return `<h3 class="sec">Muscles des 7 derniers jours</h3><div class="card">${bodyPair(k => heatCol(Z[k]), 'heatZone')}
-    <div class="legend"><span><i style="background:rgba(56,189,248,.55)"></i>1–4</span><span><i style="background:rgba(245,158,11,.75)"></i>5–9</span><span><i style="background:rgba(34,197,94,.85)"></i>10–20</span><span><i style="background:rgba(244,63,94,.85)"></i>20+</span><span class="mu">séries</span></div>
+    <div class="legend"><span><i style="background:rgba(56,189,248,.55)"></i>1–4</span><span><i style="background:rgba(245,158,11,.75)"></i>5–9</span><span><i style="background:rgba(var(--acR),.85)"></i>10–20</span><span><i style="background:rgba(244,63,94,.85)"></i>20+</span><span class="mu">séries</span></div>
     <p class="mu tiny" style="margin:8px 0 0;line-height:1.5">Repère : 10 à 20 séries par muscle et par semaine pour progresser (séries d’échauffement exclues, muscles secondaires comptés pour moitié).</p>
     ${any && low.length ? `<div class="mu small" style="margin-top:10px">À travailler : ${low.slice(0, 5).map(k => `<button class="chip" onclick="libFromZone('${k}')">${ZN[k]}</button>`).join(' ')}</div>` : any ? '' : '<div class="mu small" style="margin-top:8px">Pas encore de séance de renforcement cette semaine.</div>'}</div>`;
 }

@@ -496,3 +496,38 @@ body:has(#gps) .sheet-bg{z-index:250}
 .theme-sw i{width:34px;height:34px;border-radius:50%;display:block;box-shadow:inset 0 0 0 2px rgba(255,255,255,.15)}
 .theme-sw.on{border-color:var(--ac);background:rgba(var(--acR),.12)}
 .top .helm-ic{width:38px;height:38px;border-radius:11px;flex:none}.land-logo .helm-ic{border-radius:18px}
+/* effort de fin de séance en boutons */
+.rpe-range{position:absolute;opacity:0;pointer-events:none;height:0}
+.rpe-row{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:-4px}
+.rpe-b{height:44px;border-radius:10px;border:1px solid var(--line2);background:var(--card2);color:var(--tx);font:inherit;font-weight:800;font-size:15px;cursor:pointer;padding:0}
+.rpe-b.on{background:var(--ac);border-color:var(--ac);color:var(--onac)}
+.bk-card{border-color:rgba(245,158,11,.4)}
+/* ===== mode clair (soleil) ===== */
+body.light{--bg:#f4f6fa;--bg2:#eceff5;--card:#ffffff;--card2:#f1f4f9;--line:#dde3ec;--line2:#c9d2df;--tx:#101828;--mu:#4a5568;--dim:#6b7486;background:var(--bg);color:var(--tx)}
+html:has(body.light){background:#f4f6fa}
+body.light .top{background:rgba(244,246,250,.85);border-color:var(--line)}
+body.light .card{background:var(--card);box-shadow:0 6px 20px -14px rgba(16,24,40,.25)}
+body.light .card.hero{background:linear-gradient(160deg,#ffffff,rgba(var(--acR),.10))}
+body.light .nav{background:rgba(255,255,255,.9);border-color:var(--line);box-shadow:0 10px 30px -12px rgba(16,24,40,.25)}
+body.light .nav button{color:#5b6475}body.light .nav button.on{color:var(--ac)}
+body.light .sheet,body.light .sheet-bg .sheet{background:#ffffff;color:var(--tx)}
+body.light .in,body.light input,body.light select,body.light textarea{background:#ffffff;color:var(--tx);border-color:var(--line2)}
+body.light .li .em{background:rgba(16,24,40,.05)}
+body.light .pill.ok{color:#15803d}body.light .pill.warn{color:#b45309}body.light .pill.dan{color:#be123c}
+body.light .btn{color:var(--tx)}body.light .btn.pri{color:var(--onac)}
+body.light .mu,body.light .small.mu{color:var(--mu)}
+body.light #toasts .toast{background:#101828;color:#fff}
+body.light .live,body.light #live{background:var(--bg);color:var(--tx)}
+body.light .ring:before{background:#ffffff}body.light .ring{background:conic-gradient(var(--ac) calc(var(--p)*1%),rgba(16,24,40,.08) 0)}
+body.light .in,body.light .set input,body.light .stepper button{background:#ffffff}
+body.light .live .lh{background:rgba(244,246,250,.92);border-color:var(--line)}
+body.light .todaycard{background:linear-gradient(135deg,#fff4df,#ffffff)}body.light .plancard{background:linear-gradient(135deg,#eef0ff,#ffffff)}
+body.light .coachcard{background:linear-gradient(135deg,#e6f6fd,#ffffff)}body.light .card.today{background:linear-gradient(135deg,rgba(var(--acR),.10),#ffffff)}
+body.light .tools button{background:#ffffff}
+body.light [style*="color:#fcd34d"],body.light [style*="color:#fde68a"],body.light [style*="color:#fbbf24"]{color:#a16207!important}
+body.light [style*="color:#fda4af"]{color:#be123c!important}body.light [style*="color:var(--ac3)"]{color:#15803d!important}
+body.light .card{border-color:var(--line)}
+body.light .chip.on,body.light .set.done input,body.light .sug.up,body.light .spi .b.up,body.light .tip{color:color-mix(in srgb,var(--ac) 70%,#000)}
+body.light .sug.down,body.light .spi .b.fix,body.light .set .n.wE,body.light .stx .pr{color:#92400e}
+body.light ul.err,body.light .btn.dan{color:#be123c}
+body.light svg text:is([fill="#fff"],[fill="#ffffff"],[fill="#eef2f9"]):not(.bog text):not(.bog-splash text){fill:var(--tx)}

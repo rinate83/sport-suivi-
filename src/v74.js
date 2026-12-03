@@ -27,7 +27,7 @@ async function shareImage(id) {
   const bg = g.createLinearGradient(0, 0, W_, H_); bg.addColorStop(0, '#0b1424'); bg.addColorStop(1, '#05070d'); g.fillStyle = bg; g.fillRect(0, 0, W_, H_);
   const glow = g.createRadialGradient(W_ * .85, 80, 10, W_ * .85, 80, 700); glow.addColorStop(0, 'rgba(34,197,94,.35)'); glow.addColorStop(1, 'rgba(34,197,94,0)'); g.fillStyle = glow; g.fillRect(0, 0, W_, H_);
   const F = (sz, wt = 800) => `${wt} ${sz}px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif`;
-  g.font = `34px 'Russo One', -apple-system, sans-serif`; g.fillStyle = '#eef2f9'; g.fillText('BOGA', 70, 110); g.fillStyle = '#22c55e'; g.fillText('TYR', 70 + g.measureText('BOGA').width, 110);
+  g.font = `34px 'Russo One', -apple-system, sans-serif`; g.fillStyle = '#eef2f9'; g.fillText('BOGA', 70, 110); g.fillStyle = (THEMES[S.theme] || THEMES.vert).ac; g.fillText('TYR', 70 + g.measureText('BOGA').width, 110);
   g.fillStyle = '#94a3b8'; g.font = F(30, 600); g.textAlign = 'right'; g.fillText(fmtDate(s.date, { weekday: 'long', day: 'numeric', month: 'long' }), W_ - 70, 110); g.textAlign = 'left';
   g.fillStyle = '#fff'; g.font = F(76, 900); const title = w ? `🔥 ${w.n}` : `${sp.ic} ${s.nom || sp.nom}`; let tt = title; while (g.measureText(tt).width > W_ - 140 && tt.length > 8) tt = tt.slice(0, -2); g.fillText(tt === title ? tt : tt + '…', 70, 230);
   if (S.profile.prenom) { g.fillStyle = '#94a3b8'; g.font = F(34, 600); g.fillText(`par ${S.profile.prenom}`, 70, 285); }
@@ -66,7 +66,7 @@ async function shareImage(id) {
   g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText('Bogatyr', 70, 1205); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText('Le coach qui s’adapte à ton corps', 70, 1250);
   const r = rankOf(); g.textAlign = 'right'; g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText(`${r.r.ic} ${r.r.n}`, W_ - 70, 1205); if (streak() > 1) { g.fillStyle = '#fb923c'; g.font = F(28, 700); g.fillText(`🔥 ${streak()} jours de suite`, W_ - 70, 1250); } g.textAlign = 'left';
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
-  const file = new File([blob], `apexfit-${s.date}.png`, { type: 'image/png' });
+  const file = new File([blob], `bogatyr-${s.date}.png`, { type: 'image/png' });
   closeSheet(); sendShare({ file, text: `${sp.ic} ${s.nom} sur Bogatyr` });
 }
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
@@ -110,7 +110,7 @@ async function friendHash() {
 const APP_LINK = (typeof location !== 'undefined' && /\.workers\.dev$/.test(location.hostname) ? location.origin : APP_HOST) + '/'; /* suit automatiquement l’adresse réelle */
 const APP_PITCH = 'Je m’entraîne avec Bogatyr 💪 Programmes, WOD, course GPS, test de capacités et rééducation adaptés à ta santé. Gratuit, sans compte, sans pub. Installe-la ici :';
 function shareAppCard() {
-  return `<div class="card" style="border-color:rgba(34,197,94,.55);background:linear-gradient(135deg,rgba(34,197,94,.14),rgba(56,189,248,.08))"><div class="row" style="gap:12px"><span style="font-size:30px">📣</span><div style="flex:1"><b>Partager Bogatyr à mes proches</b><div class="mu tiny">WhatsApp, Messages, Messenger, mail… ou un QR code à scanner.</div></div></div>
+  return `<div class="card" style="border-color:rgba(var(--acR),.55);background:linear-gradient(135deg,rgba(var(--acR),.14),rgba(56,189,248,.08))"><div class="row" style="gap:12px"><span style="font-size:30px">📣</span><div style="flex:1"><b>Partager Bogatyr à mes proches</b><div class="mu tiny">WhatsApp, Messages, Messenger, mail… ou un QR code à scanner.</div></div></div>
     <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="shareAppNow()">📤 Envoyer le lien</button><button class="btn" onclick="shareAppQr()">🔳 QR code</button></div></div>`;
 }
 function shareAppNow() { sendShare({ url: APP_LINK, text: APP_PITCH }); }

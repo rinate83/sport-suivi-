@@ -146,14 +146,14 @@ function penChips(cur) { return `<div class="chips" style="margin-top:6px">${PEN
 
 
 // ---------- Logo Bogatyr (logotype vectoriel : le casque remplace le O) ----------
-const WORDMARK = `<svg class="wm" viewBox="-2 0 526 106" role="img" aria-label="Bogatyr"><path d="M6.0 34.0H46.0Q55.800000000000004 34.0 60.400000000000006 38.45Q65.0 42.9 65.0 52.0Q65.0 58.0 62.400000000000006 61.75Q59.800000000000004 65.5 56.0 67.0Q64.10000000000001 69.19999999999999 67.0 77.8Q68.0 80.9 68.0 85.0Q68.0 94.8 63.400000000000006 99.4Q58.800000000000004 104.0 49.0 104.0H6.0ZM50.0 82.0Q50.0 76.0 44.0 76.0H24.0V90.0H44.0Q50.0 90.0 50.0 84.0ZM47.0 54.0Q47.0 48.0 41.0 48.0H24.0V62.0H41.0Q47.0 62.0 47.0 56.0Z" fill="#eef2f9"></path><g transform="translate(78.50 34.00) scale(70.000 70.000)">
+const WORDMARK = `<svg class="wm" viewBox="-2 0 526 106" role="img" aria-label="Bogatyr"><path d="M6.0 34.0H46.0Q55.800000000000004 34.0 60.400000000000006 38.45Q65.0 42.9 65.0 52.0Q65.0 58.0 62.400000000000006 61.75Q59.800000000000004 65.5 56.0 67.0Q64.10000000000001 69.19999999999999 67.0 77.8Q68.0 80.9 68.0 85.0Q68.0 94.8 63.400000000000006 99.4Q58.800000000000004 104.0 49.0 104.0H6.0ZM50.0 82.0Q50.0 76.0 44.0 76.0H24.0V90.0H44.0Q50.0 90.0 50.0 84.0ZM47.0 54.0Q47.0 48.0 41.0 48.0H24.0V62.0H41.0Q47.0 62.0 47.0 56.0Z" style="fill:var(--tx)"></path><g transform="translate(78.50 34.00) scale(70.000 70.000)">
 <path d="M0.5 -0.30 L0.565 0.03 L0.435 0.03 Z" style="fill:var(--ac)"></path><circle cx="0.5" cy="-0.32" r="0.05" style="fill:var(--ac)"></circle>
 <path d="M0.07 0.5 C0.07 0.2 0.28 0.05 0.5 0.01 C0.72 0.05 0.93 0.2 0.93 0.5 Z" style="fill:var(--ac)"></path>
 <path d="M0.5 0.06 L0.5 0.47" stroke="#070b14" stroke-width="0.03"></path>
 <rect x="0" y="0.47" width="1" height="0.13" rx="0.03" style="fill:var(--ac)"></rect>
 <path d="M0.04 0.63 L0.96 0.63 L0.96 0.86 Q0.5 1.1 0.04 0.86 Z" style="fill:var(--ac)"></path>
 <path d="M0.11 0.69 Q0.27 0.64 0.43 0.72 L0.43 0.8 Q0.27 0.75 0.11 0.81 Z M0.89 0.69 Q0.73 0.64 0.57 0.72 L0.57 0.8 Q0.73 0.75 0.89 0.81 Z" fill="#070b14"></path>
-<path d="M0.465 0.63 L0.465 0.99 M0.535 0.63 L0.535 0.99" stroke="#070b14" stroke-width="0.022"></path></g><path d="M222.0 102.5Q198.6 105.0 179.0 105.0Q169.2 105.0 164.6 100.4Q160.0 95.8 160.0 86.0V54.0Q160.0 43.5 164.75 38.75Q169.5 34.0 180.0 34.0H216.0V48.0H184.0Q178.0 48.0 178.0 54.0V86.0Q178.0 88.3 179.35 89.65Q180.7 91.0 183.0 91.0Q194.5 91.0 204.0 90.5V76.0H191.0V64.0H222.0ZM250.5 104.0H231.0L257.5 34.0H277.5L304.0 104.0H284.5L280.0 91.5H255.0ZM259.5 78.5H275.5L267.5 55.0ZM349.0 104.0H331.0V48.0H310.0V34.0H370.0V48.0H349.0ZM375.0 34.0H394.0L410.5 68.0L427.0 34.0H446.0L419.5 85.5V104.0H401.5V85.5ZM456.0 34.0H498.0Q508.5 34.0 513.25 38.75Q518.0 43.5 518.0 54.0V63.0Q518.0 71.3 515.25 75.9Q512.5 80.5 506.5 82.0L519.0 104.0H499.5L488.0 83.0H474.0V104.0H456.0ZM500.0 54.0Q500.0 48.0 494.0 48.0H474.0V69.0H494.0Q500.0 69.0 500.0 63.0Z" fill="#eef2f9"></path></svg>`;
+<path d="M0.465 0.63 L0.465 0.99 M0.535 0.63 L0.535 0.99" stroke="#070b14" stroke-width="0.022"></path></g><path d="M222.0 102.5Q198.6 105.0 179.0 105.0Q169.2 105.0 164.6 100.4Q160.0 95.8 160.0 86.0V54.0Q160.0 43.5 164.75 38.75Q169.5 34.0 180.0 34.0H216.0V48.0H184.0Q178.0 48.0 178.0 54.0V86.0Q178.0 88.3 179.35 89.65Q180.7 91.0 183.0 91.0Q194.5 91.0 204.0 90.5V76.0H191.0V64.0H222.0ZM250.5 104.0H231.0L257.5 34.0H277.5L304.0 104.0H284.5L280.0 91.5H255.0ZM259.5 78.5H275.5L267.5 55.0ZM349.0 104.0H331.0V48.0H310.0V34.0H370.0V48.0H349.0ZM375.0 34.0H394.0L410.5 68.0L427.0 34.0H446.0L419.5 85.5V104.0H401.5V85.5ZM456.0 34.0H498.0Q508.5 34.0 513.25 38.75Q518.0 43.5 518.0 54.0V63.0Q518.0 71.3 515.25 75.9Q512.5 80.5 506.5 82.0L519.0 104.0H499.5L488.0 83.0H474.0V104.0H456.0ZM500.0 54.0Q500.0 48.0 494.0 48.0H474.0V69.0H494.0Q500.0 69.0 500.0 63.0Z" style="fill:var(--tx)"></path></svg>`;
 
 // ---------- iOS 26 : la barre du bas « remonte » au milieu de l’écran en défilant ----------
 // Bug connu de WebKit (iOS 26) : après le clavier ou quand la barre de Safari se replie, les éléments
@@ -261,8 +261,74 @@ function themeApply(k) {
 function themeSet(k) { S.theme = k; save(); themeApply(k); haptic(10); render(); toast('🎨 Couleur : ' + THEMES[k].nom); }
 function themeCard() {
   const cur = S.theme || 'vert';
-  return `<div class="card"><b>🎨 Couleur de l’appli</b><span class="mu small" style="display:block;margin:2px 0 10px">Boutons, logo, graphiques et bannières</span><div class="theme-grid">${Object.entries(THEMES).map(([k, t]) => `<button class="theme-sw ${k === cur ? 'on' : ''}" onclick="themeSet('${k}')" aria-label="Couleur ${t.nom}" aria-pressed="${k === cur}"><i style="background:linear-gradient(135deg,${t.ac},${t.g2})"></i><span>${t.nom}</span></button>`).join('')}</div></div>`;
+  return `<div class="card"><b>🎨 Couleur de l’appli</b><span class="mu small" style="display:block;margin:2px 0 10px">Boutons, logo, graphiques et bannières</span><div class="theme-grid">${Object.entries(THEMES).map(([k, t]) => `<button class="theme-sw ${k === cur ? 'on' : ''}" onclick="themeSet('${k}')" aria-label="Couleur ${t.nom}" aria-pressed="${k === cur}"><i style="background:linear-gradient(135deg,${t.ac},${t.g2})"></i><span>${t.nom}</span></button>`).join('')}</div>
+    <div class="seg" style="margin-top:12px"><button class="${S.light ? '' : 'on'}" onclick="lightSet(false)">🌙 Sombre</button><button class="${S.light ? 'on' : ''}" onclick="lightSet(true)">☀️ Clair (soleil)</button></div></div>`;
 }
 
 // petit casque (en-tête, accueil) qui suit la couleur choisie
 function helmIcon(sz) { return `<svg class="helm-ic" width="${sz}" height="${sz}" viewBox="0 0 400 400" aria-hidden="true" style="color:var(--ac)"><rect width="400" height="400" rx="88" fill="#070b14"/>${bogHelm(92, 124, 216, 'currentColor')}</svg>`; }
+
+// ---------- Rappel de sauvegarde mensuel (les données ne vivent que sur le téléphone) ----------
+function backupDue() {
+  const L = S.sessions || []; if (L.length < 5) return false;
+  if (S.bkSnooze && S.bkSnooze > today()) return false;
+  const last = S.lastBackup || L.map(s => s.date).sort()[0]; return (Date.now() - parseD(last)) / 864e5 >= 30;
+}
+function backupCard() {
+  if (!backupDue()) return '';
+  const d = S.lastBackup ? `Dernière sauvegarde : ${fmtDate(S.lastBackup, { day: 'numeric', month: 'long' })}.` : 'Aucune sauvegarde pour l’instant.';
+  return `<div class="card bk-card"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:26px">💾</span><div style="flex:1"><b>Sauvegarde ton historique</b><div class="mu small" style="margin-top:2px">${d} Tes ${S.sessions.length} séances ne sont que sur ce téléphone : garde une copie dans Fichiers ou iCloud.</div></div></div>
+    <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="exportData()">💾 Sauvegarder</button><button class="btn ghost" onclick="S.bkSnooze=ymd(new Date(Date.now()+7*864e5));save();render()">Plus tard</button></div></div>`;
+}
+
+// ---------- Mode clair (soleil, extérieur) ----------
+function lightApply() { try { document.body.classList.toggle('light', !!S.light); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', S.light ? '#f4f6fa' : '#070b14'); } catch (e) {} }
+function lightSet(v) { S.light = !!v; save(); lightApply(); render(); toast(v ? '☀️ Mode clair' : '🌙 Mode sombre'); }
+
+// ---------- Effort de fin de séance : 10 boutons au lieu du curseur ----------
+function rpeBtns(id, v = 7) {
+  return `<div class="rpe-row" role="group" aria-label="Effort de 1 à 10">${Array.from({ length: 10 }, (_, i) => `<button type="button" class="rpe-b ${i + 1 === v ? 'on' : ''}" onclick="const r=$('#${id}');r.value=${i + 1};r.dispatchEvent(new Event('input'));[...this.parentNode.children].forEach(b=>b.classList.remove('on'));this.classList.add('on')">${i + 1}</button>`).join('')}</div><div class="row mu tiny" style="justify-content:space-between;margin-top:4px"><span>très facile</span><span>maximum</span></div>`;
+}
+
+// ---------- Récap de la semaine à partager (image) ----------
+async function weekRecapImage(off = 0) {
+  const w = weekStats(off), L = w.L || [], a = w.a, b = new Date(a); b.setDate(b.getDate() + 6);
+  const t = THEMES[S.theme] || THEMES.vert, W_ = 1080, H_ = 1350, c = document.createElement('canvas'); c.width = W_; c.height = H_; const g = c.getContext('2d');
+  try { await document.fonts.load("40px 'Russo One'"); } catch (e) {}
+  const F = (sz, wt = 800) => `${wt} ${sz}px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif`, RU = sz => `${sz}px 'Russo One', -apple-system, sans-serif`;
+  const bg = g.createLinearGradient(0, 0, W_, H_); bg.addColorStop(0, '#0b1424'); bg.addColorStop(1, '#05070d'); g.fillStyle = bg; g.fillRect(0, 0, W_, H_);
+  g.fillStyle = t.ac; g.globalAlpha = .12; g.beginPath(); g.moveTo(0, 980); g.lineTo(W_, 760); g.lineTo(W_, 900); g.lineTo(0, 1120); g.fill(); g.globalAlpha = 1;
+  g.font = RU(34); g.fillStyle = '#eef2f9'; g.fillText('BOGA', 70, 110); g.fillStyle = t.ac; g.fillText('TYR', 70 + g.measureText('BOGA').width, 110);
+  g.textAlign = 'right'; g.fillStyle = '#94a3b8'; g.font = F(30, 600); g.fillText(`${fmtDate(ymd(a), { day: 'numeric', month: 'short' })} → ${fmtDate(ymd(b), { day: 'numeric', month: 'short' })}`, W_ - 70, 110); g.textAlign = 'left';
+  g.fillStyle = '#fff'; g.font = RU(96); g.fillText('MA SEMAINE', 70, 250); if (S.profile.prenom) { g.fillStyle = '#94a3b8'; g.font = F(34, 600); g.fillText(S.profile.prenom, 74, 305); }
+  // 7 jours
+  const days = 'LMMJVSD', bw = (W_ - 140 - 6 * 18) / 7;
+  for (let i = 0; i < 7; i++) { const d = new Date(a); d.setDate(d.getDate() + i); const n = L.filter(s => s.date === ymd(d)), m = n.reduce((x, s) => x + (+s.dur || 0), 0), hh = Math.max(14, Math.min(220, m * 2.2)), x = 70 + i * (bw + 18);
+    g.fillStyle = n.length ? t.ac : 'rgba(255,255,255,.08)'; rr(g, x, 600 - hh, bw, hh, Math.min(18, hh / 2)); g.fill(); g.fillStyle = '#94a3b8'; g.font = F(28, 700); g.textAlign = 'center'; g.fillText(days[i], x + bw / 2, 645); g.textAlign = 'left'; }
+  // chiffres
+  const vol = L.reduce((x, s) => x + (s.items ? volKg(s) : 0), 0), pr = L.reduce((x, s) => x + (s.items || []).reduce((y, it) => y + (Array.isArray(it.sets) ? it.sets.filter(z => z.pr).length : 0), 0), 0);
+  const st = [[String(w.n), w.n > 1 ? 'séances' : 'séance'], [hmin(w.min) || '0 min', 'd’entraînement']];
+  if (w.km) st.push([w.km.toFixed(1).replace('.', ',') + ' km', 'parcourus']); if (vol) st.push([vol >= 1000 ? (vol / 1000).toFixed(1).replace('.', ',') + ' t' : Math.round(vol) + ' kg', 'soulevés']); if (pr) st.push([String(pr), pr > 1 ? 'records' : 'record']);
+  const S4 = st.slice(0, 4), cw = (W_ - 120) / S4.length;
+  S4.forEach(([v, l], i) => { const x = 60 + i * cw + cw / 2; g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = RU(S4.length > 3 ? 64 : 76); g.fillText(v, x, 800); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText(l.toUpperCase(), x, 850); }); g.textAlign = 'left';
+  const sk = streak(); if (sk > 1) { g.fillStyle = t.ac2; g.font = F(40, 800); g.textAlign = 'center'; g.fillText(`🔥 ${sk} jours d’affilée`, W_ / 2, 980); g.textAlign = 'left'; }
+  g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(60, 1130, W_ - 120, 2);
+  g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText('Bogatyr', 70, 1205); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText('Le coach qui s’adapte à ton corps', 70, 1250);
+  const blob = await new Promise(res => c.toBlob(res, 'image/png')), file = new File([blob], `bogatyr-semaine-${ymd(a)}.png`, { type: 'image/png' });
+  sendShare({ file, text: `Ma semaine sur Bogatyr : ${w.n} séance${w.n > 1 ? 's' : ''}, ${hmin(w.min)}` });
+}
+
+// ---------- Badges des héros (bogatyrs) ----------
+function heroGap() { const D = [...new Set(S.sessions.map(s => s.date))].sort(); for (let i = 1; i < D.length; i++) if ((parseD(D[i]) - parseD(D[i - 1])) / 864e5 >= 30) return 1; return 0; }
+function heroPrWeek() { const m = {}; S.sessions.forEach(s => (s.items || []).forEach(it => (Array.isArray(it.sets) ? it.sets : []).forEach(z => { if (z.pr) { const k = ymd(monday(parseD(s.date))); m[k] = (m[k] || 0) + 1; } }))); return Math.max(0, ...Object.values(m)); }
+function heroWeeks2() { let best = 0, cur = 0; for (let k = 52; k >= 0; k--) { if (weekStats(-k).n >= 2) { cur++; best = Math.max(best, cur); } else cur = 0; } return best; }
+const HERO_IDS = ['h_ilya', 'h_dobr', 'h_alio', 'h_svia', 'h_miko'];
+BADGE_CAT.heros = '🛡️ Bogatyrs';
+BADGES2.push(
+  ['h_ilya', '🛡️', 'Ilya Mouromets', 'Reprendre après 30 jours de pause', () => [heroGap(), 1], 'heros'],
+  ['h_dobr', '🐉', 'Dobrynia', '3 records battus la même semaine', () => [heroPrWeek(), 3], 'heros'],
+  ['h_alio', '🎯', 'Aliocha Popovitch', 'Pratiquer 5 sports différents', () => [new Set(S.sessions.map(x => x.sport)).size, 5], 'heros'],
+  ['h_svia', '⛰️', 'Sviatogor', '250 tonnes soulevées au total', () => [Math.floor(tonnage() / 1000), 250], 'heros'],
+  ['h_miko', '🌾', 'Mikoula le laboureur', '12 semaines d’affilée à 2 séances ou plus', () => [heroWeeks2(), 12], 'heros'],
+  ['h_bog', '👑', 'Vrai bogatyr', 'Débloquer les 5 héros', () => [HERO_IDS.filter(id => (S.badges || []).includes(id)).length, 5], 'heros']
+);

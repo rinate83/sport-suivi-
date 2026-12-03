@@ -40,7 +40,7 @@ function guideWalkRun(c, m, k) { const g = { id: 'wr', n: `${k} × ${c} min cour
 const STARTS = { debut: ['🌱', 'Je débute ou je reprends après longtemps'], peu: ['🙂', 'Je bouge un peu (1 fois par semaine environ)'], regulier: ['💪', 'Je m’entraîne régulièrement'], athlete: ['🏆', 'Je suis très entraîné(e) / athlète'] };
 function startCard() {
   if (S.profile.start || S.sessions.length >= 3) return '';
-  return `<div class="card" style="border-color:rgba(34,197,94,.45)"><b>👋 Bienvenue ! D’où partez-vous ?</b><div class="mu small" style="margin:4px 0 8px">Pour vous proposer le bon point de départ, sans vous brusquer.</div>${Object.entries(STARTS).map(([k, [e, l]]) => `<button class="li" onclick="startChoose('${k}')"><span class="em">${e}</span><span class="t"><b>${l}</b></span>${ic('right')}</button>`).join('')}</div>`;
+  return `<div class="card" style="border-color:rgba(var(--acR),.45)"><b>👋 Bienvenue ! D’où partez-vous ?</b><div class="mu small" style="margin:4px 0 8px">Pour vous proposer le bon point de départ, sans vous brusquer.</div>${Object.entries(STARTS).map(([k, [e, l]]) => `<button class="li" onclick="startChoose('${k}')"><span class="em">${e}</span><span class="t"><b>${l}</b></span>${ic('right')}</button>`).join('')}</div>`;
 }
 function startChoose(k) {
   S.profile.start = k; S.easy = k === 'debut' || k === 'peu'; save();
@@ -58,7 +58,7 @@ function beginnerCard() {
   const steps = [['Choisir un programme', !!S.prog], ['Faire sa 1re séance', n >= 1], ['3 séances dans la même semaine', weekStats(0).n >= 3 || weeksOk() >= 1], ['Remplir sa forme du jour', Object.keys(S.ready || {}).length > 0], ['Noter son poids ou une photo', (S.body || []).length > 0], ['10 séances', n >= 10]];
   const d = steps.filter(s => s[1]).length;
   return `<div class="card"><div class="row" style="justify-content:space-between"><b>🌱 Mon parcours débutant</b><span class="mu tiny">${d}/${steps.length}</span></div><div class="pbar" style="margin:8px 0"><i style="width:${Math.round(d / steps.length * 100)}%"></i></div>
-    ${steps.map(([l, ok]) => `<div class="small" style="padding:3px 0;${ok ? 'color:#4ade80' : ''}">${ok ? '✅' : '⬜'} ${l}</div>`).join('')}<p class="mu tiny" style="margin:6px 0 0">${['Chaque champion a commencé par une première séance.', 'Bravo pour ce premier pas ! Le plus dur est fait.', 'Vous êtes lancé(e) : visez 3 séances cette semaine.', 'La régularité paie : vos progrès arrivent vite au début.'][Math.min(3, Math.floor(n / 3))]}</p></div>`;
+    ${steps.map(([l, ok]) => `<div class="small" style="padding:3px 0;${ok ? 'color:var(--ac2)' : ''}">${ok ? '✅' : '⬜'} ${l}</div>`).join('')}<p class="mu tiny" style="margin:6px 0 0">${['Chaque champion a commencé par une première séance.', 'Bravo pour ce premier pas ! Le plus dur est fait.', 'Vous êtes lancé(e) : visez 3 séances cette semaine.', 'La régularité paie : vos progrès arrivent vite au début.'][Math.min(3, Math.floor(n / 3))]}</p></div>`;
 }
 // plus facile : échelon précédent de la progression, sinon une alternative de niveau plus bas
 function easierOf(mv) {

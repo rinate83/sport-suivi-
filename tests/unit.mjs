@@ -406,5 +406,14 @@ await t('couleurs de l’appli (thèmes)', () => {
   assert.equal(rgbOf('#22c55e'), '34,197,94'); themeApply('bleu'); assert.equal(BG.r, THEMES.bleu.bg); themeApply('vert');
   assert.ok(/Turquoise/.test(themeCard()));
 });
+await t('rappel de sauvegarde, effort en boutons, badges des héros', () => {
+  const st = S(), sv = [st.sessions, st.lastBackup, st.bkSnooze];
+  st.sessions = Array.from({ length: 6 }, (_, i) => ({ id: 'b' + i, date: '2026-01-0' + (i + 1), sport: 'muscu', dur: 30 })); delete st.lastBackup; delete st.bkSnooze;
+  assert.equal(backupDue(), true); st.lastBackup = today(); assert.equal(backupDue(), false);
+  assert.equal((rpeBtns('fiR', 7).match(/rpe-b/g) || []).length, 10);
+  st.sessions = [{ id: 'x1', date: '2026-01-01', sport: 'muscu', dur: 30 }, { id: 'x2', date: '2026-03-01', sport: 'muscu', dur: 30 }]; assert.equal(heroGap(), 1);
+  assert.ok(BADGES2.some(b => b[0] === 'h_bog') && BADGE_CAT.heros);
+  [st.sessions, st.lastBackup, st.bkSnooze] = sv;
+});
 console.log(`\n${ok} tests réussis`);
 

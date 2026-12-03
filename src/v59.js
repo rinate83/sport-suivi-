@@ -89,7 +89,7 @@ function rehSheet() {
 function rehProgHtml(p) {
   return `<div class="tip" style="border-color:rgba(245,158,11,.5)">🩺 <b>Quand commencer :</b> ${esc(p.start)}</div>
     <h3 class="sec">Les phases</h3>${p.phases.map(([n, w, c], i) => `<div class="kpi" style="margin-top:8px"><b>${i + 1}. ${esc(n)}</b> <span class="mu tiny">· ${w} semaine${w > 1 ? 's' : ''}</span><div class="mu small" style="margin-top:3px">✅ Pour passer à la suite : ${esc(c)}</div></div>`).join('')}
-    <label class="row" style="gap:10px;margin-top:14px;font-weight:650"><input type="checkbox" id="rehOk" style="width:22px;height:22px;accent-color:#22c55e"> J’ai l’accord de mon médecin ou de mon kiné pour ce programme</label>`;
+    <label class="row" style="gap:10px;margin-top:14px;font-weight:650"><input type="checkbox" id="rehOk" style="width:22px;height:22px;accent-color:var(--ac)"> J’ai l’accord de mon médecin ou de mon kiné pour ce programme</label>`;
 }
 function rehStart(id) { if (!$('#rehOk') || !$('#rehOk').checked) return toast('Cochez d’abord l’accord de votre médecin ou kiné'); S.prog = { id, start: today(), done: [] }; save(); closeSheet(); go('home'); toast('🩹 Programme lancé. Allez-y doucement : la douleur guide la progression.', 4000); }
 const isRehSession = () => L && L.src && L.src.type === 'prog' && S.prog && /^reh_/.test(S.prog.id);
