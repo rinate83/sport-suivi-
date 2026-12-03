@@ -2,7 +2,7 @@
 
 **Pour qui ?** Toute personne qui veut s’entraîner sans se blesser : débutants, sportifs confirmés, personnes qui reprennent après une blessure, une opération ou une grossesse. Programmes, tests de capacités et rééducation adaptés aux antécédents de santé. Gratuit, sans compte, sans pub.
 
-Application web installable (iPhone : Safari › Partager › Sur l’écran d’accueil). Adresse : https://sport-suivi.rtoukbaev.workers.dev
+Application web installable (iPhone : Safari › Partager › Sur l’écran d’accueil).
 
 **Vos données restent sur votre téléphone.** Rien n’est envoyé sans votre accord. Les options en ligne (sauvegarde chiffrée de bout en bout, groupes d’amis, coach, notifications) sont facultatives et demandent un consentement explicite ; voir [serveur/LISEZMOI.md](serveur/LISEZMOI.md).
 

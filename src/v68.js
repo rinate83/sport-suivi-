@@ -4,7 +4,8 @@
 //  • sauvegarde en ligne CHIFFRÉE sur le téléphone avec un code secret : le serveur ne peut pas lire les données
 // Sans serveur configuré, l’appli fonctionne exactement comme avant (100 % sur le téléphone).
 // =====================================================================
-const SRV_DEF = typeof location !== 'undefined' && /\.workers\.dev$/.test(location.hostname) ? location.origin : 'https://sport-suivi.rtoukbaev.workers.dev'; // serveur de l’appli (modifiable dans les réglages)
+const APP_HOST = 'https://sport-suivi.rtoukbaev.workers.dev'; /* SEULE adresse à changer si le sous-domaine Cloudflare change */
+const SRV_DEF = typeof location !== 'undefined' && /\.workers\.dev$/.test(location.hostname) ? location.origin : APP_HOST; // serveur de l’appli (modifiable dans les réglages)
 const SRV = () => (S.server == null ? SRV_DEF : S.server).replace(/\/+$/, '').replace(/\/api$/, '');
 async function srv(path, opt = {}) {
   if (!SRV()) throw new Error('Aucun serveur configuré');

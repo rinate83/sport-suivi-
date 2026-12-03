@@ -107,7 +107,7 @@ async function friendHash() {
 }
 
 // ---------- partager l’appli à ses proches (Profil) ----------
-const APP_LINK = 'https://sport-suivi.rtoukbaev.workers.dev/';
+const APP_LINK = (typeof location !== 'undefined' && /\.workers\.dev$/.test(location.hostname) ? location.origin : APP_HOST) + '/'; /* suit automatiquement l’adresse réelle */
 const APP_PITCH = 'Je m’entraîne avec ApexFit 💪 Programmes, WOD, course GPS, test de capacités et rééducation adaptés à ta santé. Gratuit, sans compte, sans pub. Installe-la ici :';
 function shareAppCard() {
   return `<div class="card" style="border-color:rgba(34,197,94,.55);background:linear-gradient(135deg,rgba(34,197,94,.14),rgba(56,189,248,.08))"><div class="row" style="gap:12px"><span style="font-size:30px">📣</span><div style="flex:1"><b>Partager ApexFit à mes proches</b><div class="mu tiny">WhatsApp, Messages, Messenger, mail… ou un QR code à scanner.</div></div></div>

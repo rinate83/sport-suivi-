@@ -4037,7 +4037,8 @@ function mesMonthly() {
 //  • sauvegarde en ligne CHIFFRÉE sur le téléphone avec un code secret : le serveur ne peut pas lire les données
 // Sans serveur configuré, l’appli fonctionne exactement comme avant (100 % sur le téléphone).
 // =====================================================================
-const SRV_DEF = typeof location !== 'undefined' && /\.workers\.dev$/.test(location.hostname) ? location.origin : 'https://sport-suivi.rtoukbaev.workers.dev'; // serveur de l’appli (modifiable dans les réglages)
+const APP_HOST = 'https://sport-suivi.rtoukbaev.workers.dev'; /* SEULE adresse à changer si le sous-domaine Cloudflare change */
+const SRV_DEF = typeof location !== 'undefined' && /\.workers\.dev$/.test(location.hostname) ? location.origin : APP_HOST; // serveur de l’appli (modifiable dans les réglages)
 const SRV = () => (S.server == null ? SRV_DEF : S.server).replace(/\/+$/, '').replace(/\/api$/, '');
 async function srv(path, opt = {}) {
   if (!SRV()) throw new Error('Aucun serveur configuré');
@@ -5038,7 +5039,7 @@ async function friendHash() {
 }
 
 // ---------- partager l’appli à ses proches (Profil) ----------
-const APP_LINK = 'https://sport-suivi.rtoukbaev.workers.dev/';
+const APP_LINK = (typeof location !== 'undefined' && /\.workers\.dev$/.test(location.hostname) ? location.origin : APP_HOST) + '/'; /* suit automatiquement l’adresse réelle */
 const APP_PITCH = 'Je m’entraîne avec ApexFit 💪 Programmes, WOD, course GPS, test de capacités et rééducation adaptés à ta santé. Gratuit, sans compte, sans pub. Installe-la ici :';
 function shareAppCard() {
   return `<div class="card" style="border-color:rgba(34,197,94,.55);background:linear-gradient(135deg,rgba(34,197,94,.14),rgba(56,189,248,.08))"><div class="row" style="gap:12px"><span style="font-size:30px">📣</span><div style="flex:1"><b>Partager ApexFit à mes proches</b><div class="mu tiny">WhatsApp, Messages, Messenger, mail… ou un QR code à scanner.</div></div></div>
