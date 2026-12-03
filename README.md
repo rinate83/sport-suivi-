@@ -15,6 +15,10 @@ Application web installable (iPhone : Safari › Partager › Sur l’écran d�
 - **Suivi** : records, pesée mensuelle et check-list, bilan PDF mensuel, défi du mois entre amis
 - **Modifier une séance** enregistrée : date, durée, séries, charges, exercices
 
+## Marque
+
+Le dossier `marque/` contient le logo en vectoriel (SVG, PDF) et en PNG : version couleur, sur fond clair, 1 couleur blanc ou noir (casque évidé, prêt pour la sérigraphie ou la broderie), version empilée et casque seul.
+
 ## Développement
 
 - Le code est dans `src/` ; `./build.sh` assemble `index.html`, vérifie la syntaxe et les doublons de noms, et génère `sw.js` (cache hors connexion).

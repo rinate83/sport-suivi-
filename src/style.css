@@ -478,3 +478,6 @@ body:has(#gps) .sheet-bg{z-index:250}
 .streak{white-space:nowrap;flex-shrink:0}
 .btn.sm{position:relative;min-height:38px}.btn.sm::after{content:'';position:absolute;inset:-4px}
 .set input{min-height:40px}
+/* logotype Bogatyr */
+#top b .wm{height:19px;width:auto;display:block;margin:3px 0 2px}
+.land-wm .wm{height:46px;width:auto;display:block;margin:0 auto}

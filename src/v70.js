@@ -20,7 +20,7 @@ function landingShow(fromProfile) {
     ['🧑‍🏫', 'Mode coach', 'Votre coach suit vos séances et vous envoie votre programme.'],
     ['🔒', 'Privé par défaut', 'Pas de compte, pas de pub, pas de pistage. Sauvegarde en ligne chiffrée si vous le voulez.']];
   el.innerHTML = `<div class="land">
-    <div class="land-hero"><div class="land-logo">${typeof emblem === 'function' ? emblem(3, 64) : '⚡'}</div><div class="land-brand">BOGA<span>TYR</span></div>
+    <div class="land-hero"><div class="land-logo"><img src="icons/icon.svg" alt="" width="72" height="72" style="border-radius:18px"></div><div class="land-brand land-wm">${WORDMARK}</div>
       <h1>${SLOGAN}</h1><p>${SUB}</p>
       <button class="btn pri land-cta" onclick="landStart()">Commencer gratuitement</button>
       <button class="btn ghost w" style="margin-top:8px" onclick="landClose();syncRestoreForm()">J’ai déjà mes données (code de sauvegarde)</button>

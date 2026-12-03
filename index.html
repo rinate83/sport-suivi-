@@ -499,6 +499,9 @@ body:has(#gps) .sheet-bg{z-index:250}
 .streak{white-space:nowrap;flex-shrink:0}
 .btn.sm{position:relative;min-height:38px}.btn.sm::after{content:'';position:absolute;inset:-4px}
 .set input{min-height:40px}
+/* logotype Bogatyr */
+#top b .wm{height:19px;width:auto;display:block;margin:3px 0 2px}
+.land-wm .wm{height:46px;width:auto;display:block;margin:0 auto}
 
 </style>
 </head>
@@ -2752,8 +2755,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '8.2', APP_DATE = '2026-12-02';
+const APP_VERSION = '8.3', APP_DATE = '2026-12-02';
 const CHANGELOG = [
+  ['8.3', '03/12/2026', 'Nouveau logo Bogatyr : le casque du bogatyr remplace le O. Nouvelle icône d’appli (le casque), logo dans l’en-tête et sur l’accueil. Fichiers d’impression dans le dossier marque/.'],
   ['8.2', '03/12/2026', 'L’appli s’appelle désormais Bogatyr (богатырь, le héros-guerrier des légendes russes). Nouvelle adresse : sport-suivi.bogatyr.workers.dev. Vos données et vos sauvegardes restent compatibles.'],
   ['8.1.1', '03/12/2026', 'Bouton « 💾 Tout sauvegarder (un seul fichier) » en tête de Sauvegarde et données : toutes les séances depuis le début, photos, tracés GPS (désormais inclus) et réglages ; restauration complète.'],
   ['8.1', '02/12/2026', 'Pénalités : bouton « 💪 Faire ma pénalité » (accueil et Progrès), lancement direct (burpees, pompes, gainage, course, séance bonus ou la vôtre), pénalité marquée « Faite » et non comptée dans l’objectif de la semaine ; pénalités toutes prêtes et objectifs modifiables. Jusqu’à 7 séances par semaine partout (programme sur mesure en PPL × 2, + récup active le 7ᵉ jour).'],
@@ -4219,7 +4223,7 @@ function landingShow(fromProfile) {
     ['🧑‍🏫', 'Mode coach', 'Votre coach suit vos séances et vous envoie votre programme.'],
     ['🔒', 'Privé par défaut', 'Pas de compte, pas de pub, pas de pistage. Sauvegarde en ligne chiffrée si vous le voulez.']];
   el.innerHTML = `<div class="land">
-    <div class="land-hero"><div class="land-logo">${typeof emblem === 'function' ? emblem(3, 64) : '⚡'}</div><div class="land-brand">BOGA<span>TYR</span></div>
+    <div class="land-hero"><div class="land-logo"><img src="icons/icon.svg" alt="" width="72" height="72" style="border-radius:18px"></div><div class="land-brand land-wm">${WORDMARK}</div>
       <h1>${SLOGAN}</h1><p>${SUB}</p>
       <button class="btn pri land-cta" onclick="landStart()">Commencer gratuitement</button>
       <button class="btn ghost w" style="margin-top:8px" onclick="landClose();syncRestoreForm()">J’ai déjà mes données (code de sauvegarde)</button>
@@ -6312,6 +6316,17 @@ function penCard(missed) {
 }
 function penChips(cur) { return `<div class="chips" style="margin-top:6px">${PEN.map(p => `<button type="button" class="chip ${cur === p.t ? 'on' : ''}" onclick="$('#gP').value='${p.t}';[...this.parentNode.children].forEach(c=>c.classList.remove('on'));this.classList.add('on')">${p.ic} ${p.t}</button>`).join('')}</div>`; }
 
+
+// ---------- Logo Bogatyr (logotype vectoriel : le casque remplace le O) ----------
+const WORDMARK = `<svg class="wm" viewBox="-2 0 526 106" role="img" aria-label="Bogatyr"><path d="M6.0 34.0H46.0Q55.800000000000004 34.0 60.400000000000006 38.45Q65.0 42.9 65.0 52.0Q65.0 58.0 62.400000000000006 61.75Q59.800000000000004 65.5 56.0 67.0Q64.10000000000001 69.19999999999999 67.0 77.8Q68.0 80.9 68.0 85.0Q68.0 94.8 63.400000000000006 99.4Q58.800000000000004 104.0 49.0 104.0H6.0ZM50.0 82.0Q50.0 76.0 44.0 76.0H24.0V90.0H44.0Q50.0 90.0 50.0 84.0ZM47.0 54.0Q47.0 48.0 41.0 48.0H24.0V62.0H41.0Q47.0 62.0 47.0 56.0Z" fill="#efe6d2"></path><g transform="translate(78.50 34.00) scale(70.000 70.000)">
+<path d="M0.5 -0.30 L0.565 0.03 L0.435 0.03 Z" fill="#b3201f"></path><circle cx="0.5" cy="-0.32" r="0.05" fill="#b3201f"></circle>
+<path d="M0.07 0.5 C0.07 0.2 0.28 0.05 0.5 0.01 C0.72 0.05 0.93 0.2 0.93 0.5 Z" fill="#b3201f"></path>
+<path d="M0.5 0.06 L0.5 0.47" stroke="#0a0a0a" stroke-width="0.03"></path>
+<rect x="0" y="0.47" width="1" height="0.13" rx="0.03" fill="#b3201f"></rect>
+<path d="M0.04 0.63 L0.96 0.63 L0.96 0.86 Q0.5 1.1 0.04 0.86 Z" fill="#b3201f"></path>
+<path d="M0.11 0.69 Q0.27 0.64 0.43 0.72 L0.43 0.8 Q0.27 0.75 0.11 0.81 Z M0.89 0.69 Q0.73 0.64 0.57 0.72 L0.57 0.8 Q0.73 0.75 0.89 0.81 Z" fill="#0a0a0a"></path>
+<path d="M0.465 0.63 L0.465 0.99 M0.535 0.63 L0.535 0.99" stroke="#0a0a0a" stroke-width="0.022"></path></g><path d="M222.0 102.5Q198.6 105.0 179.0 105.0Q169.2 105.0 164.6 100.4Q160.0 95.8 160.0 86.0V54.0Q160.0 43.5 164.75 38.75Q169.5 34.0 180.0 34.0H216.0V48.0H184.0Q178.0 48.0 178.0 54.0V86.0Q178.0 88.3 179.35 89.65Q180.7 91.0 183.0 91.0Q194.5 91.0 204.0 90.5V76.0H191.0V64.0H222.0ZM250.5 104.0H231.0L257.5 34.0H277.5L304.0 104.0H284.5L280.0 91.5H255.0ZM259.5 78.5H275.5L267.5 55.0ZM349.0 104.0H331.0V48.0H310.0V34.0H370.0V48.0H349.0ZM375.0 34.0H394.0L410.5 68.0L427.0 34.0H446.0L419.5 85.5V104.0H401.5V85.5ZM456.0 34.0H498.0Q508.5 34.0 513.25 38.75Q518.0 43.5 518.0 54.0V63.0Q518.0 71.3 515.25 75.9Q512.5 80.5 506.5 82.0L519.0 104.0H499.5L488.0 83.0H474.0V104.0H456.0ZM500.0 54.0Q500.0 48.0 494.0 48.0H474.0V69.0H494.0Q500.0 69.0 500.0 63.0Z" fill="#efe6d2"></path></svg>`;
+
 </script>
 <script>
 const APEX_ID = 'apexfit-rinate83-7f3c9e'; // empreinte de l’auteur original
@@ -6399,7 +6414,7 @@ function render() {
   $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || ((v === 'sport' || v === 'charges') && b.dataset.v === 'sports') || ((v === 'lib' || v === 'wods') && b.dataset.v === 'programmes') || ((v === 'defis' || v === 'coach') && b.dataset.v === 'sports')));
   const back = ['sport', 'lib', 'defis', 'charges'].includes(v), bT = v === 'lib' ? '📚 Exercices' : v === 'defis' ? '🏆 Défis' : v === 'charges' ? '📈 Charges' : '';
   $('#top').innerHTML = `${back ? `<button class="back" onclick="route.v === 'defis' || route.v === 'coach' ? go('sports', { t: 'amis' }) : go(route.v === 'sport' || route.v === 'charges' ? 'sports' : route.v === 'lib' || route.v === 'wods' ? 'programmes' : 'home')">${ic('left')}</button>` : '<img src="icons/icon.svg" alt="">'}
-    <div><b>${back ? esc(bT || SPORTS[route.sp].ic + ' ' + SPORTS[route.sp].nom) : 'BOGA<span>TYR</span>'}</b><small>${back ? (bT ? 'Bogatyr' : 'Suivi, mouvements, séances types') : greeting()}</small></div>
+    <div><b>${back ? esc(bT || SPORTS[route.sp].ic + ' ' + SPORTS[route.sp].nom) : WORDMARK}</b><small>${back ? (bT ? 'Bogatyr' : 'Suivi, mouvements, séances types') : greeting()}</small></div>
     <button class="srch" onclick="searchSheet()" aria-label="Rechercher">🔍</button><div class="streak ${streak() ? 'hot' : ''}">${ic('flame')}<span>${streak()} j</span></div>`;
   try { ({ home: vHome, sports: vProgres, sport: vSport, programmes: vProgrammes, profil: vProfil, coach: vCoach, wods: vWods, lib: vLib, defis: vDefis, charges: vCharges })[v](); if (v !== 'charges') $('#view').insertAdjacentHTML('beforeend', versionFooter());
   enhance(); if ($('#svSt')) saveStatusHtml().then(h => { const e = $('#svSt'); if (e) e.innerHTML = h; });
