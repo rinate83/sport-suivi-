@@ -27,7 +27,7 @@ async function shareImage(id) {
   const bg = g.createLinearGradient(0, 0, W_, H_); bg.addColorStop(0, '#0b1424'); bg.addColorStop(1, '#05070d'); g.fillStyle = bg; g.fillRect(0, 0, W_, H_);
   const glow = g.createRadialGradient(W_ * .85, 80, 10, W_ * .85, 80, 700); glow.addColorStop(0, 'rgba(34,197,94,.35)'); glow.addColorStop(1, 'rgba(34,197,94,0)'); g.fillStyle = glow; g.fillRect(0, 0, W_, H_);
   const F = (sz, wt = 800) => `${wt} ${sz}px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif`;
-  g.fillStyle = '#94a3b8'; g.font = F(34, 900); g.fillText('APEX', 70, 110); g.fillStyle = '#22c55e'; g.fillText('FIT', 70 + g.measureText('APEX').width, 110);
+  g.font = `34px 'Russo One', -apple-system, sans-serif`; g.fillStyle = '#eef2f9'; g.fillText('BOGA', 70, 110); g.fillStyle = '#22c55e'; g.fillText('TYR', 70 + g.measureText('BOGA').width, 110);
   g.fillStyle = '#94a3b8'; g.font = F(30, 600); g.textAlign = 'right'; g.fillText(fmtDate(s.date, { weekday: 'long', day: 'numeric', month: 'long' }), W_ - 70, 110); g.textAlign = 'left';
   g.fillStyle = '#fff'; g.font = F(76, 900); const title = w ? `🔥 ${w.n}` : `${sp.ic} ${s.nom || sp.nom}`; let tt = title; while (g.measureText(tt).width > W_ - 140 && tt.length > 8) tt = tt.slice(0, -2); g.fillText(tt === title ? tt : tt + '…', 70, 230);
   if (S.profile.prenom) { g.fillStyle = '#94a3b8'; g.font = F(34, 600); g.fillText(`par ${S.profile.prenom}`, 70, 285); }

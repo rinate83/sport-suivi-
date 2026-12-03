@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '8.4', APP_DATE = '2026-12-02';
+const APP_VERSION = '8.5', APP_DATE = '2026-12-02';
 const CHANGELOG = [
+  ['8.5', '03/12/2026', 'Retour au thème vert. Logo, icône, bannières et écran « Au combat ! » passent au vert Bogatyr.'],
   ['8.4', '03/12/2026', 'Fini le manga : bannières Bogatyr (proverbes russes, mot du jour, légendes des bogatyrs) et écran « Au combat ! » au départ de séance et sur les records. Nouvelle icône forcée (casque).'],
   ['8.3.1', '03/12/2026', 'iPhone (iOS 26) : la barre du bas ne remonte plus au milieu de l’écran en défilant ; elle se cache quand le clavier est ouvert.'],
   ['8.3', '03/12/2026', 'Nouveau logo Bogatyr : le casque du bogatyr remplace le O. Nouvelle icône d’appli (le casque), logo dans l’en-tête et sur l’accueil. Fichiers d’impression dans le dossier marque/.'],

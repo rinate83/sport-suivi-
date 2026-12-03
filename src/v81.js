@@ -146,14 +146,14 @@ function penChips(cur) { return `<div class="chips" style="margin-top:6px">${PEN
 
 
 // ---------- Logo Bogatyr (logotype vectoriel : le casque remplace le O) ----------
-const WORDMARK = `<svg class="wm" viewBox="-2 0 526 106" role="img" aria-label="Bogatyr"><path d="M6.0 34.0H46.0Q55.800000000000004 34.0 60.400000000000006 38.45Q65.0 42.9 65.0 52.0Q65.0 58.0 62.400000000000006 61.75Q59.800000000000004 65.5 56.0 67.0Q64.10000000000001 69.19999999999999 67.0 77.8Q68.0 80.9 68.0 85.0Q68.0 94.8 63.400000000000006 99.4Q58.800000000000004 104.0 49.0 104.0H6.0ZM50.0 82.0Q50.0 76.0 44.0 76.0H24.0V90.0H44.0Q50.0 90.0 50.0 84.0ZM47.0 54.0Q47.0 48.0 41.0 48.0H24.0V62.0H41.0Q47.0 62.0 47.0 56.0Z" fill="#efe6d2"></path><g transform="translate(78.50 34.00) scale(70.000 70.000)">
-<path d="M0.5 -0.30 L0.565 0.03 L0.435 0.03 Z" fill="#b3201f"></path><circle cx="0.5" cy="-0.32" r="0.05" fill="#b3201f"></circle>
-<path d="M0.07 0.5 C0.07 0.2 0.28 0.05 0.5 0.01 C0.72 0.05 0.93 0.2 0.93 0.5 Z" fill="#b3201f"></path>
-<path d="M0.5 0.06 L0.5 0.47" stroke="#0a0a0a" stroke-width="0.03"></path>
-<rect x="0" y="0.47" width="1" height="0.13" rx="0.03" fill="#b3201f"></rect>
-<path d="M0.04 0.63 L0.96 0.63 L0.96 0.86 Q0.5 1.1 0.04 0.86 Z" fill="#b3201f"></path>
-<path d="M0.11 0.69 Q0.27 0.64 0.43 0.72 L0.43 0.8 Q0.27 0.75 0.11 0.81 Z M0.89 0.69 Q0.73 0.64 0.57 0.72 L0.57 0.8 Q0.73 0.75 0.89 0.81 Z" fill="#0a0a0a"></path>
-<path d="M0.465 0.63 L0.465 0.99 M0.535 0.63 L0.535 0.99" stroke="#0a0a0a" stroke-width="0.022"></path></g><path d="M222.0 102.5Q198.6 105.0 179.0 105.0Q169.2 105.0 164.6 100.4Q160.0 95.8 160.0 86.0V54.0Q160.0 43.5 164.75 38.75Q169.5 34.0 180.0 34.0H216.0V48.0H184.0Q178.0 48.0 178.0 54.0V86.0Q178.0 88.3 179.35 89.65Q180.7 91.0 183.0 91.0Q194.5 91.0 204.0 90.5V76.0H191.0V64.0H222.0ZM250.5 104.0H231.0L257.5 34.0H277.5L304.0 104.0H284.5L280.0 91.5H255.0ZM259.5 78.5H275.5L267.5 55.0ZM349.0 104.0H331.0V48.0H310.0V34.0H370.0V48.0H349.0ZM375.0 34.0H394.0L410.5 68.0L427.0 34.0H446.0L419.5 85.5V104.0H401.5V85.5ZM456.0 34.0H498.0Q508.5 34.0 513.25 38.75Q518.0 43.5 518.0 54.0V63.0Q518.0 71.3 515.25 75.9Q512.5 80.5 506.5 82.0L519.0 104.0H499.5L488.0 83.0H474.0V104.0H456.0ZM500.0 54.0Q500.0 48.0 494.0 48.0H474.0V69.0H494.0Q500.0 69.0 500.0 63.0Z" fill="#efe6d2"></path></svg>`;
+const WORDMARK = `<svg class="wm" viewBox="-2 0 526 106" role="img" aria-label="Bogatyr"><path d="M6.0 34.0H46.0Q55.800000000000004 34.0 60.400000000000006 38.45Q65.0 42.9 65.0 52.0Q65.0 58.0 62.400000000000006 61.75Q59.800000000000004 65.5 56.0 67.0Q64.10000000000001 69.19999999999999 67.0 77.8Q68.0 80.9 68.0 85.0Q68.0 94.8 63.400000000000006 99.4Q58.800000000000004 104.0 49.0 104.0H6.0ZM50.0 82.0Q50.0 76.0 44.0 76.0H24.0V90.0H44.0Q50.0 90.0 50.0 84.0ZM47.0 54.0Q47.0 48.0 41.0 48.0H24.0V62.0H41.0Q47.0 62.0 47.0 56.0Z" fill="#eef2f9"></path><g transform="translate(78.50 34.00) scale(70.000 70.000)">
+<path d="M0.5 -0.30 L0.565 0.03 L0.435 0.03 Z" fill="#22c55e"></path><circle cx="0.5" cy="-0.32" r="0.05" fill="#22c55e"></circle>
+<path d="M0.07 0.5 C0.07 0.2 0.28 0.05 0.5 0.01 C0.72 0.05 0.93 0.2 0.93 0.5 Z" fill="#22c55e"></path>
+<path d="M0.5 0.06 L0.5 0.47" stroke="#070b14" stroke-width="0.03"></path>
+<rect x="0" y="0.47" width="1" height="0.13" rx="0.03" fill="#22c55e"></rect>
+<path d="M0.04 0.63 L0.96 0.63 L0.96 0.86 Q0.5 1.1 0.04 0.86 Z" fill="#22c55e"></path>
+<path d="M0.11 0.69 Q0.27 0.64 0.43 0.72 L0.43 0.8 Q0.27 0.75 0.11 0.81 Z M0.89 0.69 Q0.73 0.64 0.57 0.72 L0.57 0.8 Q0.73 0.75 0.89 0.81 Z" fill="#070b14"></path>
+<path d="M0.465 0.63 L0.465 0.99 M0.535 0.63 L0.535 0.99" stroke="#070b14" stroke-width="0.022"></path></g><path d="M222.0 102.5Q198.6 105.0 179.0 105.0Q169.2 105.0 164.6 100.4Q160.0 95.8 160.0 86.0V54.0Q160.0 43.5 164.75 38.75Q169.5 34.0 180.0 34.0H216.0V48.0H184.0Q178.0 48.0 178.0 54.0V86.0Q178.0 88.3 179.35 89.65Q180.7 91.0 183.0 91.0Q194.5 91.0 204.0 90.5V76.0H191.0V64.0H222.0ZM250.5 104.0H231.0L257.5 34.0H277.5L304.0 104.0H284.5L280.0 91.5H255.0ZM259.5 78.5H275.5L267.5 55.0ZM349.0 104.0H331.0V48.0H310.0V34.0H370.0V48.0H349.0ZM375.0 34.0H394.0L410.5 68.0L427.0 34.0H446.0L419.5 85.5V104.0H401.5V85.5ZM456.0 34.0H498.0Q508.5 34.0 513.25 38.75Q518.0 43.5 518.0 54.0V63.0Q518.0 71.3 515.25 75.9Q512.5 80.5 506.5 82.0L519.0 104.0H499.5L488.0 83.0H474.0V104.0H456.0ZM500.0 54.0Q500.0 48.0 494.0 48.0H474.0V69.0H494.0Q500.0 69.0 500.0 63.0Z" fill="#eef2f9"></path></svg>`;
 
 // ---------- iOS 26 : la barre du bas « remonte » au milieu de l’écran en défilant ----------
 // Bug connu de WebKit (iOS 26) : après le clavier ou quand la barre de Safari se replie, les éléments
@@ -193,7 +193,7 @@ const BOG_LEG = [
   ['SVIATOGOR', 'Si fort que la terre peinait à le porter.', 'La force sans contrôle ne mène nulle part.'],
   ['MIKOULA LE LABOUREUR', 'Sa besace était trop lourde pour tous les héros.', 'La vraie force se construit au quotidien.']
 ];
-const BG = { k: '#0d0d0d', c: '#efe6d2', r: '#b3201f', g: '#d4a64a' };
+const BG = { k: '#0a0f1a', c: '#eef2f9', r: '#16a34a', g: '#4ade80' }; /* vert Bogatyr : fond nuit, blanc, vert */
 function bogHelm(x, y, s, c) {
   return `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}" fill-rule="evenodd"><path d="M0.5 -0.30 L0.565 0.03 L0.435 0.03 Z"/><circle cx="0.5" cy="-0.32" r="0.05"/><path d="M0.07 0.5 C0.07 0.2 0.28 0.05 0.5 0.01 C0.72 0.05 0.93 0.2 0.93 0.5 Z M0.485 0.06 L0.515 0.06 L0.515 0.47 L0.485 0.47 Z"/><rect x="0" y="0.47" width="1" height="0.13" rx="0.03"/><path d="M0.04 0.63 L0.96 0.63 L0.96 0.86 Q0.5 1.1 0.04 0.86 Z M0.11 0.69 Q0.27 0.64 0.43 0.72 L0.43 0.8 Q0.27 0.75 0.11 0.81 Z M0.89 0.69 Q0.73 0.64 0.57 0.72 L0.57 0.8 Q0.73 0.75 0.89 0.81 Z M0.454 0.63 L0.476 0.63 L0.476 0.99 L0.454 0.99 Z M0.524 0.63 L0.546 0.63 L0.546 0.99 L0.524 0.99 Z"/></g>`;
 }
@@ -219,10 +219,10 @@ function bogB(m, opt = {}) { // mot géant
 }
 function bogC(g, opt = {}) { // légende des bogatyrs
   const t = bogWrap(g[1], 30).slice(0, 2), m = bogWrap(g[2], 44).slice(0, 2);
-  return bogBox(`<rect width="680" height="300" fill="#14100c"/><rect x="14" y="14" width="652" height="272" fill="none" stroke="${BG.g}" stroke-width="2"/>${Array.from({ length: 23 }, (_, i) => `<path d="M${20 + i * 28} 268 l12 -12 l12 12 l-12 12 Z" fill="${BG.r}"/>`).join('')}${bogHelm(40, 82, 120, BG.g)}
+  return bogBox(`<rect width="680" height="300" fill="#0b1220"/><rect x="14" y="14" width="652" height="272" fill="none" stroke="${BG.g}" stroke-width="2"/>${Array.from({ length: 23 }, (_, i) => `<path d="M${20 + i * 28} 268 l12 -12 l12 12 l-12 12 Z" fill="${BG.r}"/>`).join('')}${bogHelm(40, 82, 120, BG.g)}
     <text x="190" y="62" ${RUSSO} font-size="15" letter-spacing="4" fill="${BG.g}">${esc(g[0])}</text>
     ${t.map((l, i) => `<text x="190" y="${102 + i * 32}" ${INTER} font-size="25" font-weight="800" fill="${BG.c}">${esc(l)}</text>`).join('')}
-    ${m.map((l, i) => `<text x="190" y="${110 + t.length * 32 + 8 + i * 25}" ${INTER} font-size="17" fill="#cbbfa6">${esc(l)}</text>`).join('')}
+    ${m.map((l, i) => `<text x="190" y="${110 + t.length * 32 + 8 + i * 25}" ${INTER} font-size="17" fill="#a7b4c8">${esc(l)}</text>`).join('')}
     <text x="190" y="238" ${RUSSO} font-size="12" letter-spacing="4" fill="${BG.g}">${esc(opt.tag || 'LÉGENDE DU JOUR')}</text>`, { ...opt, aria: g[0] + ' · ' + g[1] });
 }
 // une bannière par jour, qui tourne entre les 3 styles ; un toucher passe à la suivante
@@ -232,7 +232,7 @@ function bogOfDay(k, opt) { const i = BOG_ORDER[((k % BOG_ORDER.length) + BOG_OR
 // écran plein de lancement / record : rayons rouges, casque, « AU COMBAT ! »
 function bogSplash(title, sub, ms = 1400) {
   if (S.manga === false || S.calm) return;
-  const rays = Array.from({ length: 20 }, (_, i) => { const a = i * 18 * Math.PI / 180, b = (i * 18 + 7) * Math.PI / 180; return `<path d="M195 420 L${(195 + 900 * Math.cos(a)).toFixed(0)} ${(420 + 900 * Math.sin(a)).toFixed(0)} L${(195 + 900 * Math.cos(b)).toFixed(0)} ${(420 + 900 * Math.sin(b)).toFixed(0)} Z" fill="#c42b26"/>`; }).join('');
+  const rays = Array.from({ length: 20 }, (_, i) => { const a = i * 18 * Math.PI / 180, b = (i * 18 + 7) * Math.PI / 180; return `<path d="M195 420 L${(195 + 900 * Math.cos(a)).toFixed(0)} ${(420 + 900 * Math.sin(a)).toFixed(0)} L${(195 + 900 * Math.cos(b)).toFixed(0)} ${(420 + 900 * Math.sin(b)).toFixed(0)} Z" fill="#1fb457"/>`; }).join('');
   const d = document.createElement('div'); d.className = 'bog-splash';
   d.innerHTML = `<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-400" y="-400" width="1200" height="1700" fill="${BG.r}"/>${rays}<path d="M-400 785 L800 350 L800 440 L-400 875 Z" fill="${BG.k}"/><circle cx="195" cy="318" r="142" fill="${BG.k}"/>${bogHelm(105, 250, 180, BG.r)}
     <text x="195" y="606" text-anchor="middle" ${RUSSO} font-size="${title.length > 12 ? 34 : 44}" fill="${BG.c}">${esc(title)}</text>
