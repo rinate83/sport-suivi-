@@ -127,14 +127,14 @@ function bilanSheet(period = 'semaine') {
     <div class="grid3"><div class="kpi"><div class="l">Séances</div><div class="v">${B.n}</div></div><div class="kpi"><div class="l">Temps</div><div class="v" style="font-size:18px">${hmin(B.mins)}</div><div class="mu tiny">${d >= 0 ? '▲' : '▼'} ${hmin(Math.abs(d))}</div></div><div class="kpi"><div class="l">Régularité</div><div class="v">${B.reg}<small>%</small></div><div class="mu tiny">${B.dset}/${Math.round(B.goal)} jours</div></div></div>
     <div class="tip" style="margin-top:12px">🎯 <b>À changer ${period === 'mois' ? 'ce mois-ci' : 'cette semaine'} :</b> ${esc(B.tip)}</div>
     ${B.prs.length ? `<h3 class="sec">🏅 Records</h3><div class="card">${B.prs.slice(0, 6).map(x => `<div class="small">${esc(x)}</div>`).join('')}</div>` : ''}
-    ${B.prog.length ? `<h3 class="sec">📈 Progrès (1RM estimé vs avant)</h3><div class="card">${B.prog.slice(0, 6).map(([n, p]) => `<div class="row" style="justify-content:space-between"><span class="small">${esc(n)}</span><b style="color:${p > 0 ? '#4ade80' : p < 0 ? '#fb7185' : 'var(--mu)'}">${p > 0 ? '+' : ''}${p} %</b></div>`).join('')}</div>` : ''}
+    ${B.prog.length ? `<h3 class="sec">📈 Progrès (1RM estimé vs avant)</h3><div class="card">${B.prog.slice(0, 6).map(([n, p]) => `<div class="row" style="justify-content:space-between"><span class="small">${esc(n)}</span><b style="color:${p > 0 ? '#84b872' : p < 0 ? '#ff6b7a' : 'var(--mu)'}">${p > 0 ? '+' : ''}${p} %</b></div>`).join('')}</div>` : ''}
     ${B.stg.length ? `<h3 class="sec">📉 Stagnations</h3>${B.stg.slice(0, 4).map(mv => `<button class="li" onclick="stagnationSheet('${mv}')"><span class="em">📉</span><span class="t"><b>${esc(mvName({ mv }))}</b><small>Pas de progrès sur 3 séances · voir les solutions</small></span>${ic('right')}</button>`).join('')}` : ''}
     ${B.low.length ? `<h3 class="sec">💤 Peu travaillés</h3><div class="chips">${B.low.map(k => `<button class="chip" onclick="closeSheet();libFromZone('${k}')">${ZN[k]}</button>`).join('')}</div>` : ''}`);
   S.bilanSeen = today(); save();
 }
 function bilanBanner() {
   const d = new Date(), mon = d.getDay() === 1, first = d.getDate() === 1; if ((!mon && !first) || S.bilanSeen === today() || S.sessions.length < 2) return '';
-  return `<div class="card" style="border-color:rgba(129,140,248,.5);cursor:pointer" onclick="bilanSheet('${first ? 'mois' : 'semaine'}')"><b>📊 Votre bilan ${first ? 'du mois' : 'de la semaine'} est prêt</b><div class="mu small">Progrès, records, régularité et une seule chose à changer.</div></div>`;
+  return `<div class="card" style="border-color:rgba(212,166,74,.5);cursor:pointer" onclick="bilanSheet('${first ? 'mois' : 'semaine'}')"><b>📊 Votre bilan ${first ? 'du mois' : 'de la semaine'} est prêt</b><div class="mu small">Progrès, records, régularité et une seule chose à changer.</div></div>`;
 }
 
 // ---------- 6. raccourcis iPhone (Siri, écran d’accueil) ----------
@@ -192,7 +192,7 @@ function hrHtml(s) {
     <div class="mu small" style="margin-top:6px;line-height:1.5">Zone moyenne : ${Math.round(H.avg / mx * 100)} % de votre FC max théorique (${mx}).${H.rec != null ? ` Récupération pendant les repos : <b>-${H.rec} bpm en 60 s</b> ${H.rec >= 25 ? '(très bonne : vous pourriez raccourcir un peu les repos si l’objectif est l’endurance ou la perte de poids)' : H.rec >= 15 ? '(correcte)' : '(lente : gardez des repos complets, le cardio est à travailler)'}.` : ''}
     ${H.src === 'pouls' ? ' Calories calculées à partir du pouls (formule de Keytel), plus justes qu’une estimation au ressenti.' : ''}</div></div>`;
 }
-function hrDraw(s) { const c = $('#hrChart'); if (c && s.hrd && s.hrd.pts) multiLine(c, [{ n: 'Pouls', pts: s.hrd.pts.map(([t, v]) => [t * 1000, v]), col: '#f43f5e', nodots: 1, w: 4 }], { h: 300, tlab: t => mmss(t / 1000) }); }
+function hrDraw(s) { const c = $('#hrChart'); if (c && s.hrd && s.hrd.pts) multiLine(c, [{ n: 'Pouls', pts: s.hrd.pts.map(([t, v]) => [t * 1000, v]), col: '#ff6b7a', nodots: 1, w: 4 }], { h: 300, tlab: t => mmss(t / 1000) }); }
 
 // ---------- 8. photo du mois (face / profil) et superposition ----------
 function photoDue() { const ph = (S.body || []).filter(b => b.photo); if (!ph.length) return false; const last = ph.map(b => b.date).sort().at(-1); return daysSince(last) >= 28; }
@@ -201,7 +201,7 @@ function photoMonthSheet() {
   sheet(`<h2>📸 Photo du mois</h2><p class="mu small" style="line-height:1.5">Deux photos, toujours dans les mêmes conditions : même endroit, même lumière, même heure (le matin), même tenue, téléphone à hauteur de poitrine. Elles restent uniquement sur votre téléphone.</p>
     ${['face', 'profil'].map(p => `<label class="btn w" style="margin-top:10px;cursor:pointer">${p === 'face' ? '🧍 Photo de face' : '🚶 Photo de profil'}<input type="file" accept="image/*" capture="user" hidden onchange="photoPose('${p}',this.files[0])"></label><div id="pp_${p}" class="mu small" style="text-align:center"></div>`).join('')}
     <label class="f" style="margin-top:10px">Poids du jour (facultatif)<input class="in" type="number" step="0.1" inputmode="decimal" id="ppW"></label>
-    <button class="btn pri w" style="margin-top:12px" onclick="photoMonthSave()">${ic('check')}Enregistrer</button>`);
+    <button class="btn ok w" style="margin-top:12px" onclick="photoMonthSave()">${ic('check')}Enregistrer</button>`);
 }
 async function photoPose(p, f) { await pickPhoto(f); S.__pose[p] = pendingPhoto; pendingPhoto = null; const e = $('#pp_' + p); if (e && S.__pose[p]) e.innerHTML = `<img src="${URL.createObjectURL(S.__pose[p])}" style="max-height:120px;border-radius:10px;margin-top:6px">`; }
 async function photoMonthSave() {

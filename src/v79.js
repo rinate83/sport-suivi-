@@ -89,7 +89,7 @@ function gpsWarm(pos) {
   if (!G.kf) G.kf = kfNew(c.latitude, c.longitude, pos.timestamp, KF_SA[G.sp] || 1.5);
   if (c.accuracy <= 50) kfStep(G.kf, c.latitude, c.longitude, c.accuracy, pos.timestamp, c.speed, c.heading); // le filtre converge pendant l’attente
   const tg = ['velo', 'ski'].includes(G.sp) ? 20 : 15; G.warm.good = c.accuracy <= tg ? G.warm.good + 1 : 0; if (c.accuracy <= tg) G.warm.okAt = G.warm.okAt || Date.now(); else G.warm.okAt = 0;
-  const a = $('#gwA'); if (a) { a.textContent = `précision ±${Math.round(c.accuracy)} m`; a.style.color = c.accuracy <= tg ? '#4ade80' : c.accuracy <= 30 ? '#fbbf24' : '#f87171'; }
+  const a = $('#gwA'); if (a) { a.textContent = `précision ±${Math.round(c.accuracy)} m`; a.style.color = c.accuracy <= tg ? '#84b872' : c.accuracy <= 30 ? '#e8913a' : '#ff6b7a'; }
   try { gpsMapUpd(); } catch (e) {}
   if (G.warm.good >= 3) gpsGo();
 }

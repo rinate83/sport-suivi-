@@ -115,7 +115,7 @@ function gmSheet(sp) {
   sheet(`<h2>📊 Indicateurs en direct</h2><p class="mu small">${GSP[sp].ic} ${GSP[sp].n} · choisissez jusqu’à 9 indicateurs, dans l’ordre où vous les touchez.</p>
     <div class="gm-pick">${Object.entries(GM).map(([k, m]) => { const i = L.indexOf(k); return `<button class="${i >= 0 ? 'on' : ''}" onclick="gmPick('${k}')">${i >= 0 ? `<i>${i + 1}</i>` : ''}<b>${m.n}</b><small>${m.u}</small></button>`; }).join('')}</div>
     <button class="btn w" style="margin-top:12px" onclick="vocSheet('${sp}')">🔊 Annonces vocales</button>
-    <div class="grid2" style="margin-top:8px"><button class="btn ghost" onclick="GMSEL.l=GM_DEF['${sp}'].slice();gmSheet('${sp}')">Par défaut</button><button class="btn pri" onclick="gmSave()">${ic('check')}Enregistrer</button></div>`);
+    <div class="grid2" style="margin-top:8px"><button class="btn ghost" onclick="GMSEL.l=GM_DEF['${sp}'].slice();gmSheet('${sp}')">Par défaut</button><button class="btn ok" onclick="gmSave()">${ic('check')}Enregistrer</button></div>`);
 }
 function gmPick(k) { const L = GMSEL.l, i = L.indexOf(k); if (i >= 0) L.splice(i, 1); else if (L.length >= 9) return toast('9 indicateurs maximum : retirez-en un'); else L.push(k); gmSheet(GMSEL.sp); }
 function gmSave() {

@@ -10,7 +10,7 @@ const TEST_REST = { squats: [120, 'Les pompes ont fait monter le cardio : 2 min 
   cardio: [180, 'Le cardio doit être reposé : 3 min au moins. Pour le Ruffier, le protocole commence de toute façon par 5 min allongé.'] };
 function testRestHTML(t, ti) {
   const r = TEST_REST[t.id]; if (!ti || !r) return '';
-  return `<div class="card" style="border-color:rgba(56,189,248,.45);margin-bottom:12px"><b>⏸ Ne pas enchaîner : ${restTxt(r[0])} de récupération</b><div class="mu small" style="margin:4px 0 8px;line-height:1.45">${r[1]} Chaque test est un effort maximal : sans repos, les résultats suivants seraient faussés.</div>
+  return `<div class="card" style="border-color:rgba(127,167,201,.45);margin-bottom:12px"><b>⏸ Ne pas enchaîner : ${restTxt(r[0])} de récupération</b><div class="mu small" style="margin:4px 0 8px;line-height:1.45">${r[1]} Chaque test est un effort maximal : sans repos, les résultats suivants seraient faussés.</div>
     <div class="row" style="gap:10px"><span class="bigclock" id="tR" style="font-size:30px;margin:0">${mmss(r[0])}</span><button class="btn sm" onclick="testTimer(${r[0]},'tR',1)">${ic('play')}Lancer la récupération</button></div></div>`;
 }
 // ---------- test : 5 s de préparation avant tout chrono ----------

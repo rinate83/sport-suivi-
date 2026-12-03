@@ -1,19 +1,19 @@
 // ===================== SPORTS =====================
 const SPORTS = {
-  course:   { nom: 'Course à pied', ic: '🏃', c: '#22c55e', kind: 'cardio', dist: 'km', deniv: true },
-  muscu:    { nom: 'Musculation', ic: '🏋️', c: '#818cf8', kind: 'force' },
-  velo:     { nom: 'Vélo', ic: '🚴', c: '#f59e0b', kind: 'cardio', dist: 'km', deniv: true },
-  natation: { nom: 'Natation', ic: '🏊', c: '#38bdf8', kind: 'cardio', dist: 'm' },
-  hiit:     { nom: 'HIIT / Cross-training', ic: '🔥', c: '#f43f5e', kind: 'force' },
-  mobilite: { nom: 'Yoga / Mobilité', ic: '🧘', c: '#c084fc', kind: 'force' },
-  marche:   { nom: 'Marche / Rando', ic: '🥾', c: '#a3e635', kind: 'cardio', dist: 'km', deniv: true },
-  ergo:     { nom: 'Rameur / SkiErg', ic: '🚣', c: '#2dd4bf', kind: 'cardio', dist: 'm', sub: ['Rameur', 'SkiErg', 'BikeErg'] },
-  combat:   { nom: 'Sports de combat', ic: '🥊', c: '#ef4444', kind: 'libre', sub: ['Boxe anglaise', 'Boxe thaï / kick', 'MMA', 'Judo', 'Jiu-jitsu brésilien', 'Karaté', 'Lutte', 'Taekwondo'] },
-  collectif:{ nom: 'Sports collectifs', ic: '⚽', c: '#10b981', kind: 'libre', sub: ['Football', 'Basket', 'Rugby', 'Handball', 'Volley', 'Hockey'] },
-  raquette: { nom: 'Sports de raquette', ic: '🎾', c: '#eab308', kind: 'libre', sub: ['Tennis', 'Padel', 'Badminton', 'Squash', 'Tennis de table'] },
-  escalade: { nom: 'Escalade', ic: '🧗', c: '#fb923c', kind: 'libre', sub: ['Bloc', 'Voie en salle', 'Falaise', 'Via ferrata'] },
-  ski:      { nom: 'Ski / Glisse', ic: '⛷️', c: '#7dd3fc', kind: 'cardio', dist: 'km', deniv: true, sub: ['Ski alpin', 'Ski de fond', 'Ski de randonnée', 'Snowboard', 'Surf / Kite'] },
-  autre:    { nom: 'Autre sport', ic: '🏅', c: '#94a3b8', kind: 'libre' }
+  course:   { nom: 'Course à pied', ic: '🏃', c: '#d4a64a', kind: 'cardio', dist: 'km', deniv: true },
+  muscu:    { nom: 'Musculation', ic: '🏋️', c: '#e0443a', kind: 'force' },
+  velo:     { nom: 'Vélo', ic: '🚴', c: '#e8913a', kind: 'cardio', dist: 'km', deniv: true },
+  natation: { nom: 'Natation', ic: '🏊', c: '#7fa7c9', kind: 'cardio', dist: 'm' },
+  hiit:     { nom: 'HIIT / Cross-training', ic: '🔥', c: '#e07aa0', kind: 'force' },
+  mobilite: { nom: 'Yoga / Mobilité', ic: '🧘', c: '#a68fc9', kind: 'force' },
+  marche:   { nom: 'Marche / Rando', ic: '🥾', c: '#9dbb6a', kind: 'cardio', dist: 'km', deniv: true },
+  ergo:     { nom: 'Rameur / SkiErg', ic: '🚣', c: '#5fa39a', kind: 'cardio', dist: 'm', sub: ['Rameur', 'SkiErg', 'BikeErg'] },
+  combat:   { nom: 'Sports de combat', ic: '🥊', c: '#b5654a', kind: 'libre', sub: ['Boxe anglaise', 'Boxe thaï / kick', 'MMA', 'Judo', 'Jiu-jitsu brésilien', 'Karaté', 'Lutte', 'Taekwondo'] },
+  collectif:{ nom: 'Sports collectifs', ic: '⚽', c: '#84b872', kind: 'libre', sub: ['Football', 'Basket', 'Rugby', 'Handball', 'Volley', 'Hockey'] },
+  raquette: { nom: 'Sports de raquette', ic: '🎾', c: '#d8c46a', kind: 'libre', sub: ['Tennis', 'Padel', 'Badminton', 'Squash', 'Tennis de table'] },
+  escalade: { nom: 'Escalade', ic: '🧗', c: '#c98b5e', kind: 'libre', sub: ['Bloc', 'Voie en salle', 'Falaise', 'Via ferrata'] },
+  ski:      { nom: 'Ski / Glisse', ic: '⛷️', c: '#a9c8e0', kind: 'cardio', dist: 'km', deniv: true, sub: ['Ski alpin', 'Ski de fond', 'Ski de randonnée', 'Snowboard', 'Surf / Kite'] },
+  autre:    { nom: 'Autre sport', ic: '🏅', c: '#a89d8a', kind: 'libre' }
 };
 
 // ===================== BIBLIOTHÈQUE DE MOUVEMENTS =====================

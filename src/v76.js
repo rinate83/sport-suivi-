@@ -51,7 +51,7 @@ function tmodHub() {
     ${qualCard()}`);
 }
 function tmodInvite() {
-  return `<div class="card" style="border-color:rgba(129,140,248,.45)"><b>🔬 Aller plus loin (facultatif)</b><p class="mu small" style="line-height:1.5;margin:6px 0 10px">Le test de base suffit pour démarrer. Si vous êtes déjà sportif, des tests courts affinent votre niveau <b>qualité par qualité</b> : charges de départ en salle, allures cardio, mobilité.</p><button class="btn w" onclick="saveTest(true);tmodHub()">Voir les tests complémentaires</button></div>`;
+  return `<div class="card" style="border-color:rgba(212,166,74,.45)"><b>🔬 Aller plus loin (facultatif)</b><p class="mu small" style="line-height:1.5;margin:6px 0 10px">Le test de base suffit pour démarrer. Si vous êtes déjà sportif, des tests courts affinent votre niveau <b>qualité par qualité</b> : charges de départ en salle, allures cardio, mobilité.</p><button class="btn w" onclick="saveTest(true);tmodHub()">Voir les tests complémentaires</button></div>`;
 }
 function tmodSection() {
   const L = (S.tmods || []).slice().reverse();
@@ -91,17 +91,17 @@ function tmForce(eq) {
     <div class="tip" style="line-height:1.55">📋 <b>Pour chaque mouvement :</b> échauffez-vous en montant (l’appli calcule les paliers), puis faites <b>une seule série lourde de 3 à 6 répétitions propres</b>, en vous arrêtant quand il vous reste 1 répétition. <b>On ne cherche pas le maximum réel</b> : l’appli l’estime. 3 min de repos entre les mouvements. ${TMF === 'salle' ? 'Squat dans une cage avec sécurités, pareur conseillé au développé couché.' : ''}</div>
     ${!bw ? `<label class="f">Votre poids (kg)<input class="in" id="tmBw" type="number" inputmode="decimal" placeholder="75"></label>` : ''}
     ${TM_LIFTS[TMF].map(([mv, n]) => { const r = mvRisk(mv); return `<div class="card" style="padding:12px;margin-top:10px"><div class="row" style="justify-content:space-between"><b>${esc(n)}</b><button class="btn sm ghost" onclick="openMv('${mv}',1)">${ic('info')}Technique</button></div>
-      ${r && r.lvl >= 2 ? `<div class="mu small" style="color:#fbbf24;margin:4px 0">🛡️ ${esc(r.why)} : laissez vide.</div>` : ''}
+      ${r && r.lvl >= 2 ? `<div class="mu small" style="color:#e8913a;margin:4px 0">🛡️ ${esc(r.why)} : laissez vide.</div>` : ''}
       <div class="grid2"><label class="f">Charge (kg)<input class="in" type="number" inputmode="decimal" id="tmK_${mv}" oninput="tmFLive('${mv}')"></label><label class="f">Répétitions<input class="in" type="number" inputmode="numeric" id="tmR_${mv}" placeholder="3 à 6" oninput="tmFLive('${mv}')"></label></div>
       <div class="mu small" id="tmO_${mv}" style="line-height:1.5">Entrez la charge visée pour voir l’échauffement.</div></div>`; }).join('')}
     <div class="row" style="gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="tmTimer(180,'tmRest')">⏱ Repos 3 min</button><div class="bigclock" id="tmRest" style="font-size:24px;margin:0;flex:1;text-align:center">3:00</div></div>
-    <button class="btn pri w" style="margin-top:12px" onclick="tmForceSave()">${ic('check')}Enregistrer mes résultats</button>`);
+    <button class="btn ok w" style="margin-top:12px" onclick="tmForceSave()">${ic('check')}Enregistrer mes résultats</button>`);
 }
 function tmFLive(mv) {
   const kg = +String($('#tmK_' + mv).value).replace(',', '.'), r = +$('#tmR_' + mv).value, o = $('#tmO_' + mv); if (!o) return;
   if (!kg) { o.textContent = 'Entrez la charge visée pour voir l’échauffement.'; return; }
   const db = TMF === 'halteres', bar = db ? 0 : 20, st = db ? 1 : 2.5, w = [[.5, 5], [.7, 3], [.85, 1]].map(([p, n]) => `${n} × ${String(Math.max(bar, Math.round(kg * p / st) * st)).replace('.', ',')} kg`);
-  o.innerHTML = `Échauffement : ${db ? '' : '10 × barre (20 kg) · '}${w.join(' · ')} · puis la série test.${r ? `<br>➡️ 1RM estimé : <b>${Math.round(e1rm(kg, Math.min(r, 12)))} kg</b>${r > 8 ? ' <span style="color:#fbbf24">(au-delà de 8 répétitions, l’estimation est moins précise)</span>' : ''}` : ''}`;
+  o.innerHTML = `Échauffement : ${db ? '' : '10 × barre (20 kg) · '}${w.join(' · ')} · puis la série test.${r ? `<br>➡️ 1RM estimé : <b>${Math.round(e1rm(kg, Math.min(r, 12)))} kg</b>${r > 8 ? ' <span style="color:#e8913a">(au-delà de 8 répétitions, l’estimation est moins précise)</span>' : ''}` : ''}`;
 }
 function strScore(mv, e1, bw) {
   const std = RM_BW[mv]; if (!std || !bw) return 3; const up = ['dc', 'dm', 'dch', 'rowh'].includes(mv), k = (S.profile.sexe === 'f' ? (up ? .6 : .75) : 1) * (1 - .06 * TM_AGE()), r = e1 / bw, [d, i, c] = std.map(v => v * k);
@@ -134,12 +134,12 @@ function tmCardio(t) {
   if (!t) { const pr = practiced(); t = TMC || (pr.includes('ergo') ? 'row2k' : pr.includes('velo') && !pr.includes('course') ? 'ftp20' : pr.includes('natation') && !pr.includes('course') ? 'nage400' : 'vma6'); }
   TMC = t; const T = CARDIO_T[t], g = typeof guideRisk === 'function' && t === 'vma6' ? guideRisk({ sp: 'course' }) : '';
   sheet(`<h2>❤️ Test cardio</h2><div class="chips" style="margin:8px 0;flex-wrap:wrap">${Object.entries(CARDIO_T).map(([k, x]) => `<button class="chip ${k === t ? 'on' : ''}" onclick="tmCardio('${k}')">${x.ic} ${x.n}</button>`).join('')}</div>
-    ${g ? `<div class="tip" style="border-color:rgba(244,63,94,.5)">⚠️ ${esc(g)}</div>` : ''}${medHigh && medHigh() ? '<div class="tip" style="border-color:rgba(244,63,94,.5)">⚠️ Effort maximal : demandez d’abord l’avis de votre médecin.</div>' : ''}
+    ${g ? `<div class="tip" style="border-color:rgba(255,107,122,.5)">⚠️ ${esc(g)}</div>` : ''}${medHigh && medHigh() ? '<div class="tip" style="border-color:rgba(255,107,122,.5)">⚠️ Effort maximal : demandez d’abord l’avis de votre médecin.</div>' : ''}
     <p class="small" style="line-height:1.55">${esc(T.how)}</p>
     ${T.timer ? `<div class="bigclock" id="tmC">${mmss(T.timer)}</div><button class="btn w" onclick="tmTimer(${T.timer},'tmC')">${ic('play')}Lancer ${T.timer / 60} min</button>` : ''}
     <label class="f">${T.lab}<input class="in" id="tmV" inputmode="decimal" placeholder="ex. ${T.ph}"></label>
     ${T.w && !(bodyKg && bodyKg()) ? '<label class="f">Votre poids (kg)<input class="in" id="tmBw" type="number" inputmode="decimal"></label>' : ''}
-    <button class="btn pri w" style="margin-top:12px" onclick="tmCardioSave()">${ic('check')}Enregistrer</button>`);
+    <button class="btn ok w" style="margin-top:12px" onclick="tmCardioSave()">${ic('check')}Enregistrer</button>`);
 }
 function tmCardioSave() {
   const t = TMC, T = CARDIO_T[t], raw = $('#tmV').value; let v = T.time ? ivParse(raw, 'course') : +String(raw).replace(',', '.');
@@ -166,7 +166,7 @@ function tmMob() {
     <div class="card" style="padding:12px;margin-top:10px"><b>Cheville (genou au mur)</b><p class="mu small" style="margin:4px 0 8px">Face au mur, en fente : le genou avant doit toucher le mur, talon au sol. Reculez le pied jusqu’à la limite et mesurez la distance orteil–mur. Notez le côté le plus raide.</p><label class="f">Distance (cm)<input class="in" id="tmAnk" type="number" inputmode="decimal" placeholder="10"></label></div>
     <div class="card" style="padding:12px;margin-top:10px"><b>Équilibre sur une jambe</b><p class="mu small" style="margin:4px 0 8px">Yeux ouverts, bras croisés sur la poitrine, pied levé contre le mollet. Arrêtez quand le pied touche le sol ou que les bras se décroisent (maximum 45 s). Notez la jambe la plus faible.${age >= 60 ? ' Restez près d’un mur ou d’une chaise.' : ''}</p>
       <div class="row" style="gap:8px"><button class="btn" onclick="tmWatch('tmBc','tmBal')">⏱ Départ / Stop</button><div class="bigclock" id="tmBc" style="font-size:22px;margin:0">00:00</div></div><label class="f">Secondes<input class="in" id="tmBal" type="number" inputmode="numeric" placeholder="30"></label></div>
-    <button class="btn pri w" style="margin-top:12px" onclick="tmMobSave()">${ic('check')}Enregistrer</button>`);
+    <button class="btn ok w" style="margin-top:12px" onclick="tmMobSave()">${ic('check')}Enregistrer</button>`);
 }
 function tmMobSave() {
   if (MOB_ST.sq == null || MOB_ST.ep == null) return toast('Répondez au squat et aux épaules');
@@ -193,7 +193,7 @@ function tmSaut() {
   if (st.length) return sheet(`<h2>🦘 Explosivité</h2><div class="card" style="text-align:center"><div style="font-size:40px">🛡️</div><b>Test non conseillé pour l’instant</b><p class="mu small">Votre profil santé indique une zone à protéger (${st.map(z => H_ZONES()[z].toLowerCase()).join(', ')}). Les sauts seront proposés plus tard.</p></div>`);
   sheet(`<h2>🦘 Saut en longueur sans élan</h2><p class="small" style="line-height:1.55">Après 5 min d’échauffement (montées de genoux, 5 squats sautés légers) : pieds joints derrière une ligne, balancez les bras et sautez le plus loin possible. <b>Réception stable sur les deux pieds</b>. Mesurez de la ligne au talon le plus proche. 3 essais, 1 min de repos entre chaque : gardez le meilleur.</p>
     <label class="f">Meilleur saut (cm)<input class="in" id="tmJ" type="number" inputmode="numeric" placeholder="190"></label>
-    <button class="btn pri w" style="margin-top:12px" onclick="tmSautSave()">${ic('check')}Enregistrer</button>`);
+    <button class="btn ok w" style="margin-top:12px" onclick="tmSautSave()">${ic('check')}Enregistrer</button>`);
 }
 function tmSautSave() {
   const cm = +$('#tmJ').value; if (!cm || cm < 30 || cm > 400) return toast('Indiquez la distance en cm');
@@ -207,11 +207,11 @@ function tmodShow(id, fresh) {
   let h = `<h2>${TMOD[m.k].ic} ${TMOD[m.k].n}</h2><div class="mu small">${fmtDate(m.date, { day: 'numeric', month: 'long', year: 'numeric' })}</div>
     <div class="card hero" style="text-align:center;margin-top:10px"><div class="mu small">Résultat</div><div style="font-size:26px;font-weight:800;margin:4px 0">${SC_WORD[m.sc]}</div><div class="mu small">Niveau ${NIV[qLevelOf(m.sc)].toLowerCase()} pour cette qualité</div></div>`;
   if (m.k === 'force') {
-    h += `<div class="card">${Object.entries(m.res).map(([mv, x]) => { const p = prev && prev.res[mv]; return `<div class="row" style="justify-content:space-between;padding:6px 0"><span><b>${esc(mvName({ mv }))}</b><br><small class="mu">${x.reps} × ${String(x.kg).replace('.', ',')} kg${m.bw ? ` · ${(x.e1 / m.bw).toFixed(2).replace('.', ',')} × poids du corps` : ''}</small></span><span style="text-align:right"><b>1RM ≈ ${Math.round(x.e1)} kg</b>${p ? `<br><small style="color:${x.e1 >= p.e1 ? '#4ade80' : '#fbbf24'}">${x.e1 >= p.e1 ? '+' : ''}${Math.round(x.e1 - p.e1)} kg</small>` : ''}<br><small class="mu">${SC_WORD[x.s]}</small></span></div>`; }).join('')}</div>
+    h += `<div class="card">${Object.entries(m.res).map(([mv, x]) => { const p = prev && prev.res[mv]; return `<div class="row" style="justify-content:space-between;padding:6px 0"><span><b>${esc(mvName({ mv }))}</b><br><small class="mu">${x.reps} × ${String(x.kg).replace('.', ',')} kg${m.bw ? ` · ${(x.e1 / m.bw).toFixed(2).replace('.', ',')} × poids du corps` : ''}</small></span><span style="text-align:right"><b>1RM ≈ ${Math.round(x.e1)} kg</b>${p ? `<br><small style="color:${x.e1 >= p.e1 ? '#84b872' : '#e8913a'}">${x.e1 >= p.e1 ? '+' : ''}${Math.round(x.e1 - p.e1)} kg</small>` : ''}<br><small class="mu">${SC_WORD[x.s]}</small></span></div>`; }).join('')}</div>
       <div class="tip">✅ Les charges de vos programmes sont maintenant calculées sur ces valeurs (séries en % du 1RM et au RIR). Max d’entraînement pour le 5/3/1 (90 %) : ${Object.entries(m.res).map(([mv, x]) => `${TM_LIFT_N[mv] || mv} ${String(r25(x.e1 * .9)).replace('.', ',')} kg`).join(' · ')}.</div>`;
   } else if (m.k === 'cardio') {
     const T = CARDIO_T[m.t], r = m.res, p = prev && prev.res.v;
-    h += `<div class="card"><b>${T.ic} ${T.n} : ${T.fmt(r.v)}</b>${p ? ` <small style="color:${(T.hi ? r.v >= p : r.v <= p) ? '#4ade80' : '#fbbf24'}">(avant : ${T.fmt(p)})</small>` : ''}<div class="mu small" style="margin-top:6px;line-height:1.8">
+    h += `<div class="card"><b>${T.ic} ${T.n} : ${T.fmt(r.v)}</b>${p ? ` <small style="color:${(T.hi ? r.v >= p : r.v <= p) ? '#84b872' : '#e8913a'}">(avant : ${T.fmt(p)})</small>` : ''}<div class="mu small" style="margin-top:6px;line-height:1.8">
       ${r.vma ? `VMA ≈ <b>${String(r.vma).replace('.', ',')} km/h</b><br>Endurance (70 %) : <b>${pace(60 / (r.vma * .7))}/km</b> · Seuil (85 %) : <b>${pace(60 / (r.vma * .85))}/km</b> · VMA : <b>${pace(60 / r.vma)}/km</b>` : ''}
       ${r.ftp ? `FTP ≈ <b>${r.ftp} W</b> (${String(r.wkg).replace('.', ',')} W/kg)<br>Endurance : <b>${Math.round(r.ftp * .6)}–${Math.round(r.ftp * .75)} W</b> · Seuil : <b>${Math.round(r.ftp * .9)}–${Math.round(r.ftp * 1.05)} W</b>` : ''}
       ${r.p ? `Allure : <b>${r.p}</b> — enregistrée dans vos séances et vos records.` : ''}</div></div>
@@ -219,10 +219,10 @@ function tmodShow(id, fresh) {
   } else if (m.k === 'mob') {
     const r = m.res; h += `<div class="card"><div class="mu small" style="line-height:1.8">Squat : <b>${['limité', 'correct', 'complet'][r.sq]}</b> · Épaules : <b>${['raides', 'correctes', 'libres'][r.ep]}</b><br>Cheville : <b>${r.ank} cm</b> · Équilibre : <b>${r.bal} s</b> · Total <b>${r.pts}/8</b></div></div><h3 class="sec">💡 Conseils</h3>${mobAdvice(r).map(t => `<div class="tipx">${esc(t)}</div>`).join('')}`;
   } else {
-    const p = prev && prev.res.cm; h += `<div class="card"><b>Saut : ${m.res.cm} cm</b>${p ? ` <small style="color:${m.res.cm >= p ? '#4ade80' : '#fbbf24'}">(avant : ${p} cm)</small>` : ''}<p class="mu small" style="margin:6px 0 0">Pour progresser : squats sautés, fentes sautées et soulevé de terre, 2 fois par semaine, sur des séries courtes et rapides.</p></div>`;
+    const p = prev && prev.res.cm; h += `<div class="card"><b>Saut : ${m.res.cm} cm</b>${p ? ` <small style="color:${m.res.cm >= p ? '#84b872' : '#e8913a'}">(avant : ${p} cm)</small>` : ''}<p class="mu small" style="margin:6px 0 0">Pour progresser : squats sautés, fentes sautées et soulevé de terre, 2 fois par semaine, sur des séries courtes et rapides.</p></div>`;
   }
   h += qualCard() + `<div class="grid2" style="margin-top:12px"><button class="btn" onclick="tmodHub()">Autres tests</button><button class="btn pri" onclick="closeSheet();go('programmes')">Mes programmes</button></div>`;
-  if (!fresh) h += `<button class="btn ghost w" style="margin-top:8px;color:#f87171" onclick="if(confirm('Supprimer ce résultat ?')){S.tmods=S.tmods.filter(x=>x.id!=='${m.id}');save();closeSheet();render()}">Supprimer ce résultat</button>`;
+  if (!fresh) h += `<button class="btn dan w" style="margin-top:8px" onclick="if(confirm('Supprimer ce résultat ?')){S.tmods=S.tmods.filter(x=>x.id!=='${m.id}');save();closeSheet();render()}">Supprimer ce résultat</button>`;
   sheet(h); if (fresh) render();
 }
 

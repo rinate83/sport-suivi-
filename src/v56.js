@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '8.4', APP_DATE = '2026-12-02';
+const APP_VERSION = '8.5', APP_DATE = '2026-12-02';
 const CHANGELOG = [
+  ['8.5', '03/12/2026', 'Nouveau design aux couleurs de Bogatyr : noir chaud, crème, rouge pour démarrer, vert doux pour valider, or pour terminer et les records, rose pour supprimer. Titres dans la police du logo, textes plus lisibles, boutons plus grands.'],
   ['8.4', '03/12/2026', 'Fini le manga : bannières Bogatyr (proverbes russes, mot du jour, légendes des bogatyrs) et écran « Au combat ! » au départ de séance et sur les records. Nouvelle icône forcée (casque).'],
   ['8.3.1', '03/12/2026', 'iPhone (iOS 26) : la barre du bas ne remonte plus au milieu de l’écran en défilant ; elle se cache quand le clavier est ouvert.'],
   ['8.3', '03/12/2026', 'Nouveau logo Bogatyr : le casque du bogatyr remplace le O. Nouvelle icône d’appli (le casque), logo dans l’en-tête et sur l’accueil. Fichiers d’impression dans le dossier marque/.'],
@@ -72,16 +73,16 @@ async function applyUpdate() {
   try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) { await reg.update(); if (reg.waiting) reg.waiting.postMessage('skip'); } } catch (e) {}
   setTimeout(() => location.replace(location.pathname + '?maj=' + Date.now()), 600);
 }
-function changelogSheet() { sheet(`<h2>🆕 Historique des versions</h2>${CHANGELOG.map(([v, d, t], i) => `<div class="li" style="cursor:default"><span class="em" style="font-size:13px;font-weight:800;color:${i ? 'var(--mu)' : '#4ade80'}">v${v}</span><span class="t"><b>${d}</b><small>${esc(t)}</small></span></div>`).join('')}`); }
+function changelogSheet() { sheet(`<h2>🆕 Historique des versions</h2>${CHANGELOG.map(([v, d, t], i) => `<div class="li" style="cursor:default"><span class="em" style="font-size:13px;font-weight:800;color:${i ? 'var(--mu)' : '#84b872'}">v${v}</span><span class="t"><b>${d}</b><small>${esc(t)}</small></span></div>`).join('')}`); }
 
 // ---------- graphique multi-courbes (canvas) ----------
-const PAL = ['#818cf8', '#22c55e', '#f59e0b', '#f43f5e', '#38bdf8', '#a78bfa', '#facc15', '#2dd4bf'];
+const PAL = ['#e0443a', '#d4a64a', '#7fa7c9', '#84b872', '#c98b5e', '#a68fc9', '#e8913a', '#d9cfbb'];
 function multiLine(c, series, opt = {}) {
   if (!c) return; const W = c.width = c.clientWidth * 2, H = c.height = opt.h || 440, x = c.getContext('2d'), P = 70; x.clearRect(0, 0, W, H);
-  const all = series.flatMap(s => s.pts); if (!all.length) { x.fillStyle = '#64708a'; x.font = '26px system-ui'; x.textAlign = 'center'; x.fillText('Pas encore assez de données', W / 2, H / 2); return; }
+  const all = series.flatMap(s => s.pts); if (!all.length) { x.fillStyle = '#8a806f'; x.font = '26px system-ui'; x.textAlign = 'center'; x.fillText('Pas encore assez de données', W / 2, H / 2); return; }
   const t0 = Math.min(...all.map(p => p[0])), t1 = Math.max(...all.map(p => p[0])), lo0 = Math.min(...all.map(p => p[1])), hi0 = Math.max(...all.map(p => p[1])), pad = (hi0 - lo0) * .12 || 2, lo = Math.max(0, lo0 - pad), hi = hi0 + pad;
   const X = t => P + (t1 === t0 ? (W - P - 20) / 2 : (t - t0) / (t1 - t0) * (W - P - 30)), Y = v => H - 46 - (v - lo) / (hi - lo) * (H - 80);
-  x.strokeStyle = 'rgba(255,255,255,.07)'; x.fillStyle = '#64708a'; x.font = '20px system-ui'; x.textAlign = 'right';
+  x.strokeStyle = 'rgba(255,255,255,.07)'; x.fillStyle = '#8a806f'; x.font = '20px system-ui'; x.textAlign = 'right';
   for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; x.beginPath(); x.moveTo(P, Y(v)); x.lineTo(W - 10, Y(v)); x.stroke(); x.fillText(v >= 100 ? Math.round(v) : (Math.round(v * 10) / 10).toString().replace('.', ','), P - 8, Y(v) + 7); }
   x.textAlign = 'center'; for (let k = 0; k <= 4; k++) { const t = t0 + (t1 - t0) * k / 4; x.fillText(opt.tlab ? opt.tlab(t) : new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }), X(t), H - 12); }
   series.forEach((s, i) => { const col = s.col || PAL[i % PAL.length], pts = [...s.pts].sort((a, b) => a[0] - b[0]); if (!pts.length) return;
@@ -108,7 +109,7 @@ function vCharges() {
     <div class="card" style="margin-top:10px"><canvas class="ch" id="liftChart" height="440"></canvas><div id="liftLeg"></div><p class="mu tiny" style="margin:6px 0 0">${{ max: 'Charge la plus lourde de chaque séance (kg)', rm: '1RM estimé (Epley) : comparable même si les répétitions changent', vol: 'Volume de la séance : répétitions × kg' }[CH.mode]}</p></div>
     <h3 class="sec">Exercices affichés (jusqu’à 5)</h3><div class="chips" style="flex-wrap:wrap">${M.map(m => `<button class="chip ${CH.sel.includes(m) ? 'on' : ''}" onclick="chTog('${m}')">${esc(mvName({ mv: m }))}</button>`).join('')}</div>`;
   h += `<h3 class="sec">Résumé</h3>${CH.sel.map((m, i) => { const S0 = liftSeries(m, CH.mode); if (!S0.length) return ''; const a = S0[0][1], b = S0.at(-1)[1], p = a ? Math.round((b - a) / a * 100) : 0;
-    return `<button class="li" onclick="openMv('${m}')"><span class="em" style="color:${PAL[i]}">●</span><span class="t"><b>${esc(mvName({ mv: m }))}</b><small>${String(a).replace('.', ',')} → ${String(b).replace('.', ',')} ${CH.mode === 'vol' ? 'kg de volume' : 'kg'} · ${S0.length} séances</small></span><b style="color:${p >= 0 ? '#4ade80' : '#fb7185'}">${p >= 0 ? '+' : ''}${p} %</b></button>`; }).join('')}`;
+    return `<button class="li" onclick="openMv('${m}')"><span class="em" style="color:${PAL[i]}">●</span><span class="t"><b>${esc(mvName({ mv: m }))}</b><small>${String(a).replace('.', ',')} → ${String(b).replace('.', ',')} ${CH.mode === 'vol' ? 'kg de volume' : 'kg'} · ${S0.length} séances</small></span><b style="color:${p >= 0 ? '#84b872' : '#ff6b7a'}">${p >= 0 ? '+' : ''}${p} %</b></button>`; }).join('')}`;
   $('#view').innerHTML = h + versionFooter();
   const lim = Date.now() - CH.per * 864e5, ser = CH.sel.map((m, i) => ({ n: mvName({ mv: m }), pts: liftSeries(m, CH.mode).filter(p => p[0] >= lim), col: PAL[i] }));
   setTimeout(() => { multiLine($('#liftChart'), ser); const l = $('#liftLeg'); if (l) l.innerHTML = legend(ser); }, 30);
@@ -158,7 +159,7 @@ function customProgInstall() { const i = PROGRAMS.findIndex(p => p.id === 'custo
 function customProgSheet() {
   const p = customProgInstall(), W = p.weeks;
   sheet(`<div style="font-size:40px">🧬</div><h2>Programme sur mesure</h2><p class="small">${esc(p.desc)}</p>
-    <div class="phases">${W.map((w, i) => `<span class="ph ${w[0].ph}" title="Semaine ${i + 1}">${i + 1}</span>`).join('')}</div><div class="legend" style="justify-content:flex-start"><span><i style="background:#818cf8"></i>Volume</span><span><i style="background:#f59e0b"></i>Force</span><span><i style="background:#64748b"></i>Allégée</span></div>
+    <div class="phases">${W.map((w, i) => `<span class="ph ${w[0].ph}" title="Semaine ${i + 1}">${i + 1}</span>`).join('')}</div><div class="legend" style="justify-content:flex-start"><span><i style="background:#7fa7c9"></i>Volume</span><span><i style="background:#e0443a"></i>Force</span><span><i style="background:#8a806f"></i>Allégée</span></div>
     <h3 class="sec">Semaine 1</h3>${W[0].map(s => `<div class="kpi" style="margin-top:8px"><b>${esc(s.nom.replace(/^Sem\. 1 · /, ''))}</b><div class="mu small" style="margin-top:4px">${s.items.map(it => `${esc(mvName(it))} ${esc(itPlan(it))}`).join(' · ')}</div></div>`).join('')}
     <p class="mu tiny" style="margin-top:8px">Basé sur : ${S.tests.length ? 'votre dernier test' : 'niveau débutant (faites le test pour l’ajuster)'}, objectif « ${OBJ[S.profile.obj]} », ${p.freq} jours/semaine, matériel du profil.</p>
     <button class="btn pri w" style="margin-top:12px" onclick="S.prog={id:'custom',start:today(),done:[]};S.customProg=1;save();closeSheet();go('home');toast('🧬 Programme sur mesure lancé !')">${ic('play')}Lancer ce programme</button>`);
@@ -188,17 +189,17 @@ function goalNew() {
   sheet(`<h2>🎯 Nouvel objectif</h2><label class="f">Exercice<select class="in" id="gM">${M.map(m => `<option value="${m}">${esc(mvName({ mv: m }))}</option>`).join('')}</select></label>
     <label class="f">Mesure<select class="in" id="gK"><option value="reps">Répétitions en une série</option><option value="kg">Charge (1RM estimé, kg)</option><option value="sec">Durée (secondes)</option></select></label>
     <div class="grid2"><label class="f">Cible<input class="in" type="number" inputmode="decimal" id="gT" placeholder="15"></label><label class="f">Date limite<input class="in" type="date" id="gD" value="${ymd(d)}"></label></div>
-    <button class="btn pri w" style="margin-top:10px" onclick="goalSave()">${ic('check')}Enregistrer</button>`);
+    <button class="btn ok w" style="margin-top:10px" onclick="goalSave()">${ic('check')}Enregistrer</button>`);
 }
 function goalSave() { const t = +String($('#gT').value).replace(',', '.'); if (!t) return toast('Indiquez une cible'); S.objectifs = S.objectifs || []; S.objectifs.push({ id: uid(), mv: $('#gM').value, kind: $('#gK').value, target: t, date: $('#gD').value || today(), created: today() }); save(); closeSheet(); render(); toast('🎯 Objectif enregistré'); }
 function goalOpen(id) {
   const g = (S.objectifs || []).find(x => x.id === id); if (!g) return; const F = goalForecast(g), u = GK[g.kind][1];
   sheet(`<h2>🎯 ${esc(mvName({ mv: g.mv }))} : ${String(g.target).replace('.', ',')} ${u}</h2><p class="mu small">Avant le ${fmtDate(g.date, { day: 'numeric', month: 'long', year: 'numeric' })} · actuel ${String(Math.round(F.cur * 10) / 10).replace('.', ',')} ${u}</p>
-    <div class="card"><canvas class="ch" id="goalChart" height="380"></canvas>${legend([{ n: 'Vos séances' }, { n: 'Tendance', col: '#22c55e' }, { n: 'Cible', col: '#f59e0b' }])}</div>
+    <div class="card"><canvas class="ch" id="goalChart" height="380"></canvas>${legend([{ n: 'Vos séances' }, { n: 'Tendance', col: '#d4a64a' }, { n: 'Cible', col: '#84b872' }])}</div>
     <div class="tip">${F.done ? '✅ Objectif atteint, bravo ! Fixez-en un nouveau.' : F.slope > 0 ? `Au rythme actuel (+${String(Math.round(F.slope * 7 * 864e5 * 10) / 10).replace('.', ',')} ${u} par semaine), vous l’atteindrez vers le <b>${fmtDate(ymd(new Date(F.eta)), { day: 'numeric', month: 'long', year: 'numeric' })}</b>. ${F.ok ? 'Vous êtes en avance 💪' : `Pour tenir la date, il faudrait +${String(Math.round(F.need * 10) / 10).replace('.', ',')} ${u} par semaine : ajoutez une séance ciblée ou voyez les solutions de stagnation.`}` : 'Pas encore assez de séances récentes ou pas de progrès : faites l’exercice au moins 3 fois et suivez les conseils de progression.'}</div>
     <button class="btn ghost w" style="margin-top:8px" onclick="S.objectifs=S.objectifs.filter(x=>x.id!=='${g.id}');save();closeSheet();render()">${ic('trash')}Supprimer l’objectif</button>`);
-  setTimeout(() => { const dl = parseD(g.date).getTime(), last = F.pts.at(-1), ser = [{ n: 'Séances', pts: F.pts }, { n: 'Cible', pts: [[F.pts.length ? F.pts[0][0] : Date.now(), g.target], [dl, g.target]], col: '#f59e0b', dash: 1, nodots: 1, w: 3 }];
-    if (F.slope > 0 && last) ser.push({ n: 'Tendance', pts: [[last[0], F.cur], [Math.min(F.eta, dl + 60 * 864e5), F.cur + F.slope * (Math.min(F.eta, dl + 60 * 864e5) - last[0])]], col: '#22c55e', dash: 1, nodots: 1, w: 3 });
+  setTimeout(() => { const dl = parseD(g.date).getTime(), last = F.pts.at(-1), ser = [{ n: 'Séances', pts: F.pts }, { n: 'Cible', pts: [[F.pts.length ? F.pts[0][0] : Date.now(), g.target], [dl, g.target]], col: '#84b872', dash: 1, nodots: 1, w: 3 }];
+    if (F.slope > 0 && last) ser.push({ n: 'Tendance', pts: [[last[0], F.cur], [Math.min(F.eta, dl + 60 * 864e5), F.cur + F.slope * (Math.min(F.eta, dl + 60 * 864e5) - last[0])]], col: '#d4a64a', dash: 1, nodots: 1, w: 3 });
     multiLine($('#goalChart'), ser, { h: 380 }); }, 60);
 }
 
@@ -211,7 +212,7 @@ function warmCard() {
   const Z = sessZones().filter(k => WARM[k]).slice(0, 4);
   return `<div class="card warm"><div class="row" style="justify-content:space-between"><b>🔥 Échauffement ciblé · 5 min</b><button class="btn sm ghost" onclick="L.warmDone=1;renderLive()">Passer</button></div>
     <ol class="how" style="margin:6px 0"><li>${typeof warmCardioTxt === 'function' ? warmCardioTxt() : '1 min 30 de cardio léger'}</li>${Z.map(k => `<li>${WARM[k]} <span class="mu tiny">(${ZN[k]})</span></li>`).join('')}<li>Puis les séries d’approche indiquées sur le 1er gros exercice</li></ol>
-    <div class="grid2"><button class="btn sm" onclick="countdown(300,'Échauffement',()=>{L.warmDone=1;renderLive()})">${ic('play')}Minuteur 5 min</button><button class="btn sm pri" onclick="L.warmDone=1;renderLive();toast('🔥 Échauffé, c’est parti !')">${ic('check')}C’est fait</button></div></div>`;
+    <div class="grid2"><button class="btn sm" onclick="countdown(300,'Échauffement',()=>{L.warmDone=1;renderLive()})">${ic('play')}Minuteur 5 min</button><button class="btn sm ok" onclick="L.warmDone=1;renderLive();toast('🔥 Échauffé, c’est parti !')">${ic('check')}C’est fait</button></div></div>`;
 }
 function coolHtml(items) {
   const z = {}; (items || []).forEach(it => { const m = mvById(it.mv); if (m && it.sets.some(s => s.done)) (m.pk || []).forEach(k => z[k] = 1); }); const Z = Object.keys(z).filter(k => COOL[k]).slice(0, 5); if (!Z.length) return '';
@@ -226,7 +227,7 @@ function overload() {
 }
 function overloadCard() {
   const O = overload(); if (!O.length) return '';
-  return `<div class="card" style="border-color:rgba(244,63,94,.5)"><b>⚠️ Attention à la surcharge</b><div class="mu small" style="margin-top:4px;line-height:1.5">${O.map(o => `<b>${ZN[o.k]}</b> : ${o.v} séries cette semaine contre ${o.a} en moyenne (+${o.pc} %)`).join('<br>')}<br>Augmenter de plus de 30 % d’un coup expose aux tendinites et aux douleurs. Gardez ce volume ou allégez la prochaine séance pour ce muscle.</div></div>`;
+  return `<div class="card" style="border-color:rgba(255,107,122,.5)"><b>⚠️ Attention à la surcharge</b><div class="mu small" style="margin-top:4px;line-height:1.5">${O.map(o => `<b>${ZN[o.k]}</b> : ${o.v} séries cette semaine contre ${o.a} en moyenne (+${o.pc} %)`).join('<br>')}<br>Augmenter de plus de 30 % d’un coup expose aux tendinites et aux douleurs. Gardez ce volume ou allégez la prochaine séance pour ce muscle.</div></div>`;
 }
 
 // ---------- 5. sommeil ----------

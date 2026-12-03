@@ -26,7 +26,7 @@ const inpP = (k, l, v, ph) => `<label class="f">${l}<input class="in" type="numb
 // ---------- COURSE : page « Entraînement » ----------
 function runPerfHtml() {
   const p = perf(), est = vmaFromRuns(), vma = p.vma || Math.round(est * 10) / 10, P = { ...p, vma }, al = rampAlert('course');
-  let h = `${al ? `<div class="card" style="border-color:rgba(244,63,94,.5)">${al}</div>` : ''}
+  let h = `${al ? `<div class="card" style="border-color:rgba(255,107,122,.5)">${al}</div>` : ''}
     <div class="card"><b>🏃 Mon profil de coureur</b><div class="grid3" style="margin-top:8px">${inpP('vma', 'VMA (km/h)', p.vma, est ? est.toFixed(1) : '15')}${inpP('fcmax', 'FC max', S.perf && S.perf.fcmax, 220 - (+S.profile.age || 30))}${inpP('fcrep', 'FC repos', p.fcrep, '55')}</div>
     <p class="mu tiny" style="margin:2px 0 0;line-height:1.5">${p.vma ? 'VMA saisie.' : p.src === 'test' ? 'VMA de votre test Cooper.' : est ? `VMA estimée d’après votre meilleure course récente : ${est.toFixed(1)} km/h.` : 'Pas de VMA : faites le test Cooper ou un 6 min à fond, ou indiquez-la.'} La FC de repos (au réveil) rend les zones cardio plus justes (méthode de Karvonen).</p></div>`;
   if (vma) {
@@ -40,7 +40,7 @@ function runPerfHtml() {
   h += `<h3 class="sec">Plan d’entraînement sur mesure</h3>${S.runPlan ? `<div class="card"><b>📅 ${esc(planRunName(S.runPlan))}</b><div class="mu small">${S.prog && S.prog.id === 'runplan' ? 'En cours' : 'Prêt'} · ${S.runPlan.weeks} semaines · ${S.runPlan.days} sorties/semaine</div><div class="grid2" style="margin-top:8px"><button class="btn" onclick="openProg('runplan')">Voir le plan</button><button class="btn" onclick="runPlanForm()">Modifier</button></div></div>` : `<button class="btn pri w" onclick="runPlanForm()">📅 Créer mon plan (5 km → marathon)</button>`}`;
   return h;
 }
-function drawRunKm() { const c = $('#runKm'); if (c) { const W = weeklyKm('course'); drawLine(c, W.map(w => [ymd(new Date(w[0])), w[1]]), '#f97316', true); } const b = $('#bikeKm'); if (b) { const W = weeklyKm('velo'); drawLine(b, W.map(w => [ymd(new Date(w[0])), Math.round(w[2] / 6) / 10]), '#22c55e', true); } }
+function drawRunKm() { const c = $('#runKm'); if (c) { const W = weeklyKm('course'); drawLine(c, W.map(w => [ymd(new Date(w[0])), w[1]]), '#d4a64a', true); } const b = $('#bikeKm'); if (b) { const W = weeklyKm('velo'); drawLine(b, W.map(w => [ymd(new Date(w[0])), Math.round(w[2] / 6) / 10]), '#e0443a', true); } }
 
 // plan course : base → développement → spécifique → affûtage, semaine allégée toutes les 4 semaines
 const RUN_GOAL = { 5: ['5 km', .95, 12, 'fsb'], 10: ['10 km', .9, 16, 'fsb'], 21.1: ['Semi-marathon', .85, 21, 'sb'], 42.2: ['Marathon', .8, 32, 'b'] };
@@ -90,7 +90,7 @@ const WKG = [[0, 'Débutant'], [2, 'Loisir'], [2.8, 'Bon niveau'], [3.5, 'Très 
 const PZ = [['Z1 Récupération active', 0, .55], ['Z2 Endurance', .56, .75], ['Z3 Tempo', .76, .9], ['Sweet spot', .88, .93], ['Z4 Seuil', .91, 1.05], ['Z5 VO2max', 1.06, 1.2], ['Z6 Anaérobie', 1.21, 1.5], ['Z7 Sprint', 1.5, 3]];
 function bikePerfHtml() {
   const p = perf(), w = bodyKg(), wkg = p.ftp && w ? p.ftp / w : 0, cat = wkg ? WKG.filter(x => wkg >= x[0]).at(-1)[1] : '', al = rampAlert('velo');
-  let h = `${al ? `<div class="card" style="border-color:rgba(244,63,94,.5)">${al}</div>` : ''}<div class="card"><b>🚴 Mon profil de cycliste</b><div class="grid3" style="margin-top:8px">${inpP('ftp', 'FTP (watts)', p.ftp, '220')}${inpP('fcmax', 'FC max', S.perf && S.perf.fcmax, 220 - (+S.profile.age || 30))}${inpP('fcrep', 'FC repos', p.fcrep, '55')}</div>
+  let h = `${al ? `<div class="card" style="border-color:rgba(255,107,122,.5)">${al}</div>` : ''}<div class="card"><b>🚴 Mon profil de cycliste</b><div class="grid3" style="margin-top:8px">${inpP('ftp', 'FTP (watts)', p.ftp, '220')}${inpP('fcmax', 'FC max', S.perf && S.perf.fcmax, 220 - (+S.profile.age || 30))}${inpP('fcrep', 'FC repos', p.fcrep, '55')}</div>
     ${wkg ? `<div class="kpi" style="margin-top:8px;text-align:center"><div class="l">Rapport poids / puissance</div><div class="v">${wkg.toFixed(2).replace('.', ',')} <small>W/kg</small></div><div class="mu small">${cat}</div></div>` : ''}
     <p class="mu tiny" style="margin:6px 0 0;line-height:1.5">FTP = puissance tenue environ 1 h. Pas de capteur de puissance ? Utilisez les zones de pouls ci-dessous, ou faites le test FTP sur home-trainer.</p>
     <button class="btn w" style="margin-top:8px" onclick="ftpTest()">⏱ Test FTP guidé (20 min)</button></div>`;

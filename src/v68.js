@@ -105,7 +105,7 @@ async function syncDown(code) {
 }
 function syncNewerCard() {
   const m = SYNC.newer; if (!m) return '';
-  return `<div class="card" style="border-color:rgba(56,189,248,.55)"><b>☁️ Version plus récente sur un autre appareil</b><div class="mu small">Enregistrée le ${new Date(m.t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</div>
+  return `<div class="card" style="border-color:rgba(127,167,201,.55)"><b>☁️ Version plus récente sur un autre appareil</b><div class="mu small">Enregistrée le ${new Date(m.t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</div>
     <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="syncDown()">Récupérer</button><button class="btn ghost" onclick="SYNC.newer=null;S.syncT=${m.t};save();render()">Garder ce téléphone</button></div></div>`;
 }
 function syncCreate() {

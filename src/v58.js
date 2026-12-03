@@ -40,7 +40,7 @@ function guideWalkRun(c, m, k) { const g = { id: 'wr', n: `${k} × ${c} min cour
 const STARTS = { debut: ['🌱', 'Je débute ou je reprends après longtemps'], peu: ['🙂', 'Je bouge un peu (1 fois par semaine environ)'], regulier: ['💪', 'Je m’entraîne régulièrement'], athlete: ['🏆', 'Je suis très entraîné(e) / athlète'] };
 function startCard() {
   if (S.profile.start || S.sessions.length >= 3) return '';
-  return `<div class="card" style="border-color:rgba(34,197,94,.45)"><b>👋 Bienvenue ! D’où partez-vous ?</b><div class="mu small" style="margin:4px 0 8px">Pour vous proposer le bon point de départ, sans vous brusquer.</div>${Object.entries(STARTS).map(([k, [e, l]]) => `<button class="li" onclick="startChoose('${k}')"><span class="em">${e}</span><span class="t"><b>${l}</b></span>${ic('right')}</button>`).join('')}</div>`;
+  return `<div class="card" style="border-color:rgba(212,166,74,.45)"><b>👋 Bienvenue ! D’où partez-vous ?</b><div class="mu small" style="margin:4px 0 8px">Pour vous proposer le bon point de départ, sans vous brusquer.</div>${Object.entries(STARTS).map(([k, [e, l]]) => `<button class="li" onclick="startChoose('${k}')"><span class="em">${e}</span><span class="t"><b>${l}</b></span>${ic('right')}</button>`).join('')}</div>`;
 }
 function startChoose(k) {
   S.profile.start = k; S.easy = k === 'debut' || k === 'peu'; save();
@@ -58,7 +58,7 @@ function beginnerCard() {
   const steps = [['Choisir un programme', !!S.prog], ['Faire sa 1re séance', n >= 1], ['3 séances dans la même semaine', weekStats(0).n >= 3 || weeksOk() >= 1], ['Remplir sa forme du jour', Object.keys(S.ready || {}).length > 0], ['Noter son poids ou une photo', (S.body || []).length > 0], ['10 séances', n >= 10]];
   const d = steps.filter(s => s[1]).length;
   return `<div class="card"><div class="row" style="justify-content:space-between"><b>🌱 Mon parcours débutant</b><span class="mu tiny">${d}/${steps.length}</span></div><div class="pbar" style="margin:8px 0"><i style="width:${Math.round(d / steps.length * 100)}%"></i></div>
-    ${steps.map(([l, ok]) => `<div class="small" style="padding:3px 0;${ok ? 'color:#4ade80' : ''}">${ok ? '✅' : '⬜'} ${l}</div>`).join('')}<p class="mu tiny" style="margin:6px 0 0">${['Chaque champion a commencé par une première séance.', 'Bravo pour ce premier pas ! Le plus dur est fait.', 'Vous êtes lancé(e) : visez 3 séances cette semaine.', 'La régularité paie : vos progrès arrivent vite au début.'][Math.min(3, Math.floor(n / 3))]}</p></div>`;
+    ${steps.map(([l, ok]) => `<div class="small" style="padding:3px 0;${ok ? 'color:#84b872' : ''}">${ok ? '✅' : '⬜'} ${l}</div>`).join('')}<p class="mu tiny" style="margin:6px 0 0">${['Chaque champion a commencé par une première séance.', 'Bravo pour ce premier pas ! Le plus dur est fait.', 'Vous êtes lancé(e) : visez 3 séances cette semaine.', 'La régularité paie : vos progrès arrivent vite au début.'][Math.min(3, Math.floor(n / 3))]}</p></div>`;
 }
 // plus facile : échelon précédent de la progression, sinon une alternative de niveau plus bas
 function easierOf(mv) {
@@ -89,7 +89,7 @@ function cycleSheet() {
   const C = S.cycle || {};
   sheet(`<h2>🌸 Suivi du cycle</h2><p class="mu small" style="line-height:1.5">Facultatif. Indiquez le 1er jour de vos dernières règles : l’appli affiche la phase du cycle et un conseil d’entraînement dans « Forme du jour ». Ces informations restent uniquement sur votre téléphone.</p>
     <div class="grid2"><label class="f">1er jour des dernières règles<input class="in" type="date" id="cyS" value="${C.start || ''}"></label><label class="f">Durée du cycle (jours)<input class="in" type="number" id="cyL" value="${C.len || 28}"></label></div>
-    <button class="btn pri w" onclick="S.cycle={start:$('#cyS').value,len:+$('#cyL').value||28};save();closeSheet();render();toast('🌸 Enregistré')">${ic('check')}Enregistrer</button>${S.cycle ? `<button class="btn ghost w" style="margin-top:8px" onclick="delete S.cycle;save();closeSheet();render()">Désactiver et effacer</button>` : ''}`);
+    <button class="btn ok w" onclick="S.cycle={start:$('#cyS').value,len:+$('#cyL').value||28};save();closeSheet();render();toast('🌸 Enregistré')">${ic('check')}Enregistrer</button>${S.cycle ? `<button class="btn ghost w" style="margin-top:8px" onclick="delete S.cycle;save();closeSheet();render()">Désactiver et effacer</button>` : ''}`);
 }
 
 // ---------- succès : 70, en familles ----------
@@ -155,14 +155,14 @@ function badgesSectionV2() {
 const RANKS = [
   { n: 'Recrue', xp: 0, ic: '🥾', c: ['#6b7280', '#9ca3af'], q: 'Tout commence ici.' },
   { n: 'Apprenti', xp: 400, ic: '🔨', c: ['#92400e', '#d97706'], q: 'Les bases sont posées.' },
-  { n: 'Combattant', xp: 1200, ic: '🗡️', c: ['#64748b', '#e2e8f0'], q: 'La régularité devient une arme.' },
+  { n: 'Combattant', xp: 1200, ic: '🗡️', c: ['#6f675c', '#e8dfcc'], q: 'La régularité devient une arme.' },
   { n: 'Guerrier', xp: 2600, ic: '🛡️', c: ['#a16207', '#fde047'], q: 'Rien ne vous arrête.' },
   { n: 'Vétéran', xp: 5000, ic: '⚔️', c: ['#047857', '#34d399'], q: 'L’expérience parle pour vous.' },
-  { n: 'Champion', xp: 8500, ic: '🏆', c: ['#1d4ed8', '#60a5fa'], q: 'Une référence à la salle.' },
-  { n: 'Élite', xp: 13500, ic: '💠', c: ['#6d28d9', '#c084fc'], q: 'Le haut du panier.' },
-  { n: 'Maître', xp: 20000, ic: '🔥', c: ['#b91c1c', '#fb7185'], q: 'Discipline de fer.' },
-  { n: 'Grand Maître', xp: 29000, ic: '🐉', c: ['#111827', '#f97316'], q: 'Une force rare.' },
-  { n: 'Légende', xp: 42000, ic: '👑', c: ['#db2777', '#22d3ee'], q: 'On parlera de vous.' }
+  { n: 'Champion', xp: 8500, ic: '🏆', c: ['#1d4ed8', '#7fa7c9'], q: 'Une référence à la salle.' },
+  { n: 'Élite', xp: 13500, ic: '💠', c: ['#6d28d9', '#a68fc9'], q: 'Le haut du panier.' },
+  { n: 'Maître', xp: 20000, ic: '🔥', c: ['#b91c1c', '#ff6b7a'], q: 'Discipline de fer.' },
+  { n: 'Grand Maître', xp: 29000, ic: '🐉', c: ['#2a211b', '#e8913a'], q: 'Une force rare.' },
+  { n: 'Légende', xp: 42000, ic: '👑', c: ['#b3201f', '#d4a64a'], q: 'On parlera de vous.' }
 ];
 function xpTotal() {
   let x = 0; S.sessions.forEach(s => { const sets = (s.items || []).reduce((a, it) => a + it.sets.filter(z => z.done).length, 0), pr = (s.items || []).reduce((a, it) => a + it.sets.filter(z => z.pr).length, 0);
@@ -179,7 +179,7 @@ function emblem(i, size = 84, anim) {
     <path d="M50 4 92 26v42c0 20-18 34-42 40C26 102 8 88 8 68V26z" fill="url(#${id})" stroke="rgba(255,255,255,.7)" stroke-width="2.5"/>
     <path d="M50 14 82 31v35c0 15-13 26-32 31C31 92 18 81 18 66V31z" fill="rgba(0,0,0,.22)" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/>
     <text x="50" y="66" text-anchor="middle" font-size="34">${r.ic}</text>
-    <g fill="#fde68a" stroke="#92400e" stroke-width=".6">${Array.from({ length: stars }, (_, k) => { const x = 50 + (k - (stars - 1) / 2) * 11; return `<path transform="translate(${x} 88) scale(.42)" d="M0-10 3 -3 10-3 4 2 6 10 0 5-6 10-4 2-10-3-3-3z"/>`; }).join('')}</g>
+    <g fill="#f3d79a" stroke="#92400e" stroke-width=".6">${Array.from({ length: stars }, (_, k) => { const x = 50 + (k - (stars - 1) / 2) * 11; return `<path transform="translate(${x} 88) scale(.42)" d="M0-10 3 -3 10-3 4 2 6 10 0 5-6 10-4 2-10-3-3-3z"/>`; }).join('')}</g>
     <g clip-path="url(#${id}c)"><rect class="shine" x="-60" y="0" width="40" height="112" fill="url(#${id}s)" transform="skewX(-20)"/></g></svg>`;
 }
 function rankCard() {

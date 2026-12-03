@@ -82,14 +82,14 @@ PROGRAMS.push(
 // ---------- interface : choix, accord, douleur ----------
 function rehSheet() {
   const R = PROGRAMS.filter(p => p.reh);
-  sheet(`<h2>🩹 Se reconstruire après une blessure</h2><div class="tip" style="border-color:rgba(245,158,11,.5)">⚠️ Ces programmes accompagnent la rééducation, ils ne remplacent pas votre kinésithérapeute ni votre médecin. Montrez-leur le programme : ils peuvent l’ajuster.</div>
+  sheet(`<h2>🩹 Se reconstruire après une blessure</h2><div class="tip" style="border-color:rgba(232,145,58,.5)">⚠️ Ces programmes accompagnent la rééducation, ils ne remplacent pas votre kinésithérapeute ni votre médecin. Montrez-leur le programme : ils peuvent l’ajuster.</div>
     ${R.map(p => `<button class="li" onclick="closeSheet();openProg('${p.id}')"><span class="em" style="font-size:24px">${p.ic}</span><span class="t"><b>${esc(p.nom)}</b><small>${p.reh} · ${p.sem} semaines · ${p.phases.length} phases</small></span>${ic('right')}</button>`).join('')}
     <p class="mu tiny" style="margin-top:10px;line-height:1.5">${REH_INFO.feux}</p>`);
 }
 function rehProgHtml(p) {
-  return `<div class="tip" style="border-color:rgba(245,158,11,.5)">🩺 <b>Quand commencer :</b> ${esc(p.start)}</div>
+  return `<div class="tip" style="border-color:rgba(232,145,58,.5)">🩺 <b>Quand commencer :</b> ${esc(p.start)}</div>
     <h3 class="sec">Les phases</h3>${p.phases.map(([n, w, c], i) => `<div class="kpi" style="margin-top:8px"><b>${i + 1}. ${esc(n)}</b> <span class="mu tiny">· ${w} semaine${w > 1 ? 's' : ''}</span><div class="mu small" style="margin-top:3px">✅ Pour passer à la suite : ${esc(c)}</div></div>`).join('')}
-    <label class="row" style="gap:10px;margin-top:14px;font-weight:650"><input type="checkbox" id="rehOk" style="width:22px;height:22px;accent-color:#22c55e"> J’ai l’accord de mon médecin ou de mon kiné pour ce programme</label>`;
+    <label class="row" style="gap:10px;margin-top:14px;font-weight:650"><input type="checkbox" id="rehOk" style="width:22px;height:22px;accent-color:#e0443a"> J’ai l’accord de mon médecin ou de mon kiné pour ce programme</label>`;
 }
 function rehStart(id) { if (!$('#rehOk') || !$('#rehOk').checked) return toast('Cochez d’abord l’accord de votre médecin ou kiné'); S.prog = { id, start: today(), done: [] }; save(); closeSheet(); go('home'); toast('🩹 Programme lancé. Allez-y doucement : la douleur guide la progression.', 4000); }
 const isRehSession = () => L && L.src && L.src.type === 'prog' && S.prog && /^reh_/.test(S.prog.id);
@@ -106,7 +106,7 @@ function rehBack() { if (!S.prog) return; const p = PROGRAMS.find(x => x.id === 
 function rehCard() {
   if (!S.prog || !/^reh_/.test(S.prog.id)) return ''; const p = PROGRAMS.find(x => x.id === S.prog.id); if (!p) return '';
   const L0 = S.sessions.filter(s => s.prog === p.id && s.pain != null).slice(-6), last = L0.at(-1), nx = nextProgSession(), ph = nx && nx.s.phase != null ? p.phases[nx.s.phase] : null;
-  return `<div class="card" style="border-color:rgba(56,189,248,.45)"><div class="row" style="justify-content:space-between"><b>${p.ic} ${esc(p.nom)}</b><span class="mu tiny">${nx ? `sem. ${nx.s.week}/${p.sem}` : 'terminé ✅'}</span></div>
+  return `<div class="card" style="border-color:rgba(127,167,201,.45)"><div class="row" style="justify-content:space-between"><b>${p.ic} ${esc(p.nom)}</b><span class="mu tiny">${nx ? `sem. ${nx.s.week}/${p.sem}` : 'terminé ✅'}</span></div>
     ${ph ? `<div class="mu small" style="margin-top:4px">Phase : <b>${esc(ph[0])}</b> · objectif : ${esc(ph[2])}</div>` : ''}
     ${L0.length ? `<div class="painline">${L0.map(s => `<span class="pd ${s.pain <= 2 ? 'g' : s.pain <= 5 ? 'o' : 'r'}" title="${fmtDate(s.date, { day: 'numeric', month: 'short' })}">${s.pain}</span>`).join('')}<span class="mu tiny">douleur des dernières séances</span></div>` : ''}
     ${last && last.pain > 5 ? `<div class="tip" style="margin-top:8px">🔴 Dernière séance douloureuse (${last.pain}/10). <a onclick="rehBack()">Refaire la semaine</a></div>` : ''}</div>`;

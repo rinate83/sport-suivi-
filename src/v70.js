@@ -100,7 +100,7 @@ function socForm() {
   return `<label class="f" style="margin-top:8px">Pseudo (2 à 20 caractères, évitez votre nom complet)<input class="in" id="soP" maxlength="20" value="${esc(O.pseudo || '')}"></label>
     <label class="f">Avatar</label><div class="chips" style="flex-wrap:wrap">${AVATARS.map(a => `<button class="chip ${O.av === a || (!O.av && a === '💪') ? 'on' : ''}" style="font-size:20px" onclick="$$('[data-av]').forEach(b=>b.classList.remove('on'));this.classList.add('on')" data-av="${a}">${a}</button>`).join('')}</div>
     <label class="row tgl" style="margin-top:8px"><span style="flex:1">Apparaître aussi dans le classement général</span><input type="checkbox" id="soPub" ${O.pub ? 'checked' : ''}></label>
-    <button class="btn pri w" style="margin-top:10px" onclick="socSave()">Enregistrer</button>`;
+    <button class="btn ok w" style="margin-top:10px" onclick="socSave()">Enregistrer</button>`;
 }
 function socEdit() { sheet(`<h2>🏆 Mon profil de classement</h2>${socForm()}`); }
 async function socSave() {
@@ -186,7 +186,7 @@ let CMSG = null;
 async function coachMsgCheck() { const M = S.myCoach; if (!M || !SRV()) return; try { const m = await cGet(`/coach/${M.id}/msg`, M.k); if (m && m._t > (M.seen || 0)) { CMSG = m; if (route.v === 'home') render(); } } catch (e) {} }
 function coachMsgCard() {
   const m = CMSG; if (!m || !S.myCoach) return ''; const p = m.pid && PROGRAMS.find(x => x.id === m.pid);
-  return `<div class="card" style="border-color:rgba(129,140,248,.6)"><b>🧑‍🏫 ${esc(S.myCoach.n)} vous a écrit</b>${m.note ? `<p class="small" style="white-space:pre-wrap;line-height:1.5;margin:8px 0">${esc(m.note)}</p>` : ''}
+  return `<div class="card" style="border-color:rgba(212,166,74,.6)"><b>🧑‍🏫 ${esc(S.myCoach.n)} vous a écrit</b>${m.note ? `<p class="small" style="white-space:pre-wrap;line-height:1.5;margin:8px 0">${esc(m.note)}</p>` : ''}
     ${p ? `<div class="li" style="cursor:default"><span class="em">${p.ic}</span><span class="t"><b>Programme proposé : ${esc(p.nom)}</b><small>${p.sem} semaines · ${p.freq} séances/semaine${m.diff ? ' · difficulté ' + m.diff : ''}</small></span></div>` : ''}
     <div class="grid2" style="margin-top:8px">${p ? `<button class="btn pri" onclick="coachMsgSeen();${m.diff ? `S.diff=S.diff||{};S.diff['${p.id}']=${+m.diff};save();` : ''}openProg('${p.id}')">Voir le programme</button>` : ''}<button class="btn ${p ? 'ghost' : 'pri'}" style="${p ? '' : 'grid-column:1/-1'}" onclick="coachMsgSeen()">${p ? 'Plus tard' : 'Bien reçu 👍'}</button></div></div>`;
 }
@@ -208,7 +208,7 @@ function vCoach() {
     else {
       const rows = CLIST.map(c => ({ c, d: CDATA[c.id] })).sort((a, b) => coachAlert(b.d) - coachAlert(a.d));
       const act = rows.filter(r => r.d && r.d.week && r.d.week.s > 0).length;
-      h += `<div class="grid3" style="margin:10px 0"><div class="card" style="text-align:center;margin:0"><b style="font-size:22px">${rows.length}</b><div class="mu tiny">clients</div></div><div class="card" style="text-align:center;margin:0"><b style="font-size:22px;color:#4ade80">${act}</b><div class="mu tiny">actifs cette semaine</div></div><div class="card" style="text-align:center;margin:0"><b style="font-size:22px;color:#f59e0b">${rows.filter(r => coachAlert(r.d) >= 2).length}</b><div class="mu tiny">à surveiller</div></div></div>`;
+      h += `<div class="grid3" style="margin:10px 0"><div class="card" style="text-align:center;margin:0"><b style="font-size:22px">${rows.length}</b><div class="mu tiny">clients</div></div><div class="card" style="text-align:center;margin:0"><b style="font-size:22px;color:#84b872">${act}</b><div class="mu tiny">actifs cette semaine</div></div><div class="card" style="text-align:center;margin:0"><b style="font-size:22px;color:#e8913a">${rows.filter(r => coachAlert(r.d) >= 2).length}</b><div class="mu tiny">à surveiller</div></div></div>`;
       h += rows.map(({ c, d }) => coachRow(c, d)).join('');
     }
     h += `<div class="mu tiny" style="text-align:center;margin:16px 0"><a onclick="CLIST=null;CDATA={};render()">Actualiser</a> · <a onclick="if(confirm('Fermer votre espace coach sur ce téléphone ? (vos clients restent inscrits)')){delete S.coach;save();render()}">Fermer l’espace sur ce téléphone</a></div>`;
@@ -219,9 +219,9 @@ function coachAlert(d) { if (!d) return 1; const last = (d.sessions || []).map(s
 function coachRow(c, d) {
   if (!d) return `<div class="li" style="cursor:default"><span class="em">⏳</span><span class="t"><b>Client</b><small>${c.t ? 'données illisibles (code changé ?)' : 'n’a encore rien partagé'}</small></span><button class="btn sm ghost" onclick="coachRemove('${c.id}')">${ic('trash')}</button></div>`;
   const S2 = d.sessions || [], last = S2.map(s => s.d).sort().at(-1), ds = last ? daysSince(last) : null, wk = d.week || {}, pain = (d.pain || []).filter(p => p.lvl >= 4);
-  const four = S2.filter(s => daysSince(s.d) < 28).length / 4, col = ds == null ? 'var(--mu)' : ds > 10 ? '#f43f5e' : ds > 5 ? '#f59e0b' : '#4ade80';
+  const four = S2.filter(s => daysSince(s.d) < 28).length / 4, col = ds == null ? 'var(--mu)' : ds > 10 ? '#ff6b7a' : ds > 5 ? '#e8913a' : '#84b872';
   return `<button class="li" onclick="coachClient('${c.id}')"><span class="em" style="font-size:24px">${pain.length ? '🤕' : ds != null && ds <= 5 ? '💪' : '😴'}</span><span class="t"><b>${esc(d.name || 'Client')}</b>
-    <small><span style="color:${col}">${ds == null ? 'aucune séance partagée' : ds === 0 ? 'séance aujourd’hui' : `dernière séance il y a ${ds} j`}</span> · ${wk.s || 0} cette semaine (moy. ${four.toFixed(1)})${d.prog ? ` · ${esc(d.prog.nom)} ${d.prog.done}/${d.prog.total}` : ''}${pain.length ? ` · <span style="color:#f43f5e">douleur ${pain.map(p => esc(p.z)).join(', ')}</span>` : ''}${c.mt ? ` · message ${c.mr ? 'lu ✓' : 'non lu'}` : ''}</small></span>${ic('right')}</button>`;
+    <small><span style="color:${col}">${ds == null ? 'aucune séance partagée' : ds === 0 ? 'séance aujourd’hui' : `dernière séance il y a ${ds} j`}</span> · ${wk.s || 0} cette semaine (moy. ${four.toFixed(1)})${d.prog ? ` · ${esc(d.prog.nom)} ${d.prog.done}/${d.prog.total}` : ''}${pain.length ? ` · <span style="color:#ff6b7a">douleur ${pain.map(p => esc(p.z)).join(', ')}</span>` : ''}${c.mt ? ` · message ${c.mr ? 'lu ✓' : 'non lu'}` : ''}</small></span>${ic('right')}</button>`;
 }
 async function coachCreate() {
   const n = ($('#coN') || {}).value.trim(); if (n.length < 2) return toast('Indiquez un nom');
@@ -242,7 +242,7 @@ function coachClient(id) {
   const d = CDATA[id]; if (!d) return; const T = d.tests || [], P = d.pain || [], B = d.body || [];
   sheet(`<h2>${esc(d.name || 'Client')}</h2><p class="mu tiny">Partagé le ${new Date(d._t || d.t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>
     ${d.prog ? `<div class="card"><b>📋 ${esc(d.prog.nom)}</b><div class="pbar" style="margin-top:8px"><i style="width:${d.prog.total ? d.prog.done / d.prog.total * 100 : 0}%"></i></div><div class="mu tiny" style="margin-top:4px">${d.prog.done}/${d.prog.total} séances${d.prog.diff ? ' · difficulté ' + d.prog.diff + '/5' : ''}</div></div>` : ''}
-    ${P.length ? `<div class="card" style="border-color:rgba(244,63,94,.5)"><b>🤕 Douleurs</b>${P.map(p => `<div class="small">${esc(p.z)} : ${p.lvl}/10 depuis le ${fmtDate(p.since, { day: 'numeric', month: 'short' })}</div>`).join('')}</div>` : ''}
+    ${P.length ? `<div class="card" style="border-color:rgba(255,107,122,.5)"><b>🤕 Douleurs</b>${P.map(p => `<div class="small">${esc(p.z)} : ${p.lvl}/10 depuis le ${fmtDate(p.since, { day: 'numeric', month: 'short' })}</div>`).join('')}</div>` : ''}
     ${d.health ? `<div class="card"><b>🩺 Santé</b>${d.health.items.map(h => `<div class="small">${esc(h.type)} · ${esc(h.zone)} · ${esc(h.date || '?')} · ${esc(h.etat)} → <b>${esc(h.niveau)}</b></div>`).join('') || '<div class="mu small">Aucun antécédent</div>'}${d.health.conds.length ? `<div class="small" style="margin-top:4px">Conditions : ${d.health.conds.map(esc).join(', ')}</div>` : ''}</div>` : ''}
     ${d.sessions ? `<h3 class="sec">Séances (10 dernières)</h3>${d.sessions.slice(-10).reverse().map(s => `<div class="row small" style="padding:6px 0;border-bottom:1px solid var(--line);gap:8px"><span style="width:64px" class="mu">${fmtDate(s.d, { day: 'numeric', month: 'short' })}</span><span style="flex:1">${esc(s.n || s.sp)}</span><span class="mu">${s.dur || '?'} min${s.rpe ? ' · effort ' + s.rpe + '/10' : ''}${s.kg ? ' · ' + s.kg.toLocaleString('fr-FR') + ' kg' : ''}</span></div>`).join('') || '<div class="mu small">Aucune</div>'}` : ''}
     ${T.length ? `<h3 class="sec">Tests</h3>${T.map(t => `<div class="small">${fmtDate(t.d, { day: 'numeric', month: 'short', year: 'numeric' })} : niveau ${NIV[t.lvl] || '?'}${t.avg ? ' · moyenne ' + (+t.avg).toFixed(1) + '/5' : ''}</div>`).join('')}` : ''}
