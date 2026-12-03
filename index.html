@@ -6445,9 +6445,9 @@ const THEMES = {
 };
 const rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',');
 function themeApply(k) {
-  const t = THEMES[k] || THEMES.vert, r = document.documentElement && document.documentElement.style; if (!r || !r.setProperty) return;
+  const t = THEMES[k] || THEMES.vert, r = document.documentElement && document.documentElement.style;
+  BG.r = t.bg; BG.g = t.ac2; /* bannières et écran « Au combat ! » suivent la couleur */ if (!r || !r.setProperty) return;
   [['--ac', t.ac], ['--ac2', t.ac2], ['--ac3', t.ac3], ['--onac', t.on], ['--acR', rgbOf(t.ac)], ['--ac2R', rgbOf(t.ac2)], ['--grad', `linear-gradient(135deg,${t.ac},${t.g2})`]].forEach(([n, v]) => r.setProperty(n, v));
-  BG.r = t.bg; BG.g = t.ac2; /* bannières et écran « Au combat ! » suivent la couleur */
 }
 function themeSet(k) { S.theme = k; save(); themeApply(k); haptic(10); render(); toast('🎨 Couleur : ' + THEMES[k].nom); }
 function themeCard() {
