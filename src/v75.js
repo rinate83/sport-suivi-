@@ -26,10 +26,10 @@ PROGRAMS.push(
     desc: 'Le meilleur des deux mondes : une série lourde en début de séance pour la force, puis du travail d’hypertrophie pour le volume musculaire.',
     prog: 'Mouvements lourds : +2,5 kg quand les 4 × 3 passent avec au moins 1 répétition en réserve. Accessoires : double progression au RIR indiqué.',
     seances: [
-      { nom: 'Haut — lourd', sport: 'muscu', items: [I('dc', 4, 3, 210, { rm: .85, rir: 1 }), I('rowb', 4, 6, 120, { rir: 2 }), I('dmh', 3, 10, 90, { rir: 2 }), I('tirage', 3, 10, 75, { rir: 1 }), I('extcorde', 3, 12, 60, { rir: 1 })] },
-      { nom: 'Bas — lourd', sport: 'muscu', items: [I('squat', 4, 3, 210, { rm: .85, rir: 1 }), I('sdtr', 3, 8, 120, { rir: 2 }), I('bulgare', 3, 10, 75, { rir: 2 }), I('legcurl', 3, 12, 60, { rir: 1 }), T('gainage', 3, 45, 45)] },
-      { nom: 'Haut — volume', sport: 'muscu', items: [I('dm', 4, 6, 150, { rm: .75, rir: 2 }), I('dcincl', 4, 8, 90, { rir: 2 }), I('rowh', 4, 10, 75, { rir: 2 }), I('elev', 4, 15, 45, { rir: 1 }), I('curlbarre', 3, 10, 60, { rir: 1 }), I('dipstri', 3, 10, 60, { rir: 1 })] },
-      { nom: 'Bas — volume', sport: 'muscu', items: [I('sdt', 4, 3, 210, { rm: .85, rir: 1 }), I('squatfront', 3, 8, 120, { rir: 2 }), I('hipthrust', 3, 10, 90, { rir: 2 }), I('legext', 3, 15, 60, { rir: 1 }), I('mollets', 4, 12, 45, { rir: 1 })] }
+      { nom: 'Haut du corps · force', sport: 'muscu', items: [I('dc', 4, 3, 210, { rm: .85, rir: 1 }), I('rowb', 4, 6, 120, { rir: 2 }), I('dmh', 3, 10, 90, { rir: 2 }), I('tirage', 3, 10, 75, { rir: 1 }), I('extcorde', 3, 12, 60, { rir: 1 })] },
+      { nom: 'Bas du corps · force', sport: 'muscu', items: [I('squat', 4, 3, 210, { rm: .85, rir: 1 }), I('sdtr', 3, 8, 120, { rir: 2 }), I('bulgare', 3, 10, 75, { rir: 2 }), I('legcurl', 3, 12, 60, { rir: 1 }), T('gainage', 3, 45, 45)] },
+      { nom: 'Haut du corps · hypertrophie', sport: 'muscu', items: [I('dm', 4, 6, 150, { rm: .75, rir: 2 }), I('dcincl', 4, 8, 90, { rir: 2 }), I('rowh', 4, 10, 75, { rir: 2 }), I('elev', 4, 15, 45, { rir: 1 }), I('curlbarre', 3, 10, 60, { rir: 1 }), I('dipstri', 3, 10, 60, { rir: 1 })] },
+      { nom: 'Bas du corps · hypertrophie', sport: 'muscu', items: [I('sdt', 4, 3, 210, { rm: .85, rir: 1 }), I('squatfront', 3, 8, 120, { rir: 2 }), I('hipthrust', 3, 10, 90, { rir: 2 }), I('legext', 3, 15, 60, { rir: 1 }), I('mollets', 4, 12, 45, { rir: 1 })] }
     ] },
   { id: 'calav', nom: 'Calisthénie avancée', obj: 'force', niv: 3, sem: 10, freq: 4, mat: 'aucun', ic: '🤸',
     desc: 'Muscle-up, pompes en équilibre, tractions lestées, pistol, L-sit : pour ceux qui font déjà 12 tractions et 20 dips propres. Il faut une barre fixe et des barres parallèles (ou un parc de street workout).',

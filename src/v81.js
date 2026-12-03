@@ -94,7 +94,7 @@ function cyclesInstall() {
     const ph = w % 4, blk = Math.floor(w / 4), up = 1 + .025 * blk;
     if (ph === 3) { s.items.forEach(deload); return 'décharge'; }
     s.items.forEach(it => { if (it.rm) { it.rm = +(it.rm * [.96, 1, 1.03][ph] * up).toFixed(3); it.reps = Math.max(2, it.reps + [1, 0, -1][ph]); } });
-    return ['volume', 'intensité', 'pic'][ph];
+    return ['accumulation', 'intensification', 'pic'][ph];
   });
   // PPL : double progression, +1 série sur le premier exercice en semaines 2-3 et 6-7, décharge en 4 et 8
   cycleBuild(P('ppl6'), (w, s) => {

@@ -207,17 +207,17 @@ const PROGRAMS = [
     desc: 'Pour reprendre en douceur : renforcement au poids du corps et cardio progressif.',
     prog: 'Ajoutez 1 répétition par série chaque semaine, et 5 min de marche/course.',
     seances: [
-      { nom: 'Corps entier A', sport: 'muscu', items: [T('jj', 2, 45, 30), I('goblet', 3, 12, 60), I('pompe', 3, 8, 60), I('pont', 3, 12, 45), T('gainage', 3, 25, 30)] },
+      { nom: 'Corps entier A · squat & pompes', sport: 'muscu', items: [T('jj', 2, 45, 30), I('goblet', 3, 12, 60), I('pompe', 3, 8, 60), I('pont', 3, 12, 45), T('gainage', 3, 25, 30)] },
       { nom: 'Cardio doux', sport: 'marche', blocks: [B('Échauffement', '5 min de marche tranquille'), B('Corps', '25 min de marche active (légèrement essoufflé)'), B('Retour au calme', '5 min lent + étirements')] },
-      { nom: 'Corps entier B', sport: 'muscu', items: [T('jj', 2, 45, 30), I('fentes', 3, 8, 60), I('rowh', 3, 10, 60), I('pont', 3, 15, 45), T('gainlat', 2, 20, 30)] }
+      { nom: 'Corps entier B · fentes & tirage', sport: 'muscu', items: [T('jj', 2, 45, 30), I('fentes', 3, 8, 60), I('rowh', 3, 10, 60), I('pont', 3, 15, 45), T('gainlat', 2, 20, 30)] }
     ] },
   { id: 'fb', nom: 'Prise de muscle — Full body', obj: 'muscle', niv: 2, sem: 8, freq: 3, mat: 'salle', ic: '💪',
     desc: 'Tout le corps 3 fois par semaine : idéal pour progresser vite en hypertrophie.',
     prog: 'Double progression : quand toutes les séries atteignent le haut de la fourchette, +2,5 kg.',
     seances: [
-      { nom: 'Full body A', sport: 'muscu', items: [I('squat', 4, 8, 150), I('dc', 4, 8, 120), I('rowb', 3, 10, 90), I('elev', 3, 15, 60), I('curl', 2, 12, 60), T('gainage', 3, 45, 45)] },
-      { nom: 'Full body B', sport: 'muscu', items: [I('sdtr', 3, 10, 120), I('dm', 4, 8, 120), I('tirage', 3, 10, 90), I('fentes', 3, 10, 90), I('triceps', 2, 12, 60), I('releve', 3, 12, 60)] },
-      { nom: 'Full body C', sport: 'muscu', items: [I('presse', 3, 12, 120), I('dih', 3, 10, 90), I('tractions', 3, 6, 120), I('hipthrust', 3, 10, 90), I('facepull', 3, 15, 60), I('marteau', 2, 12, 60)] }
+      { nom: 'Full body A · squat & développé couché', sport: 'muscu', items: [I('squat', 4, 8, 150), I('dc', 4, 8, 120), I('rowb', 3, 10, 90), I('elev', 3, 15, 60), I('curl', 2, 12, 60), T('gainage', 3, 45, 45)] },
+      { nom: 'Full body B · soulevé de terre & militaire', sport: 'muscu', items: [I('sdtr', 3, 10, 120), I('dm', 4, 8, 120), I('tirage', 3, 10, 90), I('fentes', 3, 10, 90), I('triceps', 2, 12, 60), I('releve', 3, 12, 60)] },
+      { nom: 'Full body C · presse & tractions', sport: 'muscu', items: [I('presse', 3, 12, 120), I('dih', 3, 10, 90), I('tractions', 3, 6, 120), I('hipthrust', 3, 10, 90), I('facepull', 3, 15, 60), I('marteau', 2, 12, 60)] }
     ] },
   { id: 'hb', nom: 'Prise de muscle — Haut / Bas', obj: 'muscle', niv: 3, sem: 8, freq: 4, mat: 'salle', ic: '🏆',
     desc: '4 séances par semaine, plus de volume par muscle pour les pratiquants réguliers.',
@@ -232,15 +232,15 @@ const PROGRAMS = [
     desc: 'Les grands mouvements, peu de répétitions, charges lourdes. Simple et redoutable.',
     prog: '+2,5 kg à chaque séance réussie (5 kg au soulevé de terre). Échec 3 fois : −10 %.',
     seances: [
-      { nom: 'Séance A', sport: 'muscu', items: [I('squat', 5, 5, 180), I('dc', 5, 5, 180), I('rowb', 5, 5, 150)] },
-      { nom: 'Séance B', sport: 'muscu', items: [I('squat', 5, 5, 180), I('dm', 5, 5, 180), I('sdt', 1, 5, 180)] }
+      { nom: '5 × 5 A · squat, développé couché, rowing', sport: 'muscu', items: [I('squat', 5, 5, 180), I('dc', 5, 5, 180), I('rowb', 5, 5, 150)] },
+      { nom: '5 × 5 B · squat, militaire, soulevé de terre', sport: 'muscu', items: [I('squat', 5, 5, 180), I('dm', 5, 5, 180), I('sdt', 1, 5, 180)] }
     ] },
   { id: 'perte', nom: 'Perte de poids — HIIT + cardio', obj: 'poids', niv: 1, sem: 6, freq: 4, mat: 'aucun', ic: '🔥',
     desc: 'Dépense énergétique élevée, maintien du muscle, sans matériel.',
     prog: 'Ajoutez 1 tour de circuit toutes les 2 semaines ; marche/footing +5 min par semaine.',
     seances: [
       { nom: 'Circuit HIIT', sport: 'hiit', items: [T('jj', 3, 40, 20), T('squatjump', 3, 30, 30), T('mc', 3, 30, 30), T('burpee', 3, 30, 30), T('gainage', 3, 30, 30)] },
-      { nom: 'Endurance', sport: 'course', blocks: [B('Échauffement', '5 min de marche rapide'), B('Corps', '30 min en endurance fondamentale (course lente ou alternance course/marche)'), B('Retour au calme', '5 min de marche')] },
+      { nom: 'Footing d’endurance', sport: 'course', blocks: [B('Échauffement', '5 min de marche rapide'), B('Corps', '30 min en endurance fondamentale (course lente ou alternance course/marche)'), B('Retour au calme', '5 min de marche')] },
       { nom: 'Renfo + gainage', sport: 'muscu', items: [I('goblet', 3, 15, 60), I('pompe', 3, 10, 60), I('fentes', 3, 12, 60), I('swing', 3, 15, 60), T('gainlat', 3, 30, 30)] },
       { nom: 'Marche longue', sport: 'marche', blocks: [B('Corps', '45–60 min de marche active ou marche nordique')] }
     ] },
@@ -268,8 +268,8 @@ const PROGRAMS = [
     desc: 'Débuter sans aucun matériel : un mur, une chaise et une table suffisent. 30–35 min.',
     prog: 'Visez le haut de la fourchette sur toutes les séries, puis passez à la variante suivante proposée. Arrêtez chaque série 1–2 répétitions avant l’échec.',
     seances: [
-      { nom: 'Fondations A', sport: 'muscu', items: [T('jj', 2, 45, 30), T('hipcircles', 1, 40, 15), I('pompemur', 3, 12, 75, { tempo: 'lent' }), I('squatchaise', 3, 12, 75, { tempo: 'lent' }), I('rowinv', 3, 8, 90), I('pont', 3, 15, 45), T('gainage', 3, 25, 30), T('diaphragme', 1, 120, 0)] },
-      { nom: 'Fondations B', sport: 'muscu', items: [T('jj', 2, 45, 30), T('worlds', 1, 40, 15), I('pompeincl', 3, 10, 75), I('fentes', 3, 8, 75), I('dipschaise', 3, 8, 90), I('superman', 3, 10, 45), T('gainlat', 2, 20, 30), T('diaphragme', 1, 120, 0)] }
+      { nom: 'Fondations A · poussée & squat', sport: 'muscu', items: [T('jj', 2, 45, 30), T('hipcircles', 1, 40, 15), I('pompemur', 3, 12, 75, { tempo: 'lent' }), I('squatchaise', 3, 12, 75, { tempo: 'lent' }), I('rowinv', 3, 8, 90), I('pont', 3, 15, 45), T('gainage', 3, 25, 30), T('diaphragme', 1, 120, 0)] },
+      { nom: 'Fondations B · fentes & dips', sport: 'muscu', items: [T('jj', 2, 45, 30), T('worlds', 1, 40, 15), I('pompeincl', 3, 10, 75), I('fentes', 3, 8, 75), I('dipschaise', 3, 8, 90), I('superman', 3, 10, 45), T('gainlat', 2, 20, 30), T('diaphragme', 1, 120, 0)] }
     ] },
   { id: 'pdc2', nom: 'Poids du corps — Progression', obj: 'muscle', niv: 2, sem: 8, freq: 3, mat: 'aucun', ic: '📈', pdc: 2,
     desc: 'Plus de volume et des variantes plus dures. Une table solide ou une barre de porte aide pour le tirage.',
@@ -283,15 +283,15 @@ const PROGRAMS = [
     desc: 'Variantes unilatérales et excentriques, repos longs pour la qualité. Barre de traction conseillée.',
     prog: 'Séries de 4 à 8 répétitions propres, repos 2–3 min. Quand toutes les séries sont au sommet, passez à la variante suivante.',
     seances: [
-      { nom: 'Force haut', sport: 'muscu', items: [T('jj', 2, 45, 30), T('worlds', 1, 40, 15), I('pompearch', 4, 6, 150), I('tractions', 4, 6, 150, { tempo: 'lent' }), I('hspu', 3, 5, 150), I('dips', 3, 8, 120), T('lsit', 3, 15, 60), T('diaphragme', 1, 120, 0)] },
-      { nom: 'Force bas', sport: 'muscu', items: [T('jj', 2, 45, 30), T('hipcircles', 1, 40, 15), I('pistol', 4, 5, 150), I('nordic', 3, 5, 150), I('bulgare', 3, 10, 90, { tempo: 'lent' }), I('molletexc', 3, 12, 60), T('hollow', 3, 30, 45), T('diaphragme', 1, 120, 0)] }
+      { nom: 'Force · haut du corps', sport: 'muscu', items: [T('jj', 2, 45, 30), T('worlds', 1, 40, 15), I('pompearch', 4, 6, 150), I('tractions', 4, 6, 150, { tempo: 'lent' }), I('hspu', 3, 5, 150), I('dips', 3, 8, 120), T('lsit', 3, 15, 60), T('diaphragme', 1, 120, 0)] },
+      { nom: 'Force · bas du corps', sport: 'muscu', items: [T('jj', 2, 45, 30), T('hipcircles', 1, 40, 15), I('pistol', 4, 5, 150), I('nordic', 3, 5, 150), I('bulgare', 3, 10, 90, { tempo: 'lent' }), I('molletexc', 3, 12, 60), T('hollow', 3, 30, 45), T('diaphragme', 1, 120, 0)] }
     ] },
   { id: 'pdcx', nom: 'Express 20 min — sans matériel', obj: 'forme', niv: 1, sem: 4, freq: 4, mat: 'aucun', ic: '⏱', pdc: 1,
     desc: 'Pas le temps ? Deux mini-séances de 20 min (haut / bas) en alternance, 4 fois par semaine : chaque séance revient 2 fois.',
     prog: 'Même logique de progression ; deux courtes séances valent une longue si la régularité est là.',
     seances: [
-      { nom: 'Express haut', sport: 'muscu', items: [T('jj', 1, 60, 20), I('pompe', 3, 10, 75), I('rowinv', 3, 10, 75), I('pikepush', 2, 8, 75), T('gainage', 2, 30, 30), T('diaphragme', 1, 90, 0)] },
-      { nom: 'Express bas', sport: 'muscu', items: [T('jj', 1, 60, 20), I('squatchaise', 3, 15, 60), I('fentes', 3, 10, 60), I('pont', 3, 15, 45), I('molletexc', 2, 12, 45), T('diaphragme', 1, 90, 0)] }
+      { nom: 'Express 20 min · haut du corps', sport: 'muscu', items: [T('jj', 1, 60, 20), I('pompe', 3, 10, 75), I('rowinv', 3, 10, 75), I('pikepush', 2, 8, 75), T('gainage', 2, 30, 30), T('diaphragme', 1, 90, 0)] },
+      { nom: 'Express 20 min · bas du corps', sport: 'muscu', items: [T('jj', 1, 60, 20), I('squatchaise', 3, 15, 60), I('fentes', 3, 10, 60), I('pont', 3, 15, 45), I('molletexc', 2, 12, 45), T('diaphragme', 1, 90, 0)] }
     ] },
   { id: 'mob', nom: 'Mobilité & souplesse', obj: 'mobilite', niv: 1, sem: 4, freq: 4, mat: 'aucun', ic: '🧘',
     desc: '15 à 20 minutes pour bouger mieux, moins de raideurs et un dos plus libre.',
@@ -304,22 +304,22 @@ const PROGRAMS = [
     desc: 'Améliorer technique et endurance en crawl.',
     prog: '+100 m sur le corps de séance chaque semaine.',
     seances: [
-      { nom: 'Technique', sport: 'natation', blocks: [B('Échauffement', '200 m nage libre + 4 × 25 m battements planche'), B('Éducatifs', '4 × 50 m crawl rattrapé, 4 × 50 m respiration 3 temps'), B('Corps', '6 × 100 m crawl, 20 s de récup'), B('Retour au calme', '100 m dos souple')] },
-      { nom: 'Endurance', sport: 'natation', blocks: [B('Échauffement', '300 m varié'), B('Corps', '3 × 400 m crawl (dont 1 avec pull-buoy), 45 s de récup'), B('Retour au calme', '100 m brasse')] }
+      { nom: 'Natation · technique', sport: 'natation', blocks: [B('Échauffement', '200 m nage libre + 4 × 25 m battements planche'), B('Éducatifs', '4 × 50 m crawl rattrapé, 4 × 50 m respiration 3 temps'), B('Corps', '6 × 100 m crawl, 20 s de récup'), B('Retour au calme', '100 m dos souple')] },
+      { nom: 'Natation · endurance', sport: 'natation', blocks: [B('Échauffement', '300 m varié'), B('Corps', '3 × 400 m crawl (dont 1 avec pull-buoy), 45 s de récup'), B('Retour au calme', '100 m brasse')] }
     ] },
   { id: 'veloP', nom: 'Vélo — foncier', obj: 'endurance', niv: 2, sem: 6, freq: 3, mat: 'velo', ic: '🚴',
     desc: 'Construire une base d’endurance et de puissance à vélo.',
     prog: 'Sortie longue +15 min par semaine ; seuil 2 × 15 → 2 × 25 min.',
     seances: [
-      { nom: 'Seuil', sport: 'velo', ref: 'sweet', blocks: [B('Échauffement', '15 min progressif'), B('Corps', '2 × 20 min effort difficile mais tenable, 5 min récup'), B('Retour au calme', '10 min souple')] },
-      { nom: 'Vélocité', sport: 'velo', ref: 'velocite', blocks: [B('Corps', '60 min zone 2 avec 5 × 1 min à 110–120 tr/min')] },
-      { nom: 'Sortie longue', sport: 'velo', ref: 'z2', blocks: [B('Corps', '2 h en endurance, cadence 85–95 tr/min, mangez toutes les 45 min')] }
+      { nom: 'Vélo · seuil', sport: 'velo', ref: 'sweet', blocks: [B('Échauffement', '15 min progressif'), B('Corps', '2 × 20 min effort difficile mais tenable, 5 min récup'), B('Retour au calme', '10 min souple')] },
+      { nom: 'Vélo · vélocité', sport: 'velo', ref: 'velocite', blocks: [B('Corps', '60 min zone 2 avec 5 × 1 min à 110–120 tr/min')] },
+      { nom: 'Vélo · sortie longue', sport: 'velo', ref: 'z2', blocks: [B('Corps', '2 h en endurance, cadence 85–95 tr/min, mangez toutes les 45 min')] }
     ] }
 ];
 // « Premier 5 km » : séances générées semaine par semaine (course / marche)
 const C5K = [[1, 2, 8], [2, 2, 6], [3, 2, 5], [5, 2, 4], [8, 2, 3], [10, 1.5, 3], [15, 2, 2], [30, 0, 1]];
 PROGRAMS.find(p => p.id === '5k').weeks = C5K.map(([run, walk, rep], w) => [0, 1, 2].map(k => ({
-  nom: `Semaine ${w + 1} · séance ${k + 1}`, sport: 'course', ref: 'ef',
+  nom: `Sem. ${w + 1} · ` + (walk ? `${rep} × (${String(run).replace('.', ',')} min course + ${String(walk).replace('.', ',')} min marche)` : `${run} min de course continue`), sport: 'course', ref: 'ef',
   blocks: [B('Échauffement', '5 min de marche rapide'), B('Corps', walk ? `${rep} × (${run} min de course lente + ${walk} min de marche)` : `${run} min de course continue, très lentement`), B('Retour au calme', '5 min de marche + étirements doux')]
 })));
 const OBJ = { forme: 'Remise en forme', muscle: 'Prise de muscle', force: 'Force', poids: 'Perte de poids', endurance: 'Endurance', mobilite: 'Mobilité' };
@@ -1142,7 +1142,7 @@ const SPEC = {
     tips: ['L’escrime est surtout anaérobie : la fente et la vitesse de changement de direction reposent sur la force et la puissance.', 'Les ischios sont à renforcer en priorité, et la garde asymétrique crée des déséquilibres à compenser.', 'Travaillez aussi la jambe « faible » et le côté opposé à votre garde.'],
     src: [['Déterminants de la performance en escrime (JSCR, Turner et al.)', 'https://pure.cardiffmet.ac.uk/en/publications/determinants-of-olympic-fencing-performance-and-implications-for-/']],
     seances: [SS('Fente & jambes', 'muscu', X('fb', 'fenteesc 3x6/60', 'fenteesc 4x8/60', 'fenteesc 5x10/60'), X('fb', 'fentes 3x8/60', 'stepdown 3x8/45', 'pistol 4x4/90'), X(null, 'nordic 2x3/90', 'nordic 3x5/90', 'nordic 3x8/90'), X('fb', 'squatjump 3x6/60', 'bondlat 3x8/60', 'broadjump 4x4/90'), X(null, 'equilibre 3x30s/20', 'equilibre 3x45s/20', 'equilibre 4x45s/20'), X('s', 'fentebasse 2x40s/10', 'fentebasse 2x60s/10', 'pigeon 2x60s/10')),
-      SS('Équilibrage & vitesse', 'muscu', X(null, 'glutepont1 3x10/45', 'glutepont1 3x12/45', 'glutepont1 4x12/45'), X('c', 'departs 4x5s/60', 'departs 6x5s/60', 'departs 8x5s/60'), X('g', 'pallof 3x10/45', 'gainlat 3x30s/30', 'getup 3x2/60'), X(null, 'rotext 2x15/30', 'facepull 3x15/45', 'ytw 3x8/30'), X(null, 'poignet 2x15/45', 'poignet 3x15/45', 'poignet 3x20/45'), X('c', 'corde 3x60s/30', 'corde 4x90s/30', 'corde 5x120s/30'))] },
+      SS('Équilibre & vitesse', 'muscu', X(null, 'glutepont1 3x10/45', 'glutepont1 3x12/45', 'glutepont1 4x12/45'), X('c', 'departs 4x5s/60', 'departs 6x5s/60', 'departs 8x5s/60'), X('g', 'pallof 3x10/45', 'gainlat 3x30s/30', 'getup 3x2/60'), X(null, 'rotext 2x15/30', 'facepull 3x15/45', 'ytw 3x8/30'), X(null, 'poignet 2x15/45', 'poignet 3x15/45', 'poignet 3x20/45'), X('c', 'corde 3x60s/30', 'corde 4x90s/30', 'corde 5x120s/30'))] },
   foot: { ...O('foot'), cat: 'collectif', key: ['force_bas', 'cardio', 'gainage'],
     seances: [SS('Prévention (type FIFA 11+)', 'muscu', X(null, 'nordic 2x3/90', 'nordic 3x5/90', 'nordic 3x8/90'), X(null, 'copenhague 2x4/60', 'copenhague 3x6/60', 'copenhague 3x10/60'), X(null, 'equilibre 3x30s/20', 'equilibre 3x30s/20', 'equilibre 3x45s/20'), X('g', 'gainage 3x30s/30', 'gainage 3x45s/30', 'shtaps 3x20/45'), X('g', 'gainlat 2x20s/30', 'gainlat 3x30s/30', 'gainlat 3x45s/30'), X(null, 'monster 2x10/30', 'monster 3x10/30', 'monster 3x15/30')),
       SS('Force & vitesse', 'muscu', X('fb', 'goblet 3x10/90', 'squat 4x6/120', 'squat 5x4/150'), X('fb', 'fentes 3x8/60', 'fentes 3x10/60', 'bondlat 4x8/60'), X('fb', 'glutepont1 3x10/45', 'hipthrust 4x8/90', 'hipthrust 5x6/120'), X('c', 'departs 4x5s/60', 'departs 6x5s/60', 'departs 8x5s/60'), X('fb', 'squatjump 3x6/60', 'boxjump 4x5/90', 'broadjump 4x4/90'), X(null, 'molletexc 2x12/45', 'molletexc 3x12/45', 'molletexc 3x15/45'))] },
@@ -1165,7 +1165,7 @@ const SPEC = {
     seances: [SS('Épaule, coude & poignet', 'muscu', X(null, 'rotext 2x15/45', 'rotext 3x15/45', 'rotext 3x15/45'), X(null, 'ytw 2x8/30', 'ytw 3x8/30', 'ytw 3x10/30'), X(null, 'poignet 2x15/45', 'poignet 3x15/45', 'poignet 3x20/45'), X(null, 'bandpa 2x15/45', 'bandpa 3x15/45', 'facepull 3x15/45'), X('s', 'etirpoignet 2x20s/10', 'etirpoignet 2x20s/10', 'sleeper 3x30s/10')),
       SS('Tronc & appuis', 'muscu', X('g', 'pallof 3x10/45', 'pallof 3x12/45', 'pallof 4x12/45'), X('g', 'deadbug 3x30s/30', 'deadbug 3x40s/30', 'hollow 4x30s/30'), X(null, 'equilibre 3x30s/20', 'equilibre 3x45s/20', 'equilibre 4x45s/20'), X('fb', 'fentes 3x8/60', 'fentes 3x10/60', 'bondlat 4x8/60'), X('fb', 'glutepont1 3x10/45', 'glutepont1 3x12/45', 'pistol 3x5/90'))] },
   escalade: { ...O('escalade'), cat: 'nature', key: ['force_haut', 'gainage'],
-    seances: [SS('Antagonistes', 'muscu', X('fh', 'pompeincl 3x10/60', 'pompe 4x12/60', 'pompediam 4x10/60'), X('fh', 'dm 3x10/90', 'dm 4x8/90', 'hspu 4x4/120'), X(null, 'rotext 2x15/45', 'rotext 3x15/45', 'rotext 3x15/45'), X(null, 'extdoigts 3x20/30', 'extdoigts 3x25/30', 'extdoigts 4x30/30'), X(null, 'poignet 2x15/45', 'poignet 3x15/45', 'poignet 3x20/45'), X('g', 'gainage 3x30s/30', 'shtaps 3x20/45', 'shtaps 4x24/45')),
+    seances: [SS('Antagonistes (poussée & épaules)', 'muscu', X('fh', 'pompeincl 3x10/60', 'pompe 4x12/60', 'pompediam 4x10/60'), X('fh', 'dm 3x10/90', 'dm 4x8/90', 'hspu 4x4/120'), X(null, 'rotext 2x15/45', 'rotext 3x15/45', 'rotext 3x15/45'), X(null, 'extdoigts 3x20/30', 'extdoigts 3x25/30', 'extdoigts 4x30/30'), X(null, 'poignet 2x15/45', 'poignet 3x15/45', 'poignet 3x20/45'), X('g', 'gainage 3x30s/30', 'shtaps 3x20/45', 'shtaps 4x24/45')),
       SS('Traction & gainage', 'muscu', X('fh', 'tracelast 3x6/90', 'tractions 4x5/120', 'tractions 5x8/150'), X('fh', 'rowinv 3x10/60', 'rowinv 4x12/60', 'serviette 4x30s/90'), X('g', 'hollow 3x20s/30', 'hollow 3x30s/30', 'lsit 4x15s/60'), X('g', 'releve 3x8/60', 'releve 3x12/60', 'suspjambes 4x8/60'), X('g', 'birddog 3x8/30', 'birddog 3x10/30', 'getup 3x2/60'), X(null, 'facepull 3x15/45', 'facepull 3x15/45', 'ytw 3x10/30'))] },
   ski: { ...O('ski'), cat: 'nature', key: ['force_bas', 'gainage'],
     seances: [SS('Cuisses & genoux', 'muscu', X('fb', 'chaise 3x45s/60', 'chaise 3x75s/60', 'chaise 4x120s/60'), X('fb', 'goblet 3x10/90', 'goblet 4x12/60', 'pistol 4x4/90'), X('fb', 'stepdown 3x8/45', 'stepdown 3x10/45', 'stepdown 4x12/45'), X(null, 'monster 2x10/30', 'monster 3x12/30', 'monster 3x15/30'), X('fb', 'fentes 3x8/60', 'fentes 4x10/60', 'fentesaut 4x10/60')),
@@ -1208,8 +1208,8 @@ const SPEC = {
       SS('Souplesse & sauts', 'mobilite', X('s', 'ecart 2x30s/15', 'ecart 3x45s/15', 'ecart 3x60s/15'), X('s', 'fentebasse 2x40s/10', 'pigeon 2x45s/10', 'pigeon 3x60s/10'), X('s', 'ischios 2x40s/10', 'ischios 2x60s/10', 'ischios 3x60s/10'), X('fb', 'squatjump 3x6/60', 'tuckjump 3x8/60', 'bondlat 4x8/60'), X('c', 'jj 3x30s/30', 'jj 4x45s/30', 'corde 4x60s/30'))] },
   sprint: { nom: 'Sprint / athlétisme', ic: '🏃', cat: 'art', key: ['force_bas', 'gainage'], qual: 'Vitesse, puissance, raideur des chevilles, ischios solides', risques: 'Ischios, tendon d’Achille, mollets',
     tips: ['La vitesse se travaille en début de séance, frais, avec une récupération complète entre les sprints.', 'Le Nordic hamstring protège les ischios, les muscles les plus souvent blessés en sprint.', 'La force maximale des jambes nourrit la puissance de départ.'],
-    seances: [SS('Vitesse', 'course', X('c', 'departs 4x5s/90', 'departs 6x5s/120', 'departs 8x5s/150'), X(null, 'skipping 2x20s/30', 'skipping 3x20s/30', 'bondissantes 4x20s/60'), X('fb', 'squatjump 3x6/60', 'boxjump 4x5/90', 'broadjump 5x4/90'), X(null, 'nordic 2x3/90', 'nordic 3x5/90', 'nordic 3x8/90'), X(null, 'molletexc 2x12/45', 'molletexc 3x12/45', 'molletexc 3x15/45')),
-      SS('Force', 'muscu', X('fb', 'goblet 3x10/90', 'squat 4x5/150', 'squat 5x3/180'), X('fb', 'glutepont1 3x10/45', 'hipthrust 4x6/120', 'hipthrust 5x5/150'), X('fb', 'sdtr 3x10/90', 'sdtr 4x6/120', 'sdtr 4x5/150'), X('fb', 'fentes 3x8/60', 'fentes 4x8/90', 'bondlat 4x8/60'), X('g', 'gainage 3x30s/30', 'hollow 3x30s/30', 'pallof 4x10/45'))] }
+    seances: [SS('Vitesse & départs', 'course', X('c', 'departs 4x5s/90', 'departs 6x5s/120', 'departs 8x5s/150'), X(null, 'skipping 2x20s/30', 'skipping 3x20s/30', 'bondissantes 4x20s/60'), X('fb', 'squatjump 3x6/60', 'boxjump 4x5/90', 'broadjump 5x4/90'), X(null, 'nordic 2x3/90', 'nordic 3x5/90', 'nordic 3x8/90'), X(null, 'molletexc 2x12/45', 'molletexc 3x12/45', 'molletexc 3x15/45')),
+      SS('Force des jambes', 'muscu', X('fb', 'goblet 3x10/90', 'squat 4x5/150', 'squat 5x3/180'), X('fb', 'glutepont1 3x10/45', 'hipthrust 4x6/120', 'hipthrust 5x5/150'), X('fb', 'sdtr 3x10/90', 'sdtr 4x6/120', 'sdtr 4x5/150'), X('fb', 'fentes 3x8/60', 'fentes 4x8/90', 'bondlat 4x8/60'), X('g', 'gainage 3x30s/30', 'hollow 3x30s/30', 'pallof 4x10/45'))] }
 };
 // exercice ajouté quand le test montre un point faible (score ≤ 2/5) sur une qualité clé du sport
 const QFIX = { force_haut: X('fh', 'pompeincl 2x8/60', 'pompe 3x10/60', 'pompe 3x15/60'), force_bas: X('fb', 'chaise 2x30s/45', 'goblet 3x12/60', 'fentes 3x10/60'), gainage: X('g', 'gainage 2x20s/30', 'gainage 3x30s/30', 'gainage 3x45s/30'),

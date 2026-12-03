@@ -144,7 +144,7 @@ function afterSet(i, j) {
     toast(`🔗 Enchaînez sans repos : ${mvName(L.items[ns[0]])}`); announce(ns[0], ns[1], 'Enchaînez : ');
     setTimeout(() => focusSet(ns[0], ns[1]), 300); return;
   }
-  const r = a !== b ? Math.max(...L.items.slice(a, b + 1).map(x => +x.rest || 0)) : +L.items[i].rest || 0;
+  const r = a !== b ? Math.max(...L.items.slice(a, b + 1).map(x => setRest(x, j))) : setRest(L.items[i], j);
   if (r) restStart(r, i, j); else if (ns) announce(ns[0], ns[1]);
 }
 function focusSet(i, j) { const ex = $$('#live .ex')[i]; if (!ex) return; const row = [...ex.querySelectorAll('.set')].filter(r => r.querySelector('.n'))[j]; if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
@@ -359,6 +359,9 @@ function toolsCard() {
   return `<h3 class="sec">Outils</h3><div class="tools">${T.map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${esc(s)}</small></button>`).join('')}</div>`;
 }
 function createSession() {
-  sheet(`<h2>Créer ma séance</h2><p class="mu small">Choisissez le sport, puis ajoutez vos exercices depuis la bibliothèque. Liez-les avec 🔗 pour faire des supersets ou des circuits.</p>
-    <div class="sports" style="margin-top:12px">${['muscu', 'hiit', 'mobilite'].map(s => `<button class="sp" style="--c:${SPORTS[s].c}" onclick="closeSheet();startLive({sport:'${s}',nom:'Ma séance',items:[]},{tplMode:true});setTimeout(pickExo,200)"><span class="e">${SPORTS[s].ic}</span><b>${SPORTS[s].nom}</b></button>`).join('')}</div>`);
+  sheet(`<h2>Créer ma séance</h2><label class="f">Nom de la séance<input class="in cs-nom" id="csNom" maxlength="40" placeholder="ex. Haut du corps · Force"></label>
+    <p class="mu small">Choisissez le type, puis ajoutez vos exercices. Pour chaque exercice vous réglez tout : nombre de séries, répétitions (ou durée), charge, et le repos — identique entre chaque série ou différent série par série (bouton « ⏱ Identique / Par série »). Liez-les avec 🔗 pour faire des supersets ou des circuits.</p>
+    <div class="sports" style="margin-top:12px">${['muscu', 'hiit', 'mobilite'].map(s => `<button class="sp" style="--c:${SPORTS[s].c}" onclick="csGo('${s}')"><span class="e">${SPORTS[s].ic}</span><b>${SPORTS[s].nom}</b></button>`).join('')}</div>`);
 }
+function csGo(sp) { const nom = (($('#csNom') || {}).value || '').trim().slice(0, 40) || SESS_DEF[sp] || 'Ma séance'; closeSheet(); startLive({ sport: sp, nom, items: [] }, { tplMode: true }); setTimeout(pickExo, 200); }
+const SESS_DEF = { muscu: 'Renforcement musculaire', hiit: 'Circuit HIIT', mobilite: 'Mobilité & étirements' };

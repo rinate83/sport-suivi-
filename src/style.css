@@ -534,3 +534,6 @@ body.light svg text:is([fill="#fff"],[fill="#ffffff"],[fill="#eef2f9"]):not(.bog
 .inst-hint{border-color:rgba(var(--acR),.45);margin-bottom:14px}
 .inst-hint .how{padding-left:18px}
 #toasts{z-index:1000}#toasts .toast{box-shadow:0 10px 30px -8px rgba(0,0,0,.6)}
+.srest{display:flex;justify-content:space-between;align-items:center;margin:2px 0 6px 34px;padding:2px 0}
+.rv-tg{padding:4px 10px;font-size:12px}
+.cs-nom{font-size:17px;font-weight:700}

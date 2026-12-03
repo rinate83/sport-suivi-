@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '8.8', APP_DATE = '2026-12-02';
+const APP_VERSION = '8.9', APP_DATE = '2026-12-03';
 const CHANGELOG = [
+  ['8.9', '03/12/2026', 'Calories corrigées : une séance de musculation enregistrée rapidement (chrono court ou notée après coup) était très sous-estimée ; le calcul se base maintenant aussi sur le travail réel (séries + repos), et le poids du corps intense compte davantage. Créer sa séance : nom dès le départ, réglage de tout (séries, répétitions, charge, durée) et repos identique ou différent série par série. Séances types modifiables (✏️). Noms de séances revus dans tous les programmes.'],
   ['8.8', '03/12/2026', 'Installation sur l’écran d’accueil proposée dès la création du profil (sur iPhone : avant de remplir, car l’icône a sa propre mémoire). Taille, poids et mensurations contrôlés : valeurs impossibles refusées, gros écart de poids à confirmer.'],
   ['8.7.1', '03/12/2026', 'Les liens partagés (appli, séances, parcours) utilisent l’adresse réellement ouverte : ils marchent pour vos amis.'],
   ['8.7', '03/12/2026', 'Mode clair (Profil › Affichage), rappel de sauvegarde mensuel, « Partager ma semaine » en image, effort de fin de séance en 10 boutons, 6 badges des héros bogatyrs, couleurs de l’appli appliquées partout.'],
@@ -141,10 +142,10 @@ function slot(k, used) { const c = (SLOTS[k] || []).map(mvById).filter(m => m &&
 function buildCustomProg() {
   const P = S.profile, t = S.tests.at(-1), lvl = t ? t.level : 1, days = clamp(+P.jours || 3, 1, 7), O = RX_OBJ[P.obj] || RX_OBJ.forme;
   const sem = lvl === 1 ? 8 : lvl === 2 ? 10 : 12;
-  const splits = days <= 3 ? [['A · Corps entier', ['squat', 'push', 'row', 'ham', 'core']], ['B · Corps entier', ['hinge', 'pushv', 'pull', 'legs2', 'core']], ['C · Corps entier', ['legs2', 'push', 'pull', 'shoulder', 'arms']]].slice(0, days)
-    : days === 4 ? [['Haut A', ['push', 'row', 'pushv', 'arms', 'tri']], ['Bas A', ['squat', 'ham', 'legs2', 'calf', 'core']], ['Haut B', ['pull', 'push', 'shoulder', 'tri', 'arms']], ['Bas B', ['hinge', 'legs2', 'squat', 'calf', 'core']]]
-    : days === 5 ? [['Poussée', ['push', 'pushv', 'tri', 'shoulder']], ['Tirage', ['pull', 'row', 'arms', 'shoulder']], ['Jambes', ['squat', 'ham', 'legs2', 'calf']], ['Haut', ['push', 'pull', 'pushv', 'core']], ['Bas', ['hinge', 'legs2', 'squat', 'core']]]
-    : [['Poussée A', ['push', 'pushv', 'tri', 'shoulder']], ['Tirage A', ['pull', 'row', 'arms', 'shoulder']], ['Jambes A', ['squat', 'ham', 'legs2', 'calf']], ['Poussée B', ['pushv', 'push', 'tri', 'core']], ['Tirage B', ['row', 'pull', 'arms', 'shoulder']], ['Jambes B', ['hinge', 'legs2', 'squat', 'core']]].concat(days === 7 ? [['Récup active · mobilité', 'MOB']] : []); /* 6-7 j : PPL × 2 (+ 1 récup active) */
+  const splits = days <= 3 ? [['Corps entier A', ['squat', 'push', 'row', 'ham', 'core']], ['Corps entier B', ['hinge', 'pushv', 'pull', 'legs2', 'core']], ['Corps entier C', ['legs2', 'push', 'pull', 'shoulder', 'arms']]].slice(0, days)
+    : days === 4 ? [['Haut du corps A', ['push', 'row', 'pushv', 'arms', 'tri']], ['Bas du corps A', ['squat', 'ham', 'legs2', 'calf', 'core']], ['Haut du corps B', ['pull', 'push', 'shoulder', 'tri', 'arms']], ['Bas du corps B', ['hinge', 'legs2', 'squat', 'calf', 'core']]]
+    : days === 5 ? [['Pousser (pecs, épaules, triceps)', ['push', 'pushv', 'tri', 'shoulder']], ['Tirer (dos, biceps)', ['pull', 'row', 'arms', 'shoulder']], ['Jambes', ['squat', 'ham', 'legs2', 'calf']], ['Haut du corps', ['push', 'pull', 'pushv', 'core']], ['Bas du corps', ['hinge', 'legs2', 'squat', 'core']]]
+    : [['Pousser A', ['push', 'pushv', 'tri', 'shoulder']], ['Tirer A', ['pull', 'row', 'arms', 'shoulder']], ['Jambes A', ['squat', 'ham', 'legs2', 'calf']], ['Pousser B', ['pushv', 'push', 'tri', 'core']], ['Tirer B', ['row', 'pull', 'arms', 'shoulder']], ['Jambes B', ['hinge', 'legs2', 'squat', 'core']]].concat(days === 7 ? [['Récup active · mobilité', 'MOB']] : []); /* 6-7 j : PPL × 2 (+ 1 récup active) */
   // phases : volume → décharge → force → décharge… (bloc de 4 semaines)
   const phase = w => (w + 1) % 4 === 0 ? 'D' : Math.floor(w / 4) % 2 === 0 ? 'V' : 'F';
   const weeks = Array.from({ length: sem }, (_, w) => splits.map(([nom, slots], i) => {
@@ -153,7 +154,7 @@ function buildCustomProg() {
       if (timed) return { mv: id, sets: ph === 'D' ? 2 : 3, sec: 30 + Math.min(30, w * 3), rest: 30 };
       const base = poly ? O.r[0] : O.r[1], reps = ph === 'V' ? base + 2 : ph === 'F' ? Math.max(3, base - 2) : base, sets = ph === 'D' ? 2 : (lvl >= 4 ? 5 : lvl >= 2 ? 4 : 3);
       return { mv: id, sets, reps, rest: ph === 'F' && poly ? Math.max(O.rest, 150) : poly ? O.rest : Math.max(45, Math.round(O.rest * .6 / 15) * 15) }; }).filter(Boolean);
-    return { nom: `Sem. ${w + 1} · ${nom}${ph === 'D' ? ' (allégée)' : ''}`, sport: 'muscu', items, key: `${w}-${i}`, week: w + 1, ph };
+    return { nom: `Sem. ${w + 1} · ${nom} · ${ph === 'D' ? 'allégée' : ph === 'F' ? 'force' : 'volume'}`, sport: 'muscu', items, key: `${w}-${i}`, week: w + 1, ph };
   }));
   return { id: 'custom', nom: 'Mon programme sur mesure', obj: P.obj, niv: lvl, sem, freq: days, mat: 'perso', ic: '🧬',
     desc: `${sem} semaines, ${days} séances par semaine, construit pour vous : objectif ${O.n}, niveau ${NIV[lvl].toLowerCase()}, avec votre matériel. Alterne des blocs volume (plus de répétitions) et force (plus lourd), avec une semaine allégée toutes les 4 semaines.`,

@@ -420,5 +420,25 @@ await t('données du corps : valeurs impossibles refusées', () => {
   assert.ok(bodyNum('taille', '20').err); assert.equal(bodyNum('taille', '').v, ''); assert.ok(bodyNum('mg', '95').err); assert.ok(bodyNum('bras', 'abc').err);
   assert.ok(bodyCheck(180, 300)); assert.equal(bodyCheck(178, 75), '');
 });
+await t('calories : une séance de muscu notée vite n’est plus sous-estimée (temps réel des séries + repos)', () => {
+  const pp = S().profile.poids; S().profile.poids = 80;
+  const sets = n => Array.from({ length: n }, () => ({ reps: 10, kg: 60, done: true }));
+  const s = { sport: 'muscu', dur: 9, rpe: 7, items: [{ mv: 'squat', rest: 120, sets: sets(4) }, { mv: 'dc', rest: 120, sets: sets(4) }, { mv: 'rowb', rest: 90, sets: sets(4) }, { mv: 'curl', rest: 60, sets: sets(3) }] };
+  assert.ok(workMin(s) >= 30, 'travail ' + workMin(s)); const k = kcalOf(s).k; assert.ok(k >= 150 && k <= 400, 'kcal ' + k);
+  assert.equal(kcalOf({ ...s, dur: 75 }).k, Math.round(5 * 80 * 75 / 60)); /* chrono plus long : on garde le chrono */
+  S().profile.poids = pp;
+});
+await t('repos : identique ou différent série par série', () => {
+  const it = { rest: 90, sets: [{ reps: 5 }, { reps: 5 }] }; assert.equal(setRest(it, 0), 90);
+  it.rv = 1; it.sets[0].r = 180; it.sets[1].r = 60; assert.equal(setRest(it, 0), 180); assert.equal(setRest(it, 1), 60);
+  const T = toTemplate({ sport: 'muscu', items: [{ mv: 'squat', ...it }] }, 'Jambes lourdes'); assert.equal(T.nom, 'Jambes lourdes'); assert.equal(T.items[0].rv, 1); assert.equal(T.items[0].sets[0].r, 180);
+  assert.equal(estDur([{ rv: 1, sets: [{ reps: 10, r: 120 }, { reps: 10, r: 60 }] }]), Math.round((64 + 180) / 60));
+});
+await t('noms de séances : clairs et sans doublon dans chaque programme', () => {
+  for (const p of PROGRAMS) { const ss = p.weeks ? p.weeks.flat() : p.seances; const wk = p.weeks ? p.weeks[0] : p.seances;
+    ss.forEach(s => assert.ok(s.nom && !/^Séance [AB]$|séance \d|lourd · volume/.test(s.nom), p.id + ' : ' + s.nom));
+    if (!['courir30', '5k'].includes(p.id) && !p.spec) assert.equal(new Set(wk.map(s => s.nom)).size, wk.length, p.id + ' doublon ' + wk.map(s => s.nom)); }
+  assert.equal(autoNom([{ n: 'Pompes' }, { n: 'Squat' }, { n: 'Dips' }]), 'Pompes · Squat + 1');
+});
 console.log(`\n${ok} tests réussis`);
 
