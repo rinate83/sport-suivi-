@@ -332,3 +332,40 @@ BADGES2.push(
   ['h_miko', '🌾', 'Mikoula le laboureur', '12 semaines d’affilée à 2 séances ou plus', () => [heroWeeks2(), 12], 'heros'],
   ['h_bog', '👑', 'Vrai bogatyr', 'Débloquer les 5 héros', () => [HERO_IDS.filter(id => (S.badges || []).includes(id)).length, 5], 'heros']
 );
+
+// ---------- Contrôle des données du corps (valeurs impossibles refusées) ----------
+const BODY_LIM = { taille: [100, 230, 'cm', 'La taille'], poids: [25, 300, 'kg', 'Le poids'], taille_t: [40, 200, 'cm', 'Le tour de taille'], hanches: [50, 200, 'cm', 'Le tour de hanches'], poitrine: [50, 200, 'cm', 'Le tour de poitrine'], bras: [15, 70, 'cm', 'Le tour de bras'], cuisse: [25, 110, 'cm', 'Le tour de cuisse'], mg: [3, 60, '%', 'La masse grasse'] };
+function bodyNum(k, raw) { // → { v } ou { err }
+  const s = String(raw == null ? '' : raw).trim().replace(',', '.'); if (s === '') return { v: '' };
+  const v = +s, L = BODY_LIM[k]; if (!isFinite(v)) return { err: `${L ? L[3] : 'Valeur'} n’est pas un nombre` };
+  if (L && (v < L[0] || v > L[1])) return { err: `${L[3]} doit être entre ${L[0]} et ${L[1]} ${L[2]}` };
+  return { v: Math.round(v * 10) / 10 };
+}
+function bodyCheck(taille, poids) { // cohérence taille / poids (IMC entre 12 et 70)
+  if (!taille || !poids) return ''; const imc = poids / Math.pow(taille / 100, 2);
+  return imc < 12 || imc > 70 ? `Taille ${taille} cm et poids ${poids} kg ne vont pas ensemble : vérifiez les deux valeurs.` : '';
+}
+function bodyJump(poids, date) { // variation énorme par rapport à la dernière pesée → confirmation
+  const prev = (S.body || []).filter(b => b.poids && b.date <= (date || today())).sort((a, b) => a.date.localeCompare(b.date)).at(-1); if (!prev || !poids) return true;
+  const days = Math.max(1, (parseD(date || today()) - parseD(prev.date)) / 864e5), d = Math.abs(poids - prev.poids) / prev.poids;
+  return d < .08 + days * .004 || confirm(`${poids} kg alors que vous pesiez ${frDec(prev.poids)} kg le ${fmtDate(prev.date, { day: 'numeric', month: 'long' })}. C’est bien ça ?`);
+}
+
+// ---------- Installer l’appli sur l’écran d’accueil, au bon moment ----------
+function installNeeded() { try { return !STANDALONE() && /^https?:$/.test(location.protocol); } catch (e) { return false; } }
+// iPhone : l’appli installée a sa propre mémoire (séparée de Safari) → on propose d’installer AVANT de remplir le profil
+function installHintOnb() {
+  if (!IOS || !installNeeded() || S.instSkip) return '';
+  return `<div class="card inst-hint"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:26px">📲</span><div style="flex:1"><b>Installe d’abord Bogatyr sur ton écran d’accueil</b>
+    <div class="small" style="margin-top:4px">Sur iPhone, l’appli installée garde ses propres données : installe-la maintenant, puis remplis ton profil dans l’icône.</div>
+    <ol class="how small" style="margin:8px 0 0"><li>Bouton Partager ⬆️ de Safari</li><li>« Sur l’écran d’accueil » › Ajouter</li><li>Ouvre Bogatyr depuis la nouvelle icône</li></ol></div></div>
+    <button class="btn sm ghost w" style="margin-top:8px" onclick="S.instSkip=1;save();onboardRender()">Continuer dans Safari</button></div>`;
+}
+// Android / ordinateur : la mémoire est partagée → on propose juste après le profil
+function installNudge() {
+  if (!installNeeded() || S.instAsked) return; S.instAsked = today(); save();
+  sheet(`<h2>📲 Mets Bogatyr sur ton écran d’accueil</h2><p class="small">Ton profil est prêt. Installée, l’appli s’ouvre en plein écran, marche hors connexion et protège mieux tes données.</p>
+    ${IOS ? `<ol class="how"><li>Touche le bouton Partager ⬆️ de Safari.</li><li>Choisis « Sur l’écran d’accueil » puis « Ajouter ».</li></ol><p class="mu small">⚠️ Sur iPhone, l’icône repart avec une mémoire vide : refais le profil dedans (2 min), ou fais d’abord « Tout sauvegarder » puis « Restaurer » dans l’icône.</p>`
+      : INSTALL_EVT ? `<button class="btn pri w" onclick="closeSheet();installApp()">📲 Installer maintenant</button>` : `<ol class="how"><li>Menu ⋮ du navigateur.</li><li>« Installer l’application » ou « Ajouter à l’écran d’accueil ».</li></ol>`}
+    <button class="btn ghost w" style="margin-top:8px" onclick="closeSheet()">Plus tard</button>`);
+}

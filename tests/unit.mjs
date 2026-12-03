@@ -415,5 +415,10 @@ await t('rappel de sauvegarde, effort en boutons, badges des héros', () => {
   assert.ok(BADGES2.some(b => b[0] === 'h_bog') && BADGE_CAT.heros);
   [st.sessions, st.lastBackup, st.bkSnooze] = sv;
 });
+await t('données du corps : valeurs impossibles refusées', () => {
+  assert.ok(bodyNum('poids', '900').err); assert.ok(bodyNum('poids', '12').err); assert.equal(bodyNum('poids', '72,5').v, 72.5);
+  assert.ok(bodyNum('taille', '20').err); assert.equal(bodyNum('taille', '').v, ''); assert.ok(bodyNum('mg', '95').err); assert.ok(bodyNum('bras', 'abc').err);
+  assert.ok(bodyCheck(180, 300)); assert.equal(bodyCheck(178, 75), '');
+});
 console.log(`\n${ok} tests réussis`);
 

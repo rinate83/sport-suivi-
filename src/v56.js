@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '8.7.1', APP_DATE = '2026-12-02';
+const APP_VERSION = '8.8', APP_DATE = '2026-12-02';
 const CHANGELOG = [
+  ['8.8', '03/12/2026', 'Installation sur l’écran d’accueil proposée dès la création du profil (sur iPhone : avant de remplir, car l’icône a sa propre mémoire). Taille, poids et mensurations contrôlés : valeurs impossibles refusées, gros écart de poids à confirmer.'],
   ['8.7.1', '03/12/2026', 'Les liens partagés (appli, séances, parcours) utilisent l’adresse réellement ouverte : ils marchent pour vos amis.'],
   ['8.7', '03/12/2026', 'Mode clair (Profil › Affichage), rappel de sauvegarde mensuel, « Partager ma semaine » en image, effort de fin de séance en 10 boutons, 6 badges des héros bogatyrs, couleurs de l’appli appliquées partout.'],
   ['8.6', '03/12/2026', 'Choisissez la couleur de l’appli : vert, rouge, bleu, violet, orange, or, rose ou turquoise (Profil › Affichage et séance, ou recherche « couleur »). Boutons, logo, graphiques et bannières suivent.'],

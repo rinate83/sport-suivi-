@@ -1964,7 +1964,7 @@ function bodyChart() { const c = $('#bodyChart'); if (!c) return; const B = [...
 function bodyForm() {
   const last = [...S.body].sort((a, b) => a.date.localeCompare(b.date)).at(-1) || {};
   sheet(`<h2>Nouvelle mesure</h2><p class="mu small">Mesurez-vous le matin, à jeun, dans les mêmes conditions. Tout est facultatif sauf la date.</p>
-    <label class="f">Date<input class="in" type="date" id="bD" value="${today()}"></label>
+    <label class="f">Date<input class="in" type="date" max="${today()}" id="bD" value="${today()}"></label>
     <div class="grid2">${Object.entries(MES).map(([k, [n, u]]) => `<label class="f">${n} (${u})<input class="in" type="number" step="0.1" inputmode="decimal" id="b_${k}" placeholder="${last[k] != null ? String(last[k]).replace('.', ',') : ''}"></label>`).join('')}</div>
     <label class="btn w" style="margin-top:14px;cursor:pointer">📸 Ajouter une photo<input type="file" accept="image/*" hidden onchange="pickPhoto(this.files[0])"></label><div id="bPh" class="mu small" style="text-align:center;margin-top:6px"></div>
     <button class="btn pri w" style="margin-top:12px" onclick="bodySave()">${ic('check')}Enregistrer</button>`);
@@ -1979,8 +1979,12 @@ async function pickPhoto(f) {
   } catch (e) { toast('Photo illisible'); }
 }
 async function bodySave() {
-  const b = { id: uid(), date: $('#bD').value || today() }; let any = false;
-  Object.keys(MES).forEach(k => { const v = $('#b_' + k).value.replace(',', '.'); if (v !== '' && !isNaN(+v)) { b[k] = +v; any = true; } });
+  const b = { id: uid(), date: $('#bD').value || today() }; let any = false, err = '';
+  if (b.date > today()) return toast('La date ne peut pas être dans le futur');
+  Object.keys(MES).forEach(k => { const r = bodyNum(k, $('#b_' + k).value); if (r.err) err = err || r.err; else if (r.v !== '') { b[k] = r.v; any = true; } });
+  if (err) return toast(err, 3500);
+  if (b.poids && S.profile.taille) { const bad = bodyCheck(S.profile.taille, b.poids); if (bad) return toast(bad, 4000); }
+  if (b.poids && !bodyJump(b.poids, b.date)) return;
   if (!any && !pendingPhoto) return toast('Indiquez au moins une mesure ou une photo');
   if (pendingPhoto) { b.photo = 'ph_' + b.id; await idbPut(b.photo, pendingPhoto); pendingPhoto = null; }
   if (b.poids) S.profile.poids = b.poids;

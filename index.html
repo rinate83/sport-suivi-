@@ -552,6 +552,9 @@ body.light .chip.on,body.light .set.done input,body.light .sug.up,body.light .sp
 body.light .sug.down,body.light .spi .b.fix,body.light .set .n.wE,body.light .stx .pr{color:#92400e}
 body.light ul.err,body.light .btn.dan{color:#be123c}
 body.light svg text:is([fill="#fff"],[fill="#ffffff"],[fill="#eef2f9"]):not(.bog text):not(.bog-splash text){fill:var(--tx)}
+.inst-hint{border-color:rgba(var(--acR),.45);margin-bottom:14px}
+.inst-hint .how{padding-left:18px}
+#toasts{z-index:1000}#toasts .toast{box-shadow:0 10px 30px -8px rgba(0,0,0,.6)}
 
 </style>
 </head>
@@ -2805,8 +2808,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '8.7.1', APP_DATE = '2026-12-02';
+const APP_VERSION = '8.8', APP_DATE = '2026-12-02';
 const CHANGELOG = [
+  ['8.8', '03/12/2026', 'Installation sur l’écran d’accueil proposée dès la création du profil (sur iPhone : avant de remplir, car l’icône a sa propre mémoire). Taille, poids et mensurations contrôlés : valeurs impossibles refusées, gros écart de poids à confirmer.'],
   ['8.7.1', '03/12/2026', 'Les liens partagés (appli, séances, parcours) utilisent l’adresse réellement ouverte : ils marchent pour vos amis.'],
   ['8.7', '03/12/2026', 'Mode clair (Profil › Affichage), rappel de sauvegarde mensuel, « Partager ma semaine » en image, effort de fin de séance en 10 boutons, 6 badges des héros bogatyrs, couleurs de l’appli appliquées partout.'],
   ['8.6', '03/12/2026', 'Choisissez la couleur de l’appli : vert, rouge, bleu, violet, orange, or, rose ou turquoise (Profil › Affichage et séance, ou recherche « couleur »). Boutons, logo, graphiques et bannières suivent.'],
@@ -3804,9 +3808,9 @@ function onboardClose() { const el = $('#onb'); if (el) el.remove(); OB = null; 
 function onboardRender() { const r = onboardRender0(); try { obHDRestore(); } catch (e) {} return r; }
 function onboardRender0() {
   const P = S.profile, H = S.health, st = OB.step, back = st ? `<button class="btn" onclick="obSave();OB.step--;onboardRender()">Retour</button>` : '<span></span>', next = l => `<button class="btn pri" onclick="if(obSave()!==false){OB.step++;onboardRender()}">${l || 'Continuer'}</button>`;
-  if (st === 0) return obShell('Bienvenue sur Bogatyr 👋', `<p class="mu">Quelques questions (2 minutes) pour un programme vraiment adapté à vous, sans risque de blessure. Tout reste sur votre téléphone : rien n’est envoyé sans votre accord.</p>
+  if (st === 0) return obShell('Bienvenue sur Bogatyr 👋', `${OB.edit ? '' : installHintOnb()}<p class="mu">Quelques questions (2 minutes) pour un programme vraiment adapté à vous, sans risque de blessure. Tout reste sur votre téléphone : rien n’est envoyé sans votre accord.</p>
     <div class="grid2"><label class="f">Prénom<input class="in" id="oP" value="${esc(P.prenom || '')}"></label>${birthInput('oA')}</div>
-    <div class="grid3"><label class="f">Sexe<select class="in" id="oS"><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option></select></label><label class="f">Taille (cm)<input class="in" type="number" inputmode="numeric" id="oT" value="${P.taille || ''}"></label><label class="f">Poids (kg)<input class="in" type="number" inputmode="decimal" id="oW" value="${P.poids || ''}"></label></div>`, `${back}${next()}`);
+    <div class="grid3"><label class="f">Sexe<select class="in" id="oS"><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option></select></label><label class="f">Taille (cm)<input class="in" type="text" inputmode="numeric" id="oT" placeholder="ex. 175" value="${P.taille || ''}"></label><label class="f">Poids (kg)<input class="in" type="text" inputmode="decimal" id="oW" placeholder="ex. 72,5" value="${P.poids ? String(P.poids).replace('.', ',') : ''}"></label></div>`, `${back}${next()}`);
   if (st === 1) return obShell('Votre point de départ', `<label class="f">Aujourd’hui, vous êtes…</label>${Object.entries(STARTS).map(([k, [e, l]]) => `<button class="li ${P.start === k ? 'sel' : ''}" onclick="S.profile.start='${k}';onboardRender()"><span class="em">${e}</span><span class="t"><b>${l}</b></span>${P.start === k ? ic('check') : ''}</button>`).join('')}
     <label class="f" style="margin-top:12px">Objectif principal<select class="in" id="oO">${Object.entries(OBJ).filter(([k]) => k !== 'sport').map(([k, v]) => `<option value="${k}" ${P.obj === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label class="f">Séances possibles par semaine<select class="in" id="oJ">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option ${+P.jours === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`, `${back}${next()}`);
@@ -3836,7 +3840,9 @@ function onboardRender0() {
 function obSave() {
   const P = S.profile, st = OB.step;
   if (st === 0) { if (!$('#oP').value.trim()) { toast('Indiquez votre prénom'); return false; } if (!birthRead('oA')) return false;
-    Object.assign(P, { prenom: $('#oP').value.trim().slice(0, 30), sexe: $('#oS').value, taille: +$('#oT').value || '', poids: +String($('#oW').value).replace(',', '.') || '' }); }
+    const T = bodyNum('taille', $('#oT').value), W = bodyNum('poids', $('#oW').value); if (T.err || W.err) { toast(T.err || W.err, 3500); return false; }
+    const bad = bodyCheck(T.v, W.v); if (bad) { toast(bad, 4000); return false; }
+    Object.assign(P, { prenom: $('#oP').value.trim().slice(0, 30), sexe: $('#oS').value, taille: T.v, poids: W.v }); }
   if (st === 1) { if (!P.start) { toast('Choisissez votre point de départ'); return false; } P.obj = $('#oO').value; P.jours = +$('#oJ').value; S.easy = P.start === 'debut' || P.start === 'peu'; }
   if (st === 3 && OB.hd) { if (!obAddH(true)) return false; }
   if (st === 2) { P.mat = $$('#onb .chip.on[data-m]').map(b => b.dataset.m); if (!P.mat.length) P.mat = ['aucun']; P.pratique = $$(`[id^="oSp_"] .chip.on`).map(b => b.dataset.sp); }
@@ -3850,7 +3856,7 @@ function obAddH(auto) {
   S.health.items = S.health.items || []; S.health.items.push(h); OB.hd = null; save(); haptic(10);
   if (auto) toast(`🩺 Antécédent ajouté : ${H_TYPES[h.type][1]} · ${H_ZONES()[h.zone]}`); else onboardRender(); return true;
 }
-function obFinish() { S.health.done = today(); S.health.v = 1; save(); const el = $('#onb'); if (el) el.remove(); OB = null; mvZoneCacheReset(); render(); toast('✅ Profil enregistré : séances et test adaptés', 3000); }
+function obFinish() { const first = !OB.edit; S.health.done = today(); S.health.v = 1; save(); const el = $('#onb'); if (el) el.remove(); OB = null; mvZoneCacheReset(); render(); toast('✅ Profil enregistré : séances et test adaptés', 3000); if (first) setTimeout(installNudge, 1200); }
 function mvZoneCacheReset() { for (const k in mvZoneCache) delete mvZoneCache[k]; }
 // ---------- résumé santé (profil) ----------
 function healthSection() {
@@ -6561,6 +6567,43 @@ BADGES2.push(
   ['h_bog', '👑', 'Vrai bogatyr', 'Débloquer les 5 héros', () => [HERO_IDS.filter(id => (S.badges || []).includes(id)).length, 5], 'heros']
 );
 
+// ---------- Contrôle des données du corps (valeurs impossibles refusées) ----------
+const BODY_LIM = { taille: [100, 230, 'cm', 'La taille'], poids: [25, 300, 'kg', 'Le poids'], taille_t: [40, 200, 'cm', 'Le tour de taille'], hanches: [50, 200, 'cm', 'Le tour de hanches'], poitrine: [50, 200, 'cm', 'Le tour de poitrine'], bras: [15, 70, 'cm', 'Le tour de bras'], cuisse: [25, 110, 'cm', 'Le tour de cuisse'], mg: [3, 60, '%', 'La masse grasse'] };
+function bodyNum(k, raw) { // → { v } ou { err }
+  const s = String(raw == null ? '' : raw).trim().replace(',', '.'); if (s === '') return { v: '' };
+  const v = +s, L = BODY_LIM[k]; if (!isFinite(v)) return { err: `${L ? L[3] : 'Valeur'} n’est pas un nombre` };
+  if (L && (v < L[0] || v > L[1])) return { err: `${L[3]} doit être entre ${L[0]} et ${L[1]} ${L[2]}` };
+  return { v: Math.round(v * 10) / 10 };
+}
+function bodyCheck(taille, poids) { // cohérence taille / poids (IMC entre 12 et 70)
+  if (!taille || !poids) return ''; const imc = poids / Math.pow(taille / 100, 2);
+  return imc < 12 || imc > 70 ? `Taille ${taille} cm et poids ${poids} kg ne vont pas ensemble : vérifiez les deux valeurs.` : '';
+}
+function bodyJump(poids, date) { // variation énorme par rapport à la dernière pesée → confirmation
+  const prev = (S.body || []).filter(b => b.poids && b.date <= (date || today())).sort((a, b) => a.date.localeCompare(b.date)).at(-1); if (!prev || !poids) return true;
+  const days = Math.max(1, (parseD(date || today()) - parseD(prev.date)) / 864e5), d = Math.abs(poids - prev.poids) / prev.poids;
+  return d < .08 + days * .004 || confirm(`${poids} kg alors que vous pesiez ${frDec(prev.poids)} kg le ${fmtDate(prev.date, { day: 'numeric', month: 'long' })}. C’est bien ça ?`);
+}
+
+// ---------- Installer l’appli sur l’écran d’accueil, au bon moment ----------
+function installNeeded() { try { return !STANDALONE() && /^https?:$/.test(location.protocol); } catch (e) { return false; } }
+// iPhone : l’appli installée a sa propre mémoire (séparée de Safari) → on propose d’installer AVANT de remplir le profil
+function installHintOnb() {
+  if (!IOS || !installNeeded() || S.instSkip) return '';
+  return `<div class="card inst-hint"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:26px">📲</span><div style="flex:1"><b>Installe d’abord Bogatyr sur ton écran d’accueil</b>
+    <div class="small" style="margin-top:4px">Sur iPhone, l’appli installée garde ses propres données : installe-la maintenant, puis remplis ton profil dans l’icône.</div>
+    <ol class="how small" style="margin:8px 0 0"><li>Bouton Partager ⬆️ de Safari</li><li>« Sur l’écran d’accueil » › Ajouter</li><li>Ouvre Bogatyr depuis la nouvelle icône</li></ol></div></div>
+    <button class="btn sm ghost w" style="margin-top:8px" onclick="S.instSkip=1;save();onboardRender()">Continuer dans Safari</button></div>`;
+}
+// Android / ordinateur : la mémoire est partagée → on propose juste après le profil
+function installNudge() {
+  if (!installNeeded() || S.instAsked) return; S.instAsked = today(); save();
+  sheet(`<h2>📲 Mets Bogatyr sur ton écran d’accueil</h2><p class="small">Ton profil est prêt. Installée, l’appli s’ouvre en plein écran, marche hors connexion et protège mieux tes données.</p>
+    ${IOS ? `<ol class="how"><li>Touche le bouton Partager ⬆️ de Safari.</li><li>Choisis « Sur l’écran d’accueil » puis « Ajouter ».</li></ol><p class="mu small">⚠️ Sur iPhone, l’icône repart avec une mémoire vide : refais le profil dedans (2 min), ou fais d’abord « Tout sauvegarder » puis « Restaurer » dans l’icône.</p>`
+      : INSTALL_EVT ? `<button class="btn pri w" onclick="closeSheet();installApp()">📲 Installer maintenant</button>` : `<ol class="how"><li>Menu ⋮ du navigateur.</li><li>« Installer l’application » ou « Ajouter à l’écran d’accueil ».</li></ol>`}
+    <button class="btn ghost w" style="margin-top:8px" onclick="closeSheet()">Plus tard</button>`);
+}
+
 </script>
 <script>
 const APEX_ID = 'apexfit-rinate83-7f3c9e'; // empreinte de l’auteur original
@@ -8529,7 +8572,7 @@ function bodyChart() { const c = $('#bodyChart'); if (!c) return; const B = [...
 function bodyForm() {
   const last = [...S.body].sort((a, b) => a.date.localeCompare(b.date)).at(-1) || {};
   sheet(`<h2>Nouvelle mesure</h2><p class="mu small">Mesurez-vous le matin, à jeun, dans les mêmes conditions. Tout est facultatif sauf la date.</p>
-    <label class="f">Date<input class="in" type="date" id="bD" value="${today()}"></label>
+    <label class="f">Date<input class="in" type="date" max="${today()}" id="bD" value="${today()}"></label>
     <div class="grid2">${Object.entries(MES).map(([k, [n, u]]) => `<label class="f">${n} (${u})<input class="in" type="number" step="0.1" inputmode="decimal" id="b_${k}" placeholder="${last[k] != null ? String(last[k]).replace('.', ',') : ''}"></label>`).join('')}</div>
     <label class="btn w" style="margin-top:14px;cursor:pointer">📸 Ajouter une photo<input type="file" accept="image/*" hidden onchange="pickPhoto(this.files[0])"></label><div id="bPh" class="mu small" style="text-align:center;margin-top:6px"></div>
     <button class="btn pri w" style="margin-top:12px" onclick="bodySave()">${ic('check')}Enregistrer</button>`);
@@ -8544,8 +8587,12 @@ async function pickPhoto(f) {
   } catch (e) { toast('Photo illisible'); }
 }
 async function bodySave() {
-  const b = { id: uid(), date: $('#bD').value || today() }; let any = false;
-  Object.keys(MES).forEach(k => { const v = $('#b_' + k).value.replace(',', '.'); if (v !== '' && !isNaN(+v)) { b[k] = +v; any = true; } });
+  const b = { id: uid(), date: $('#bD').value || today() }; let any = false, err = '';
+  if (b.date > today()) return toast('La date ne peut pas être dans le futur');
+  Object.keys(MES).forEach(k => { const r = bodyNum(k, $('#b_' + k).value); if (r.err) err = err || r.err; else if (r.v !== '') { b[k] = r.v; any = true; } });
+  if (err) return toast(err, 3500);
+  if (b.poids && S.profile.taille) { const bad = bodyCheck(S.profile.taille, b.poids); if (bad) return toast(bad, 4000); }
+  if (b.poids && !bodyJump(b.poids, b.date)) return;
   if (!any && !pendingPhoto) return toast('Indiquez au moins une mesure ou une photo');
   if (pendingPhoto) { b.photo = 'ph_' + b.id; await idbPut(b.photo, pendingPhoto); pendingPhoto = null; }
   if (b.poids) S.profile.poids = b.poids;

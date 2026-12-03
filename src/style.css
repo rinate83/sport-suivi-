@@ -531,3 +531,6 @@ body.light .chip.on,body.light .set.done input,body.light .sug.up,body.light .sp
 body.light .sug.down,body.light .spi .b.fix,body.light .set .n.wE,body.light .stx .pr{color:#92400e}
 body.light ul.err,body.light .btn.dan{color:#be123c}
 body.light svg text:is([fill="#fff"],[fill="#ffffff"],[fill="#eef2f9"]):not(.bog text):not(.bog-splash text){fill:var(--tx)}
+.inst-hint{border-color:rgba(var(--acR),.45);margin-bottom:14px}
+.inst-hint .how{padding-left:18px}
+#toasts{z-index:1000}#toasts .toast{box-shadow:0 10px 30px -8px rgba(0,0,0,.6)}
