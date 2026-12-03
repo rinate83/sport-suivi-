@@ -2805,8 +2805,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '8.7', APP_DATE = '2026-12-02';
+const APP_VERSION = '8.7.1', APP_DATE = '2026-12-02';
 const CHANGELOG = [
+  ['8.7.1', '03/12/2026', 'Les liens partagés (appli, séances, parcours) utilisent l’adresse réellement ouverte : ils marchent pour vos amis.'],
   ['8.7', '03/12/2026', 'Mode clair (Profil › Affichage), rappel de sauvegarde mensuel, « Partager ma semaine » en image, effort de fin de séance en 10 boutons, 6 badges des héros bogatyrs, couleurs de l’appli appliquées partout.'],
   ['8.6', '03/12/2026', 'Choisissez la couleur de l’appli : vert, rouge, bleu, violet, orange, or, rose ou turquoise (Profil › Affichage et séance, ou recherche « couleur »). Boutons, logo, graphiques et bannières suivent.'],
   ['8.5', '03/12/2026', 'Retour au thème vert. Logo, icône, bannières et écran « Au combat ! » passent au vert Bogatyr.'],
@@ -5100,7 +5101,7 @@ async function friendHash() {
 }
 
 // ---------- partager l’appli à ses proches (Profil) ----------
-const APP_LINK = (typeof location !== 'undefined' && /\.workers\.dev$/.test(location.hostname) ? location.origin : APP_HOST) + '/'; /* suit automatiquement l’adresse réelle */
+const APP_LINK = typeof location !== 'undefined' && /^https:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname) ? location.origin + location.pathname.replace(/[^/]*$/, '') : APP_HOST + '/'; /* le lien partagé = l’adresse qu’on utilise vraiment (GitHub Pages ou Cloudflare) */
 const APP_PITCH = 'Je m’entraîne avec Bogatyr 💪 Programmes, WOD, course GPS, test de capacités et rééducation adaptés à ta santé. Gratuit, sans compte, sans pub. Installe-la ici :';
 function shareAppCard() {
   return `<div class="card" style="border-color:rgba(var(--acR),.55);background:linear-gradient(135deg,rgba(var(--acR),.14),rgba(56,189,248,.08))"><div class="row" style="gap:12px"><span style="font-size:30px">📣</span><div style="flex:1"><b>Partager Bogatyr à mes proches</b><div class="mu tiny">WhatsApp, Messages, Messenger, mail… ou un QR code à scanner.</div></div></div>
