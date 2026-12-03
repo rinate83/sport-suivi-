@@ -147,11 +147,11 @@ function penChips(cur) { return `<div class="chips" style="margin-top:6px">${PEN
 
 // ---------- Logo Bogatyr (logotype vectoriel : le casque remplace le O) ----------
 const WORDMARK = `<svg class="wm" viewBox="-2 0 526 106" role="img" aria-label="Bogatyr"><path d="M6.0 34.0H46.0Q55.800000000000004 34.0 60.400000000000006 38.45Q65.0 42.9 65.0 52.0Q65.0 58.0 62.400000000000006 61.75Q59.800000000000004 65.5 56.0 67.0Q64.10000000000001 69.19999999999999 67.0 77.8Q68.0 80.9 68.0 85.0Q68.0 94.8 63.400000000000006 99.4Q58.800000000000004 104.0 49.0 104.0H6.0ZM50.0 82.0Q50.0 76.0 44.0 76.0H24.0V90.0H44.0Q50.0 90.0 50.0 84.0ZM47.0 54.0Q47.0 48.0 41.0 48.0H24.0V62.0H41.0Q47.0 62.0 47.0 56.0Z" fill="#eef2f9"></path><g transform="translate(78.50 34.00) scale(70.000 70.000)">
-<path d="M0.5 -0.30 L0.565 0.03 L0.435 0.03 Z" fill="#22c55e"></path><circle cx="0.5" cy="-0.32" r="0.05" fill="#22c55e"></circle>
-<path d="M0.07 0.5 C0.07 0.2 0.28 0.05 0.5 0.01 C0.72 0.05 0.93 0.2 0.93 0.5 Z" fill="#22c55e"></path>
+<path d="M0.5 -0.30 L0.565 0.03 L0.435 0.03 Z" style="fill:var(--ac)"></path><circle cx="0.5" cy="-0.32" r="0.05" style="fill:var(--ac)"></circle>
+<path d="M0.07 0.5 C0.07 0.2 0.28 0.05 0.5 0.01 C0.72 0.05 0.93 0.2 0.93 0.5 Z" style="fill:var(--ac)"></path>
 <path d="M0.5 0.06 L0.5 0.47" stroke="#070b14" stroke-width="0.03"></path>
-<rect x="0" y="0.47" width="1" height="0.13" rx="0.03" fill="#22c55e"></rect>
-<path d="M0.04 0.63 L0.96 0.63 L0.96 0.86 Q0.5 1.1 0.04 0.86 Z" fill="#22c55e"></path>
+<rect x="0" y="0.47" width="1" height="0.13" rx="0.03" style="fill:var(--ac)"></rect>
+<path d="M0.04 0.63 L0.96 0.63 L0.96 0.86 Q0.5 1.1 0.04 0.86 Z" style="fill:var(--ac)"></path>
 <path d="M0.11 0.69 Q0.27 0.64 0.43 0.72 L0.43 0.8 Q0.27 0.75 0.11 0.81 Z M0.89 0.69 Q0.73 0.64 0.57 0.72 L0.57 0.8 Q0.73 0.75 0.89 0.81 Z" fill="#070b14"></path>
 <path d="M0.465 0.63 L0.465 0.99 M0.535 0.63 L0.535 0.99" stroke="#070b14" stroke-width="0.022"></path></g><path d="M222.0 102.5Q198.6 105.0 179.0 105.0Q169.2 105.0 164.6 100.4Q160.0 95.8 160.0 86.0V54.0Q160.0 43.5 164.75 38.75Q169.5 34.0 180.0 34.0H216.0V48.0H184.0Q178.0 48.0 178.0 54.0V86.0Q178.0 88.3 179.35 89.65Q180.7 91.0 183.0 91.0Q194.5 91.0 204.0 90.5V76.0H191.0V64.0H222.0ZM250.5 104.0H231.0L257.5 34.0H277.5L304.0 104.0H284.5L280.0 91.5H255.0ZM259.5 78.5H275.5L267.5 55.0ZM349.0 104.0H331.0V48.0H310.0V34.0H370.0V48.0H349.0ZM375.0 34.0H394.0L410.5 68.0L427.0 34.0H446.0L419.5 85.5V104.0H401.5V85.5ZM456.0 34.0H498.0Q508.5 34.0 513.25 38.75Q518.0 43.5 518.0 54.0V63.0Q518.0 71.3 515.25 75.9Q512.5 80.5 506.5 82.0L519.0 104.0H499.5L488.0 83.0H474.0V104.0H456.0ZM500.0 54.0Q500.0 48.0 494.0 48.0H474.0V69.0H494.0Q500.0 69.0 500.0 63.0Z" fill="#eef2f9"></path></svg>`;
 
@@ -240,3 +240,29 @@ function bogSplash(title, sub, ms = 1400) {
   document.body.appendChild(d); try { haptic([20, 30, 40]); } catch (e) {}
   setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 350); }, ms);
 }
+
+// ---------- Couleur de l’appli (thèmes prédéfinis, Profil › Réglages) ----------
+const THEMES = {
+  vert:   { nom: 'Vert', ac: '#22c55e', ac2: '#4ade80', ac3: '#86efac', g2: '#14b8a6', on: '#04220f', bg: '#16a34a' },
+  rouge:  { nom: 'Rouge', ac: '#dc3b32', ac2: '#f26b61', ac3: '#fca5a0', g2: '#b3201f', on: '#ffffff', bg: '#b3201f' },
+  bleu:   { nom: 'Bleu', ac: '#3b82f6', ac2: '#60a5fa', ac3: '#93c5fd', g2: '#06b6d4', on: '#ffffff', bg: '#2563eb' },
+  violet: { nom: 'Violet', ac: '#8b5cf6', ac2: '#a78bfa', ac3: '#c4b5fd', g2: '#d946ef', on: '#ffffff', bg: '#7c3aed' },
+  orange: { nom: 'Orange', ac: '#f97316', ac2: '#fb923c', ac3: '#fdba74', g2: '#f59e0b', on: '#1f0d02', bg: '#ea580c' },
+  or:     { nom: 'Or', ac: '#d4a64a', ac2: '#e6c27a', ac3: '#f1dcaa', g2: '#b7862f', on: '#1c1406', bg: '#b7862f' },
+  rose:   { nom: 'Rose', ac: '#ec4899', ac2: '#f472b6', ac3: '#f9a8d4', g2: '#a855f7', on: '#ffffff', bg: '#db2777' },
+  cyan:   { nom: 'Turquoise', ac: '#14b8a6', ac2: '#2dd4bf', ac3: '#99f6e4', g2: '#0ea5e9', on: '#022622', bg: '#0d9488' }
+};
+const rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',');
+function themeApply(k) {
+  const t = THEMES[k] || THEMES.vert, r = document.documentElement && document.documentElement.style; if (!r || !r.setProperty) return;
+  [['--ac', t.ac], ['--ac2', t.ac2], ['--ac3', t.ac3], ['--onac', t.on], ['--acR', rgbOf(t.ac)], ['--ac2R', rgbOf(t.ac2)], ['--grad', `linear-gradient(135deg,${t.ac},${t.g2})`]].forEach(([n, v]) => r.setProperty(n, v));
+  BG.r = t.bg; BG.g = t.ac2; /* bannières et écran « Au combat ! » suivent la couleur */
+}
+function themeSet(k) { S.theme = k; save(); themeApply(k); haptic(10); render(); toast('🎨 Couleur : ' + THEMES[k].nom); }
+function themeCard() {
+  const cur = S.theme || 'vert';
+  return `<div class="card"><b>🎨 Couleur de l’appli</b><span class="mu small" style="display:block;margin:2px 0 10px">Boutons, logo, graphiques et bannières</span><div class="theme-grid">${Object.entries(THEMES).map(([k, t]) => `<button class="theme-sw ${k === cur ? 'on' : ''}" onclick="themeSet('${k}')" aria-label="Couleur ${t.nom}" aria-pressed="${k === cur}"><i style="background:linear-gradient(135deg,${t.ac},${t.g2})"></i><span>${t.nom}</span></button>`).join('')}</div></div>`;
+}
+
+// petit casque (en-tête, accueil) qui suit la couleur choisie
+function helmIcon(sz) { return `<svg class="helm-ic" width="${sz}" height="${sz}" viewBox="0 0 400 400" aria-hidden="true" style="color:var(--ac)"><rect width="400" height="400" rx="88" fill="#070b14"/>${bogHelm(92, 124, 216, 'currentColor')}</svg>`; }

@@ -38,7 +38,7 @@ function vProfil() {
   const P = profilSegs();
   $('#view').innerHTML = P.head + P.sante + P.moi + P.entr
     + `<h3 class="sec">Réglages</h3>`
-    + fold('reg', '⚙️ Affichage et séance', 'Voix, grand affichage, RIR, séances par jour, raccourcis', P.affich + P.motiv + perDaySetting() + `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="shortcutsSheet()">📲 Raccourcis iPhone</button><button class="btn" onclick="offlineSheet()">📶 Photos hors ligne</button></div>`)
+    + fold('reg', '⚙️ Affichage et séance', 'Couleur de l’appli, voix, grand affichage, RIR, séances par jour', (P.theme || '') + P.affich + P.motiv + perDaySetting() + `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="shortcutsSheet()">📲 Raccourcis iPhone</button><button class="btn" onclick="offlineSheet()">📶 Photos hors ligne</button></div>`)
     + fold('rap', '🔔 Rappels et partenaire', 'Jours et heure de séance, s’entraîner à deux', P.rappels + P.duo)
     + fold('con', '⌚ Montre, Strava et zones cardio', 'Garmin, Strava, import de fichiers, assistant', P.connex)
     + fold('srv', '☁️ Notifications et sauvegarde en ligne', 'Facultatif · rappels sur le téléphone, données chiffrées', serverSection())

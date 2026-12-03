@@ -401,5 +401,10 @@ await t('bannières Bogatyr (proverbes, mots, légendes)', () => {
   assert.equal(seen.size, BOG_PROV.length + BOG_MOTS.length + BOG_LEG.length, 'chaque bannière apparaît une fois par cycle');
   assert.ok(/VICTOIRE/.test(bogB(['VICTOIRE', 'Bravo'], {})));
 });
+await t('couleurs de l’appli (thèmes)', () => {
+  assert.ok(Object.keys(THEMES).length >= 6); Object.values(THEMES).forEach(t => assert.match(t.ac, /^#[0-9a-f]{6}$/));
+  assert.equal(rgbOf('#22c55e'), '34,197,94'); themeApply('bleu'); assert.equal(BG.r, THEMES.bleu.bg); themeApply('vert');
+  assert.ok(/Turquoise/.test(themeCard()));
+});
 console.log(`\n${ok} tests réussis`);
 
