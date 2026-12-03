@@ -81,7 +81,7 @@ function vWods() {
     <input class="in" placeholder="Rechercher (Fran, Murph, tractions…)" value="${esc(WQ)}" oninput="WQ=this.value;clearTimeout(window.__wq);window.__wq=setTimeout(()=>{render();const i=$('#view input');i&&(i.focus(),i.setSelectionRange(99,99))},250)">
     <div class="chips" style="flex-wrap:nowrap;overflow-x:auto;margin:10px 0">${F.map(([k, l]) => `<button class="chip ${WF === k ? 'on' : ''}" onclick="WF='${k}';render()">${l}</button>`).join('')}</div>`;
   const today_ = typeof wodOfDay === 'function' ? wodOfDay() : WODS[Math.floor(Date.now() / 864e5) % WODS.length];
-  if (WF === 'all' && !WQ) h += `<div class="card" style="border-color:rgba(232,145,58,.55);cursor:pointer" onclick="wodSheet('${today_.id}')"><div class="mu tiny">WOD DU JOUR</div><b style="font-size:20px">${WOD_TYPE[today_.type][0]} ${today_.n}</b><div class="mu small">${esc(today_.rx.slice(0, 3).join(' · '))}</div></div>`;
+  if (WF === 'all' && !WQ) h += `<div class="card" style="border-color:rgba(249,115,22,.55);cursor:pointer" onclick="wodSheet('${today_.id}')"><div class="mu tiny">WOD DU JOUR</div><b style="font-size:20px">${WOD_TYPE[today_.type][0]} ${today_.n}</b><div class="mu small">${esc(today_.rx.slice(0, 3).join(' · '))}</div></div>`;
   const cats = WF === 'all' || WF === 'ok' ? Object.keys(WOD_CAT) : [WF];
   cats.forEach(c => { const G = L.filter(w => w.cat === c); if (!G.length) return; h += `<h3 class="sec">${WOD_CAT[c][0]} ${WOD_CAT[c][1]}</h3>` + G.map(w => { const b = wodBest(w.id), r = wodRisk(w, 'rx');
     return `<button class="li" onclick="wodSheet('${w.id}')"><span class="em" style="font-size:22px">${WOD_TYPE[w.type][0]}</span><span class="t"><b>${w.n}${r ? ' ⚠️' : ''}</b><small>${WOD_TYPE[w.type][1]}${w.dur ? ' ' + w.dur + ' min' : w.cap ? ' · limite ' + w.cap + ' min' : ''} · ${'●'.repeat(w.niv)}${'○'.repeat(4 - w.niv)} · ${w.mat.map(m => WMAT[m]).join(', ')}${b ? ` · 🏅 ${wodRes(w, b)}` : ''}</small></span>${ic('right')}</button>`; }).join(''); });
@@ -97,8 +97,8 @@ function wodSheet(id, lv) {
     <div class="mu small">${WOD_TYPE[w.type][0]} ${WOD_TYPE[w.type][1]}${w.dur ? ' · ' + w.dur + ' min' : ''}${w.cap ? ' · limite ' + w.cap + ' min' : ''} · difficulté ${'●'.repeat(w.niv)}${'○'.repeat(4 - w.niv)}</div>
     <div class="seg" style="margin:12px 0">${Object.entries(WLV).map(([k, l]) => `<button class="${lv === k ? 'on' : ''}" onclick="wodSheet('${id}','${k}')">${l}</button>`).join('')}</div>
     <div class="card" style="font-size:16px;line-height:1.7">${w[lv].map((x, i) => i === 0 && /:$/.test(x) ? `<b>${esc(x)}</b>` : `<div>• ${esc(x)}</div>`).join('')}</div>
-    ${r ? `<div class="tip" style="border-color:rgba(255,107,122,.55)">🛡️ ${r.z.includes('coeur') ? 'Effort très intense : uniquement avec l’accord de votre médecin.' : `Attention à votre ${r.z.map(z => (H_ZONES()[z] || z).toLowerCase()).join(', ')} : ${r.lvl >= 3 ? 'cette version sollicite une zone protégée, choisissez la version Débutant ou un autre WOD.' : 'prenez la version Débutant et arrêtez à la moindre douleur.'}`}</div>` : ''}
-    ${(S.wodDefis || {})[id] ? `<div class="card" style="border-color:rgba(232,145,58,.6)"><b>🔥 Défi de ${esc(S.wodDefis[id].f)}</b><div class="small">Son score : <b>${wodRes(w, S.wodDefis[id].r)}</b>. À vous de le battre !</div></div>` : ''}
+    ${r ? `<div class="tip" style="border-color:rgba(244,63,94,.55)">🛡️ ${r.z.includes('coeur') ? 'Effort très intense : uniquement avec l’accord de votre médecin.' : `Attention à votre ${r.z.map(z => (H_ZONES()[z] || z).toLowerCase()).join(', ')} : ${r.lvl >= 3 ? 'cette version sollicite une zone protégée, choisissez la version Débutant ou un autre WOD.' : 'prenez la version Débutant et arrêtez à la moindre douleur.'}`}</div>` : ''}
+    ${(S.wodDefis || {})[id] ? `<div class="card" style="border-color:rgba(249,115,22,.6)"><b>🔥 Défi de ${esc(S.wodDefis[id].f)}</b><div class="small">Son score : <b>${wodRes(w, S.wodDefis[id].r)}</b>. À vous de le battre !</div></div>` : ''}
     ${w.tip ? `<p class="small mu" style="line-height:1.5">💡 ${esc(w.tip)}</p>` : ''}
     <div class="card small"><b>Repères (version Rx)</b><div class="grid3" style="margin-top:6px;text-align:center"><div>🥇<br>${w.bench[0]}</div><div>🥈<br>${w.bench[1]}</div><div>🥉<br>${w.bench[2]}</div></div></div>
     <div class="mu tiny" style="margin:4px 0 10px">Matériel : ${w.mat.map(m => WMAT[m]).join(', ')}. Échauffez-vous 10 min avant (cardio léger + mouvements du WOD à vide).</div>
@@ -155,7 +155,7 @@ function wodLog(id, lv, o = {}) {
   sheet(`<h2>📝 ${w.n} · ${WLV[lv]}</h2>${inp}
     <label class="f">Effort ressenti<input type="range" min="1" max="10" value="8" id="wE" oninput="$('#wEv').textContent=this.value" style="width:100%"><b id="wEv">8</b>/10</label>
     <label class="f">Note (charges, adaptations…)<input class="in" id="wNo" maxlength="120"></label>
-    <button class="btn ok w" style="margin-top:10px" onclick="wodSave('${id}','${lv}',${sec},${o.capHit ? 1 : 0})">Enregistrer</button>`);
+    <button class="btn pri w" style="margin-top:10px" onclick="wodSave('${id}','${lv}',${sec},${o.capHit ? 1 : 0})">Enregistrer</button>`);
 }
 function wodSave(id, lv, sec, cap) {
   const w = WODS.find(x => x.id === id), g = s => +(($('#' + s) || {}).value || 0), r = { date: today(), lv };

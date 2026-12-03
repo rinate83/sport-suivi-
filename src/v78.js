@@ -111,8 +111,8 @@ function rtLayers(m) {
   const R = G && G.route; if (!R || m.getSource('route')) return;
   m.addSource('route', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: R.P.map(ll) } } });
   m.addLayer({ id: 'route-c', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#05080f', 'line-width': 9, 'line-opacity': .5 } }, m.getLayer('trk') ? 'trk' : undefined);
-  m.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e8913a', 'line-width': 5, 'line-dasharray': [1.6, 1.2] } }, m.getLayer('trk') ? 'trk' : undefined);
-  if (R.gh) { m.addSource('ghost', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }); m.addLayer({ id: 'ghost', type: 'circle', source: 'ghost', paint: { 'circle-radius': 8, 'circle-color': '#a68fc9', 'circle-opacity': .85, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } }); }
+  m.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fb923c', 'line-width': 5, 'line-dasharray': [1.6, 1.2] } }, m.getLayer('trk') ? 'trk' : undefined);
+  if (R.gh) { m.addSource('ghost', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }); m.addLayer({ id: 'ghost', type: 'circle', source: 'ghost', paint: { 'circle-radius': 8, 'circle-color': '#c084fc', 'circle-opacity': .85, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } }); }
   if (!G.here) { const bb = R.P.reduce((b, p) => [Math.min(b[0], p[1]), Math.min(b[1], p[0]), Math.max(b[2], p[1]), Math.max(b[3], p[0])], [180, 90, -180, -90]); m.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 30, duration: 0 }); }
 }
 function rtMapUpd(m) { const R = G && G.route; if (!R || !R.gh || !m.getSource('ghost') || !G.go) return; const t = gpsElapsed(); if (t > R.gh.sec + 5) return; m.getSource('ghost').setData({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: ll(ghPos(R.gh, t)) } }); }
@@ -155,7 +155,7 @@ function vocSheet(sp) {
     <h3 class="sec">Quand</h3><div class="chips" style="flex-wrap:wrap">${Object.entries(VOC_F).map(([k, x]) => `<button class="chip ${C.f === k ? 'on' : ''}" onclick="VOCSEL.f='${k}';vocSheet('${sp}')">${x.n}</button>`).join('')}</div>
     <h3 class="sec">Quoi (dans l’ordre)</h3><div class="gm-pick">${Object.entries(VOC_IT).map(([k, n]) => { const i = C.it.indexOf(k); return `<button class="${i >= 0 ? 'on' : ''}" onclick="vocPick('${k}')">${i >= 0 ? `<i>${i + 1}</i>` : ''}<b style="font-size:12px">${n}</b></button>`; }).join('')}</div>
     <button class="btn w" style="margin-top:12px" onclick="vocTest()">▶️ Écouter un exemple</button>
-    <div class="grid2" style="margin-top:8px"><button class="btn ghost" onclick="VOCSEL=null;S.voc&&delete S.voc['${sp}'];save();vocSheet('${sp}')">Par défaut</button><button class="btn ok" onclick="S.voc=S.voc||{};S.voc['${sp}']={f:VOCSEL.f,it:VOCSEL.it.slice()};save();closeSheet();if(G){G.vocN=null}toast('✅ Annonces enregistrées')">${ic('check')}Enregistrer</button></div>`);
+    <div class="grid2" style="margin-top:8px"><button class="btn ghost" onclick="VOCSEL=null;S.voc&&delete S.voc['${sp}'];save();vocSheet('${sp}')">Par défaut</button><button class="btn pri" onclick="S.voc=S.voc||{};S.voc['${sp}']={f:VOCSEL.f,it:VOCSEL.it.slice()};save();closeSheet();if(G){G.vocN=null}toast('✅ Annonces enregistrées')">${ic('check')}Enregistrer</button></div>`);
 }
 function vocPick(k) { const L = VOCSEL.it, i = L.indexOf(k); if (i >= 0) L.splice(i, 1); else L.push(k); vocSheet(VOCSEL.sp); }
 function vocTest() { const st = VOC_F[VOCSEL.f]; if (!st.m && !st.s) return toast('Annonces désactivées'); say(vocText(VOCSEL, st, { mark: st.m ? st.m * 3 : 0, dist: st.m ? st.m * 3 : 3400, t: 1012, segT: 331, segD: 1100, cur: 318, vit: 3.2, dplus: 42, rest: 2400, gap: -14, who: 'votre record' })); }
@@ -208,7 +208,7 @@ async function offSheet() {
     <div id="offP"></div>
     <h3 class="sec">Autour de ma position</h3><div class="grid3">${[5, 10, 20].map(k => `<button class="btn" onclick="offHere(${k})">${k} km</button>`).join('')}</div><p class="mu tiny">≈ ${[5, 10, 20].map(k => `${k} km : ${offEst(k)} Mo`).join(' · ')}</p>
     ${RSEL ? `<button class="btn w" style="margin-top:8px" onclick="offRoute()">🧭 Autour du parcours « ${esc(RSEL.n)} »</button>` : ''}
-    <h3 class="sec">Mes zones</h3>${Z.length ? Z.map(z => `<div class="li"><span class="em">🗺️</span><span class="t"><b>${esc(z.n)}</b><small>${fmtDate(z.date, { day: 'numeric', month: 'short' })} · ${(z.kb / 1024).toFixed(1).replace('.', ',')} Mo</small></span><button class="btn sm dan" onclick="offDelete('${z.id}')">Supprimer</button></div>`).join('') : '<p class="mu small">Aucune zone téléchargée.</p>'}
+    <h3 class="sec">Mes zones</h3>${Z.length ? Z.map(z => `<div class="li"><span class="em">🗺️</span><span class="t"><b>${esc(z.n)}</b><small>${fmtDate(z.date, { day: 'numeric', month: 'short' })} · ${(z.kb / 1024).toFixed(1).replace('.', ',')} Mo</small></span><button class="btn sm ghost" onclick="offDelete('${z.id}')">Supprimer</button></div>`).join('') : '<p class="mu small">Aucune zone téléchargée.</p>'}
     <p class="mu tiny" style="margin-top:10px">${est}${est ? ' · ' : ''}Sur iPhone, ouvrez l’appli de temps en temps : iOS peut effacer les données d’un site inutilisé pendant plusieurs semaines.</p>`);
   if (OFFDL) offProgress();
 }

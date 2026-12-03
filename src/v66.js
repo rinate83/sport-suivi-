@@ -19,9 +19,9 @@ const isNewbie = () => !S.stepsHide && firstSteps().some(s => !s.ok && !s.opt) &
 function firstStepsCard() {
   if (!isNewbie()) return '';
   const L = firstSteps(), n = L.find(s => !s.ok), d = L.filter(s => s.ok).length;
-  return `<div class="card" style="border-color:rgba(212,166,74,.5)"><div class="row" style="justify-content:space-between"><b>🚀 Vos premiers pas</b><span class="mu tiny">${d}/${L.length}</span></div>
+  return `<div class="card" style="border-color:rgba(34,197,94,.5)"><div class="row" style="justify-content:space-between"><b>🚀 Vos premiers pas</b><span class="mu tiny">${d}/${L.length}</span></div>
     <div class="pbar" style="margin:8px 0 10px"><i style="width:${d / L.length * 100}%"></i></div>
-    ${L.map(s => `<div class="row small" style="padding:5px 0;gap:8px;${s.ok ? 'color:#84b872' : s === n ? 'font-weight:800' : 'color:var(--mu)'}"><span>${s.ok ? '✅' : s === n ? '👉' : '⬜'}</span><span style="flex:1">${s.l}${s.opt ? ' <span class="mu tiny">(conseillé)</span>' : ''}</span></div>`).join('')}
+    ${L.map(s => `<div class="row small" style="padding:5px 0;gap:8px;${s.ok ? 'color:#4ade80' : s === n ? 'font-weight:800' : 'color:var(--mu)'}"><span>${s.ok ? '✅' : s === n ? '👉' : '⬜'}</span><span style="flex:1">${s.l}${s.opt ? ' <span class="mu tiny">(conseillé)</span>' : ''}</span></div>`).join('')}
     ${n ? `<div class="grid2" style="margin-top:10px"><button class="btn pri" style="${n.skip ? '' : 'grid-column:1/-1'}" onclick="${n.go}">${n.b}</button>${n.skip ? `<button class="btn ghost" onclick="${n.skip}">Plus tard</button>` : ''}</div>` : ''}
     <div class="mu tiny" style="text-align:right;margin-top:8px"><a onclick="S.stepsHide=1;save();render()">Masquer ce guide</a></div></div>`;
 }
@@ -79,7 +79,7 @@ function progFamilies() {
   const seen = new Set(), rows = PFAM.map(([k, t, ids]) => { const L = ids.map(id => PROGRAMS.find(p => p.id === id)).filter(Boolean); L.forEach(p => seen.add(p.id)); return [k, t, L]; });
   const rest = PROGRAMS.filter(p => !seen.has(p.id) && !p.reh && !p.spec && (p.seances || p.weeks)); if (rest.length) rows.push(['autres', '📦 Autres', rest]);
   return rows.filter(r => r[2].length).map(([k, t, L]) => fold('pf_' + k, t, `${L.length} programme${L.length > 1 ? 's' : ''} · ${[...new Set(L.map(p => NIV[p.niv]))].join(', ')}`, L.map(p => progRow(p)).join(''))).join('')
-    + `<button class="li" style="border-color:rgba(127,167,201,.45);margin-top:8px" onclick="rehSheet()"><span class="em" style="font-size:24px">🩹</span><span class="t"><b>Rééducation : se reconstruire</b><small>Après blessure ou opération, avec l’accord de votre kiné</small></span>${ic('right')}</button>`;
+    + `<button class="li" style="border-color:rgba(56,189,248,.45);margin-top:8px" onclick="rehSheet()"><span class="em" style="font-size:24px">🩹</span><span class="t"><b>Rééducation : se reconstruire</b><small>Après blessure ou opération, avec l’accord de votre kiné</small></span>${ic('right')}</button>`;
 }
 function startGrid() {
   const nx = nextProgSession(), A = [nx ? ['📋', 'Séance du programme', esc(nx.s.nom), 'startProgSession()'] : ['⚡', 'Séance du jour', '20, 40 ou 60 min', 'dayPlanSheet()'],

@@ -71,7 +71,7 @@ function libInner() {
   if (LX.mode === 'body' && !LX.path.length) {
     const cnt = {}; Object.keys(ZN).forEach(k => cnt[k] = base.filter(m => (m.pk || []).includes(k) || (LX.sec && (m.sk || []).includes(k))).length);
     const mx = Math.max(1, ...Object.values(cnt));
-    h += `<p class="mu small" style="margin:12px 4px 4px">Touchez un muscle pour voir ses exercices.</p>${bodyPair(k => `rgba(224,68,58,${(.25 + .65 * cnt[k] / mx).toFixed(2)})`, 'libZone')}
+    h += `<p class="mu small" style="margin:12px 4px 4px">Touchez un muscle pour voir ses exercices.</p>${bodyPair(k => `rgba(129,140,248,${(.25 + .65 * cnt[k] / mx).toFixed(2)})`, 'libZone')}
       <div class="zgrid">${Object.keys(ZN).map(k => `<button onclick="libZone('${k}')"><b>${ZN[k]}</b><small>${cnt[k]}</small></button>`).join('')}</div>`;
     return h;
   }
@@ -79,7 +79,7 @@ function libInner() {
   h += `<div class="crumb">${N.map((n, i) => i < N.length - 1 ? `<a onclick="libGo(${i})">${esc(n.n)}</a><span>›</span>` : `<b>${esc(n.n)}</b>`).join('')}</div>`;
   if (cur.kids) return h + cur.kids.map(k => { const c = nodeItems(k, base).length; return `<button class="li fold" onclick="libOpen('${k.id}')"><span class="em">${k.ic || (k.kids ? '📁' : '📂')}</span><span class="t"><b>${esc(k.n)}</b><small>${c} exercice${c > 1 ? 's' : ''}${k.kids ? ' · ' + k.kids.length + ' sous-dossiers' : ''}</small></span>${ic('right')}</button>`; }).join('');
   const R = libSort(nodeItems(cur, base));
-  if (cur.z) h += `<div class="mini">${bodySvg(BODY_F[cur.z] ? 'f' : 'b', k => k === cur.z ? '#e0443a' : null)}<div class="mu small">${R.length} exercice${R.length > 1 ? 's' : ''} pour <b>${esc(cur.n)}</b>${LX.sec ? ' (principal ou secondaire)' : ''}. Classés du plus simple au plus avancé.</div></div>`;
+  if (cur.z) h += `<div class="mini">${bodySvg(BODY_F[cur.z] ? 'f' : 'b', k => k === cur.z ? '#818cf8' : null)}<div class="mu small">${R.length} exercice${R.length > 1 ? 's' : ''} pour <b>${esc(cur.n)}</b>${LX.sec ? ' (principal ou secondaire)' : ''}. Classés du plus simple au plus avancé.</div></div>`;
   return h + (R.map(libRow).join('') || '<div class="empty">Aucun exercice avec ces filtres</div>');
 }
 function libExplorer(ctx) {
@@ -109,12 +109,12 @@ function mvProgressHtml(mv) {
   const k = H.some(x => x.rm) ? 'rm' : H.some(x => x.sec) ? 'sec' : 'reps', lab = { rm: '1RM estimé (kg)', sec: 'Meilleure tenue (s)', reps: 'Meilleure série (rép.)' }[k];
   const first = H.find(x => x[k]), last = H.at(-1), best = Math.max(...H.map(x => x[k])), gain = first && first[k] ? Math.round((last[k] - first[k]) / first[k] * 100) : 0;
   window.__mvc = { pts: H.filter(x => x[k]).map(x => [x.date, Math.round(x[k] * 10) / 10]), lab };
-  return `<h3 class="sec">📈 Ma progression</h3><div class="card"><div class="grid3"><div class="kpi"><div class="l">Séances</div><div class="v" style="font-size:20px">${H.length}</div></div><div class="kpi"><div class="l">Record</div><div class="v" style="font-size:20px">${Math.round(best * 10) / 10}</div></div><div class="kpi"><div class="l">Évolution</div><div class="v" style="font-size:20px;color:${gain >= 0 ? 'var(--ok)' : 'var(--dan)'}">${gain >= 0 ? '+' : ''}${gain} %</div></div></div>
+  return `<h3 class="sec">📈 Ma progression</h3><div class="card"><div class="grid3"><div class="kpi"><div class="l">Séances</div><div class="v" style="font-size:20px">${H.length}</div></div><div class="kpi"><div class="l">Record</div><div class="v" style="font-size:20px">${Math.round(best * 10) / 10}</div></div><div class="kpi"><div class="l">Évolution</div><div class="v" style="font-size:20px;color:${gain >= 0 ? 'var(--ac2)' : 'var(--dan)'}">${gain >= 0 ? '+' : ''}${gain} %</div></div></div>
     <canvas class="ch" id="mvChart" height="180" style="margin-top:10px"></canvas><div class="mu tiny">${lab}, par séance${k === 'rm' ? ` · <a onclick="closeSheet();CH.sel=['${mv}'];go('charges')">courbes détaillées ›</a>` : ''}</div>
     <div class="mu tiny" style="margin-top:8px">Dernière fois (${fmtDate(last.date, { day: 'numeric', month: 'short' })}) : ${last.sets.map(z => z.sec ? z.sec + ' s' : z.reps + (z.kg ? '×' + z.kg : '')).join(' · ')}</div></div>`;
 }
 function mvExtraHtml(mv) { return recordsHtml(mv) + videosHtml(mv); }
-function mvChartDraw() { const c = $('#mvChart'); if (c && window.__mvc) drawLine(c, window.__mvc.pts, '#e0443a', false, true); }
+function mvChartDraw() { const c = $('#mvChart'); if (c && window.__mvc) drawLine(c, window.__mvc.pts, '#818cf8', false, true); }
 const trUrl = t => 'https://translate.google.com/?sl=en&tl=fr&op=translate&text=' + encodeURIComponent(t);
 
 // ---------- supersets / circuits ----------
@@ -166,12 +166,12 @@ function weekZones(days = 7) {
   }));
   return Z;
 }
-const heatCol = v => !v ? null : v < 5 ? 'rgba(127,167,201,.55)' : v < 10 ? 'rgba(232,145,58,.75)' : v <= 20 ? 'rgba(212,166,74,.85)' : 'rgba(255,107,122,.85)';
+const heatCol = v => !v ? null : v < 5 ? 'rgba(56,189,248,.55)' : v < 10 ? 'rgba(245,158,11,.75)' : v <= 20 ? 'rgba(34,197,94,.85)' : 'rgba(244,63,94,.85)';
 function muscleMapCard() {
   const Z = weekZones(), any = Object.values(Z).some(v => v), main = ['pecs', 'dorsaux', 'epaules', 'quadris', 'ischios', 'fessiers', 'abdos', 'biceps', 'triceps', 'mollets'];
   const low = main.filter(k => Z[k] < 4);
   return `<h3 class="sec">Muscles des 7 derniers jours</h3><div class="card">${bodyPair(k => heatCol(Z[k]), 'heatZone')}
-    <div class="legend"><span><i style="background:rgba(127,167,201,.55)"></i>1–4</span><span><i style="background:rgba(232,145,58,.75)"></i>5–9</span><span><i style="background:rgba(212,166,74,.85)"></i>10–20</span><span><i style="background:rgba(255,107,122,.85)"></i>20+</span><span class="mu">séries</span></div>
+    <div class="legend"><span><i style="background:rgba(56,189,248,.55)"></i>1–4</span><span><i style="background:rgba(245,158,11,.75)"></i>5–9</span><span><i style="background:rgba(34,197,94,.85)"></i>10–20</span><span><i style="background:rgba(244,63,94,.85)"></i>20+</span><span class="mu">séries</span></div>
     <p class="mu tiny" style="margin:8px 0 0;line-height:1.5">Repère : 10 à 20 séries par muscle et par semaine pour progresser (séries d’échauffement exclues, muscles secondaires comptés pour moitié).</p>
     ${any && low.length ? `<div class="mu small" style="margin-top:10px">À travailler : ${low.slice(0, 5).map(k => `<button class="chip" onclick="libFromZone('${k}')">${ZN[k]}</button>`).join(' ')}</div>` : any ? '' : '<div class="mu small" style="margin-top:8px">Pas encore de séance de renforcement cette semaine.</div>'}</div>`;
 }
@@ -343,7 +343,7 @@ function nutritionSheet() {
   const pc = (g, k) => Math.round(g * k / N.kcal * 100), meals = [['Petit-déjeuner', .25], ['Déjeuner', .35], ['Collation', .1], ['Dîner', .3]];
   sheet(`<h2>🍽️ Mon plan nutrition</h2><p class="mu small">Objectif : <b>${OBJ[S.profile.obj] || 'Remise en forme'}</b> · activité retenue : ${String(Math.round(N.eff * 10) / 10).replace('.', ',')} séance(s) par semaine (la plus haute entre votre objectif et vos 4 dernières semaines)</p>
     <div class="kpi" style="text-align:center;margin:10px 0"><div class="l">Calories par jour</div><div class="v">${N.kcal} <small>kcal</small></div><div class="mu tiny">Métabolisme de base ${N.bmr} · dépense estimée ${N.tdee} kcal</div></div>
-    <div class="macros"><div style="--c:#e0443a"><b>${N.prot} g</b><small>Protéines · ${pc(N.prot, 4)} %</small></div><div style="--c:#d4a64a"><b>${N.carb} g</b><small>Glucides · ${pc(N.carb, 4)} %</small></div><div style="--c:#7fa7c9"><b>${N.fat} g</b><small>Lipides · ${pc(N.fat, 9)} %</small></div></div>
+    <div class="macros"><div style="--c:#f472b6"><b>${N.prot} g</b><small>Protéines · ${pc(N.prot, 4)} %</small></div><div style="--c:#f59e0b"><b>${N.carb} g</b><small>Glucides · ${pc(N.carb, 4)} %</small></div><div style="--c:#38bdf8"><b>${N.fat} g</b><small>Lipides · ${pc(N.fat, 9)} %</small></div></div>
     <div class="tip" style="margin-top:12px">🎯 ${N.tip}</div>
     <h3 class="sec">Répartition sur la journée</h3>${meals.map(([n, k]) => `<div class="li" style="cursor:default"><span class="t"><b>${n}</b><small>${Math.round(N.kcal * k / 10) * 10} kcal · ${Math.round(N.prot * k)} g de protéines</small></span></div>`).join('')}
     <h3 class="sec">Repères protéines</h3><div class="mu small" style="line-height:1.7">100 g de poulet ≈ 30 g · 100 g de thon ≈ 25 g · 150 g de skyr ≈ 15 g · 2 œufs ≈ 12 g · 100 g de lentilles cuites ≈ 9 g · 30 g d’amandes ≈ 6 g</div>

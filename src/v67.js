@@ -58,7 +58,7 @@ function mesCard() {
   if (S.mesSkip === slot || done === L.length || (!mesDue() && late > 7)) return '';
   const last = [...(S.body || [])].filter(b => b.poids).sort((a, b) => a.date.localeCompare(b.date)).at(-1);
   const when = !mesDue() ? `Pesée faite ✅ Il reste ${L.length - done} point${L.length - done > 1 ? 's' : ''} pour un suivi complet.` : late <= 0 ? 'C’est aujourd’hui !' : late === 1 ? `⏰ En retard d’un jour (prévue hier, le ${fmtDate(slot, { day: 'numeric', month: 'long' })}) : faites-la demain matin à jeun.` : `⏰ En retard de ${late} jours (prévue le ${fmtDate(slot, { day: 'numeric', month: 'long' })}) : faites-la dès demain matin, à jeun. La suivante reste le ${fmtDate(mesNext(), { day: 'numeric', month: 'long' })}.`;
-  return `<div class="card" style="border-color:${late > 0 && mesDue() ? 'rgba(232,145,58,.6)' : 'rgba(212,166,74,.55)'}"><div class="row" style="gap:12px"><span style="font-size:30px">🗓️</span><div style="flex:1"><b>Bilan du mois · ${done}/${L.length}</b><div class="mu small" style="line-height:1.45">${when}${last && mesDue() ? ` Dernière pesée : ${String(last.poids).replace('.', ',')} kg le ${fmtDate(last.date, { day: 'numeric', month: 'long' })}.` : ''}</div></div></div>
+  return `<div class="card" style="border-color:${late > 0 && mesDue() ? 'rgba(251,191,36,.6)' : 'rgba(167,139,250,.55)'}"><div class="row" style="gap:12px"><span style="font-size:30px">🗓️</span><div style="flex:1"><b>Bilan du mois · ${done}/${L.length}</b><div class="mu small" style="line-height:1.45">${when}${last && mesDue() ? ` Dernière pesée : ${String(last.poids).replace('.', ',')} kg le ${fmtDate(last.date, { day: 'numeric', month: 'long' })}.` : ''}</div></div></div>
     <div class="pbar" style="margin:10px 0 6px;height:5px"><i style="width:${done / L.length * 100}%"></i></div>
     ${L.map(x => `<button class="li" style="margin:6px 0 0;${x.ok ? 'opacity:.6' : ''}" onclick="${x.ok ? '' : x.go}"><span class="em">${x.ok ? '✅' : x.ic}</span><span class="t"><b style="${x.ok ? 'text-decoration:line-through' : ''}">${x.n}</b><small>${x.d}</small></span>${x.ok ? '' : ic('right')}</button>`).join('')}
     <div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn sm ghost" onclick="mesChkSettings()">Personnaliser</button><button class="btn sm ghost" onclick="pdfSheet()">📄 Bilan PDF</button><button class="btn sm ghost" onclick="S.mesSkip=mesSlot();save();render()">Pas ce mois-ci</button></div></div>`;
@@ -67,7 +67,7 @@ function mesChkSettings() {
   const all = [['mes', '📏 Mensurations'], ['photo', '📸 Photo du mois'], ['fc', '💓 Pouls au repos'], ['test', '🧪 Rappel des tests']], off = S.mesChkOff || [];
   sheet(`<h2>🗓️ Bilan du mois</h2><p class="mu small">La pesée est toujours proposée. Choisissez le reste :</p>${all.map(([k, n]) => `<label class="row tgl"><span style="flex:1">${n}</span><input type="checkbox" data-ck="${k}" ${off.includes(k) ? '' : 'checked'}></label>`).join('')}
     <button class="btn" style="margin-top:10px;width:100%" onclick="mesSettings()">⚖️ Changer le jour du mois (${mesDay()})</button>
-    <button class="btn ok w" style="margin-top:10px" onclick="S.mesChkOff=[...document.querySelectorAll('[data-ck]')].filter(c=>!c.checked).map(c=>c.dataset.ck);save();closeSheet();render()">Enregistrer</button>`);
+    <button class="btn pri w" style="margin-top:10px" onclick="S.mesChkOff=[...document.querySelectorAll('[data-ck]')].filter(c=>!c.checked).map(c=>c.dataset.ck);save();closeSheet();render()">Enregistrer</button>`);
 }
 // pouls au repos : bon indicateur de forme (il baisse quand on progresse, monte avec la fatigue ou un début de maladie)
 function fcRestSheet() {
@@ -75,7 +75,7 @@ function fcRestSheet() {
   sheet(`<h2>💓 Pouls au repos</h2><p class="small" style="line-height:1.55">Au réveil, avant de vous lever : restez allongé 1 min, puis comptez vos battements pendant <b>60 secondes</b> (au poignet ou au cou), ou lisez la valeur de votre montre.</p>
     <label class="f">Battements par minute<input class="in" id="fcR" type="number" inputmode="numeric" placeholder="62"></label>
     ${L.length ? `<div class="mu small" style="margin-top:6px">Précédents : ${L.map(x => `${x.v} (${fmtDate(x.date, { day: 'numeric', month: 'short' })})`).join(' · ')}</div>` : ''}
-    <button class="btn ok w" style="margin-top:12px" onclick="fcRestSave()">${ic('check')}Enregistrer</button>`);
+    <button class="btn pri w" style="margin-top:12px" onclick="fcRestSave()">${ic('check')}Enregistrer</button>`);
 }
 function fcRestSave() {
   const v = +$('#fcR').value; if (!v || v < 30 || v > 130) return toast('Indiquez un pouls entre 30 et 130');
@@ -95,7 +95,7 @@ function mesSettings() {
   sheet(`<h2>⚖️ Pesée du mois</h2><p class="mu small">Un rendez-vous fixe, le même jour chaque mois, pour comparer ce qui est comparable (le poids varie de 1 à 2 kg d’un jour à l’autre).</p>
     <label class="f">Jour du mois<select class="in" id="mD">${[...Array(28)].map((_, i) => `<option ${mesDay() === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>
     <label class="row tgl"><span style="flex:1">Me le proposer sur l’accueil</span><input type="checkbox" id="mOn" ${S.mesOff ? '' : 'checked'}></label>
-    <div class="grid2" style="margin-top:12px"><button class="btn" onclick="S.mesDay=+$('#mD').value;S.mesOff=!$('#mOn').checked;save();mesIcs()">📅 Rappel calendrier</button><button class="btn ok" onclick="S.mesDay=+$('#mD').value;S.mesOff=!$('#mOn').checked;save();closeSheet();render();toast('Prochaine pesée : '+fmtDate(mesNext(),{day:'numeric',month:'long'}))">Enregistrer</button></div>
+    <div class="grid2" style="margin-top:12px"><button class="btn" onclick="S.mesDay=+$('#mD').value;S.mesOff=!$('#mOn').checked;save();mesIcs()">📅 Rappel calendrier</button><button class="btn pri" onclick="S.mesDay=+$('#mD').value;S.mesOff=!$('#mOn').checked;save();closeSheet();render();toast('Prochaine pesée : '+fmtDate(mesNext(),{day:'numeric',month:'long'}))">Enregistrer</button></div>
     <p class="mu tiny" style="margin-top:10px">Le rappel calendrier ajoute un événement chaque mois à 7 h 30 dans le calendrier de votre téléphone, avec une alerte.</p>`);
 }
 function mesIcs() {
@@ -106,10 +106,10 @@ function mesIcs() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); a.download = 'bogatyr-pesee.ics'; document.body.appendChild(a); a.click(); a.remove();
   closeSheet(); render(); toast('📅 Ouvrez le fichier pour ajouter le rappel mensuel', 4000);
 }
-function mesLine() { return `<div class="row small" style="gap:8px;margin:6px 0 10px;cursor:pointer" onclick="mesSettings()"><span>⚖️</span><span style="flex:1">Pesée et mensurations : le <b>${mesDay()}</b> de chaque mois${S.mesOff ? ' (rappel désactivé)' : (mesDue() ? (Date.now() - new Date(mesSlot() + 'T12:00') > 864e5 ? ` · <b style="color:#e8913a">en retard</b> (prévue le ${fmtDate(mesSlot(), { day: 'numeric', month: 'long' })})` : ` · <b style="color:#d4a64a">à faire aujourd’hui</b>`) : ` · prochaine le ${fmtDate(mesNext(), { day: 'numeric', month: 'long' })}`)}</span><span class="mu">Régler ›</span></div>`; }
+function mesLine() { return `<div class="row small" style="gap:8px;margin:6px 0 10px;cursor:pointer" onclick="mesSettings()"><span>⚖️</span><span style="flex:1">Pesée et mensurations : le <b>${mesDay()}</b> de chaque mois${S.mesOff ? ' (rappel désactivé)' : (mesDue() ? (Date.now() - new Date(mesSlot() + 'T12:00') > 864e5 ? ` · <b style="color:#fbbf24">en retard</b> (prévue le ${fmtDate(mesSlot(), { day: 'numeric', month: 'long' })})` : ` · <b style="color:#a78bfa">à faire aujourd’hui</b>`) : ` · prochaine le ${fmtDate(mesNext(), { day: 'numeric', month: 'long' })}`)}</span><span class="mu">Régler ›</span></div>`; }
 // évolution mois par mois (dernière mesure de chaque mois)
 function mesMonthly() {
   const B = [...(S.body || [])].filter(b => b.poids).sort((a, b) => a.date.localeCompare(b.date)), M = {};
   B.forEach(b => M[b.date.slice(0, 7)] = b); const L = Object.values(M).slice(-6); if (L.length < 2) return '';
-  return `<div class="card"><b>📅 Mois par mois</b>${L.map((b, i) => { const d = i ? b.poids - L[i - 1].poids : 0; return `<div class="row small" style="justify-content:space-between;padding:4px 0;border-top:${i ? '1px solid var(--line)' : '0'}"><span class="cap1">${fmtDate(b.date, { month: 'long', year: 'numeric' })}</span><b>${String(b.poids).replace('.', ',')} kg</b><span style="width:70px;text-align:right;color:${!i ? 'var(--mu)' : d > 0 ? '#e8913a' : '#84b872'}">${i ? (d > 0 ? '+' : '') + d.toFixed(1).replace('.', ',') : '—'}</span></div>`; }).join('')}</div>`;
+  return `<div class="card"><b>📅 Mois par mois</b>${L.map((b, i) => { const d = i ? b.poids - L[i - 1].poids : 0; return `<div class="row small" style="justify-content:space-between;padding:4px 0;border-top:${i ? '1px solid var(--line)' : '0'}"><span class="cap1">${fmtDate(b.date, { month: 'long', year: 'numeric' })}</span><b>${String(b.poids).replace('.', ',')} kg</b><span style="width:70px;text-align:right;color:${!i ? 'var(--mu)' : d > 0 ? '#f59e0b' : '#4ade80'}">${i ? (d > 0 ? '+' : '') + d.toFixed(1).replace('.', ',') : '—'}</span></div>`; }).join('')}</div>`;
 }

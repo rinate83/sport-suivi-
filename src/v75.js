@@ -88,7 +88,7 @@ function rirPill(it) {
 // notation de l’effort en RIR (option « confirmés ») → même logique d’ajustement que Facile / Juste / À fond
 function rirRow(i, j) {
   const it = L.items[i], tg = it.rir != null ? it.rir : 2;
-  return `<div class="feel"><span class="mu tiny">Rép. en réserve ?</span>${[0, 1, 2, 3, 4].map(r => `<button onclick="rirSet(${i},${j},${r})" ${r === tg ? 'style="border-color:#e0443a"' : ''}>${r === 4 ? '4+' : r}</button>`).join('')}</div>`;
+  return `<div class="feel"><span class="mu tiny">Rép. en réserve ?</span>${[0, 1, 2, 3, 4].map(r => `<button onclick="rirSet(${i},${j},${r})" ${r === tg ? 'style="border-color:#818cf8"' : ''}>${r === 4 ? '4+' : r}</button>`).join('')}</div>`;
 }
 function rirSet(i, j, r) {
   const it = L.items[i], z = it.sets[j], tg = it.rir != null ? it.rir : 2, d = r - tg; z.rir = r;
@@ -165,7 +165,7 @@ function ivUi() {
   const p = iv.ph[iv.i], t = gpsElapsed() - iv.t, d = G.dist - iv.d, left = p.m ? Math.max(0, p.m - d) : Math.max(0, p.s - t), cp = gpsCurPace();
   const last = iv.res.at(-1), ok = p.tgt && cp ? Math.abs(cp / p.tgt - 1) <= .05 : null;
   el.innerHTML = `<div class="iv-ph iv-${p.k}">${p.k === 'on' ? `⚡ ${p.n}/${p.of}` : IVLAB[p.k]} <b>${p.m ? Math.round(left) + ' m' : fmtClock(Math.ceil(left))}</b><button class="btn sm ghost" onclick="ivSkip()">Passer ▶</button></div>
-    ${p.k === 'on' && p.tgt ? `<div class="iv-tg">Cible ${ivPaceTxt(p.tgt, G.sp)} · actuelle <b style="color:${ok == null ? '#a89d8a' : ok ? '#84b872' : '#e8913a'}">${cp ? ivPaceTxt(Math.round(cp), G.sp) : '—'}</b></div>` : ''}
+    ${p.k === 'on' && p.tgt ? `<div class="iv-tg">Cible ${ivPaceTxt(p.tgt, G.sp)} · actuelle <b style="color:${ok == null ? '#94a3b8' : ok ? '#4ade80' : '#fbbf24'}">${cp ? ivPaceTxt(Math.round(cp), G.sp) : '—'}</b></div>` : ''}
     ${last ? `<div class="iv-tg mu">Dernière : ${fmtClock(last.sec)}${last.pc ? ' · ' + ivPaceTxt(last.pc, G.sp) : ''}</div>` : ''}`;
 }
 function ivResHtml(iv) { return iv.res.length ? `<div class="iv-tg mu">${iv.res.map(r => `${r.n}. ${fmtClock(r.sec)}${r.pc ? ' (' + ivPaceTxt(r.pc, G.sp) + ')' : ''}`).join(' · ')}</div>` : ''; }

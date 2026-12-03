@@ -16,7 +16,7 @@ async function loadMap() {
 }
 // crée la carte ; si le style sombre ne répond pas, bascule sur le style clair ; onStyle() (re)pose nos calques
 function mkMap(el, opt, onStyle) {
-  const ml = window.maplibregl, blank = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#12100e' } }] };
+  const ml = window.maplibregl, blank = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#0d1320' } }] };
   const m = new ml.Map(Object.assign({ container: el, style: blank, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false, fadeDuration: 0 }, opt));
   m.touchZoomRotate && m.touchZoomRotate.disableRotation();
   m.on('style.load', () => { if (!m.__real) return; try { typeof reliefAdd === 'function' && reliefAdd(m); } catch (e) {} try { onStyle && onStyle(m); } catch (e) {} });
@@ -54,7 +54,7 @@ const fmtClock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s /
 function trkHtml(s) {
   if (!s.trk) return '';
   return `<h3 class="sec">🗺️ Parcours ${typeof reliefBtn === 'function' ? reliefBtn() : ''}</h3>${trkSpeedLine(s)}<div class="trkmap" id="trkMap"><div class="mu small" style="padding:40px;text-align:center">Chargement de la carte…</div></div>
-    <canvas id="trkAlt" class="trkalt" height="110"></canvas>${s.altSrc !== 'dem' ? `<button class="btn sm ghost w" style="margin:4px 0" onclick="demFixSession('${s.id}',1)">⛰️ Corriger l’altitude avec le relief (plus précis que le GPS du téléphone)</button>` : '<div class="mu tiny" style="margin:2px 0 6px">⛰️ Altitude lue sur le relief (modèle de terrain)</div>'}${s.id !== '_shared_' ? `<button class="btn sm w" style="margin:4px 0" onclick="rtFromSession('${s.id}')">🧭 Refaire ce parcours${s.ghost != null ? '' : ' (contre mon fantôme)'}</button>` : ''}${s.ghost != null ? `<div class="mu small" style="margin:4px 0">👻 Fantôme : <b style="color:${s.ghost <= 0 ? '#84b872' : '#e8913a'}">${s.ghost <= 0 ? fmtClock(-s.ghost) + ' d’avance' : fmtClock(s.ghost) + ' de retard'}</b></div>` : ''}<div id="trkSplits"></div>`;
+    <canvas id="trkAlt" class="trkalt" height="110"></canvas>${s.altSrc !== 'dem' ? `<button class="btn sm ghost w" style="margin:4px 0" onclick="demFixSession('${s.id}',1)">⛰️ Corriger l’altitude avec le relief (plus précis que le GPS du téléphone)</button>` : '<div class="mu tiny" style="margin:2px 0 6px">⛰️ Altitude lue sur le relief (modèle de terrain)</div>'}${s.id !== '_shared_' ? `<button class="btn sm w" style="margin:4px 0" onclick="rtFromSession('${s.id}')">🧭 Refaire ce parcours${s.ghost != null ? '' : ' (contre mon fantôme)'}</button>` : ''}${s.ghost != null ? `<div class="mu small" style="margin:4px 0">👻 Fantôme : <b style="color:${s.ghost <= 0 ? '#4ade80' : '#fbbf24'}">${s.ghost <= 0 ? fmtClock(-s.ghost) + ' d’avance' : fmtClock(s.ghost) + ' de retard'}</b></div>` : ''}<div id="trkSplits"></div>`;
 }
 async function trkDraw(s) {
   const P = await trkGet(s.id), el = $('#trkMap'); if (!el) return; if (!P || P.length < 2) { el.innerHTML = '<div class="mu small" style="padding:20px;text-align:center">Tracé indisponible sur ce téléphone.</div>'; return; }
@@ -62,21 +62,21 @@ async function trkDraw(s) {
   // temps au kilomètre
   const best = Math.min(...st.splits.filter(x => !x.part).map(x => x.sec));
   $('#trkSplits').innerHTML = st.splits.length ? `<h3 class="sec">⏱️ Temps au kilomètre</h3>${st.splits.map(x => { const per = x.part ? x.sec / x.frac : x.sec, w = Math.max(8, Math.min(100, best / per * 100));
-    return `<div class="split"><span>${x.part ? x.km.toFixed(2).replace('.', ',') : x.km}</span><div class="split-b"><i style="width:${w}%;${!x.part && x.sec === best ? 'background:#d4a64a' : ''}"></i></div><b>${pace(per / 60)}</b><small>${x.dz ? 'D+ ' + x.dz + ' m' : ''}</small></div>`; }).join('')}` : '';
+    return `<div class="split"><span>${x.part ? x.km.toFixed(2).replace('.', ',') : x.km}</span><div class="split-b"><i style="width:${w}%;${!x.part && x.sec === best ? 'background:#22c55e' : ''}"></i></div><b>${pace(per / 60)}</b><small>${x.dz ? 'D+ ' + x.dz + ' m' : ''}</small></div>`; }).join('')}` : '';
   // profil d’altitude
   const cv = $('#trkAlt'); if (cv && st.alt.some(v => v != null)) { const W = cv.width = cv.clientWidth * 2, H = cv.height = 220, c = cv.getContext('2d'), A = st.alt.map((v, i) => [st.d[i], v]).filter(x => x[1] != null), mn = Math.min(...A.map(x => x[1])), mx = Math.max(...A.map(x => x[1])), rg = Math.max(10, mx - mn), D = st.dist || 1;
     const X = x => x / D * W, Y = y => H - 18 - (y - mn) / rg * (H - 44);
-    c.beginPath(); c.moveTo(0, H); A.forEach(([x, y]) => c.lineTo(X(x), Y(y))); c.lineTo(W, H); c.closePath(); const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(224,68,58,.5)'); g.addColorStop(1, 'rgba(224,68,58,.03)'); c.fillStyle = g; c.fill();
-    c.beginPath(); A.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.strokeStyle = '#e0443a'; c.lineWidth = 3; c.stroke();
-    c.fillStyle = '#a89d8a'; c.font = '22px -apple-system,system-ui'; c.fillText(`${Math.round(mx)} m`, 8, 26); c.fillText(`${Math.round(mn)} m`, 8, H - 26); c.textAlign = 'right'; c.fillText(`D+ ${st.dplus} m · ${(D / 1000).toFixed(2).replace('.', ',')} km`, W - 8, 26); } else if (cv) cv.remove();
+    c.beginPath(); c.moveTo(0, H); A.forEach(([x, y]) => c.lineTo(X(x), Y(y))); c.lineTo(W, H); c.closePath(); const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(34,197,94,.55)'); g.addColorStop(1, 'rgba(34,197,94,.03)'); c.fillStyle = g; c.fill();
+    c.beginPath(); A.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.strokeStyle = '#4ade80'; c.lineWidth = 3; c.stroke();
+    c.fillStyle = '#94a3b8'; c.font = '22px -apple-system,system-ui'; c.fillText(`${Math.round(mx)} m`, 8, 26); c.fillText(`${Math.round(mn)} m`, 8, H - 26); c.textAlign = 'right'; c.fillText(`D+ ${st.dplus} m · ${(D / 1000).toFixed(2).replace('.', ',')} km`, W - 8, 26); } else if (cv) cv.remove();
   // carte colorée selon la vitesse
   try { await loadMap(); } catch (e) { el.innerHTML = trkSvg(P); return; }
   if (!$('#trkMap')) return; el.innerHTML = '';
   const sp = []; for (let i = 1; i < P.length; i++) { const dt = P[i][3] - P[i - 1][3]; sp.push(dt > 0 ? (st.d[i] - st.d[i - 1]) / dt : null); }
   const ok = sp.filter(v => v != null && v > 0).sort((a, b) => a - b), lo = ok[Math.floor(ok.length * .1)] || 0, hi = ok[Math.floor(ok.length * .9)] || 1;
-  const col = v => { if (v == null) return '#a89d8a'; const f = Math.max(0, Math.min(1, (v - lo) / Math.max(.1, hi - lo))); return `hsl(${Math.round(f * 130)},85%,52%)`; };
+  const col = v => { if (v == null) return '#94a3b8'; const f = Math.max(0, Math.min(1, (v - lo) / Math.max(.1, hi - lo))); return `hsl(${Math.round(f * 130)},85%,52%)`; };
   const seg = { type: 'FeatureCollection', features: [] }; for (let i = 1; i < P.length; i++) seg.features.push({ type: 'Feature', properties: { c: col(sp[i - 1]) }, geometry: { type: 'LineString', coordinates: [ll(P[i - 1]), ll(P[i])] } });
-  const ends = { type: 'FeatureCollection', features: [[P[0], '#84b872'], [P.at(-1), '#e0443a']].map(([p, c]) => ({ type: 'Feature', properties: { c }, geometry: { type: 'Point', coordinates: ll(p) } })) };
+  const ends = { type: 'FeatureCollection', features: [[P[0], '#22c55e'], [P.at(-1), '#f43f5e']].map(([p, c]) => ({ type: 'Feature', properties: { c }, geometry: { type: 'Point', coordinates: ll(p) } })) };
   const bb = P.reduce((b, p) => [Math.min(b[0], p[1]), Math.min(b[1], p[0]), Math.max(b[2], p[1]), Math.max(b[3], p[0])], [180, 90, -180, -90]);
   try { window.__trkMap && window.__trkMap.remove(); } catch (e) {}
   let map; try {
@@ -94,7 +94,7 @@ async function trkDraw(s) {
 function trkSvg(P) {
   const la = P.map(p => p[0]), lo = P.map(p => p[1]), a0 = Math.min(...la), a1 = Math.max(...la), o0 = Math.min(...lo), o1 = Math.max(...lo), k = Math.cos(a0 * Math.PI / 180), w = (o1 - o0) * k || 1e-4, h = a1 - a0 || 1e-4, s = 280 / Math.max(w, h);
   const pts = P.map(p => `${10 + (p[1] - o0) * k * s},${10 + (a1 - p[0]) * s}`).join(' ');
-  return `<svg viewBox="0 0 ${20 + w * s} ${20 + h * s}" style="width:100%;max-height:300px"><polyline points="${pts}" fill="none" stroke="#e0443a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><div class="mu tiny" style="text-align:center">Carte indisponible hors ligne</div>`;
+  return `<svg viewBox="0 0 ${20 + w * s} ${20 + h * s}" style="width:100%;max-height:300px"><polyline points="${pts}" fill="none" stroke="#4ade80" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><div class="mu tiny" style="text-align:center">Carte indisponible hors ligne</div>`;
 }
 
 // ---------- course GPS en direct ----------
@@ -105,7 +105,7 @@ function gpsSheet() {
   if (!('geolocation' in navigator)) return toast('GPS indisponible sur cet appareil');
   const gr = typeof guideRisk === 'function' ? guideRisk({ sp: 'course' }) : '';
   sheet(`<h2>🛰️ Sortie GPS</h2><p class="mu small" style="line-height:1.5">Tracé sur carte avec relief, chrono, vitesse, allure, pente et dénivelé en direct. <b>Gardez l’écran allumé et l’appli ouverte</b> : sur iPhone, le GPS s’arrête si l’écran se verrouille (l’appli empêche la mise en veille).</p>
-    ${gr ? `<div class="tip" style="border-color:rgba(255,107,122,.5)">⚠️ ${esc(gr)}</div>` : ''}
+    ${gr ? `<div class="tip" style="border-color:rgba(244,63,94,.5)">⚠️ ${esc(gr)}</div>` : ''}
     <div class="grid3" style="margin:12px 0">${Object.entries(GSP).map(([k, v]) => `<button class="btn ${k === 'course' ? 'pri' : ''}" data-gs="${k}" onclick="$$('[data-gs]').forEach(b=>b.classList.remove('pri'));this.classList.add('pri')">${v.ic} ${v.n}</button>`).join('')}</div>
     <label class="row tgl"><span style="flex:1">Pause automatique à l’arrêt</span><input type="checkbox" id="gAP" checked></label>
     <label class="row tgl"><span style="flex:1">Annonces vocales</span><input type="checkbox" id="gVo" ${S.voice !== false ? 'checked' : ''}></label>
@@ -165,12 +165,12 @@ function gpsRender() {
   el.innerHTML = `<div class="gps-map" id="gpsMap"></div><div class="gps-top"><span>${v.ic} ${v.n}</span><span id="gpsSig">📡 recherche…</span>${reliefBtn()}<button class="relief-btn" onclick="gmSheet()" title="Indicateurs">📊</button></div>
     <div class="gps-panel">${G.iv ? '<div id="gpsIv" class="gps-iv"></div>' : ''}<div class="gps-big" id="gpsT">0:00</div>
       <div class="gps-grid" id="gpsGrid">${gmGrid()}</div>
-      <div class="gps-btns"><button class="btn" id="gpsPB" onclick="G.paused?gpsResume():gpsPause()">⏸ Pause</button><button class="btn gold" onclick="gpsStop()">■ Terminer</button></div></div>
+      <div class="gps-btns"><button class="btn" id="gpsPB" onclick="G.paused?gpsResume():gpsPause()">⏸ Pause</button><button class="btn dan" onclick="gpsStop()">■ Terminer</button></div></div>
     <div class="gps-cd" id="gpsCd">3</div>`;
   loadMap().then(() => { if (!G || !$('#gpsMap')) return;
     G.map = mkMap('gpsMap', { center: [2.4, 46.6], zoom: 4.5 }, m => {
       if (m.getSource('trk')) return; m.addSource('trk', { type: 'geojson', data: gpsGeo() }); m.addSource('me', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      m.addLayer({ id: 'trk', type: 'line', source: 'trk', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e0443a', 'line-width': 6 } });
+      m.addLayer({ id: 'trk', type: 'line', source: 'trk', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#4ade80', 'line-width': 6 } });
       m.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 8, 'circle-color': '#38bdf8', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
       if (typeof rtLayers === 'function') rtLayers(m);
       gpsMapUpd(); });
@@ -198,7 +198,7 @@ function gpsStop() {
   sheet(`<h2>🏁 Bravo !</h2><div class="grid3" style="margin:10px 0"><div class="kpi"><div class="l">Distance</div><div class="v">${(G.dist / 1000).toFixed(2).replace('.', ',')}<small> km</small></div></div><div class="kpi"><div class="l">Temps</div><div class="v">${fmtClock(t)}</div></div><div class="kpi"><div class="l">${['velo', 'ski'].includes(G.sp) ? 'Vitesse moy.' : 'Allure'}</div><div class="v">${['velo', 'ski'].includes(G.sp) ? kmh(G.dist / Math.max(1, t)) + '<small> km/h</small>' : fmtPace(t, G.dist)}</div></div></div>
     <label class="f">Nom<input class="in" id="gN" value="${G.iv ? esc(G.iv.n) : GSP[G.sp].n + ' ' + (new Date().getHours() < 12 ? 'du matin' : new Date().getHours() < 18 ? 'de l’après-midi' : 'du soir')}"></label>
     <label class="f">Effort ressenti (1 = très facile, 10 = maximal)<input type="range" min="1" max="10" value="6" id="gR" oninput="$('#gRv').textContent=this.value" style="width:100%"><b id="gRv">6</b>/10</label>
-    <div class="grid2" style="margin-top:12px"><button class="btn dan" onclick="if(confirm('Supprimer cette sortie ?')){gpsClear();closeSheet()}">Supprimer</button><button class="btn ok" onclick="gpsSave('${sp}')">Enregistrer</button></div>`);
+    <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="if(confirm('Supprimer cette sortie ?')){gpsClear();closeSheet()}">Supprimer</button><button class="btn pri" onclick="gpsSave('${sp}')">Enregistrer</button></div>`);
 }
 function gpsEnd() { try { G.map && G.map.remove(); } catch (e) {} G.map = null; if (G.wid != null) navigator.geolocation.clearWatch(G.wid); clearInterval(G.tick); clearInterval(G.warmT); const el = $('#gps'); if (el) el.remove(); document.body.style.overflow = ''; if (!S.awakeAll) awakeOff(); }
 function gpsClear() { try { localStorage.removeItem(GPS_KEY); } catch (e) {} G = null; }

@@ -49,7 +49,7 @@ function edRender() {
       <button class="btn sm ghost" onclick="const L2=ED.items[${i}].sets,l=L2.at(-1)||{reps:10};L2.push({...l,done:true,pr:false});edRender()">＋ Série</button></div>`; }).join('')}
     ${s.items || ['force', 'libre'].includes(sp.kind) ? `<div class="row" style="gap:8px;margin-top:10px"><input class="in" id="edAdd" list="edMv" placeholder="Ajouter un exercice…" style="margin:0"><datalist id="edMv">${LIB.slice(0, 1200).map(m => `<option value="${esc(m.n)}">`).join('')}</datalist><button class="btn" onclick="edAddMv()">Ajouter</button></div>` : ''}
     <label class="f">Notes<textarea class="in" rows="2" onchange="ED.notes=this.value">${esc(s.notes || '')}</textarea></label>
-    <div class="grid2" style="margin-top:12px"><button class="btn" onclick="ED=null;closeSheet()">Annuler</button><button class="btn ok" onclick="edSave()">${ic('check')}Enregistrer</button></div>`);
+    <div class="grid2" style="margin-top:12px"><button class="btn" onclick="ED=null;closeSheet()">Annuler</button><button class="btn pri" onclick="edSave()">${ic('check')}Enregistrer</button></div>`);
   const sh = $('#sheetBg .sheet'); if (sh) sh.scrollTop = sc;
 }
 function edAddMv() { const v = ($('#edAdd').value || '').trim(); if (!v) return; const m = LIB.find(x => x.n === v) || mvById(matchMv(v)); if (!m) return toast('Exercice introuvable'); ED.items = ED.items || []; ED.items.push({ mv: m.id, rest: 90, sets: [{ reps: 10, kg: '', done: true }] }); edRender(); }
@@ -128,7 +128,7 @@ function penItems(g) {
 }
 function penSheet(gid) {
   const g = S.goals.find(x => x.id === gid); if (!g) return; const items = penItems(g), p = PEN.find(x => x.t.toLowerCase() === String(g.penalite || '').toLowerCase());
-  sheet(`<h2>💪 Ma pénalité</h2><p class="small">Objectif manqué la semaine dernière : <b>${esc(g.titre)}</b><br>Pénalité : <b style="color:#ffa3ad">${esc(g.penalite || '—')}</b></p>
+  sheet(`<h2>💪 Ma pénalité</h2><p class="small">Objectif manqué la semaine dernière : <b>${esc(g.titre)}</b><br>Pénalité : <b style="color:#fda4af">${esc(g.penalite || '—')}</b></p>
     <p class="mu small">Elle ne compte pas dans l’objectif de cette semaine : c’est en plus.</p>
     ${items ? `<button class="btn pri w" onclick="penLive('${g.id}')">▶️ Lancer la pénalité</button>`
       : p && p.run ? `<button class="btn pri w" onclick="PEN_GO='${g.id}';PEN_GO_T=Date.now();closeSheet();try{gpsStart('course')}catch(e){logForm('course')}">▶️ Lancer la course (GPS)</button><button class="btn w" style="margin-top:8px" onclick="PEN_GO='${g.id}';PEN_GO_T=Date.now();closeSheet();logForm('course')">✍️ Je l’ai faite, je la note</button>`
@@ -140,7 +140,7 @@ function penLive(gid) { const g = S.goals.find(x => x.id === gid); if (!g) retur
 function penMissed() { const a = weekStats(-1).a; return S.sessions.some(x => parseD(x.date) < a) ? S.goals.filter(g => goalProgress(g, -1).p < 1) : []; }
 function penCard(missed) {
   if (!missed.length) return '';
-  return `<div class="card" style="border-color:rgba(255,107,122,.4)"><b>⚠️ Semaine dernière : objectif manqué</b>${missed.map(g => `<div class="row" style="justify-content:space-between;gap:8px;margin-top:8px"><span class="small" style="flex:1">${esc(g.titre)} → <b style="color:#ffa3ad">${esc(g.penalite || '—')}</b></span>${penDone(g) ? '<span class="pill ok">✅ Faite</span>' : `<button class="btn sm pri" onclick="penSheet('${g.id}')">💪 Faire ma pénalité</button>`}</div>`).join('')}</div>`;
+  return `<div class="card" style="border-color:rgba(244,63,94,.4)"><b>⚠️ Semaine dernière : objectif manqué</b>${missed.map(g => `<div class="row" style="justify-content:space-between;gap:8px;margin-top:8px"><span class="small" style="flex:1">${esc(g.titre)} → <b style="color:#fda4af">${esc(g.penalite || '—')}</b></span>${penDone(g) ? '<span class="pill ok">✅ Faite</span>' : `<button class="btn sm pri" onclick="penSheet('${g.id}')">💪 Faire ma pénalité</button>`}</div>`).join('')}</div>`;
 }
 function penChips(cur) { return `<div class="chips" style="margin-top:6px">${PEN.map(p => `<button type="button" class="chip ${cur === p.t ? 'on' : ''}" onclick="$('#gP').value='${p.t}';[...this.parentNode.children].forEach(c=>c.classList.remove('on'));this.classList.add('on')">${p.ic} ${p.t}</button>`).join('')}</div>`; }
 
