@@ -502,6 +502,7 @@ body:has(#gps) .sheet-bg{z-index:250}
 /* logotype Bogatyr */
 #top b .wm{height:19px;width:auto;display:block;margin:3px 0 2px}
 .land-wm .wm{height:46px;width:auto;display:block;margin:0 auto}
+.nav.kb{opacity:0;pointer-events:none}.nav{transition:opacity .15s}
 
 </style>
 </head>
@@ -2755,8 +2756,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '8.3', APP_DATE = '2026-12-02';
+const APP_VERSION = '8.3.1', APP_DATE = '2026-12-02';
 const CHANGELOG = [
+  ['8.3.1', '03/12/2026', 'iPhone (iOS 26) : la barre du bas ne remonte plus au milieu de l’écran en défilant ; elle se cache quand le clavier est ouvert.'],
   ['8.3', '03/12/2026', 'Nouveau logo Bogatyr : le casque du bogatyr remplace le O. Nouvelle icône d’appli (le casque), logo dans l’en-tête et sur l’accueil. Fichiers d’impression dans le dossier marque/.'],
   ['8.2', '03/12/2026', 'L’appli s’appelle désormais Bogatyr (богатырь, le héros-guerrier des légendes russes). Nouvelle adresse : sport-suivi.bogatyr.workers.dev. Vos données et vos sauvegardes restent compatibles.'],
   ['8.1.1', '03/12/2026', 'Bouton « 💾 Tout sauvegarder (un seul fichier) » en tête de Sauvegarde et données : toutes les séances depuis le début, photos, tracés GPS (désormais inclus) et réglages ; restauration complète.'],
@@ -6326,6 +6328,24 @@ const WORDMARK = `<svg class="wm" viewBox="-2 0 526 106" role="img" aria-label="
 <path d="M0.04 0.63 L0.96 0.63 L0.96 0.86 Q0.5 1.1 0.04 0.86 Z" fill="#b3201f"></path>
 <path d="M0.11 0.69 Q0.27 0.64 0.43 0.72 L0.43 0.8 Q0.27 0.75 0.11 0.81 Z M0.89 0.69 Q0.73 0.64 0.57 0.72 L0.57 0.8 Q0.73 0.75 0.89 0.81 Z" fill="#0a0a0a"></path>
 <path d="M0.465 0.63 L0.465 0.99 M0.535 0.63 L0.535 0.99" stroke="#0a0a0a" stroke-width="0.022"></path></g><path d="M222.0 102.5Q198.6 105.0 179.0 105.0Q169.2 105.0 164.6 100.4Q160.0 95.8 160.0 86.0V54.0Q160.0 43.5 164.75 38.75Q169.5 34.0 180.0 34.0H216.0V48.0H184.0Q178.0 48.0 178.0 54.0V86.0Q178.0 88.3 179.35 89.65Q180.7 91.0 183.0 91.0Q194.5 91.0 204.0 90.5V76.0H191.0V64.0H222.0ZM250.5 104.0H231.0L257.5 34.0H277.5L304.0 104.0H284.5L280.0 91.5H255.0ZM259.5 78.5H275.5L267.5 55.0ZM349.0 104.0H331.0V48.0H310.0V34.0H370.0V48.0H349.0ZM375.0 34.0H394.0L410.5 68.0L427.0 34.0H446.0L419.5 85.5V104.0H401.5V85.5ZM456.0 34.0H498.0Q508.5 34.0 513.25 38.75Q518.0 43.5 518.0 54.0V63.0Q518.0 71.3 515.25 75.9Q512.5 80.5 506.5 82.0L519.0 104.0H499.5L488.0 83.0H474.0V104.0H456.0ZM500.0 54.0Q500.0 48.0 494.0 48.0H474.0V69.0H494.0Q500.0 69.0 500.0 63.0Z" fill="#efe6d2"></path></svg>`;
+
+// ---------- iOS 26 : la barre du bas « remonte » au milieu de l’écran en défilant ----------
+// Bug connu de WebKit (iOS 26) : après le clavier ou quand la barre de Safari se replie, les éléments
+// « position: fixed; bottom » sont placés par rapport à un mauvais repère. On recale la barre sur la
+// zone réellement visible (visualViewport) et on la cache pendant que le clavier est ouvert.
+function navFix() {
+  const v = window.visualViewport, n = document.getElementById('nav'); if (!v || !n) return;
+  const kb = window.innerHeight - v.height > 150;
+  n.classList.toggle('kb', kb);
+  const d = kb ? 0 : Math.round(v.offsetTop + v.height - window.innerHeight);
+  n.style.transform = d ? `translateY(${d}px)` : '';
+}
+if (typeof window !== 'undefined' && window.visualViewport) {
+  let raf = 0; const go = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(navFix); };
+  visualViewport.addEventListener('resize', go); visualViewport.addEventListener('scroll', go); window.addEventListener('scroll', go, { passive: true });
+  document.addEventListener('focusout', () => setTimeout(() => { window.scrollTo(window.scrollX, window.scrollY); navFix(); }, 250));
+  window.addEventListener('orientationchange', () => setTimeout(navFix, 400));
+}
 
 </script>
 <script>
