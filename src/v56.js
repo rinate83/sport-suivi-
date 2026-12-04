@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '9.1', APP_DATE = '2026-12-04';
+const APP_VERSION = '9.2', APP_DATE = '2026-12-04';
 const CHANGELOG = [
+  ['9.2', '04/12/2026', 'Coach IA : vraie conversation (il se souvient de vos échanges), bilan automatique après chaque séance, récap de la semaine le dimanche soir, charges proposées exercice par exercice d’après vos dernières performances (bornées pour rester prudentes), bouton « Tester ma clé » et modèles Gemini toujours à jour.'],
   ['9.1', '04/12/2026', '33 exercices ajoutés (pull-over à la poulie, curl marteau un bras à la poulie, curl bayésien, rowing Pendlay / Kroc / Meadows / seal row, Z press, Lu raise, belt squat, hip thrust machine…). Recherche plus tolérante (tirets, pluriels, noms anglais : « cable », « hammer »…). Créez vos propres exercices : ils sont gardés dans la bibliothèque, modifiables et inclus dans les sauvegardes.'],
   ['9.0', '04/12/2026', 'Sauvegarde fichier chiffrée par mot de passe (AES-256) : rangez-la dans iCloud Drive ou Google Drive sans risque, photos et tracés GPS compris. La sauvegarde en ligne chiffrée inclut maintenant les tracés GPS.'],
   ['8.9', '03/12/2026', 'Calories corrigées : une séance de musculation enregistrée rapidement (chrono court ou notée après coup) était très sous-estimée ; le calcul se base maintenant aussi sur le travail réel (séries + repos), et le poids du corps intense compte davantage. Créer sa séance : nom dès le départ, réglage de tout (séries, répétitions, charge, durée) et repos identique ou différent série par série. Séances types modifiables (✏️). Noms de séances revus dans tous les programmes.'],

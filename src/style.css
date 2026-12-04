@@ -537,3 +537,6 @@ body.light svg text:is([fill="#fff"],[fill="#ffffff"],[fill="#eef2f9"]):not(.bog
 .srest{display:flex;justify-content:space-between;align-items:center;margin:2px 0 6px 34px;padding:2px 0}
 .rv-tg{padding:4px 10px;font-size:12px}
 .cs-nom{font-size:17px;font-weight:700}
+.aichat{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.aim.u{align-self:flex-end;max-width:85%;background:var(--ac);color:var(--onac);padding:8px 12px;border-radius:14px 14px 4px 14px;font-size:14px;font-weight:600}
+.aim.m{align-self:flex-start;max-width:96%;border-radius:14px 14px 14px 4px}

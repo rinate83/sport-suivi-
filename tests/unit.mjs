@@ -463,5 +463,12 @@ await t('mes exercices : création, recherche, séance, modification, suppressio
   const n0 = LIB.length; myExoSync(); assert.equal(LIB.length, n0, 'pas de doublon');
   S().myExo = []; myExoSync(); assert.ok(!mvById('u_test'));
 });
+await t('coach IA : charges bornées, historique par exercice, semaine du récap', () => {
+  const ss = S().sessions.slice(); S().sessions.push({ id: 'aih', date: today(), sport: 'muscu', items: [{ mv: 'dc', sets: [{ reps: 8, kg: 60, done: true }, { reps: 8, kg: 60, done: true }] }] });
+  assert.equal(aiKg('dc', 999), 66); assert.equal(aiKg('dc', 62.3), 62.5); assert.equal(aiKg('dc', 0), 0);
+  const h = aiPerfHist(['dc', 'dc']); assert.equal(Object.keys(h).length, 1); assert.equal(h.dc[0].series, '8×60kg, 8×60kg');
+  assert.ok(aiWeekKey() === null || /^\d{4}-\d{2}-\d{2}$/.test(aiWeekKey()));
+  S().sessions.length = 0; ss.forEach(x => S().sessions.push(x));
+});
 console.log(`\n${ok} tests réussis`);
 

@@ -451,3 +451,61 @@ function myExoList() {
 
 /* images : on réutilise la photo de l’exercice le plus proche (même mouvement, même plan) */
 Object.entries({"pullopoulie":"pulldownbt","pullopouliebanc":"pullover","marteaupoulie1":"marteaucorde","curlpoulie1":"curlpoulie","curlbayes":"curlpoulie","tricroise":"triceps","kickpoulie":"kickbackh","devpoulie1":"xcablechestpress","visavis":"ecarte","pendlay":"rowb","sealrow":"rowTcouche","rowappui":"rowTcouche","krocrow":"rowh","meadows":"xbentoveronearmlongbarr","tirage1genou":"tirage1bras","tracmachine":"tracassist","dipsmachine2":"dipsmachine","yraise":"xdumbbelllyingrearlater","luraise":"elev","zpress":"dm","vikingpress":"landmine","elevpouliedos":"elevpoulie","oiseaupoulie1":"oiseaupoulie","beltsquat":"machinesquat","presse1":"presse","hipthrustm":"hipthrust","hipthrust1":"glutepont1","abdpoulie":"xcablehipadduction","revnordic":"nordic","bulgareh":"bulgare","hyperext":"xweightedballhyperexten","valise":"farmer","rotlandmine":"woodchop"}).forEach(([id, src]) => { if (IMG[src] && !IMG[id]) IMG[id] = [IMG[src][0], IMG[src][1], IMG[src][2] || '', src]; });
+
+/* ===================== COACH IA : bilans automatiques, progression des charges, test de clé ===================== */
+/* historique des 3 dernières performances par exercice, pour proposer des charges réalistes */
+function aiPerfHist(ids) {
+  const out = {}, ss = [...S.sessions].sort((a, b) => b.date.localeCompare(a.date));
+  for (const id of [...new Set(ids)].slice(0, 12)) { const h = [];
+    for (const s of ss) { const it = (s.items || []).find(i => i.mv === id && (i.sets || []).some(z => z.done)); if (!it) continue;
+      h.push({ date: s.date, series: it.sets.filter(z => z.done).map(z => (z.sec ? z.sec + 's' : z.reps) + (+z.kg ? '×' + z.kg + 'kg' : '')).join(', '), effort: s.rpe || undefined }); if (h.length >= 3) break; }
+    out[id] = h; }
+  return out;
+}
+/* charge proposée par l’IA bornée : jamais plus de +10 % sur le meilleur récent, arrondie à 0,5 kg */
+function aiKg(id, kg) {
+  if (!(kg > 0)) return 0; const lp = lastPerf(id), best = lp ? Math.max(0, ...lp.sets.map(z => +z.kg || 0)) : 0;
+  const cap = best ? best * 1.1 : Math.max(20, (+S.profile.poids || 70) * 1.2);
+  return Math.round(Math.min(kg, cap, 300) * 2) / 2;
+}
+async function aiTest() {
+  const c = { prov: $('#aiProv').value, key: $('#aiKey').value.trim(), base: ($('#aiBase') || {}).value || '', model: ($('#aiModel') || {}).value || '' };
+  if (!c.key) return toast('Collez d’abord une clé');
+  try { localStorage.setItem(AIK, JSON.stringify(c)); } catch (e) {}
+  toast('🔌 Test en cours…');
+  try { const t = await aiCall('Réponds uniquement par le mot OK.', 'Test de connexion'); toast(`✅ Clé valide · modèle ${AI_USED}${/ok/i.test(t) ? '' : ' (réponse inattendue)'}`, 4000); }
+  catch (e) { toast('❌ ' + (/key|API_KEY|401|403/i.test(e.message) ? 'Clé refusée : vérifiez-la ou recréez-en une' : /quota|429|exhausted/i.test(e.message) ? 'Clé valide mais limite gratuite atteinte pour aujourd’hui' : e.message), 5000); }
+}
+const aiAutoOn = () => aiOn() && S.aiAuto !== false && navigator.onLine !== false;
+/* bilan de 2-3 lignes juste après une séance, comparé à la précédente du même type */
+function aiDebriefSoon(s) { if (!aiAutoOn() || !s || s.date !== today() || s.ai) return; setTimeout(() => aiDebrief(s.id).catch(() => {}), 1500); }
+async function aiDebrief(id, force) {
+  const s = S.sessions.find(x => x.id === id); if (!s || (s.ai && !force)) return;
+  const prev = [...S.sessions].filter(x => x.id !== id && x.sport === s.sport && x.date <= s.date && (!s.nom || x.nom === s.nom || !x.nom)).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const d = x => x && { date: x.date, nom: x.nom, min: x.dur, effort: x.rpe, km: distKm(x) ? +distKm(x).toFixed(2) : undefined, exos: (x.items || []).map(it => `${it.n || mvName(it)}: ${it.sets.filter(z => z.done).map(z => (z.sec ? z.sec + 's' : z.reps) + (+z.kg ? '×' + z.kg + 'kg' : '')).join(', ')}`).slice(0, 10), note: x.note || undefined };
+  const txt = await aiCall(AI_SYS, `Contexte (JSON) :\n${aiContext()}\n\nSéance qui vient d’être faite : ${JSON.stringify(d(s))}\nSéance précédente comparable : ${JSON.stringify(d(prev) || null)}\n\nFais un bilan très court (3 lignes maximum, sans titre) : 1 point fort concret, 1 point à surveiller, et quoi faire la prochaine fois (charges ou répétitions précises si c’est de la musculation).`);
+  const x = S.sessions.find(y => y.id === id); if (!x) return;
+  x.ai = txt.trim().slice(0, 700); save();
+  toast('🤖 Le bilan du coach est prêt : ouvrez la séance', 3500);
+  if ($('#aiDeb_' + id)) $('#aiDeb_' + id).outerHTML = aiSessBox(x);
+}
+function aiSessBox(s) {
+  if (s.ai) return `<div class="aibox" id="aiDeb_${s.id}" style="margin-top:10px"><div class="mu tiny" style="margin-bottom:4px">🤖 Le mot du coach</div>${mdLite(s.ai)}</div>`;
+  if (!aiOn() || !s.sport) return '';
+  return `<div id="aiDeb_${s.id}" style="margin-top:10px"><button class="btn sm" onclick="this.disabled=true;this.textContent='🤖 Analyse…';aiDebrief('${s.id}',1).catch(e=>{toast('⚠️ '+e.message,4000);this.disabled=false;this.textContent='🤖 Bilan du coach'})">🤖 Bilan du coach</button></div>`;
+}
+/* récap de la semaine : le dimanche à partir de 18 h (ou en début de semaine suivante), une fois par semaine */
+let AI_WK_BUSY = false;
+function aiWeekKey() { const n = new Date(), m = monday(n); if (n.getDay() === 0 && n.getHours() >= 18) return ymd(m); if (n.getDay() >= 1 && n.getDay() <= 2) { m.setDate(m.getDate() - 7); return ymd(m); } return null; }
+function aiWeekCheck() {
+  const k = aiWeekKey(); if (!k || AI_WK_BUSY || !aiAutoOn() || (S.aiWeek && S.aiWeek.k === k)) return;
+  const e = new Date(k + 'T12:00:00'); e.setDate(e.getDate() + 6); const ke = ymd(e), W = S.sessions.filter(x => x.date >= k && x.date <= ke);
+  if (!W.length) return; AI_WK_BUSY = true;
+  aiCall(AI_SYS, `Données (JSON) :\n${aiContext()}\n\nFais le récap de ma semaine du ${k} au ${ke} (${W.length} séance${W.length > 1 ? 's' : ''}) en 5 lignes maximum : bilan chiffré (séances, temps, records éventuels), 1 point fort, 1 point à améliorer, et l’objectif concret pour la semaine qui vient. Ton motivant, sans titre.`)
+    .then(t => { S.aiWeek = { k, t: t.trim().slice(0, 1200), d: today() }; save(); if (route.v === 'home') render(); }).catch(() => {}).finally(() => { AI_WK_BUSY = false; });
+}
+function aiWeekCard() {
+  try { aiWeekCheck(); } catch (e) {}
+  const w = S.aiWeek; if (!w || w.hide || (Date.now() - new Date(w.d + 'T12:00:00')) / 864e5 > 4) return '';
+  return `<div class="card aibox" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><b>🤖 Récap de la semaine</b><button class="btn sm ghost" onclick="S.aiWeek.hide=1;save();render()" aria-label="Masquer">✕</button></div>${mdLite(w.t)}<button class="btn sm" style="margin-top:8px" onclick="openCoach()">💬 En parler au coach</button></div>`;
+}

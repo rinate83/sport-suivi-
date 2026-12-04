@@ -294,25 +294,27 @@ function aiSaveCfg() {
   try { localStorage.setItem(AIK, JSON.stringify(c)); } catch (e) {}
   toast(c.key ? '🤖 Clé enregistrée sur cet appareil' : 'Clé supprimée'); openCoach();
 }
-async function aiCall(system, user, json) {
+let AI_USED = '';
+async function aiCall(system, user, json, hist) {
   const c = aiCfg(); if (!c.key) throw new Error('Aucune clé IA');
+  const H = (hist || []).slice(-12);
   if ((c.prov || 'gemini') === 'gemini') {
-    const models = c.model ? [c.model] : ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+    const models = c.model ? [c.model] : ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']; /* « latest » = toujours le dernier modèle Flash de Google */
     let err;
     for (const m of models) {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.key },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: .6, maxOutputTokens: 2048, ...(json ? { responseMimeType: 'application/json' } : {}) } }) });
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [...H.map(x => ({ role: x.r === 'm' ? 'model' : 'user', parts: [{ text: x.t }] })), { role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: .6, maxOutputTokens: 2048, ...(json ? { responseMimeType: 'application/json' } : {}) } }) });
       const d = await r.json().catch(() => ({}));
-      if (r.ok) { const t = (((d.candidates || [])[0] || {}).content || {}).parts; if (t) return t.map(p => p.text || '').join(''); err = new Error('Réponse vide'); continue; }
-      err = new Error((d.error && d.error.message) || 'Erreur ' + r.status); if (r.status === 400 || r.status === 401 || r.status === 403) break;
+      if (r.ok) { const t = (((d.candidates || [])[0] || {}).content || {}).parts; if (t) { AI_USED = m; return t.map(p => p.text || '').join(''); } err = new Error('Réponse vide'); continue; }
+      err = new Error((d.error && d.error.message) || 'Erreur ' + r.status); if (r.status === 401 || r.status === 403 || (r.status === 400 && /key|API_KEY/i.test(err.message))) break;
     }
     throw err;
   }
   const base = (c.base || 'https://api.groq.com/openai/v1').replace(/\/$/, '');
   const r = await fetch(base + '/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + c.key },
-    body: JSON.stringify({ model: c.model || 'llama-3.3-70b-versatile', temperature: .6, messages: [{ role: 'system', content: system }, { role: 'user', content: user }], ...(json ? { response_format: { type: 'json_object' } } : {}) }) });
+    body: JSON.stringify({ model: c.model || 'llama-3.3-70b-versatile', temperature: .6, messages: [{ role: 'system', content: system }, ...H.map(x => ({ role: x.r === 'm' ? 'assistant' : 'user', content: x.t })), { role: 'user', content: user }], ...(json ? { response_format: { type: 'json_object' } } : {}) }) });
   const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error((d.error && (d.error.message || d.error)) || 'Erreur ' + r.status);
-  return d.choices[0].message.content;
+  AI_USED = c.model || 'llama-3.3-70b-versatile'; return d.choices[0].message.content;
 }
 // contexte envoyé à l'IA : résumé, sans nom ni données superflues
 function aiContext() {
@@ -330,16 +332,27 @@ function aiContext() {
 const AI_SYS = 'Tu es le coach sportif de l’application Bogatyr. Réponds en français, de façon concrète, bienveillante et concise (moins de 220 mots), avec des listes courtes. Base-toi uniquement sur les données fournies. Tu n’es pas médecin : en cas de douleur, de malaise ou de problème de santé, conseille de consulter un professionnel. Ne propose jamais de régime extrême ni de surentraînement.';
 // rendu simple : **gras**, listes, retours à la ligne
 const mdLite = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#{1,4} ?(.+)$/gm, '<b>$1</b>').replace(/^\s*[-*•] (.+)$/gm, '<li>$1</li>').replace(/(<li>.*<\/li>\n?)+/g, m => `<ul>${m.replace(/\n/g, '')}</ul>`).replace(/\n{2,}/g, '\n').replace(/\n/g, '<br>').replace(/<br><ul>/g, '<ul>');
+/* Conversation avec mémoire : les derniers échanges sont renvoyés à l’IA pour qu’elle puisse rebondir */
+const AI_LBL = { week: '📊 Analyse mes 4 dernières semaines', plan: '🗓️ Propose ma semaine idéale' };
+function aiThread() {
+  const C = S.aiChat || []; if (!C.length) return '';
+  return `<div class="aichat">${C.map(x => x.r === 'u' ? `<div class="aim u">${esc(x.t)}</div>` : `<div class="aim m aibox">${mdLite(x.t)}</div>`).join('')}</div><button class="btn sm ghost" style="margin-top:6px" onclick="aiReset()">🗑 Nouvelle conversation</button>`;
+}
+function aiReset() { S.aiChat = []; save(); const o = $('#aiOut'); if (o) o.innerHTML = ''; }
 async function aiAsk(kind) {
-  const out = $('#aiOut'); if (!out) return; out.innerHTML = '<div class="aiload"><i></i><i></i><i></i> Le coach réfléchit…</div>'; haptic(8);
+  const out = $('#aiOut'); if (!out) return;
   const q = kind === 'chat' ? ($('#aiQ').value || '').trim() : '';
-  if (kind === 'chat' && !q) { out.innerHTML = ''; return; }
+  if (kind === 'chat' && !q) return;
   const prompt = { week: 'Analyse mes 4 dernières semaines : points positifs, points à corriger, et 3 actions précises pour la semaine prochaine (fréquence, intensité, récupération, exercices).',
     plan: 'Propose ma semaine idéale (jours, type de séance, durée, intensité) en tenant compte de mon objectif, de ma forme, de ma charge et de mes sports pratiqués.', chat: q }[kind];
+  const C = S.aiChat = (S.aiChat || []).slice(-16), hist = C.map(x => ({ r: x.r, t: x.t }));
+  C.push({ r: 'u', t: AI_LBL[kind] || q, d: today() }); if ($('#aiQ')) $('#aiQ').value = '';
+  out.innerHTML = aiThread() + '<div class="aiload"><i></i><i></i><i></i> Le coach réfléchit…</div>'; haptic(8); out.lastElementChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   try {
-    const txt = await aiCall(AI_SYS, `Données de l’utilisateur (JSON) :\n${aiContext()}\n\nDemande : ${prompt}`);
-    out.innerHTML = `<div class="aibox">${mdLite(txt)}</div>`; S.aiLast = { date: today(), kind, txt: txt.slice(0, 4000) }; save();
-  } catch (e) { out.innerHTML = `<div class="tip" style="border-color:rgba(244,63,94,.4);color:#fda4af">⚠️ ${esc(e.message)}${/quota|429|rate/i.test(e.message) ? '<br>Limite gratuite atteinte : réessayez plus tard.' : /key|API_KEY|401|403/i.test(e.message) ? '<br>Vérifiez votre clé dans les réglages ci-dessous.' : ''}</div>`; }
+    const txt = await aiCall(AI_SYS + ' Tu peux rebondir sur les échanges précédents de la conversation.', `Données de l’utilisateur à jour (JSON) :\n${aiContext()}\n\nDemande : ${prompt}`, false, hist);
+    C.push({ r: 'm', t: txt.slice(0, 4000), d: today() }); S.aiLast = { date: today(), kind, txt: txt.slice(0, 4000) }; save();
+    out.innerHTML = aiThread(); const lm = [...out.querySelectorAll('.aim')].pop(); if (lm) lm.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  } catch (e) { C.pop(); save(); out.innerHTML = aiThread() + `<div class="tip" style="border-color:rgba(244,63,94,.4);color:#fda4af">⚠️ ${esc(e.message)}${/quota|429|rate|exhausted/i.test(e.message) ? '<br>Limite gratuite atteinte : réessayez plus tard.' : /key|API_KEY|401|403/i.test(e.message) ? '<br>Vérifiez votre clé dans les réglages ci-dessous.' : ''}</div>`; }
 }
 // l'IA ajuste la prochaine séance : uniquement des exercices de la bibliothèque, valeurs bornées
 async function aiAdapt() {
@@ -347,14 +360,15 @@ async function aiAdapt() {
   if (!nx || !nx.s.items) { out.innerHTML = '<div class="tip">Aucune séance de musculation à adapter : lancez un programme ou une préparation sportive.</div>'; return; }
   out.innerHTML = '<div class="aiload"><i></i><i></i><i></i> Adaptation de la séance…</div>';
   const ids = LIB.filter(m => SPORTS[m.s].kind === 'force').map(m => m.id);
-  const prompt = `Adapte la prochaine séance à ma forme du jour, à ma charge et à mon test. Garde la même logique. Réponds UNIQUEMENT en JSON : {"resume":"une phrase","items":[{"id":"identifiant","series":3,"reps":10,"sec":0,"repos":60,"note":"conseil court"}]}. Utilise "reps" OU "sec" (l’autre à 0). Identifiants autorisés : ${ids.join(',')}.`;
+  const hx = aiPerfHist((nx.s.items || []).map(it => it.mv));
+  const prompt = `Adapte la prochaine séance à ma forme du jour, à ma charge et à mon test. Garde la même logique. Pour chaque exercice, propose la CHARGE (kg) d’après mon historique ci-dessous (progression douce : +2,5 à 5 % si toutes les séries ont été réussies, maintien sinon, −10 % si forme basse ou douleur ; 0 si poids du corps ou inconnu). Historique par exercice (du plus récent au plus ancien) : ${JSON.stringify(hx)}. Réponds UNIQUEMENT en JSON : {"resume":"une phrase","items":[{"id":"identifiant","series":3,"reps":10,"sec":0,"kg":40,"repos":60,"note":"conseil court"}]}. Utilise "reps" OU "sec" (l’autre à 0). Identifiants autorisés : ${ids.join(',')}.`;
   try {
     const raw = await aiCall(AI_SYS, `Données (JSON) :\n${aiContext()}\n\n${prompt}`, true);
     const j = JSON.parse(raw.replace(/^```json|```$/g, '').trim());
-    const items = (j.items || []).filter(x => ids.includes(x.id)).slice(0, 10).map(x => { const sec = clamp(Math.round(+x.sec || 0), 0, 600), it = { mv: x.id, sets: clamp(Math.round(+x.series || 3), 1, 8), rest: clamp(Math.round(+x.repos || 60), 0, 300), note: String(x.note || '').slice(0, 140) }; if (sec >= 5) it.sec = sec; else it.reps = clamp(Math.round(+x.reps || 10), 1, 50); return it; });
+    const items = (j.items || []).filter(x => ids.includes(x.id)).slice(0, 10).map(x => { const sec = clamp(Math.round(+x.sec || 0), 0, 600), it = { mv: x.id, sets: clamp(Math.round(+x.series || 3), 1, 8), rest: clamp(Math.round(+x.repos || 60), 0, 300), note: String(x.note || '').slice(0, 140) }; if (sec >= 5) it.sec = sec; else it.reps = clamp(Math.round(+x.reps || 10), 1, 50); it.kg = aiKg(x.id, +x.kg); return it; });
     if (!items.length) throw new Error('Proposition inutilisable, réessayez.');
-    window.AI_SESS = { nom: nx.s.nom + ' · adaptée IA', sport: nx.s.sport, items, key: nx.s.key };
-    out.innerHTML = `<div class="aibox"><b>🤖 ${esc(String(j.resume || 'Séance adaptée'))}</b><div class="spl">${items.map(it => `<div class="spi">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${it.sets} × ${it.sec ? it.sec + ' s' : it.reps} · repos ${it.rest} s${it.note ? ' · ' + esc(it.note) : ''}</small></span></div>`).join('')}</div>
+    window.AI_SESS = { nom: nx.s.nom + ' · adaptée IA', sport: nx.s.sport, items: items.map(it => ({ mv: it.mv, rest: it.rest, note: it.note, sets: Array.from({ length: it.sets }, () => it.sec ? { sec: it.sec, ...(it.kg ? { kg: it.kg } : {}) } : { reps: it.reps, kg: it.kg || '' }) })), key: nx.s.key };
+    out.innerHTML = `<div class="aibox"><b>🤖 ${esc(String(j.resume || 'Séance adaptée'))}</b><div class="spl">${items.map(it => `<div class="spi">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${it.sets} × ${it.sec ? it.sec + ' s' : it.reps}${it.kg ? ' à <b>' + frDec(it.kg) + ' kg</b>' : ''} · repos ${it.rest} s${it.note ? ' · ' + esc(it.note) : ''}</small></span></div>`).join('')}</div>
       <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="closeSheet();startLive(AI_SESS,{src:{type:'prog',key:AI_SESS.key}})">${ic('play')}Lancer</button><button class="btn" onclick="aiAdapt()">↻ Autre</button></div></div>`;
   } catch (e) { out.innerHTML = `<div class="tip" style="border-color:rgba(244,63,94,.4);color:#fda4af">⚠️ ${esc(e.message)}</div>`; }
 }
@@ -372,8 +386,8 @@ function openCoach() {
     <h3 class="sec">Coach IA ${aiOn() ? '<span class="mu tiny" style="font-weight:600">· connecté</span>' : ''}</h3>`;
   if (aiOn()) h += `<div class="card"><div class="grid2"><button class="btn" onclick="aiAsk('week')">📊 Analyser mes 4 semaines</button><button class="btn" onclick="aiAdapt()">🎯 Adapter ma séance</button></div>
       <button class="btn w" style="margin-top:8px" onclick="aiAsk('plan')">🗓️ Ma semaine idéale</button>
-      <div class="row" style="margin-top:10px;gap:8px"><input class="in" id="aiQ" placeholder="Posez une question au coach…" onkeydown="if(event.key==='Enter')aiAsk('chat')"><button class="btn pri sm" onclick="aiAsk('chat')">${ic('right')}</button></div>
-      <div id="aiOut" style="margin-top:12px">${S.aiLast ? `<div class="aibox"><div class="mu tiny">Dernière réponse (${fmtDate(S.aiLast.date, { day: 'numeric', month: 'short' })})</div>${mdLite(S.aiLast.txt)}</div>` : ''}</div>
+      <div id="aiOut" style="margin-top:12px">${(S.aiChat || []).length ? aiThread() : S.aiLast ? `<div class="aibox"><div class="mu tiny">Dernière réponse (${fmtDate(S.aiLast.date, { day: 'numeric', month: 'short' })})</div>${mdLite(S.aiLast.txt)}</div>` : ''}</div>
+      <div class="row" style="margin-top:10px;gap:8px"><input class="in" id="aiQ" placeholder="${(S.aiChat || []).length ? 'Répondez ou posez une autre question…' : 'Posez une question au coach…'}" onkeydown="if(event.key==='Enter')aiAsk('chat')"><button class="btn pri sm" onclick="aiAsk('chat')">${ic('right')}</button></div>
       <p class="mu tiny" style="margin-top:10px">Un résumé de vos séances, de votre test et de votre forme est envoyé au fournisseur d’IA (sans votre prénom). Les conseils de l’IA peuvent se tromper : en cas de douleur, consultez.</p></div>`;
   else h += `<div class="card"><b>Activer l’IA gratuite (2 minutes)</b><ol class="small" style="padding-left:18px;line-height:1.6;margin:8px 0">
       <li>Ouvrez <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--ac2)">Google AI Studio</a> avec un compte Google.</li><li>Touchez « Create API key » et copiez la clé.</li><li>Collez-la ci-dessous : elle reste sur cet appareil.</li></ol>
@@ -383,7 +397,8 @@ function openCoach() {
     <label class="f">Clé API</label><input class="in" id="aiKey" type="password" autocomplete="off" value="${esc(c.key || '')}" placeholder="Collez votre clé">
     <div id="aiAdv" style="${c.prov === 'openai' ? '' : 'display:none'}"><label class="f">Adresse de l’API</label><input class="in" id="aiBase" value="${esc(c.base || 'https://api.groq.com/openai/v1')}"></div>
     <label class="f">Modèle (facultatif)</label><input class="in" id="aiModel" value="${esc(c.model || '')}" placeholder="${c.prov === 'openai' ? 'llama-3.3-70b-versatile' : 'automatique'}">
-    <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="aiSaveCfg()">Enregistrer</button><button class="btn ghost" onclick="$('#aiKey').value='';aiSaveCfg()">Supprimer la clé</button></div></details>`;
+    <label class="row" style="gap:10px;margin:12px 0 4px;align-items:flex-start"><input type="checkbox" id="aiAuto" ${S.aiAuto !== false ? 'checked' : ''} onchange="S.aiAuto=this.checked;save()" style="margin-top:3px"><span class="small">Bilan automatique après chaque séance et récap le dimanche soir</span></label>
+    <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="aiSaveCfg()">Enregistrer</button><button class="btn" onclick="aiTest()">🔌 Tester ma clé</button></div><button class="btn ghost w" style="margin-top:8px" onclick="$('#aiKey').value='';aiSaveCfg()">Supprimer la clé</button></details>`;
   const sh = $('#sheetBg .sheet'); if (sh && sh.querySelector('#aiProv')) { sh.innerHTML = '<div class="grab"></div>' + h; } else sheet(h);
 }
 
@@ -932,7 +947,7 @@ function vHome() {
   const w = weekStats(), goal = +S.profile.jours || 3, p = clamp(Math.round(w.days / goal * 100), 0, 100), prev = weekStats(-1);
   const delta = w.min - prev.min, nx = nextProgSession(), lastTest = S.tests.at(-1), r = readyToday(), tp = plannedMap().get(today());
   const doneToday = S.sessions.filter(x => x.date === today()), ph = phase();
-  const nb = isNewbie(); let h = homeBanner() + penCard(penMissed().filter(g => !penDone(g))) + backupCard() + coachMsgCard() + syncNewerCard() + healthHomeCard() + firstStepsCard();
+  const nb = isNewbie(); let h = homeBanner() + penCard(penMissed().filter(g => !penDone(g))) + backupCard() + aiWeekCard() + coachMsgCard() + syncNewerCard() + healthHomeCard() + firstStepsCard();
   // ---- carte unique « Aujourd'hui » : séance, forme du jour, douleurs, phase
   {
     const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'} aujourd’hui` : nx ? (tp && tp.express ? '⏱ Aujourd’hui (journée chargée)' : tp ? '🔔 Séance prévue aujourd’hui' : 'Prochaine séance') : 'Aujourd’hui';
@@ -1080,6 +1095,7 @@ function openSession(id) {
     <div class="kpi"><div class="l">Durée</div><div class="v">${s.dur ? hmin(s.dur) : '—'}</div></div>
     <div class="kpi"><div class="l">${s.items ? 'Volume' : 'Distance'}</div><div class="v">${s.items ? Math.round(volKg(s)) + '<small> kg</small>' : s.dist ? (sp.dist === 'm' ? s.dist + '<small> m</small>' : (+s.dist).toFixed(2) + '<small> km</small>') : '—'}</div></div>
     <div class="kpi"><div class="l">Ressenti</div><div class="v">${s.rpe ? s.rpe + '<small>/10</small>' : '—'}</div></div></div>`;
+  h += aiSessBox(s);
   { const K = kcalOf(s); if (K) h += `<p class="mu small" style="margin-top:8px" onclick="kcalInfo()">🔥 Dépense : <b style="color:var(--tx)">${kcTxt(K.k)}</b> ${K.src ? '(mesurée par la montre)' : `(estimation · MET ${String(K.met).replace('.', ',')} · ${K.kg} kg${K.est ? ' par défaut' : ''})`} <span style="color:var(--ac2)">ⓘ</span></p>`; }
   if (s.sport === 'course' && s.dist && s.dur) h += `<p class="mu small">Allure moyenne : <b style="color:var(--tx)">${pace((s.sec ? s.sec / 60 : s.dur) / s.dist)}/km</b>${s.deniv ? ' · D+ ' + s.deniv + ' m' : ''}</p>`;
   if (s.items) { const sx = statsHtml(s); if (sx) h += `<h3 class="sec">Analyse de la séance</h3>` + sx + `<h3 class="sec">Détail des séries</h3>`; }
@@ -1313,7 +1329,7 @@ function lfSave() {
 }
 function addSession(s) {
   penTag(s); S.sessions.push(s); if (!S.profile.sports.includes(s.sport)) S.profile.sports.push(s.sport);
-  save(); syncSoon(true); socSoon(true); coachShare(); render(); toast(`✅ Séance enregistrée${streak() > 1 ? ` · série de ${streak()} jours 🔥` : ''}`); checkBadges(); checkRank();
+  save(); syncSoon(true); socSoon(true); coachShare(); render(); aiDebriefSoon(s); toast(`✅ Séance enregistrée${streak() > 1 ? ` · série de ${streak()} jours 🔥` : ''}`); checkBadges(); checkRank();
 }
 
 // ===================== PROGRESSION AUTOMATIQUE =====================
