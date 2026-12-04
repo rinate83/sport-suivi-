@@ -332,7 +332,7 @@ const TESTS = [
   { id: 'gainage', nom: 'Gainage planche', q: 'gainage', unit: 'secondes', mv: 'gainage', how: 'Planche sur les avant-bras, corps aligné. Arrêtez dès que le bassin tombe ou monte.', h: [40, 75, 105, 150], f: [35, 65, 95, 135], stopwatch: true },
   { id: 'tractions', nom: 'Tractions (si barre)', q: 'force_haut2', unit: 'répétitions', mv: 'tractions', how: 'Tractions complètes, menton au-dessus de la barre, bras tendus en bas. Sans barre : laissez vide.', h: [1, 4, 8, 12], f: [1, 1, 3, 5], optional: true },
   { id: 'souplesse', nom: 'Souplesse (flexion avant)', q: 'souplesse', unit: 'niveau', mv: 'ischios', img: 'test_souplesse', how: 'Debout jambes tendues, penchez-vous lentement vers l’avant. Jusqu’où vont vos mains ?', choices: ['Genoux', 'Tibias', 'Chevilles', 'Bout des doigts au sol', 'Paumes au sol'] },
-  { id: 'cardio', nom: 'Cardio', q: 'cardio', mv: 'ef', how: 'Choisissez UN test. Cooper : courir (ou alterner course et marche) le plus loin possible en 12 min, le plus précis. Ruffier-Dickson : si vous ne pouvez pas courir, 30 squats en 45 s chez vous et 3 prises de pouls ; il mesure la récupération du cœur.', cardio: true }
+  { id: 'cardio', nom: 'Cardio', q: 'cardio', mv: 'ef', how: 'Choisissez UN test, de préférence celui de votre sport (⭐) : vélo 20 min en watts, 400 m nage, 2 000 m rameur ou course (Cooper 12 min). Ruffier-Dickson : si vous ne pouvez pas faire d’effort dans votre sport, 30 squats en 45 s chez vous et 3 prises de pouls ; il mesure la récupération du cœur.', cardio: true }
 ];
 const COOPER = { h: [1600, 2200, 2400, 2800], f: [1500, 1800, 2200, 2700] };
 const QUAL = { force_haut: 'Force haut du corps', force_bas: 'Force jambes', gainage: 'Gainage', souplesse: 'Souplesse', cardio: 'Cardio' };

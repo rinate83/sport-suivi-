@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '9.4', APP_DATE = '2026-12-04';
+const APP_VERSION = '9.5', APP_DATE = '2026-12-04';
 const CHANGELOG = [
+  ['9.5', '04/12/2026', 'Test de départ adapté à votre sport : choisissez votre sport d’endurance principal (course, vélo, natation, rameur, triathlon) et le test cardio s’adapte — vélo 20 min en watts (FTP calculée), 400 m nage, 2 000 m rameur ou course. Notes calculées avec les repères de votre âge et de votre sexe.'],
   ['9.4', '04/12/2026', 'Vélo pour cyclistes confirmés : créateur de séances (modèles ou texte « 3x12min 95% r4min », réglage aux boutons ±), mode guidé en watts avec bips, export Zwift (.zwo), puissance des sorties (fichiers .fit, Strava, saisie), courbe de puissance, TSS et courbe forme / fatigue / fraîcheur. 8 programmes vélo × 4 niveaux (jusqu’à élite avec séances « Défi ») et préparation triathlon (Sprint à Ironman) calculée d’après vos temps, avec courbe de charge, affûtage et plan de course. Programmes fondés sur les études (polarisé, 30/15 de Rønnestad, affûtage de Bosquet…).'],
   ['9.3', '04/12/2026', 'Accueil : les séances faites aujourd’hui s’affichent avec leurs chiffres (durée, volume, séries, distance, calories, effort). Touchez-en une pour voir toutes ses statistiques.'],
   ['9.2', '04/12/2026', 'Coach IA : vraie conversation (il se souvient de vos échanges), bilan automatique après chaque séance, récap de la semaine le dimanche soir, charges proposées exercice par exercice d’après vos dernières performances (bornées pour rester prudentes), bouton « Tester ma clé » et modèles Gemini toujours à jour.'],

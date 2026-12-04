@@ -86,9 +86,9 @@ function liveResume(finish) {
   if (restEnd > Date.now() + 3000) { const ns = (() => { for (let i = 0; i < L.items.length; i++) for (let j = L.items[i].sets.length - 1; j >= 0; j--) if (L.items[i].sets[j].done) return [i, j]; return null; })(); if (ns) { restStart(Math.round((restEnd - Date.now()) / 1000), ns[0], ns[1]); } }
   toast('⏯ Séance reprise');
 }
-function testPersist() { if (!TS) return; try { localStorage.setItem(TESTKEY, JSON.stringify({ step: TS.step, res: TS.res, cardio: TS.cardio, at: Date.now() })); } catch (e) {} }
+function testPersist() { if (!TS) return; try { localStorage.setItem(TESTKEY, JSON.stringify({ step: TS.step, res: TS.res, cardio: TS.cardio, cardioSet: TS.cardioSet, at: Date.now() })); } catch (e) {} }
 function testClear() { try { localStorage.removeItem(TESTKEY); } catch (e) {} }
-function testResume() { let t = null; try { t = JSON.parse(localStorage.getItem(TESTKEY)); } catch (e) {} closeSheet(); if (!t) return; startTest(); Object.assign(TS, { step: t.step, res: t.res || {}, cardio: t.cardio || 'cooper' }); renderTest(); }
+function testResume() { let t = null; try { t = JSON.parse(localStorage.getItem(TESTKEY)); } catch (e) {} closeSheet(); if (!t) return; startTest(); Object.assign(TS, { step: t.step, res: t.res || {}, cardio: t.cardio || 'cooper', cardioSet: t.cardioSet }); renderTest(); }
 // enregistre tout dès que l’appli passe en arrière-plan (appel, verrouillage, changement d’appli)
 function flushAll() { try { if (L) livePersist(); if (TS) testPersist(); localStorage.setItem(KEY, JSON.stringify(S)); svMirror(); } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); });

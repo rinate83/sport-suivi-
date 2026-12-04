@@ -522,5 +522,16 @@ await t('triathlon : niveau d’après les temps, point faible, allures, progres
   }
   const im = buildTriPlan({ dist: 'IM', r10: triSec('40:00'), weeks: 20, sess: 9 }); assert.ok(/course vers 4:4\d|course vers 4:5\d/.test(im.race), im.race);
 });
+await t('test initial : cardio adapté au sport pratiqué et noté avec les mêmes repères', () => {
+  const P = S().profile, keep = { pratique: P.pratique, sports: P.sports, sexe: P.sexe, age: P.age };
+  P.pratique = []; P.sports = ['velo']; assert.equal(testCardioFor(), 'ftp20'); P.sports = ['natation']; assert.equal(testCardioFor(), 'nage400');
+  P.sports = []; P.pratique = ['aviron']; assert.equal(testCardioFor(), 'row2k'); P.pratique = []; P.sports = ['velo', 'course']; assert.equal(testCardioFor(), 'cooper'); P.sports = []; assert.equal(testCardioFor(), 'cooper');
+  P.endu = 'velo'; assert.equal(testCardioFor(), 'ftp20'); P.endu = 'natation'; assert.equal(testCardioFor(), 'nage400'); P.endu = 'tri'; enduAddSport(); assert.ok(['natation', 'velo', 'course'].every(k => P.sports.includes(k))); delete P.endu;
+  P.sexe = 'h'; P.age = 30; P.poids = 70; S().body = [];
+  let sc = {}, i = testSportScore({ t: 'ftp20', v: 300 }, sc, 'h'); assert.equal(i.ftp, 285); assert.equal(sc.cardio, 5); assert.equal(S().perf.ftp, 285);
+  sc = {}; testSportScore({ t: 'nage400', v: 540 }, sc, 'h'); assert.equal(sc.cardio, 3);
+  sc = {}; testSportScore({ t: 'row2k', v: 500 }, sc, 'h'); assert.equal(sc.cardio, 3);
+  Object.assign(P, keep);
+});
 console.log(`\n${ok} tests réussis`);
 

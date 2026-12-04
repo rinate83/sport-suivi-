@@ -929,7 +929,7 @@ const TESTS = [
   { id: 'gainage', nom: 'Gainage planche', q: 'gainage', unit: 'secondes', mv: 'gainage', how: 'Planche sur les avant-bras, corps aligné. Arrêtez dès que le bassin tombe ou monte.', h: [40, 75, 105, 150], f: [35, 65, 95, 135], stopwatch: true },
   { id: 'tractions', nom: 'Tractions (si barre)', q: 'force_haut2', unit: 'répétitions', mv: 'tractions', how: 'Tractions complètes, menton au-dessus de la barre, bras tendus en bas. Sans barre : laissez vide.', h: [1, 4, 8, 12], f: [1, 1, 3, 5], optional: true },
   { id: 'souplesse', nom: 'Souplesse (flexion avant)', q: 'souplesse', unit: 'niveau', mv: 'ischios', img: 'test_souplesse', how: 'Debout jambes tendues, penchez-vous lentement vers l’avant. Jusqu’où vont vos mains ?', choices: ['Genoux', 'Tibias', 'Chevilles', 'Bout des doigts au sol', 'Paumes au sol'] },
-  { id: 'cardio', nom: 'Cardio', q: 'cardio', mv: 'ef', how: 'Choisissez UN test. Cooper : courir (ou alterner course et marche) le plus loin possible en 12 min, le plus précis. Ruffier-Dickson : si vous ne pouvez pas courir, 30 squats en 45 s chez vous et 3 prises de pouls ; il mesure la récupération du cœur.', cardio: true }
+  { id: 'cardio', nom: 'Cardio', q: 'cardio', mv: 'ef', how: 'Choisissez UN test, de préférence celui de votre sport (⭐) : vélo 20 min en watts, 400 m nage, 2 000 m rameur ou course (Cooper 12 min). Ruffier-Dickson : si vous ne pouvez pas faire d’effort dans votre sport, 30 squats en 45 s chez vous et 3 prises de pouls ; il mesure la récupération du cœur.', cardio: true }
 ];
 const COOPER = { h: [1600, 2200, 2400, 2800], f: [1500, 1800, 2200, 2700] };
 const QUAL = { force_haut: 'Force haut du corps', force_bas: 'Force jambes', gainage: 'Gainage', souplesse: 'Souplesse', cardio: 'Cardio' };
@@ -2917,9 +2917,9 @@ function liveResume(finish) {
   if (restEnd > Date.now() + 3000) { const ns = (() => { for (let i = 0; i < L.items.length; i++) for (let j = L.items[i].sets.length - 1; j >= 0; j--) if (L.items[i].sets[j].done) return [i, j]; return null; })(); if (ns) { restStart(Math.round((restEnd - Date.now()) / 1000), ns[0], ns[1]); } }
   toast('⏯ Séance reprise');
 }
-function testPersist() { if (!TS) return; try { localStorage.setItem(TESTKEY, JSON.stringify({ step: TS.step, res: TS.res, cardio: TS.cardio, at: Date.now() })); } catch (e) {} }
+function testPersist() { if (!TS) return; try { localStorage.setItem(TESTKEY, JSON.stringify({ step: TS.step, res: TS.res, cardio: TS.cardio, cardioSet: TS.cardioSet, at: Date.now() })); } catch (e) {} }
 function testClear() { try { localStorage.removeItem(TESTKEY); } catch (e) {} }
-function testResume() { let t = null; try { t = JSON.parse(localStorage.getItem(TESTKEY)); } catch (e) {} closeSheet(); if (!t) return; startTest(); Object.assign(TS, { step: t.step, res: t.res || {}, cardio: t.cardio || 'cooper' }); renderTest(); }
+function testResume() { let t = null; try { t = JSON.parse(localStorage.getItem(TESTKEY)); } catch (e) {} closeSheet(); if (!t) return; startTest(); Object.assign(TS, { step: t.step, res: t.res || {}, cardio: t.cardio || 'cooper', cardioSet: t.cardioSet }); renderTest(); }
 // enregistre tout dès que l’appli passe en arrière-plan (appel, verrouillage, changement d’appli)
 function flushAll() { try { if (L) livePersist(); if (TS) testPersist(); localStorage.setItem(KEY, JSON.stringify(S)); svMirror(); } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); });
@@ -2950,8 +2950,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '9.4', APP_DATE = '2026-12-04';
+const APP_VERSION = '9.5', APP_DATE = '2026-12-04';
 const CHANGELOG = [
+  ['9.5', '04/12/2026', 'Test de départ adapté à votre sport : choisissez votre sport d’endurance principal (course, vélo, natation, rameur, triathlon) et le test cardio s’adapte — vélo 20 min en watts (FTP calculée), 400 m nage, 2 000 m rameur ou course. Notes calculées avec les repères de votre âge et de votre sexe.'],
   ['9.4', '04/12/2026', 'Vélo pour cyclistes confirmés : créateur de séances (modèles ou texte « 3x12min 95% r4min », réglage aux boutons ±), mode guidé en watts avec bips, export Zwift (.zwo), puissance des sorties (fichiers .fit, Strava, saisie), courbe de puissance, TSS et courbe forme / fatigue / fraîcheur. 8 programmes vélo × 4 niveaux (jusqu’à élite avec séances « Défi ») et préparation triathlon (Sprint à Ironman) calculée d’après vos temps, avec courbe de charge, affûtage et plan de course. Programmes fondés sur les études (polarisé, 30/15 de Rønnestad, affûtage de Bosquet…).'],
   ['9.3', '04/12/2026', 'Accueil : les séances faites aujourd’hui s’affichent avec leurs chiffres (durée, volume, séries, distance, calories, effort). Touchez-en une pour voir toutes ses statistiques.'],
   ['9.2', '04/12/2026', 'Coach IA : vraie conversation (il se souvient de vos échanges), bilan automatique après chaque séance, récap de la semaine le dimanche soir, charges proposées exercice par exercice d’après vos dernières performances (bornées pour rester prudentes), bouton « Tester ma clé » et modèles Gemini toujours à jour.'],
@@ -3941,7 +3942,7 @@ function onboardRender0() {
     <label class="f" style="margin-top:12px">Objectif principal<select class="in" id="oO">${Object.entries(OBJ).filter(([k]) => k !== 'sport').map(([k, v]) => `<option value="${k}" ${P.obj === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label class="f">Séances possibles par semaine<select class="in" id="oJ">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option ${+P.jours === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`, `${back}${next()}`);
   if (st === 2) return obShell('Matériel et sports', `<label class="f">Matériel disponible</label><div class="chips" style="flex-wrap:wrap">${[['aucun', 'Rien (maison)'], ['halteres', 'Haltères / kettlebell'], ['barre', 'Barre de traction'], ['salle', 'Salle de sport'], ['piscine', 'Piscine'], ['velo', 'Vélo']].map(([k, v]) => `<button class="chip ${(P.mat || []).includes(k) ? 'on' : ''}" onclick="this.classList.toggle('on')" data-m="${k}">${v}</button>`).join('')}</div>
-    <label class="f" style="margin-top:12px">Sports que vous pratiquez (préparation spécifique)</label>${sportChips(P.pratique || [], 'oSp')}`, `${back}${next()}`);
+    <label class="f" style="margin-top:12px">Sports que vous pratiquez (préparation spécifique)</label>${sportChips(P.pratique || [], 'oSp')}<label class="f">Sport d’endurance principal (pour adapter le test cardio)<select class="in" id="oEn">${[['', 'Aucun en particulier'], ['course', '🏃 Course à pied'], ['velo', '🚴 Vélo'], ['natation', '🏊 Natation'], ['ergo', '🚣 Rameur / aviron'], ['tri', '🏊🚴🏃 Triathlon']].map(([k, l]) => `<option value="${k}" ${(P.endu || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`, `${back}${next()}`);
   if (st === 3) {
     const items = H.items || [];
     return obShell('Santé et antécédents 🩺', `<p class="mu small" style="line-height:1.5">Pour choisir des exercices sans danger pour vous. Indiquez blessures, opérations ou douleurs passées, <b>avec la date</b> : la protection diminue avec le temps et selon votre état.</p>
@@ -3971,7 +3972,7 @@ function obSave() {
     Object.assign(P, { prenom: $('#oP').value.trim().slice(0, 30), sexe: $('#oS').value, taille: T.v, poids: W.v }); }
   if (st === 1) { if (!P.start) { toast('Choisissez votre point de départ'); return false; } P.obj = $('#oO').value; P.jours = +$('#oJ').value; S.easy = P.start === 'debut' || P.start === 'peu'; }
   if (st === 3 && OB.hd) { if (!obAddH(true)) return false; }
-  if (st === 2) { P.mat = $$('#onb .chip.on[data-m]').map(b => b.dataset.m); if (!P.mat.length) P.mat = ['aucun']; P.pratique = $$(`[id^="oSp_"] .chip.on`).map(b => b.dataset.sp); }
+  if (st === 2) { P.mat = $$('#onb .chip.on[data-m]').map(b => b.dataset.m); if (!P.mat.length) P.mat = ['aucun']; P.pratique = $$(`[id^="oSp_"] .chip.on`).map(b => b.dataset.sp); if ($('#oEn')) { P.endu = $('#oEn').value; enduAddSport(); } }
   save();
 }
 function obHD() { if (!$('#hZ')) return; OB.hd = { z: $('#hZ').value, t: $('#hT').value, d: $('#hD').value, s: $('#hS').value, e: $('#hE').value }; }
@@ -7474,6 +7475,37 @@ function triPlanSave() { S.triPlan = tpCfg(); if (S.triPlan.ftp && !ftpW()) { S.
 function bikeCatalog() {
   Object.keys(TRI).forEach(d => { const p = buildTriPlan({ id: 'tri_' + d, dist: d, lvl: 2, sess: d === 'IM' || d === 'H' ? 8 : 7 }), i = PROGRAMS.findIndex(x => x.id === p.id); if (i >= 0) PROGRAMS[i] = p; else PROGRAMS.push(p); }); Object.keys(BIKE_GOAL).forEach(g => { const p = buildBikePlan({ id: 'v_' + g, goal: g, lvl: g === 'block' ? 3 : 2, weeks: 8, days: 4 }), i = PROGRAMS.findIndex(x => x.id === p.id); if (i >= 0) PROGRAMS[i] = p; else PROGRAMS.push(p); }); }
 
+/* ---------------------- TEST INITIAL : cardio adapté au sport pratiqué ---------------------- */
+/* cycliste → 20 min en watts, nageur → 400 m, rameur → 2 000 m, coureur → Cooper ; les autres gardent Cooper ou Ruffier (maison) */
+function testCardioFor() {
+  const e = S.profile.endu; if (e) return { course: 'cooper', velo: 'ftp20', natation: 'nage400', ergo: 'row2k', tri: 'cooper' }[e] || 'cooper';
+  const pr = (S.profile.pratique || []).concat(S.profile.sports || []), has = k => pr.includes(k);
+  if (has('ergo') || has('aviron')) return 'row2k'; if (has('velo') && !has('course')) return 'ftp20'; if (has('natation') && !has('course') && !has('velo')) return 'nage400';
+  return 'cooper';
+}
+/* le sport d’endurance choisi apparaît tout de suite dans « Mes sports » */
+function enduAddSport() { const e = S.profile.endu, L = e === 'tri' ? ['natation', 'velo', 'course'] : e ? [e] : []; S.profile.sports = S.profile.sports || []; L.forEach(k => { if (SPORTS[k] && !S.profile.sports.includes(k)) S.profile.sports.push(k); }); }
+const TC_OPTS = [['cooper', '🏃 Cooper 12 min'], ['vma6', '🏃 Course 6 min'], ['ftp20', '🚴 Vélo 20 min'], ['nage400', '🏊 400 m nage'], ['row2k', '🚣 2 000 m rameur'], ['ruffier', '❤️ Ruffier (maison)']];
+function testCardioChips() {
+  const rec = testCardioFor(), sp = { cooper: 'course', vma6: 'course', ftp20: 'vélo', nage400: 'natation', row2k: 'rameur' }[rec];
+  return `${S.profile.endu || (S.profile.pratique || []).length || (S.profile.sports || []).length ? `<div class="tip" style="margin-top:12px">🎯 Test choisi pour votre sport${sp ? ` (${sp})` : ''} : il mesure votre forme là où vous vous entraînez. Vous pouvez en prendre un autre.</div>` : ''}
+    <div class="chips" style="margin-top:10px;flex-wrap:wrap">${TC_OPTS.map(([k, l]) => `<button class="chip ${TS.cardio === k ? 'on' : ''}" onclick="TS.cardio='${k}';renderTest()">${l}${k === rec ? ' ⭐' : ''}</button>`).join('')}</div>`;
+}
+function testSportCardio(t) {
+  const T = CARDIO_T[t], v = TS.res.ct && TS.res.ct.t === t ? TS.res.ct.v : '';
+  return `<p class="mu small" style="margin-top:10px">${esc(T.how)}</p>${t === 'ftp20' ? '<p class="mu tiny">Pas de capteur de puissance ni de vélo qui affiche les watts ? Choisissez plutôt Cooper ou Ruffier.</p>' : ''}
+    ${T.timer ? `<div class="bigclock" id="tC">${bkClk(T.timer)}</div><button class="btn w" onclick="testTimer(${T.timer},'tC')">${ic('play')}Lancer ${T.timer / 60} min</button>` : ''}
+    <label class="f">${T.lab}<input class="in" id="tV" inputmode="${T.time ? 'text' : 'decimal'}" placeholder="ex. ${T.ph}" value="${v ? (T.time ? fmtMS(v) : v) : ''}"></label>`;
+}
+/* note de 1 à 5 avec les mêmes repères (selon le sexe et l’âge) que les tests cardio du suivi */
+function testSportScore(ct, sc, sx) {
+  const T = CARDIO_T[ct.t], a = TM_AGE(), info = {};
+  if (ct.t === 'ftp20') { const bw = bodyKg() || +S.profile.poids || 70; info.ftp = Math.round(ct.v * .95); info.wkg = Math.round(info.ftp / bw * 100) / 100; sc.cardio = bandHi(info.wkg, T[sx].map(x => x * (1 - .07 * a))); S.perf = S.perf || {}; S.perf.ftp = info.ftp; }
+  else if (T.hi) { sc.cardio = bandHi(ct.v, T[sx].map(x => x * (1 - .07 * a))); info.vma = ct.v / 100; S.perf = S.perf || {}; S.perf.vma = Math.round(info.vma * 10) / 10; }
+  else { sc.cardio = bandLo(ct.v, T[sx].map(x => x * (1 + .07 * a))); info.p = ct.t === 'row2k' ? `${fmtMS(ct.v / 4)} /500 m` : `${fmtMS(ct.v / 4)} /100 m`; }
+  return info;
+}
+
 </script>
 <script>
 const APEX_ID = 'apexfit-rinate83-7f3c9e'; // empreinte de l’auteur original
@@ -9229,6 +9261,7 @@ function renderTest() {
       <label class="f">Objectif principal<select class="in" id="tO">${Object.entries(OBJ).map(([k, v]) => `<option value="${k}" ${P.obj === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label class="f">Séances possibles par semaine<select class="in" id="tJ">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option ${+P.jours === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="f">Vous pratiquez un sport ? (préparation spécifique)</label>${sportChips(P.pratique || [], 'tSp')}
+      <label class="f">Sport d’endurance principal (pour adapter le test cardio)<select class="in" id="tEn">${[['', 'Aucun en particulier'], ['course', '🏃 Course à pied'], ['velo', '🚴 Vélo'], ['natation', '🏊 Natation'], ['ergo', '🚣 Rameur / aviron'], ['tri', '🏊🚴🏃 Triathlon']].map(([k, l]) => `<option value="${k}" ${(P.endu || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="f">Matériel disponible</label><div class="chips" style="flex-wrap:wrap">${[['aucun', 'Rien (maison)'], ['halteres', 'Haltères / kettlebell'], ['barre', 'Barre de traction'], ['salle', 'Salle de sport'], ['piscine', 'Piscine'], ['velo', 'Vélo']].map(([k, v]) => `<button class="chip ${P.mat.includes(k) ? 'on' : ''}" onclick="this.classList.toggle('on')" data-m="${k}">${v}</button>`).join('')}</div>
       <div class="tip" style="margin-top:14px">⚠️ En cas de problème de santé, de douleur ou de reprise après une longue pause, demandez l’avis d’un médecin avant les tests d’effort maximal.</div>`,
     `<span></span><button class="btn pri" onclick="saveTestProfile()">Continuer</button>`);
@@ -9243,8 +9276,9 @@ function renderTest() {
     let body = `${testRestHTML(t, ti)}${testNote(t)}${mvImg(t.img || t.mv, 'big')}<p>${esc(t.how)}</p>${m && !t.img ? `<button class="btn sm" onclick="openMv('${m.id}',1)">${ic('info')}Technique : ${esc(m.n)}</button>` : ''}${t.f_note && P.sexe === 'f' ? `<p class="mu small">${t.f_note}</p>` : ''}`;
     if (t.choices) body += `<div class="choice">${t.choices.map((c, i) => `<button class="btn ${v === i ? 'on' : ''}" onclick="TS.res.${t.id}=${i};renderTest()">${c}</button>`).join('')}</div>`;
     else if (t.cardio) {
-      body += `<div class="seg" style="margin-top:14px"><button class="${TS.cardio === 'cooper' ? 'on' : ''}" onclick="TS.cardio='cooper';renderTest()">🏃 Cooper 12 min</button><button class="${TS.cardio === 'ruffier' ? 'on' : ''}" onclick="TS.cardio='ruffier';renderTest()">❤️ Ruffier (maison)</button></div>`;
-      body += TS.cardio === 'cooper' ? `<p class="mu small">Sur une piste ou un parcours mesuré (montre GPS), courez à allure régulière le plus loin possible en 12 minutes. Marcher est autorisé.</p><div class="bigclock" id="tC">12:00</div><button class="btn w" onclick="testTimer(720,'tC')">${ic('play')}Lancer 12 min</button>
+      if (!TS.cardioSet) { TS.cardioSet = 1; if (TS.cardio !== 'ruffier') TS.cardio = testCardioFor(); }
+      body += testCardioChips();
+      body += CARDIO_T[TS.cardio] ? testSportCardio(TS.cardio) : TS.cardio === 'cooper' ? `<p class="mu small">Sur une piste ou un parcours mesuré (montre GPS), courez à allure régulière le plus loin possible en 12 minutes. Marcher est autorisé.</p><div class="bigclock" id="tC">12:00</div><button class="btn w" onclick="testTimer(720,'tC')">${ic('play')}Lancer 12 min</button>
           <label class="f">Distance parcourue (mètres)<input class="in" type="number" inputmode="numeric" id="tV" value="${TS.res.cooper || ''}" placeholder="2300"></label>`
         : `<ol class="how"><li>Allongé 5 min au calme, comptez votre pouls 15 s puis × 4 → <b>P0</b>.</li><li>Debout, 30 squats complets en 45 s (un au bip toutes les 1,5 s).</li><li>Aussitôt, debout : pouls 15 s × 4 → <b>P1</b>.</li><li>Allongé, 1 minute après la fin des squats : pouls 15 s × 4 → <b>P2</b>.</li></ol>
           <div class="card" style="text-align:center"><div class="bigclock" id="rgStart" style="font-size:22px;margin:0 0 8px">Test guidé pas à pas</div><div id="rgBox"></div><button class="btn pri w" style="margin-top:8px" onclick="ruffierGuide()">${ic('play')}Démarrer le test guidé (bips + minuteurs)</button></div>
@@ -9263,12 +9297,12 @@ function renderTest() {
 }
 function saveTestProfile() {
   const P = S.profile; if (!birthRead('tA')) return; P.prenom = $('#tP').value.trim(); P.sexe = $('#tS').value; P.poids = +$('#tW').value || ''; P.taille = +$('#tH').value || ''; P.obj = $('#tO').value; P.jours = +$('#tJ').value;
-  P.pratique = pickedSports('tSp');
+  P.pratique = pickedSports('tSp'); if ($('#tEn')) { P.endu = $('#tEn').value; enduAddSport(); }
   P.mat = $$('#live .chip.on[data-m]').map(b => b.dataset.m); if (!P.mat.length) P.mat = ['aucun']; save(); TS.step++; renderTest();
 }
 function saveTestValue(ti) {
   const t = TESTS[ti];
-  if (t.cardio) { if (TS.cardio === 'cooper') { const v = +$('#tV').value; if (!v) return toast('Indiquez la distance (ou passez au test Ruffier)'); TS.res.cooper = v; delete TS.res.ruffier; } else { const a = [+$('#r0').value, +$('#r1').value, +$('#r2').value]; if (a.some(x => !x)) return toast('Indiquez les 3 mesures de pouls'); TS.res.ruffier = a; TS.res.montre = $('#rW').checked; delete TS.res.cooper; } }
+  if (t.cardio) { if (CARDIO_T[TS.cardio]) { const T = CARDIO_T[TS.cardio], raw = $('#tV').value, v = T.time ? ivParse(raw, 'course') : +String(raw).replace(',', '.'); if (!v) return toast(T.time ? 'Indiquez le temps, par ex. ' + T.ph : 'Indiquez votre résultat'); TS.res.ct = { t: TS.cardio, v }; delete TS.res.cooper; delete TS.res.ruffier; } else if (TS.cardio === 'cooper') { const v = +$('#tV').value; if (!v) return toast('Indiquez la distance (ou passez au test Ruffier)'); TS.res.cooper = v; delete TS.res.ruffier; delete TS.res.ct; } else { const a = [+$('#r0').value, +$('#r1').value, +$('#r2').value]; if (a.some(x => !x)) return toast('Indiquez les 3 mesures de pouls'); TS.res.ruffier = a; TS.res.montre = $('#rW').checked; delete TS.res.cooper; delete TS.res.ct; } }
   else if (!t.choices) { const v = $('#tV').value; if (v === '' && !t.optional) return toast('Indiquez votre résultat'); if (v !== '') TS.res[t.id] = +v; else delete TS.res[t.id]; }
   else if (TS.res[t.id] == null) return toast('Choisissez une réponse');
   TS.step++; renderTest();
@@ -9287,6 +9321,7 @@ function scoreTest(res) {
   if (res.gainage != null) sc.gainage = band(res.gainage, adj(T('gainage')[sx]));
   if (res.souplesse != null) sc.souplesse = res.souplesse + 1;
   if (res.cooper) { sc.cardio = band(res.cooper, COOPER[sx].map(v => v - Math.round(100 * Math.max(0, (age - 30) / 10)))); info.vo2 = Math.max(10, (res.cooper - 504.9) / 44.73); info.vma = res.cooper / 200 * 1.05; }
+  if (res.ct && CARDIO_T[res.ct.t]) Object.assign(info, testSportScore(res.ct, sc, sx));
   const warn = [];
   if (res.ruffier) {
     const [a, b, c] = res.ruffier, ix = (a + b + c - 200) / 10, dk = ((b - 70) + 2 * (c - a)) / 10; info.ruffier = ix; info.dickson = dk;
@@ -9305,7 +9340,7 @@ function testResultHTML(r, fresh) {
     <div class="card"><canvas id="radar" class="ch" height="300"></canvas>${Object.entries(QUAL).filter(([k]) => sc[k]).map(([k, v]) => `<div class="score"><span>${v}</span><div class="pbar"><i style="width:${sc[k] * 20}%"></i></div><b style="width:78px;text-align:right;font-size:13px">${r.elite && r.elite[k] && sc[k] >= 5 ? 'Élite 🏅' : word[sc[k]]}</b></div><div class="mu tiny" style="margin:-4px 0 6px">${r.elite && r.elite[k] && sc[k] >= 5 ? 'au niveau des sportifs très entraînés' : PCTL[sc[k]]}</div>`).join('')}</div>${(r.warn || []).map(w => `<div class="tip" style="border-color:rgba(245,158,11,.5)">⚠️ ${w}</div>`).join('')}`;
   const I = r.info, R = r.res;
   h += `<div class="card"><b>Vos mesures</b><div class="mu small" style="margin-top:6px;line-height:1.7">${R.pompes != null ? `Pompes : <b>${R.pompes}</b> · ` : ''}${R.squats != null ? `Squats/min : <b>${R.squats}</b> · ` : ''}${R.gainage != null ? `Gainage : <b>${R.gainage} s</b> · ` : ''}${R.tractions != null ? `Tractions : <b>${R.tractions}</b> · ` : ''}${R.souplesse != null ? `Souplesse : <b>${TESTS.find(t => t.id === 'souplesse').choices[R.souplesse]}</b>` : ''}
-    ${R.cooper ? `<br>Cooper : <b>${R.cooper} m</b> → VO₂max estimée <b>${I.vo2.toFixed(0)}</b> ml/kg/min · VMA ≈ <b>${I.vma.toFixed(1)} km/h</b>` : ''}${I.ruffier != null ? `<br>Indice de Ruffier : <b>${I.ruffier.toFixed(1)}</b> (repère : 0 à 5 bon, 5 à 10 moyen, plus de 10 faible)${I.dickson != null ? ` · Dickson : <b>${I.dickson.toFixed(1)}</b>` : ''} — pouls ${R.ruffier.join(' / ')}${R.montre ? ' (montre)' : ''}` : ''}${I.imc ? `<br>IMC : <b>${I.imc.toFixed(1)}</b>` : ''}</div></div>`;
+    ${R.ct && CARDIO_T[R.ct.t] ? `<br>${CARDIO_T[R.ct.t].ic} ${esc(CARDIO_T[R.ct.t].n)} : <b>${CARDIO_T[R.ct.t].fmt(R.ct.v)}</b>${I.ftp ? ` → FTP ≈ <b>${I.ftp} W</b> (${String(I.wkg).replace('.', ',')} W/kg)` : I.vma ? ` → VMA ≈ <b>${I.vma.toFixed(1)} km/h</b>` : I.p ? ` → <b>${I.p}</b>` : ''}` : ''}${R.cooper ? `<br>Cooper : <b>${R.cooper} m</b> → VO₂max estimée <b>${I.vo2.toFixed(0)}</b> ml/kg/min · VMA ≈ <b>${I.vma.toFixed(1)} km/h</b>` : ''}${I.ruffier != null ? `<br>Indice de Ruffier : <b>${I.ruffier.toFixed(1)}</b> (repère : 0 à 5 bon, 5 à 10 moyen, plus de 10 faible)${I.dickson != null ? ` · Dickson : <b>${I.dickson.toFixed(1)}</b>` : ''} — pouls ${R.ruffier.join(' / ')}${R.montre ? ' (montre)' : ''}` : ''}${I.imc ? `<br>IMC : <b>${I.imc.toFixed(1)}</b>` : ''}</div></div>`;
   if (I.vma) h += `<div class="card"><b>🏃 Vos allures d’entraînement</b><div class="mu small" style="margin-top:6px;line-height:1.8">Endurance fondamentale (70 % VMA) : <b>${pace(60 / (I.vma * .7))}/km</b><br>Seuil (85 %) : <b>${pace(60 / (I.vma * .85))}/km</b><br>Fractionné court (100 %) : <b>${pace(60 / I.vma)}/km</b> · 400 m en <b>${mmss(400 / (I.vma / 3.6))}</b></div></div>`;
   h += `<div class="card"><b>💡 Analyse</b><p class="small" style="line-height:1.55">Point fort : <b>${QUAL[strong[0]]}</b>. À améliorer en priorité : <b>${QUAL[weak[0]]}</b>.
     ${weak[0] === 'cardio' ? 'Ajoutez 2 séances d’endurance fondamentale par semaine.' : weak[0] === 'souplesse' ? 'Ajoutez 10 min de mobilité après chaque séance (programme Mobilité).' : weak[0] === 'gainage' ? 'Terminez chaque séance par 3 séries de gainage.' : 'Les séances de renforcement de votre programme cibleront ce point.'}</p></div>`;

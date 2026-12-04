@@ -235,3 +235,34 @@ function triPlanSave() { S.triPlan = tpCfg(); if (S.triPlan.ftp && !ftpW()) { S.
 /* catalogue : les 8 programmes vélo (niveau intermédiaire par défaut, adaptables) */
 function bikeCatalog() {
   Object.keys(TRI).forEach(d => { const p = buildTriPlan({ id: 'tri_' + d, dist: d, lvl: 2, sess: d === 'IM' || d === 'H' ? 8 : 7 }), i = PROGRAMS.findIndex(x => x.id === p.id); if (i >= 0) PROGRAMS[i] = p; else PROGRAMS.push(p); }); Object.keys(BIKE_GOAL).forEach(g => { const p = buildBikePlan({ id: 'v_' + g, goal: g, lvl: g === 'block' ? 3 : 2, weeks: 8, days: 4 }), i = PROGRAMS.findIndex(x => x.id === p.id); if (i >= 0) PROGRAMS[i] = p; else PROGRAMS.push(p); }); }
+
+/* ---------------------- TEST INITIAL : cardio adapté au sport pratiqué ---------------------- */
+/* cycliste → 20 min en watts, nageur → 400 m, rameur → 2 000 m, coureur → Cooper ; les autres gardent Cooper ou Ruffier (maison) */
+function testCardioFor() {
+  const e = S.profile.endu; if (e) return { course: 'cooper', velo: 'ftp20', natation: 'nage400', ergo: 'row2k', tri: 'cooper' }[e] || 'cooper';
+  const pr = (S.profile.pratique || []).concat(S.profile.sports || []), has = k => pr.includes(k);
+  if (has('ergo') || has('aviron')) return 'row2k'; if (has('velo') && !has('course')) return 'ftp20'; if (has('natation') && !has('course') && !has('velo')) return 'nage400';
+  return 'cooper';
+}
+/* le sport d’endurance choisi apparaît tout de suite dans « Mes sports » */
+function enduAddSport() { const e = S.profile.endu, L = e === 'tri' ? ['natation', 'velo', 'course'] : e ? [e] : []; S.profile.sports = S.profile.sports || []; L.forEach(k => { if (SPORTS[k] && !S.profile.sports.includes(k)) S.profile.sports.push(k); }); }
+const TC_OPTS = [['cooper', '🏃 Cooper 12 min'], ['vma6', '🏃 Course 6 min'], ['ftp20', '🚴 Vélo 20 min'], ['nage400', '🏊 400 m nage'], ['row2k', '🚣 2 000 m rameur'], ['ruffier', '❤️ Ruffier (maison)']];
+function testCardioChips() {
+  const rec = testCardioFor(), sp = { cooper: 'course', vma6: 'course', ftp20: 'vélo', nage400: 'natation', row2k: 'rameur' }[rec];
+  return `${S.profile.endu || (S.profile.pratique || []).length || (S.profile.sports || []).length ? `<div class="tip" style="margin-top:12px">🎯 Test choisi pour votre sport${sp ? ` (${sp})` : ''} : il mesure votre forme là où vous vous entraînez. Vous pouvez en prendre un autre.</div>` : ''}
+    <div class="chips" style="margin-top:10px;flex-wrap:wrap">${TC_OPTS.map(([k, l]) => `<button class="chip ${TS.cardio === k ? 'on' : ''}" onclick="TS.cardio='${k}';renderTest()">${l}${k === rec ? ' ⭐' : ''}</button>`).join('')}</div>`;
+}
+function testSportCardio(t) {
+  const T = CARDIO_T[t], v = TS.res.ct && TS.res.ct.t === t ? TS.res.ct.v : '';
+  return `<p class="mu small" style="margin-top:10px">${esc(T.how)}</p>${t === 'ftp20' ? '<p class="mu tiny">Pas de capteur de puissance ni de vélo qui affiche les watts ? Choisissez plutôt Cooper ou Ruffier.</p>' : ''}
+    ${T.timer ? `<div class="bigclock" id="tC">${bkClk(T.timer)}</div><button class="btn w" onclick="testTimer(${T.timer},'tC')">${ic('play')}Lancer ${T.timer / 60} min</button>` : ''}
+    <label class="f">${T.lab}<input class="in" id="tV" inputmode="${T.time ? 'text' : 'decimal'}" placeholder="ex. ${T.ph}" value="${v ? (T.time ? fmtMS(v) : v) : ''}"></label>`;
+}
+/* note de 1 à 5 avec les mêmes repères (selon le sexe et l’âge) que les tests cardio du suivi */
+function testSportScore(ct, sc, sx) {
+  const T = CARDIO_T[ct.t], a = TM_AGE(), info = {};
+  if (ct.t === 'ftp20') { const bw = bodyKg() || +S.profile.poids || 70; info.ftp = Math.round(ct.v * .95); info.wkg = Math.round(info.ftp / bw * 100) / 100; sc.cardio = bandHi(info.wkg, T[sx].map(x => x * (1 - .07 * a))); S.perf = S.perf || {}; S.perf.ftp = info.ftp; }
+  else if (T.hi) { sc.cardio = bandHi(ct.v, T[sx].map(x => x * (1 - .07 * a))); info.vma = ct.v / 100; S.perf = S.perf || {}; S.perf.vma = Math.round(info.vma * 10) / 10; }
+  else { sc.cardio = bandLo(ct.v, T[sx].map(x => x * (1 + .07 * a))); info.p = ct.t === 'row2k' ? `${fmtMS(ct.v / 4)} /500 m` : `${fmtMS(ct.v / 4)} /100 m`; }
+  return info;
+}
