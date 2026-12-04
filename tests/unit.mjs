@@ -533,5 +533,17 @@ await t('test initial : cardio adapté au sport pratiqué et noté avec les mêm
   sc = {}; testSportScore({ t: 'row2k', v: 500 }, sc, 'h'); assert.equal(sc.cardio, 3);
   Object.assign(P, keep);
 });
+await t('chiffres connus : saisie directe → zones, résultats de test, 1RM et niveau', () => {
+  const keep = { tests: S().tests.slice(), tmods: (S().tmods || []).slice(), perf: { ...(S().perf || {}) } };
+  S().profile.sexe = 'h'; S().profile.age = 30; S().profile.poids = 75; S().body = [];
+  const vals = { fcmax: '188', fcrep: '48', vo2: '', vma: '', rt: '38:30', rd: '10', ftp: '300', n400: '6:40', r2k: '', squat: '140', dc: '100', sdt: '', dm: '', trac: '15', pomp: '50' };
+  const $0 = globalThis.$, r0 = globalThis.render, c0 = globalThis.closeSheet; globalThis.render = () => {}; globalThis.closeSheet = () => {};
+  globalThis.$ = sel => { const k = String(sel).replace('#kn_', ''); return String(sel).startsWith('#kn_') ? (k in vals ? { value: vals[k], closest: () => ({ firstChild: { textContent: k } }) } : null) : $0(sel); };
+  try { knownSave(); } finally { globalThis.$ = $0; globalThis.render = r0; globalThis.closeSheet = c0; }
+  assert.equal(S().perf.ftp, 300); assert.equal(S().perf.fcmax, 188); assert.ok(S().perf.vma > 17 && S().perf.vma < 18.5, 'vma ' + S().perf.vma);
+  const tm = S().tmods.filter(m => m.src === 'saisie'); assert.ok(tm.some(m => m.t === 'ftp20') && tm.some(m => m.t === 'nage400') && tm.some(m => m.k === 'force' && m.res.squat.e1 === 140));
+  const T = S().tests.at(-1); assert.equal(T.src, 'saisie'); assert.ok(T.scores.cardio >= 4 && T.scores.force_bas >= 4 && T.level >= 2, JSON.stringify(T.scores));
+  S().tests = keep.tests; S().tmods = keep.tmods; S().perf = keep.perf;
+});
 console.log(`\n${ok} tests réussis`);
 

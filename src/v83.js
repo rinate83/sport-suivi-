@@ -266,3 +266,49 @@ function testSportScore(ct, sc, sx) {
   else { sc.cardio = bandLo(ct.v, T[sx].map(x => x * (1 + .07 * a))); info.p = ct.t === 'row2k' ? `${fmtMS(ct.v / 4)} /500 m` : `${fmtMS(ct.v / 4)} /100 m`; }
   return info;
 }
+
+/* ---------------------- « Je connais déjà mes chiffres » : saisie directe pour les sportifs ----------------------
+   FTP, VMA ou chronos de course, natation, rameur, VO2max de la montre, FC max / repos, 1RM et tractions / pompes max.
+   Tout est rangé comme un vrai test : zones, allures, charges de départ et programmes s’adaptent sans refaire d’effort. */
+const KN_RUN = [[5, '5 km', .93], [10, '10 km', .89], [21.1, 'Semi-marathon', .84], [42.2, 'Marathon', .78]];
+function knownStats() {
+  const p = perf(), f = (id, lab, ph, v, mode = 'decimal') => `<label class="f">${lab}<input class="in" id="kn_${id}" inputmode="${mode}" placeholder="${ph}" value="${v || ''}"></label>`;
+  const e1 = mv => { const m = tmList('force').filter(x => x.res[mv]).at(-1); return m ? Math.round(m.res[mv].e1) : ''; };
+  sheet(`<h2>✍️ J’ai déjà mes chiffres</h2><p class="mu small">Vous êtes sportif et connaissez vos valeurs ? Entrez celles que vous avez (toutes sont facultatives) : l’appli s’en sert comme d’un test pour vos zones, allures, charges et programmes. Mettez des valeurs <b>récentes</b> (moins de 3 mois).</p>
+    <h3 class="sec">❤️ Cœur</h3><div class="grid2">${f('fcmax', 'FC max', '190', S.perf && S.perf.fcmax, 'numeric')}${f('fcrep', 'FC au repos', '52', p.fcrep, 'numeric')}</div>${f('vo2', 'VO₂max (montre ou labo, ml/kg/min)', '52', S.perf && S.perf.vo2)}
+    <h3 class="sec">🏃 Course</h3><div class="grid2">${f('vma', 'VMA (km/h)', '16,5', S.perf && S.perf.vma)}<div></div>
+      <label class="f">ou un chrono récent<select class="in" id="kn_rd">${KN_RUN.map(([d, n]) => `<option value="${d}" ${d === 10 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>${f('rt', 'Temps (h:mm:ss)', '45:00', '', 'text')}</div>
+    <h3 class="sec">🚴 Vélo</h3><div class="grid2">${f('ftp', 'FTP (watts)', '250', p.ftp, 'numeric')}<div></div></div>
+    <h3 class="sec">🏊 Natation · 🚣 Rameur</h3><div class="grid2">${f('n400', '400 m nage libre', '7:30', '', 'text')}${f('r2k', '2 000 m rameur', '7:40', '', 'text')}</div>
+    <h3 class="sec">🏋️ Force (1RM = charge max sur 1 répétition)</h3><div class="grid2">${f('squat', 'Squat 1RM (kg)', '100', e1('squat'))}${f('dc', 'Développé couché 1RM', '80', e1('dc'))}${f('sdt', 'Soulevé de terre 1RM', '130', e1('sdt'))}${f('dm', 'Développé militaire 1RM', '50', e1('dm'))}
+      ${f('trac', 'Tractions max (rép.)', '12', '', 'numeric')}${f('pomp', 'Pompes max (rép.)', '40', '', 'numeric')}</div>
+    <p class="mu tiny">Vous connaissez plutôt une série (ex. 90 kg × 5) ? Faites le test de force guidé : l’appli estime le 1RM.</p>
+    <button class="btn pri w" style="margin-top:10px" onclick="knownSave()">${ic('check')}Enregistrer mes chiffres</button>`);
+}
+function knownSave() {
+  const num = (id, a, b) => { const e = $('#kn_' + id); if (!e || !String(e.value).trim()) return null; const v = +String(e.value).replace(',', '.'); if (!(v >= a && v <= b)) throw new Error(e.closest('label').firstChild.textContent.trim()); return v; };
+  const tim = (id, a, b) => { const e = $('#kn_' + id); if (!e || !String(e.value).trim()) return null; const v = triSec(e.value); if (!(v >= a && v <= b)) throw new Error(e.closest('label').firstChild.textContent.trim()); return v; };
+  let V; try { V = { fcmax: num('fcmax', 120, 230), fcrep: num('fcrep', 30, 110), vo2: num('vo2', 20, 95), vma: num('vma', 8, 26), rt: tim('rt', 600, 8 * 3600), ftp: num('ftp', 60, 600), n400: tim('n400', 200, 1800), r2k: tim('r2k', 330, 1200),
+    squat: num('squat', 10, 450), dc: num('dc', 10, 350), sdt: num('sdt', 10, 500), dm: num('dm', 5, 250), trac: num('trac', 0, 80), pomp: num('pomp', 0, 200) }; }
+  catch (e) { return toast('Valeur improbable : ' + e.message, 4000); }
+  if (V.rt && !V.vma) { const d = +$('#kn_rd').value, k = KN_RUN.find(x => x[0] === d)[2]; V.vma = Math.round(d / (V.rt / 3600) / k * 10) / 10; }
+  if (!Object.values(V).some(v => v != null)) return toast('Entrez au moins une valeur');
+  const P = S.perf = S.perf || {}, bw = bodyKg() || +S.profile.poids || 0, sx = S.profile.sexe === 'f' ? 'f' : 'h', push = o => { S.tmods = S.tmods || []; S.tmods.push({ id: uid(), date: today(), src: 'saisie', ...o }); };
+  ['fcmax', 'fcrep', 'vo2', 'vma', 'ftp'].forEach(k => { if (V[k] != null) P[k] = V[k]; });
+  /* chaque valeur cardio devient un résultat de test (mêmes repères que les tests guidés) */
+  const card = []; if (V.vma) card.push({ t: 'vma6', v: Math.round(V.vma * 100) }); if (V.ftp) card.push({ t: 'ftp20', v: Math.round(V.ftp / .95) }); if (V.n400) card.push({ t: 'nage400', v: V.n400 }); if (V.r2k) card.push({ t: 'row2k', v: V.r2k });
+  card.forEach(c => { const sc = {}, info = testSportScore(c, sc, sx); push({ k: 'cardio', t: c.t, res: { v: c.v, ...info }, sc: sc.cardio }); });
+  const res = {}; ['squat', 'dc', 'sdt', 'dm'].forEach(mv => { if (V[mv]) res[mv] = { kg: V[mv], reps: 1, e1: V[mv], s: strScore(mv, V[mv], bw) }; });
+  if (Object.keys(res).length) push({ k: 'force', eq: 'salle', bw, res, sc: Math.round(Object.values(res).reduce((a, x) => a + x.s, 0) / Object.keys(res).length) });
+  /* niveau global : comme le test de départ, avec ce qui a été saisi */
+  const tr = {}; if (V.pomp != null) tr.pompes = V.pomp; if (V.trac != null) tr.tractions = V.trac;
+  const best = card.map(c => { const sc = {}; testSportScore(c, sc, sx); return [sc.cardio, c]; }).sort((a, b) => b[0] - a[0])[0]; if (best) tr.ct = best[1]; else if (V.vo2) tr.cooper = Math.round(V.vo2 * 44.73 + 504.9);
+  const r = scoreTest(tr), sc = r.scores;
+  if (res.squat || res.sdt) sc.force_bas = Math.max(...[res.squat, res.sdt].filter(Boolean).map(x => x.s));
+  const up = [res.dc, res.dm].filter(Boolean).map(x => x.s); if (up.length) sc.force_haut = sc.force_haut ? Math.round((sc.force_haut + Math.max(...up)) / 2) : Math.max(...up);
+  const vals = Object.values(sc);
+  if (vals.length) { r.avg = vals.reduce((a, b) => a + b, 0) / vals.length; const mn = Math.min(...vals); r.level = r.avg >= 3.9 && mn >= 3 && vals.length >= 3 ? 3 : r.avg >= 2.8 ? 2 : 1; if (r.level === 3 && r.avg >= 4.6 && Object.keys(r.elite || {}).length >= 1) r.level = 4; r.levelTxt = NIV[r.level];
+    S.tests.push({ date: today(), age: +S.profile.age || null, ...r, src: 'saisie' }); }
+  S.skipTest = true; save(); closeSheet(); render(); try { syncSoon(true); } catch (e) {}
+  toast(`✅ Chiffres enregistrés${vals.length ? ' · niveau ' + r.levelTxt : ''} : zones, allures et charges mises à jour`, 4500);
+}

@@ -35,6 +35,7 @@ function secondMob() { const p = PROGRAMS.find(x => x.id === 'mob') || PROGRAMS.
 // ---------- Recherche dans toute l’appli ----------
 const srchNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, ' ');
 const FEAT = [
+  ['✍️', 'Entrer mes chiffres connus', 'ftp vma vo2max 1rm fc max repos chrono statistiques saisir test sportif', 'knownStats()'], ['🚴', 'Créer une séance vélo', 'velo intervalles zwift watts ftp seance structuree', 'bkBuilder()'], ['🏊', 'Préparer un triathlon', 'triathlon ironman 70.3 olympique sprint preparation plan', 'triPlanForm()'],
   ['🎨', 'Couleur de l’appli', 'theme couleur rouge bleu vert violet orange rose personnaliser apparence', "go('profil');setTimeout(()=>{try{goFold('reg')}catch(e){}},50)"], ['🛰️', 'Sortie GPS', 'course velo marche ski trace carte vitesse allure', 'gpsSheet()'], ['🧭', 'Suivre un parcours', 'gpx itineraire trace fantome refaire', 'rtPick()'], ['👻', 'Courir contre mon fantôme', 'record parcours ghost', 'rtPick()'],
   ['⚡', 'Fractionné guidé', 'intervalles vma 400 1000 fractionne', 'ivSheet()'], ['📥', 'Cartes hors ligne', 'telecharger carte sans reseau montagne', 'offSheet()'], ['🔊', 'Annonces vocales', 'voix kilometre audio', "vocSheet('course')"],
   ['📊', 'Indicateurs GPS', 'ecran donnees vitesse personnaliser', "gmSheet('course')"], ['▶️', 'Séance libre', 'demarrer commencer muscu chrono series', 'startPicker()'], ['⚡', 'Séance du jour', '20 40 60 minutes rapide', 'dayPlanSheet()'],
