@@ -8,7 +8,7 @@
 <div class="card"><b>En bref</b> : pas de compte, pas de publicité, pas de mesure d’audience, pas de cookies. Par défaut, <b>toutes vos données restent sur votre téléphone</b>. Rien n’est envoyé sans une action et un accord de votre part. Les sauvegardes en ligne et les données partagées avec un coach sont <b>chiffrées sur votre téléphone</b> : personne d’autre ne peut les lire, pas même l’éditeur.</div>
 
 <h2>1. Qui est responsable ?</h2>
-<p>Le responsable du traitement est l’éditeur de Bogatyr, développeur indépendant (personne physique, à titre non professionnel). Contact pour toute question ou demande sur vos données : <a href="https://github.com/rinate83/sport-suivi-/issues">formulaire de contact (GitHub)</a>. Voir aussi les <a href="mentions-legales.html">mentions légales</a>.</p>
+<p>Le responsable du traitement est l’éditeur de Bogatyr, développeur indépendant (personne physique, à titre non professionnel). Contact pour toute question ou demande sur vos données : <a href="https://github.com/rinate83/sport-suivi-/issues">formulaire de contact (GitHub)</a>. Voir aussi les <a href="mentions-legales.html">mentions légales</a> et les <a href="cgu.html">conditions d’utilisation</a>.</p>
 
 <h2>2. Données sur votre téléphone</h2>
 <p>Profil (prénom, date de naissance, sexe, taille, poids), objectifs, séances, mesures, photos, tracés GPS, tests, profil santé (douleurs, antécédents déclarés, forme du jour) et réglages sont enregistrés <b>uniquement dans la mémoire de votre navigateur</b> (stockage local et IndexedDB). L’éditeur n’y a pas accès. Vous pouvez les exporter (fichier de sauvegarde, chiffrable par mot de passe) ou les effacer à tout moment dans <i>Profil › Données</i>.</p>
@@ -18,7 +18,7 @@
 <tr><th>Fonction</th><th>Données</th><th>Pourquoi</th><th>Base légale</th><th>Durée</th></tr>
 <tr><td>☁️ Sauvegarde en ligne</td><td>Toutes vos données hors photos, <b>chiffrées sur le téléphone</b> (AES-256) avec votre code secret. Le serveur ne voit qu’un bloc illisible, sa taille et sa date.</td><td>Retrouver vos données sur un autre téléphone</td><td>Consentement explicite (art. 6.1.a et 9.2.a RGPD)</td><td>Jusqu’à l’arrêt, ou 13 mois sans utilisation</td></tr>
 <tr><td>🔔 Rappels</td><td>Adresse technique de notification du téléphone, fuseau horaire, jours et heures de rappel. Aucune donnée de santé.</td><td>Vous envoyer vos rappels</td><td>Consentement</td><td>Jusqu’à la désactivation, ou 13 mois</td></tr>
-<tr><td>🏆 Groupes et classement</td><td>Pseudo, avatar, chiffres d’entraînement (séances et minutes de la semaine, XP, rang, série, succès). Jamais de santé, de poids ni de nom. Les activités Strava n’y sont jamais comptées.</td><td>Vous comparer à vos amis</td><td>Consentement</td><td>Jusqu’à la suppression, ou 13 mois sans connexion</td></tr>
+<tr><td>🏆 Groupes et classement</td><td>Pseudo, avatar, identifiant aléatoire, chiffres d’entraînement (séances et minutes de la semaine, XP, rang, série, succès). Jamais de santé, de poids ni de nom. Les activités Strava n’y sont jamais comptées.</td><td>Vous comparer à vos amis</td><td>Consentement</td><td>Jusqu’à la suppression, ou 13 mois sans connexion</td></tr>
 <tr><td>🧑‍🏫 Coach</td><td>Les informations que vous cochez, <b>chiffrées</b> avec la clé du code de votre coach. Seul votre coach peut les lire.</td><td>Être suivi par un coach</td><td>Consentement</td><td>Jusqu’à ce que vous quittiez le coach, ou 13 mois</td></tr>
 <tr><td>🟧 Strava</td><td>Jetons d’accès Strava, identifiant et prénom de l’athlète. Les activités sont lues puis copiées <b>sur votre téléphone</b> ; elles ne sont pas gardées sur le serveur.</td><td>Importer vos activités automatiquement</td><td>Consentement</td><td>Jusqu’à la déconnexion, ou 13 mois</td></tr>
 <tr><td>🤖 Coach IA</td><td>Vos questions et un résumé de votre entraînement (sans prénom ; santé seulement si vous l’autorisez), envoyés <b>directement depuis votre téléphone</b> au fournisseur d’IA dont vous avez saisi la clé (Google Gemini, Groq, OpenRouter…). L’éditeur ne voit rien passer.</td><td>Analyses et conseils personnalisés</td><td>Consentement</td><td>Selon les conditions du fournisseur choisi. Avec l’offre gratuite de Google, les échanges peuvent servir à améliorer ses produits.</td></tr>
@@ -37,8 +37,8 @@
 </ul>
 <p>Ces transferts hors de l’Union européenne s’appuient sur le cadre de protection des données UE–États-Unis (Data Privacy Framework) et/ou les clauses contractuelles types des prestataires. Comme tout site web, les hébergeurs reçoivent techniquement l’adresse IP de votre appareil. Le serveur s’en sert seulement, en mémoire et quelques minutes, pour limiter les abus ; les journaux techniques de Cloudflare sont conservés quelques jours au maximum pour la sécurité et le diagnostic.</p>
 
-<h2>6. Sécurité</h2>
-<p>Connexion chiffrée (HTTPS) ; chiffrement de bout en bout des sauvegardes et des données coach (AES-256-GCM, clé dérivée de votre code, jamais transmise) ; identifiants aléatoires sans lien avec votre identité ; limitation du nombre de requêtes ; code source ouvert et vérifiable.</p>
+<h2>6. Sécurité et modération</h2>
+<p>Connexion chiffrée (HTTPS) ; chiffrement de bout en bout des sauvegardes et des données coach (AES-256-GCM, clé dérivée de votre code, jamais transmise) ; identifiants aléatoires sans lien avec votre identité ; limitation du nombre de requêtes ; code source ouvert et vérifiable. Les pseudos injurieux sont refusés automatiquement ; un signalement (enregistré 30 jours au maximum) par 3 personnes différentes remplace un pseudo.</p>
 
 <h2>7. Vos droits</h2>
 <p>Vous disposez des droits d’accès, de rectification, d’effacement, de portabilité, de limitation, d’opposition et de retrait du consentement à tout moment, directement dans l’appli :</p>

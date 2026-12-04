@@ -94,6 +94,14 @@ async function tick(env) {
 const UID = /^[a-z0-9]{16,40}$/, GCODE = /^[A-Z2-9]{6}$/, CID = /^[A-Z2-9]{8}$/;
 const sha = async s => b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
 const AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', rcode = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => AB[b % AB.length]).join('');
+/* modération : pseudos injurieux, haineux ou sexuels refusés (comparaison sans accents, chiffres « leet » convertis) */
+const BAD_LONG = ['connard', 'connasse', 'salope', 'salaud', 'encule', 'batard', 'putain', 'pute', 'niquer', 'nique', 'negre', 'nazi', 'hitler', 'bite', 'couille', 'chatte', 'porn', 'sexe', 'fuck', 'shit', 'bitch', 'cunt', 'nigger', 'nigga', 'whore', 'dick', 'pussy', 'merde', 'tapette', 'pedale', 'pedophile', 'pedo', 'isis', 'daech', 'terroris', 'viol', 'suicide', 'gouine', 'bougnoul', 'youpin', 'chinetoque', 'bamboula'];
+const BAD_WORD = ['con', 'cons', 'pd', 'fdp', 'ntm', 'tg', 'cul', 'ass', 'kkk', 'ss'];
+function pseudoBad(p) {
+  const t = String(p || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/0/g, 'o').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/4|@/g, 'a').replace(/5|\$/g, 's').replace(/7/g, 't');
+  const flat = t.replace(/[^a-z]/g, ''), words = t.split(/[^a-z]+/).filter(Boolean);
+  return BAD_LONG.some(w => flat.includes(w)) || words.some(w => BAD_WORD.includes(w));
+}
 const PSEUDO = s => String(s || '').normalize('NFC').replace(/[<>&"'`\\/{}\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
 const AVATARS = ['💪', '🏃', '🚴', '🏊', '🧘', '🥊', '🏋️', '⚡', '🔥', '🦁', '🐺', '🦅', '🐉', '🌟', '🎯', '🏔️'];
 async function auth(env, uid, key) {
@@ -113,7 +121,7 @@ const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
 // défi du mois : même rotation que l’appli (séances, km, jours actifs, D+, heures)
 const DEFI_M = ['ms', 'mk', 'mj', 'md', 'mm'], defiKey = (mo = monthKey()) => DEFI_M[(+mo.slice(0, 4) * 12 + +mo.slice(5, 7) - 1) % DEFI_M.length];
 const monthOf = st => { const ok = st.mo === monthKey(); return { mo: ok ? st.mo : '', ms: ok ? st.ms || 0 : 0, mm: ok ? st.mm || 0 : 0, mk: ok ? st.mk || 0 : 0, md: ok ? st.md || 0 : 0, mj: ok ? st.mj || 0 : 0 }; };
-const pubRow = (u, uid, me) => ({ ...monthOf(u.st), p: u.p, a: u.a, w: u.st.w, s: u.st.w === weekKey() ? u.st.s : 0, m: u.st.w === weekKey() ? u.st.m : 0, xp: u.st.xp, rk: u.st.rk, str: u.st.str, b: u.st.b, me: me && uid === me || undefined });
+const pubRow = (u, uid, me) => ({ ...monthOf(u.st), id: uid || undefined, p: u.p, a: u.a, w: u.st.w, s: u.st.w === weekKey() ? u.st.s : 0, m: u.st.w === weekKey() ? u.st.m : 0, xp: u.st.xp, rk: u.st.rk, str: u.st.str, b: u.st.b, me: me && uid === me || undefined });
 
 async function social(req, env, a, b, c) {
   const body = ['POST', 'PUT', 'DELETE'].includes(req.method) ? await req.clone().json().catch(() => ({})) : {};
@@ -123,10 +131,10 @@ async function social(req, env, a, b, c) {
     const { uid, key } = body; if (!UID.test(uid || '') || typeof key !== 'string' || key.length < 20) return json({ ok: false, err: 'identifiant invalide' }, 400);
     let u = await env.DB.get('u:' + uid, 'json'); const th = await sha(key);
     if (u && u.th !== th) return json({ ok: false, err: 'clé incorrecte' }, 403);
-    const p = PSEUDO(body.pseudo); if (p.length < 2) return json({ ok: false, err: 'pseudo trop court' }, 400);
+    const p = PSEUDO(body.pseudo); if (p.length < 2) return json({ ok: false, err: 'pseudo trop court' }, 400); if (pseudoBad(p)) return json({ ok: false, err: 'pseudo refusé : choisissez un pseudo respectueux' }, 400);
     u = Object.assign(u || { g: [], c: [] }, { th, p, a: AVATARS.includes(body.av) ? body.av : '💪', pub: !!body.pub, st: cleanStats(body.st), t: Date.now() });
     await env.DB.put('u:' + uid, JSON.stringify(u), KEEP);
-    if (u.pub) await env.DB.put('pub:' + uid, '1', { ...KEEP, metadata: pubRow(u) }); else await env.DB.delete('pub:' + uid);
+    if (u.pub) await env.DB.put('pub:' + uid, '1', { ...KEEP, metadata: pubRow(u, uid) }); else await env.DB.delete('pub:' + uid);
     return json({ ok: true, groups: u.g });
   }
   if (a === 'me' && req.method === 'DELETE') { // droit à l’effacement : profil, groupes, classement
@@ -141,25 +149,40 @@ async function social(req, env, a, b, c) {
       if (limited(req, 'grp', 5)) return json({ ok: false, err: 'trop de demandes' }, 429);
       if ((u.g || []).length >= 10) return json({ ok: false, err: '10 groupes maximum' }, 400);
       let code; do { code = rcode(6); } while (await env.DB.get('g:' + code));
-      await env.DB.put('g:' + code, JSON.stringify({ n: PSEUDO(body.name) || 'Mes amis', o: body.uid, m: [body.uid], t: Date.now() }));
-      u.g = [...new Set([...(u.g || []), code])]; await env.DB.put('u:' + body.uid, JSON.stringify(u)); return json({ ok: true, code });
+      await env.DB.put('g:' + code, JSON.stringify({ n: (pseudoBad(body.name) ? '' : PSEUDO(body.name)) || 'Mes amis', o: body.uid, m: [body.uid], t: Date.now() }));
+      u.g = [...new Set([...(u.g || []), code])]; await env.DB.put('u:' + body.uid, JSON.stringify(u), KEEP); return json({ ok: true, code });
     }
     if (!GCODE.test(b || '')) return json({ ok: false, err: 'code de groupe invalide' }, 400);
     const G = await env.DB.get('g:' + b, 'json'); if (!G) return json({ ok: false, err: 'groupe introuvable' }, 404);
     if (c === 'join') {
       if (limited(req, 'join', 10)) return json({ ok: false, err: 'trop de demandes' }, 429);
       if (!G.m.includes(body.uid)) { if (G.m.length >= 50) return json({ ok: false, err: 'groupe complet (50)' }, 400); G.m.push(body.uid); await env.DB.put('g:' + b, JSON.stringify(G)); }
-      u.g = [...new Set([...(u.g || []), b])].slice(-10); await env.DB.put('u:' + body.uid, JSON.stringify(u)); return json({ ok: true, n: G.n });
+      u.g = [...new Set([...(u.g || []), b])].slice(-10); await env.DB.put('u:' + body.uid, JSON.stringify(u), KEEP); return json({ ok: true, n: G.n });
     }
     if (!G.m.includes(body.uid)) return json({ ok: false, err: 'vous ne faites pas partie de ce groupe' }, 403);
     if (c === 'leave') {
       G.m = G.m.filter(x => x !== body.uid); G.m.length ? await env.DB.put('g:' + b, JSON.stringify(G)) : await env.DB.delete('g:' + b);
-      u.g = (u.g || []).filter(x => x !== b); await env.DB.put('u:' + body.uid, JSON.stringify(u)); return json({ ok: true });
+      u.g = (u.g || []).filter(x => x !== b); await env.DB.put('u:' + body.uid, JSON.stringify(u), KEEP); return json({ ok: true });
     }
     if (c === 'view') {
       const rows = (await Promise.all(G.m.map(async id => { const x = await env.DB.get('u:' + id, 'json'); return x && pubRow(x, id, body.uid); }))).filter(Boolean);
       return json({ ok: true, n: G.n, code: b, owner: G.o === body.uid, rows });
     }
+  }
+  // ----- signalement d’un pseudo : à 3 signalements de personnes différentes, le pseudo est remplacé -----
+  if (a === 'report' && req.method === 'POST') {
+    if (limited(req, 'report', 10)) return json({ ok: false, err: 'trop de demandes' }, 429);
+    const me = await auth(env, body.uid, body.key); if (!me) return json({ ok: false, err: 'profil requis' }, 403);
+    const t = String(body.t || ''); if (!UID.test(t) || t === body.uid) return json({ ok: false, err: 'signalement invalide' }, 400);
+    const tu = await env.DB.get('u:' + t, 'json'); if (!tu) return json({ ok: true });
+    await env.DB.put(`rp:${t}:${body.uid}`, '1', { expirationTtl: 30 * 86400 });
+    const L = await env.DB.list({ prefix: `rp:${t}:` });
+    if (L.keys.length >= 3) {
+      tu.p = 'Sportif ' + t.slice(0, 4).toUpperCase(); tu.mod = Date.now(); await env.DB.put('u:' + t, JSON.stringify(tu), KEEP);
+      if (tu.pub) await env.DB.put('pub:' + t, '1', { ...KEEP, metadata: pubRow(tu, t) });
+      await Promise.all(L.keys.map(k => env.DB.delete(k.name)));
+    }
+    return json({ ok: true });
   }
   // ----- classement général (calculé toutes les 15 min) -----
   if (a === 'top') return json((await env.DB.get('top', 'json')) || { t: 0, week: [], xp: [] });
@@ -170,7 +193,7 @@ async function social(req, env, a, b, c) {
     if (!b && req.method === 'POST') { // créer un espace coach
       if (limited(req, 'coachc', 3)) return json({ ok: false, err: 'trop de demandes' }, 429);
       let id; do { id = rcode(8); } while (await env.DB.get('cs:' + id));
-      await env.DB.put('cs:' + id, JSON.stringify({ o: uid, n: PSEUDO(body.name) || u.p, m: [], t: Date.now() })); return json({ ok: true, id });
+      await env.DB.put('cs:' + id, JSON.stringify({ o: uid, n: (pseudoBad(body.name) ? '' : PSEUDO(body.name)) || u.p, m: [], t: Date.now() })); return json({ ok: true, id });
     }
     if (!CID.test(b || '')) return json({ ok: false, err: 'code coach invalide' }, 400);
     const C = await env.DB.get('cs:' + b, 'json'); if (!C) return json({ ok: false, err: 'espace coach introuvable' }, 404);
@@ -323,7 +346,8 @@ export default {
         return new Response(r.value, { headers: { ...CORS, ...SEC, 'Content-Type': 'application/octet-stream', 'X-Stamp': String(r.metadata.t), 'X-Dev': r.metadata.dev || '' } });
       }
       if (a === 'strava') return await strava(req, env, b);
-      if (['me', 'grp', 'top', 'coach'].includes(a)) { const r = await social(req, env, a, b, u.pathname.replace(/^\/api/, '').split('/')[3]); if (r) return r; }
+      if (a === 'health') { const t0 = Date.now(); let kv = true; try { await env.DB.get('health'); } catch (e) { kv = false; } return json({ ok: kv, v: VERSION, kv, ms: Date.now() - t0, t: new Date().toISOString() }, kv ? 200 : 503); } // surveillance (ex. UptimeRobot)
+      if (['me', 'grp', 'top', 'coach', 'report'].includes(a)) { const r = await social(req, env, a, b, u.pathname.replace(/^\/api/, '').split('/')[3]); if (r) return r; }
       return json({ ok: false, err: 'inconnu' }, 404);
     } catch (e) { console.error(e); return json({ ok: false, err: 'erreur du serveur' }, 500); }
   },

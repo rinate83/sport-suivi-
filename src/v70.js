@@ -92,7 +92,7 @@ function amisHtml() {
 function boardHtml(rows, mode, mePseudo) {
   rows = [...(rows || [])]; if (!rows.length) return '<div class="mu small" style="padding:8px 0">Personne pour l’instant : invitez vos amis !</div>';
   if (mode === 'week') rows.sort((a, b) => (Math.min(b.s, 6) * 100 + Math.min(b.m, 360) / 3) - (Math.min(a.s, 6) * 100 + Math.min(a.m, 360) / 3)); else rows.sort((a, b) => b.xp - a.xp);
-  return rows.map((r, i) => { const me = r.me || (mePseudo && r.p === mePseudo && mode !== 'grp'); return `<div class="lb ${me ? 'me' : ''}"><span class="lb-n">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="lb-a">${r.a || '💪'}</span><span class="lb-p"><b>${esc(r.p)}</b><small>${RANKS[r.rk] ? RANKS[r.rk].ic + ' ' + RANKS[r.rk].n : ''}${r.str > 1 ? ' · 🔥 ' + r.str + ' j' : ''}</small></span>
+  return rows.map((r, i) => { const me = r.me || (mePseudo && r.p === mePseudo && mode !== 'grp'); return `<div class="lb ${me ? 'me' : ''}"><span class="lb-n">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="lb-a">${r.a || '💪'}</span><span class="lb-p"><b>${esc(r.p)}${r.id && !me && r.id !== SO().uid ? `<button class="lb-rep" onclick="event.stopPropagation();socReport('${esc(r.id)}','${esc(r.p).replace(/'/g, '')}')" aria-label="Signaler ce pseudo" title="Signaler ce pseudo">⚑</button>` : ''}</b><small>${RANKS[r.rk] ? RANKS[r.rk].ic + ' ' + RANKS[r.rk].n : ''}${r.str > 1 ? ' · 🔥 ' + r.str + ' j' : ''}</small></span>
     <span class="lb-v">${mode === 'week' ? `<b>${r.s}</b> séance${r.s > 1 ? 's' : ''}<small>${Math.round(r.m / 60 * 10) / 10} h</small>` : `<b>${r.xp.toLocaleString('fr-FR')}</b> XP<small>${r.b || 0} succès</small>`}</span></div>`; }).join('');
 }
 function socForm() {

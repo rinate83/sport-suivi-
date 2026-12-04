@@ -568,3 +568,4 @@ body.light svg text:is([fill="#fff"],[fill="#ffffff"],[fill="#eef2f9"]):not(.bog
 .pwc-c b{display:block;font-size:15px;margin-top:4px}.pwc-c small{font-size:11px;color:var(--mu);font-weight:600}
 .priv-ok a,.sheet p a,.sheet .tiny a{color:var(--ac);text-decoration:underline}
 a.btn{color:var(--tx);text-decoration:none}
+.lb-rep{background:none;border:0;color:var(--mu);font-size:13px;padding:2px 6px;margin-left:4px;opacity:.55;cursor:pointer}.lb-rep:active{opacity:1}

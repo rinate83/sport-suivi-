@@ -1,0 +1,39 @@
+"""Tests de bout en bout (navigateur) : lance l'appli construite (index.html) et vérifie les parcours clés.
+Usage : python3 tests/e2e_smoke.py   (nécessite : pip install playwright && playwright install chromium)"""
+import http.server, threading, os, sys, functools, json
+from playwright.sync_api import sync_playwright
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(type('Q', (http.server.SimpleHTTPRequestHandler,), {'log_message': lambda *a: None}), directory=ROOT))
+threading.Thread(target=srv.serve_forever, daemon=True).start(); URL = f'http://127.0.0.1:{srv.server_port}/index.html'
+fails = []
+def check(name, cond, extra=''):
+    print(('✓ ' if cond else '✗ ') + name + (f' ({extra})' if extra and not cond else '')); cond or fails.append(name)
+with sync_playwright() as p:
+    b = p.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 844}); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: d.accept())
+    calls = []; pg.route('**/api/**', lambda r: (calls.append((r.request.method, r.request.url.split('/api')[1])), r.fulfill(status=200, content_type='application/json', body='{"ok":true}')))
+    pg.goto(URL); pg.wait_for_timeout(1200)
+    check('chargement sans erreur', not errs, errs[:1])
+    # premier écran : la case confidentialité est obligatoire
+    pg.evaluate("document.getElementById('land')&&document.getElementById('land').remove(); onboardStart()"); pg.wait_for_timeout(300)
+    pg.fill('#oP', 'Test'); pg.fill('#oA', '1995-03-03'); pg.fill('#oT', '178'); pg.fill('#oW', '74')
+    check('accueil : refus sans la case', pg.evaluate('obSave()') is False)
+    pg.check('#oPriv'); pg.evaluate('obSave()'); check('accueil : accord enregistré', pg.evaluate('!!(S.consent||{}).cgu'))
+    pg.evaluate("onboardClose&&onboardClose(); S.onb=true; S.perf={ftp:280}; save()")
+    # vélo : création, mode guidé, enregistrement
+    pg.evaluate("bkBuilder()"); pg.fill('#bkTx', '10min ech, 3x5min 105% r2min, 5min calme'); pg.wait_for_timeout(200)
+    check('vélo : séance lue', pg.evaluate("BK.steps.length") == 3)
+    pg.evaluate("bkStartB()"); pg.wait_for_timeout(300); check('vélo : mode guidé ouvert', pg.locator('#bkL').count() == 1)
+    pg.evaluate("BKL.el=BKL.T-0.5; bkTick()"); pg.wait_for_timeout(1500); pg.evaluate("bkSaveSess()"); pg.wait_for_timeout(300)
+    check('vélo : séance enregistrée', pg.evaluate("S.sessions.at(-1).sport==='velo' && !!S.sessions.at(-1).pw"))
+    # sauvegarde chiffrée : aller-retour
+    r = pg.evaluate("(async()=>{const o={v:3,sessions:[{id:'z'}]};const f=await bkSeal(o,'motdepasse');return JSON.stringify(await bkOpen(f,'motdepasse'))===JSON.stringify(o)})()")
+    check('sauvegarde chiffrée : aller-retour', r)
+    # RGPD : tout effacer (téléphone + serveur simulé)
+    pg.evaluate("S.syncCode='ABCDE-FGHIJ-KLMNO-PQRST';S.server=location.origin;S.social={uid:'u1234567890abcdef',key:'k'.repeat(30)};save()")
+    pg.evaluate("wipeAll()"); pg.wait_for_timeout(3500)
+    check('RGPD : effacement serveur demandé', any(c[0] == 'DELETE' and c[1].startswith('/sync/') for c in calls) and any(c == ('DELETE', '/me') for c in calls), calls)
+    check('RGPD : téléphone vidé', pg.evaluate("S.sessions.length===0"))
+    check('aucune erreur JavaScript', not errs, errs[:2])
+    b.close()
+print(f"\n{'ÉCHEC : ' + ', '.join(fails) if fails else 'Tous les parcours OK'}"); sys.exit(1 if fails else 0)

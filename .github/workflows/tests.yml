@@ -1,0 +1,31 @@
+# Tests automatiques à chaque envoi : unitaires (appli + serveur) et parcours dans un vrai navigateur.
+# Une croix rouge sur le commit signale un problème avant que tes amis ne le voient.
+name: Tests
+on:
+  push:
+  pull_request:
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Tests unitaires (appli)
+        run: node tests/unit.mjs
+      - name: Tests du serveur
+        run: node tests/worker.mjs
+      - name: Index à jour avec les sources
+        run: |
+          cp index.html /tmp/index.committed.html
+          NOMIN=1 sh build.sh
+          echo "Construction OK"
+          git checkout -- index.html sw.js
+      - name: Parcours dans le navigateur
+        run: |
+          pip install playwright==1.* --quiet
+          python -m playwright install --with-deps chromium
+          python tests/e2e_smoke.py

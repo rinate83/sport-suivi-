@@ -30,3 +30,9 @@ Le dossier `marque/` contient le logo en vectoriel (SVG, PDF) et en PNG : versio
 - [Politique de confidentialité](confidentialite.html) · [Mentions légales](mentions-legales.html)
 - Registre des traitements : [docs/registre-rgpd.md](docs/registre-rgpd.md)
 - Données sur l’appareil par défaut ; fonctions en ligne facultatives avec accord explicite, retrait et effacement (appareil + serveur) depuis l’appli ; conservation serveur limitée à 13 mois sans utilisation.
+
+## Qualité et surveillance
+
+- **Tests automatiques** : `node tests/unit.mjs` (appli), `node tests/worker.mjs` (serveur), `python3 tests/e2e_smoke.py` (parcours dans un navigateur). GitHub les lance à chaque envoi (onglet *Actions*) et **Cloudflare refuse de publier si un test échoue** (`build` dans `wrangler.jsonc`).
+- **Santé du serveur** : `https://sport-suivi.bogatyr.workers.dev/api/health` répond `{"ok":true}`. Pour être prévenu d’une panne, créer une sonde gratuite (ex. UptimeRobot, toutes les 5 min) sur cette adresse.
+- **Signalement de bug** : Profil › Données › « Signaler un problème » (erreurs notées seulement sur le téléphone, envoyées seulement si l’utilisateur le choisit).

@@ -8,6 +8,8 @@
   "observability": { "enabled": true },
   // garde les secrets ajoutés dans Cloudflare (STRAVA_ID, STRAVA_SECRET) à chaque déploiement
   "keep_vars": true,
+  // filet de sécurité : les tests tournent avant chaque mise en ligne ; s’ils échouent, Cloudflare ne publie pas
+  "build": { "command": "node tests/unit.mjs && node tests/worker.mjs" },
   "assets": { "directory": ".", "binding": "ASSETS" },
   // base de stockage : Cloudflare la crée automatiquement au premier déploiement
   "kv_namespaces": [{ "binding": "DB" }],
