@@ -587,6 +587,8 @@ body.light svg text:is([fill="#fff"],[fill="#ffffff"],[fill="#eef2f9"]):not(.bog
 .bk-ctrl{display:grid;grid-template-columns:1fr 1fr 1.3fr 1fr 1fr;gap:6px;margin-top:14px}.bk-ctrl .btn{padding:14px 4px;font-size:16px}.bk-pp{font-size:24px!important}
 .pwc{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center}.pwc-b{height:90px;display:flex;align-items:flex-end;justify-content:center;gap:3px}.pwc-b i{width:14px;border-radius:4px 4px 0 0;background:var(--ac)}.pwc-b i.all{opacity:.3}
 .pwc-c b{display:block;font-size:15px;margin-top:4px}.pwc-c small{font-size:11px;color:var(--mu);font-weight:600}
+.priv-ok a,.sheet p a,.sheet .tiny a{color:var(--ac);text-decoration:underline}
+a.btn{color:var(--tx);text-decoration:none}
 
 </style>
 </head>
@@ -2950,8 +2952,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '9.6', APP_DATE = '2026-12-04';
+const APP_VERSION = '9.7', APP_DATE = '2026-12-04';
 const CHANGELOG = [
+  ['9.7', '04/12/2026', 'Confidentialité (RGPD) : politique de confidentialité et mentions légales, information et âge minimum (15 ans) dès le premier écran, accord explicite pour Strava et le coach IA, écran « Vos données » avec retrait de chaque accord, « Supprimer toutes mes données » (téléphone + serveur), effacement automatique sur le serveur après 13 mois sans utilisation, seul le prénom Strava est conservé.'],
   ['9.6', '04/12/2026', '« J’ai déjà mes chiffres » : les sportifs entrent directement leurs valeurs connues (FC max et repos, VO₂max, VMA ou un chrono 5 km → marathon, FTP, 400 m nage, 2 000 m rameur, 1RM squat / couché / terre / militaire, tractions et pompes max). Zones, allures, charges de départ, niveau et programmes s’adaptent sans refaire de test.'],
   ['9.5', '04/12/2026', 'Test de départ adapté à votre sport : choisissez votre sport d’endurance principal (course, vélo, natation, rameur, triathlon) et le test cardio s’adapte — vélo 20 min en watts (FTP calculée), 400 m nage, 2 000 m rameur ou course. Notes calculées avec les repères de votre âge et de votre sexe.'],
   ['9.4', '04/12/2026', 'Vélo pour cyclistes confirmés : créateur de séances (modèles ou texte « 3x12min 95% r4min », réglage aux boutons ±), mode guidé en watts avec bips, export Zwift (.zwo), puissance des sorties (fichiers .fit, Strava, saisie), courbe de puissance, TSS et courbe forme / fatigue / fraîcheur. 8 programmes vélo × 4 niveaux (jusqu’à élite avec séances « Défi ») et préparation triathlon (Sprint à Ironman) calculée d’après vos temps, avec courbe de charge, affûtage et plan de course. Programmes fondés sur les études (polarisé, 30/15 de Rønnestad, affûtage de Bosquet…).'],
@@ -3938,7 +3941,7 @@ function onboardRender0() {
   const P = S.profile, H = S.health, st = OB.step, back = st ? `<button class="btn" onclick="obSave();OB.step--;onboardRender()">Retour</button>` : '<span></span>', next = l => `<button class="btn pri" onclick="if(obSave()!==false){OB.step++;onboardRender()}">${l || 'Continuer'}</button>`;
   if (st === 0) return obShell('Bienvenue sur Bogatyr 👋', `${OB.edit ? '' : installHintOnb()}<p class="mu">Quelques questions (2 minutes) pour un programme vraiment adapté à vous, sans risque de blessure. Tout reste sur votre téléphone : rien n’est envoyé sans votre accord.</p>
     <div class="grid2"><label class="f">Prénom<input class="in" id="oP" value="${esc(P.prenom || '')}"></label>${birthInput('oA')}</div>
-    <div class="grid3"><label class="f">Sexe<select class="in" id="oS"><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option></select></label><label class="f">Taille (cm)<input class="in" type="text" inputmode="numeric" id="oT" placeholder="ex. 175" value="${P.taille || ''}"></label><label class="f">Poids (kg)<input class="in" type="text" inputmode="decimal" id="oW" placeholder="ex. 72,5" value="${P.poids ? String(P.poids).replace('.', ',') : ''}"></label></div>`, `${back}${next()}`);
+    <div class="grid3"><label class="f">Sexe<select class="in" id="oS"><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option></select></label><label class="f">Taille (cm)<input class="in" type="text" inputmode="numeric" id="oT" placeholder="ex. 175" value="${P.taille || ''}"></label><label class="f">Poids (kg)<input class="in" type="text" inputmode="decimal" id="oW" placeholder="ex. 72,5" value="${P.poids ? String(P.poids).replace('.', ',') : ''}"></label></div>${OB.edit ? '' : privCheckHtml()}`, `${back}${next()}`);
   if (st === 1) return obShell('Votre point de départ', `<label class="f">Aujourd’hui, vous êtes…</label>${Object.entries(STARTS).map(([k, [e, l]]) => `<button class="li ${P.start === k ? 'sel' : ''}" onclick="S.profile.start='${k}';onboardRender()"><span class="em">${e}</span><span class="t"><b>${l}</b></span>${P.start === k ? ic('check') : ''}</button>`).join('')}
     <label class="f" style="margin-top:12px">Objectif principal<select class="in" id="oO">${Object.entries(OBJ).filter(([k]) => k !== 'sport').map(([k, v]) => `<option value="${k}" ${P.obj === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label class="f">Séances possibles par semaine<select class="in" id="oJ">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option ${+P.jours === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`, `${back}${next()}`);
@@ -3967,7 +3970,7 @@ function onboardRender0() {
 }
 function obSave() {
   const P = S.profile, st = OB.step;
-  if (st === 0) { if (!$('#oP').value.trim()) { toast('Indiquez votre prénom'); return false; } if (!birthRead('oA')) return false;
+  if (st === 0) { if (!$('#oP').value.trim()) { toast('Indiquez votre prénom'); return false; } if (!birthRead('oA')) return false; if (!OB.edit && !privCheckOk()) return false;
     const T = bodyNum('taille', $('#oT').value), W = bodyNum('poids', $('#oW').value); if (T.err || W.err) { toast(T.err || W.err, 3500); return false; }
     const bad = bodyCheck(T.v, W.v); if (bad) { toast(bad, 4000); return false; }
     Object.assign(P, { prenom: $('#oP').value.trim().slice(0, 30), sexe: $('#oS').value, taille: T.v, poids: W.v }); }
@@ -4379,26 +4382,16 @@ function srvSave() {
 async function srvTest() { try { const o = await (await srv('/')).json(); toast(o.ok ? `✅ Serveur Bogatyr joignable (v${o.v})` : '⚠️ ' + (o.err || 'réponse inattendue'), 4000); } catch (e) { toast('⚠️ Serveur injoignable : ' + e.message, 5000); } }
 
 // ---------- confidentialité : ce qui reste sur le téléphone, ce qui part (et seulement si vous l’activez) ----------
-function privacySheet() {
-  sheet(`<h2>🔒 Vos données</h2><p class="small" style="line-height:1.5">Bogatyr n’a pas de compte, pas de publicité, pas de mesure d’audience. Par défaut, <b>tout reste sur ce téléphone</b> (profil, santé, séances, mesures, photos, vidéos).</p>
-    <h3 class="sec">Seulement si vous l’activez</h3>
-    <div class="card small" style="line-height:1.5"><b>☁️ Sauvegarde en ligne</b> : vos données (sans photos ni vidéos), y compris votre profil santé, sont <b>chiffrées sur le téléphone</b> avec votre code secret avant l’envoi. Le serveur ne stocke que des données illisibles ; sans le code, personne ne peut les lire, ni le propriétaire du serveur ni Cloudflare. Vous pouvez les effacer à tout moment (« Arrêter et effacer en ligne »).</div>
-    <div class="card small" style="line-height:1.5"><b>🔔 Notifications</b> : le serveur garde l’adresse technique de notification de votre téléphone, votre fuseau horaire, vos jours et heure de rappel et le jour de pesée. Aucune donnée de santé, aucun nom. « Désactiver » efface tout.</div>
-    <div class="card small" style="line-height:1.5"><b>🤖 Coach IA</b> : si vous ajoutez votre propre clé, vos questions et un résumé de votre entraînement sont envoyés au fournisseur d’IA que vous avez choisi, selon ses propres conditions. Votre profil santé n’est ajouté que si vous l’autorisez :
-      <label class="row tgl" style="margin-top:6px"><span style="flex:1">Inclure mes antécédents de santé dans les questions à l’IA</span><input type="checkbox" ${S.aiHealth ? 'checked' : ''} onchange="S.aiHealth=this.checked;save()"></label></div>
-    <div class="card small" style="line-height:1.5"><b>🏆 Classements</b> : un pseudo, un avatar et des chiffres d’entraînement (séances, minutes, XP, rang, série). Jamais de santé, de poids ni de nom. Le classement général est facultatif. « Supprimer mon profil de classement » efface tout.</div>
-    <div class="card small" style="line-height:1.5"><b>🧑‍🏫 Coach</b> : vous choisissez ce que vous partagez ; c’est chiffré avec la clé du code de votre coach, que le serveur ne connaît pas. Quitter le coach efface vos données partagées.</div>
-    <div class="card small" style="line-height:1.5"><b>⌚ Montre / Strava</b> : uniquement des fichiers que vous importez vous-même ; rien n’est envoyé.</div>
-    <h3 class="sec">Hébergement</h3><p class="small mu" style="line-height:1.5">Appli : GitHub Pages et Cloudflare. Serveur facultatif : Cloudflare Workers. Code source ouvert : chacun peut vérifier ce que fait l’appli et installer son propre serveur.</p>
-    <p class="mu tiny">Bogatyr donne des conseils généraux de sport et ne remplace pas l’avis d’un médecin ou d’un kinésithérapeute.</p>`);
-}
+/* écran « Vos données » : voir v84.js (RGPD) */
 // accord explicite avant le premier envoi (les données de santé sont des données sensibles)
 function consentOk(kind) {
   if ((S.consent || {})[kind]) return true;
   const t = { sync: 'Vos données, y compris votre profil santé, seront chiffrées sur ce téléphone puis envoyées sur le serveur Bogatyr (Cloudflare). Sans votre code secret, elles sont illisibles. Vous pourrez tout effacer à tout moment.',
     push: 'Le serveur Bogatyr (Cloudflare) gardera l’adresse de notification de ce téléphone, votre fuseau horaire et vos jours de rappel. Aucune donnée de santé.',
     social: 'Votre pseudo, votre avatar et vos chiffres d’entraînement (séances et minutes de la semaine, XP, rang, série, nombre de succès) seront visibles par les membres de vos groupes, et dans le classement général si vous le cochez. Jamais votre santé, votre poids ni votre nom. Vous pourrez tout supprimer.',
-    coach: 'Les informations que vous cochez seront chiffrées sur ce téléphone avec la clé du code de votre coach, puis déposées sur le serveur Bogatyr. Seul votre coach pourra les lire. Vous pourrez arrêter à tout moment.' }[kind] + '\n\nAccepter ?';
+    coach: 'Les informations que vous cochez seront chiffrées sur ce téléphone avec la clé du code de votre coach, puis déposées sur le serveur Bogatyr. Seul votre coach pourra les lire. Vous pourrez arrêter à tout moment.',
+    strava: 'Bogatyr va se connecter à votre compte Strava. Le serveur Bogatyr (Cloudflare) gardera vos jetons d’accès Strava et votre prénom Strava pour importer vos activités ; les activités sont copiées sur ce téléphone, pas sur le serveur. Elles ne sont jamais montrées aux autres. Vous pourrez déconnecter Strava à tout moment.',
+    ai: 'Vos questions et un résumé de votre entraînement (sans votre prénom, sans votre santé sauf si vous l’autorisez) seront envoyés directement depuis ce téléphone au fournisseur d’IA dont vous avez saisi la clé (Google, Groq…), souvent situé aux États-Unis, selon ses propres conditions. Avec l’offre gratuite de Google, les échanges peuvent servir à améliorer ses produits.' }[kind] + '\n\nAccepter ? (Vous pourrez retirer votre accord dans Profil › Confidentialité.)';
   if (!confirm(t)) return false; S.consent = Object.assign(S.consent || {}, { [kind]: today() }); save(); return true;
 }
 
@@ -4918,6 +4911,7 @@ function trkFromImport(a) {
 const STV = () => S.strava || {};
 const STRAVA_TYPE = t => { t = String(t || ''); return /Ski|Snowboard|Kitesurf|Surf|Windsurf/.test(t) ? 'ski' : /Tennis|Padel|Badminton|Squash|Pickleball|Racquet/.test(t) ? 'raquette' : /Soccer|Football|Basket|Rugby|Volley|Hockey/.test(t) ? 'collectif' : /Climb/.test(t) ? 'escalade' : /Box|Martial|Judo|Kick/.test(t) ? 'combat' : /Row/.test(t) ? 'ergo' : /Run|Trail/.test(t) ? 'course' : /Ride|Velomobile|Handcycle/.test(t) ? 'velo' : /Swim/.test(t) ? 'natation' : /Walk|Hike/.test(t) ? 'marche' : /Weight|Crossfit|Workout/.test(t) ? (/Weight/.test(t) ? 'muscu' : 'hiit') : /Yoga|Pilates|Stretch/.test(t) ? 'mobilite' : 'autre'; }; // seuls les sports suivis par Bogatyr (les autres vont dans « Autre sport »)
 async function stravaConnect() {
+  if (!consentOk('strava')) return;
   if (!SRV()) return toast('Indiquez d’abord le serveur (Profil › Notifications et sauvegarde en ligne)');
   if (!(S.consent || {}).strava) { if (!confirm('Bogatyr va importer vos activités Strava (parcours, durée, distance, pouls). Le serveur Bogatyr garde un accès en lecture seule à Strava, que vous pouvez retirer à tout moment. Ces données ne sont visibles que par vous.\n\nContinuer ?')) return; S.consent = Object.assign(S.consent || {}, { strava: today() }); }
   S.strava = Object.assign({ k: rid(40) }, S.strava || {}); save();
@@ -7554,6 +7548,77 @@ function knownSave() {
   toast(`✅ Chiffres enregistrés${vals.length ? ' · niveau ' + r.levelTxt : ''} : zones, allures et charges mises à jour`, 4500);
 }
 
+/* =====================================================================
+   Bogatyr v9.7 : RGPD
+   - information claire dès le premier écran + âge (15 ans) + politique de confidentialité et mentions légales
+   - accord explicite fonction par fonction (sauvegarde, rappels, classement, coach, Strava, IA), retirable à tout moment
+   - « Supprimer toutes mes données » : efface le téléphone ET tout ce qui est sur le serveur
+   ===================================================================== */
+const PRIV_V = '2026-12-04'; /* version de la politique : en cas de changement important, l’appli le signale à l’ouverture */
+const PRIV_KINDS = [
+  ['sync', '☁️ Sauvegarde en ligne chiffrée', () => !!S.syncCode],
+  ['push', '🔔 Rappels (notifications)', () => !!S.pushOn],
+  ['social', '🏆 Groupes et classement', () => !!(S.social && S.social.uid)],
+  ['coach', '🧑‍🏫 Coach', () => !!(S.myCoach || (S.coach && S.coach.space))],
+  ['strava', '🟧 Strava', () => !!(S.strava && S.strava.k)],
+  ['ai', '🤖 Coach IA', () => { try { return !!JSON.parse(localStorage.getItem(AIK) || '{}').key; } catch (e) { return false; } }]];
+/* premier écran : information + âge, obligatoire avant de continuer */
+function privCheckHtml() {
+  return `<label class="row priv-ok" style="gap:10px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="oPriv" ${(S.consent || {}).cgu ? 'checked' : ''} style="margin-top:4px;width:20px;height:20px;flex:none">
+    <span class="small" style="line-height:1.5">J’ai lu la <a href="confidentialite.html" target="_blank">politique de confidentialité</a> : mes données restent sur mon téléphone, rien n’est envoyé sans mon accord. J’ai <b>15 ans ou plus</b> (ou l’accord d’un parent).</span></label>`;
+}
+function privCheckOk() { const c = $('#oPriv'); if (c && !c.checked) { toast('Cochez la case pour continuer (confidentialité et âge)', 3500); return false; } privAccept(); return true; }
+function privAccept() { S.consent = Object.assign(S.consent || {}, { cgu: PRIV_V, cguAt: today() }); save(); }
+/* utilisateurs déjà inscrits : une carte sur l’accueil tant que la version n’a pas été lue */
+function privCard() {
+  if (!S.onb || (S.consent || {}).cgu === PRIV_V) return '';
+  return `<div class="card" style="border-color:rgba(34,197,94,.45)"><b>🔒 Confidentialité : ce qui change</b><p class="mu small" style="margin:6px 0 10px;line-height:1.5">Nouvelle politique de confidentialité et mentions légales, accords fonction par fonction, et un bouton pour tout effacer (téléphone et serveur). Vos données restent sur votre téléphone.</p>
+    <div class="grid2"><button class="btn" onclick="privacySheet()">Voir mes données</button><button class="btn pri" onclick="privAccept();render();toast('Merci !')">J’ai compris</button></div></div>`;
+}
+function privacySheet() {
+  const C = S.consent || {}, fmt = d => d && d.length >= 10 ? fmtDate(d, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  sheet(`<h2>🔒 Vos données</h2><p class="small" style="line-height:1.5">Pas de compte, pas de publicité, pas de mesure d’audience, pas de cookies. <b>Tout reste sur ce téléphone</b> (profil, santé, séances, mesures, photos, tracés). Rien ne part sans votre accord, et ce qui part vers le serveur Bogatyr est soit <b>chiffré</b> sur le téléphone, soit sans donnée de santé.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><a class="btn sm" href="confidentialite.html" target="_blank">📄 Politique de confidentialité</a><a class="btn sm ghost" href="mentions-legales.html" target="_blank">Mentions légales</a></div>
+    <h3 class="sec">Vos accords</h3>
+    ${PRIV_KINDS.map(([k, n, on]) => { const a = on(); return `<div class="card" style="padding:10px 12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><div><b>${n}</b><div class="mu tiny">${a ? `Actif${C[k] ? ' · accord du ' + fmt(C[k]) : ''}` : 'Inactif : rien n’est envoyé'}</div></div>${a || C[k] ? `<button class="btn sm ghost" style="color:#f87171" onclick="privRevoke('${k}')">Retirer et effacer</button>` : ''}</div></div>`; }).join('')}
+    <label class="row tgl" style="margin-top:6px"><span style="flex:1" class="small">Inclure mes antécédents de santé dans les questions à l’IA</span><input type="checkbox" ${S.aiHealth ? 'checked' : ''} onchange="S.aiHealth=this.checked;save()"></label>
+    <h3 class="sec">Vos droits</h3>
+    <button class="btn w" onclick="closeSheet();exportData()">💾 Récupérer toutes mes données (fichier)</button>
+    <button class="btn dan w" style="margin-top:8px" onclick="wipeAll()">🗑 Supprimer toutes mes données (téléphone + serveur)</button>
+    <p class="mu tiny" style="margin-top:10px;line-height:1.5">Autre demande (accès, rectification, opposition) : <a href="https://github.com/rinate83/sport-suivi-/issues" target="_blank">contacter l’éditeur</a>. Réclamation possible auprès de la <a href="https://www.cnil.fr/fr/plaintes" target="_blank">CNIL</a>. Données en ligne effacées automatiquement après 13 mois sans utilisation. Bogatyr donne des conseils généraux et ne remplace pas l’avis d’un médecin.</p>`);
+}
+/* retirer un accord = arrêter la fonction ET effacer ce qui est sur le serveur */
+async function privRevokeRaw(k) {
+  const q = p => Promise.race([p, new Promise(r => setTimeout(r, 6000))]).catch(() => {});
+  if (k === 'sync' && S.syncCode) { await q(syncKey().then(x => srv('/sync/' + x.sid, { method: 'DELETE' }))); delete S.syncCode; }
+  if (k === 'push') { await q((async () => { try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {} if (S.pushId) await srv('/sub/' + S.pushId, { method: 'DELETE' }); })()); S.pushOn = 0; }
+  if (k === 'coach' || k === 'social') {
+    if (S.myCoach) await q(api(`/coach/${S.myCoach.id}/leave`, auth())); if (S.coach && S.coach.space) await q(api(`/coach/${S.coach.space.id}/del`, auth()));
+    delete S.myCoach; delete S.coach;
+  }
+  if (k === 'social' && S.social && S.social.uid) { await q(api('/me', auth(), 'DELETE')); delete S.social; }
+  if (k === 'strava' && S.strava && S.strava.k) { await q(api('/strava/off', { k: S.strava.k })); delete S.strava; }
+  if (k === 'ai') { try { localStorage.removeItem(AIK); } catch (e) {} delete S.aiChat; delete S.aiLast; delete S.aiWeek; }
+  S.consent = S.consent || {}; delete S.consent[k];
+}
+async function privRevoke(k) {
+  const n = (PRIV_KINDS.find(x => x[0] === k) || [])[1] || k;
+  if (!confirm(`Retirer votre accord pour « ${n} » ? La fonction sera arrêtée et vos données correspondantes effacées du serveur.`)) return;
+  toast('Effacement en cours…'); await privRevokeRaw(k); save(); closeSheet(); render(); toast('✅ Accord retiré, données effacées');
+}
+/* droit à l’effacement : tout, partout */
+async function wipeAll() {
+  if (!confirm('Supprimer TOUTES vos données ?\n\nSur ce téléphone : profil, santé, séances, photos, tracés, réglages.\nSur le serveur : sauvegarde en ligne, rappels, classement, coach, Strava.\n\nConseil : faites d’abord une sauvegarde (Tout sauvegarder) si vous voulez les garder.')) return;
+  if (!confirm('Dernière confirmation : tout effacer définitivement ?')) return;
+  toast('Effacement en cours…', 6000);
+  for (const [k] of PRIV_KINDS) { try { await privRevokeRaw(k); } catch (e) {} }
+  try { Object.keys(localStorage).filter(k => /^(apexfit|bogatyr|bog_)/i.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  for (const db of ['apexfit', 'apexfit-save']) { try { indexedDB.deleteDatabase(db); } catch (e) {} }
+  try { sessionStorage.clear(); } catch (e) {}
+  S = blank(); try { localStorage.removeItem(KEY); } catch (e) {}
+  alert('Toutes vos données ont été effacées.'); location.reload();
+}
+
 </script>
 <script>
 const APEX_ID = 'apexfit-rinate83-7f3c9e'; // empreinte de l’auteur original
@@ -7856,7 +7921,7 @@ function aiSaveCfg() {
 }
 let AI_USED = '';
 async function aiCall(system, user, json, hist) {
-  const c = aiCfg(); if (!c.key) throw new Error('Aucune clé IA');
+  const c = aiCfg(); if (!c.key) throw new Error('Aucune clé IA'); if (!consentOk('ai')) throw new Error('Accord nécessaire pour utiliser le coach IA');
   const H = (hist || []).slice(-12);
   if ((c.prov || 'gemini') === 'gemini') {
     const models = c.model ? [c.model] : ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']; /* « latest » = toujours le dernier modèle Flash de Google */
@@ -8508,7 +8573,7 @@ function vHome() {
   const w = weekStats(), goal = +S.profile.jours || 3, p = clamp(Math.round(w.days / goal * 100), 0, 100), prev = weekStats(-1);
   const delta = w.min - prev.min, nx = nextProgSession(), lastTest = S.tests.at(-1), r = readyToday(), tp = plannedMap().get(today());
   const doneToday = S.sessions.filter(x => x.date === today()), ph = phase();
-  const nb = isNewbie(); let h = homeBanner() + penCard(penMissed().filter(g => !penDone(g))) + backupCard() + aiWeekCard() + coachMsgCard() + syncNewerCard() + healthHomeCard() + firstStepsCard();
+  const nb = isNewbie(); let h = homeBanner() + privCard() + penCard(penMissed().filter(g => !penDone(g))) + backupCard() + aiWeekCard() + coachMsgCard() + syncNewerCard() + healthHomeCard() + firstStepsCard();
   // ---- carte unique « Aujourd'hui » : séance, forme du jour, douleurs, phase
   {
     const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'} aujourd’hui` : nx ? (tp && tp.express ? '⏱ Aujourd’hui (journée chargée)' : tp ? '🔔 Séance prévue aujourd’hui' : 'Prochaine séance') : 'Aujourd’hui';
@@ -9515,8 +9580,8 @@ function profilRaw() {
   h += penCard(missed);
   h += '<!--§tests-->' + `<h3 class="sec">Tests de capacités</h3><button class="btn w" style="margin-bottom:8px" onclick="knownStats()">✍️ Entrer mes chiffres connus (FTP, VMA, 1RM, chronos…)</button>${testEvo()}${tmodSection()}${retestDue() ? '<div class="tip" style="margin-bottom:8px">🧪 Votre dernier test date de plus de 6 semaines : refaites-le pour mesurer vos progrès.</div>' : ''}${S.tests.length ? S.tests.map((t, i) => `<button class="li" onclick="showTest(${i})"><span class="em">🧪</span><span class="t"><b>${t.levelTxt} · ${t.avg.toFixed(1)}/5</b><small>${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>${ic('right')}</button>`).reverse().join('') : ''}<button class="btn w" style="margin-top:8px" onclick="startTest()">${ic('test')}${S.tests.length ? 'Refaire le test (conseillé toutes les 6 semaines)' : 'Faire le test'}</button>`;
   h += '<!--§data-->' + `<h3 class="sec">Données</h3><button class="btn pri w" style="min-height:56px;flex-direction:column;gap:2px" onclick="exportData()"><b>💾 Tout sauvegarder (un seul fichier)</b><small style="font-weight:500;opacity:.85">Toutes les séances, programmes, tests, pesées, photos, tracés GPS, réglages · chiffrement par mot de passe possible</small></button><label class="btn w" style="cursor:pointer;margin:8px 0 14px">⬆️ Restaurer une sauvegarde<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label><button class="li" onclick="pdfSheet()"><span class="em">📄</span><span class="t"><b>Bilan mensuel en PDF</b><small>Un résumé lisible d’un mois (ce n’est pas une sauvegarde)</small></span>${ic('right')}</button><div class="card"><p class="mu small" style="margin-top:0">Vos données restent sur cet appareil (<a onclick="privacySheet()">en savoir plus</a>). Sauvegardez-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde fichier : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div id="svSt" style="margin:-2px 0 10px"></div><div class="grid2" style="margin-bottom:8px"><button class="btn" onclick="qrSendSheet()">📤 Envoyer (QR)</button><button class="btn" onclick="qrRecvSheet()">📥 Recevoir (QR)</button></div>
-    <button class="btn dan w" style="margin-top:8px" onclick="if(confirm('Effacer toutes les données ?')&&confirm('Vraiment tout effacer ?')){localStorage.removeItem(KEY);localStorage.removeItem('apexfit_state');S=blank();save();render()}">Tout effacer</button></div>
-    <p class="mu tiny" style="text-align:center;margin:18px 0">Bogatyr v${APP_VERSION} · données sur votre téléphone, rien n’est envoyé sans votre accord · <a onclick="privacySheet()">confidentialité</a><br>Photos d’exercices : free-exercise-db (domaine public) · Planche anatomique : react-body-highlighter (MIT, © GV79)</p>`;
+    <button class="btn ghost w" style="margin-top:8px" onclick="privacySheet()">🔒 Confidentialité et accords</button><button class="btn dan w" style="margin-top:8px" onclick="wipeAll()">🗑 Supprimer toutes mes données (téléphone + serveur)</button></div>
+    <p class="mu tiny" style="text-align:center;margin:18px 0">Bogatyr v${APP_VERSION} · données sur votre téléphone, rien n’est envoyé sans votre accord · <a onclick="privacySheet()">confidentialité</a> · <a href="mentions-legales.html" target="_blank">mentions légales</a><br>Photos d’exercices : free-exercise-db (domaine public) · Planche anatomique : react-body-highlighter (MIT, © GV79)</p>`;
   return h;
 }
 function editProfile() {

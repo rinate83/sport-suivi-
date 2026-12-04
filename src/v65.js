@@ -88,7 +88,7 @@ function onboardRender0() {
   const P = S.profile, H = S.health, st = OB.step, back = st ? `<button class="btn" onclick="obSave();OB.step--;onboardRender()">Retour</button>` : '<span></span>', next = l => `<button class="btn pri" onclick="if(obSave()!==false){OB.step++;onboardRender()}">${l || 'Continuer'}</button>`;
   if (st === 0) return obShell('Bienvenue sur Bogatyr 👋', `${OB.edit ? '' : installHintOnb()}<p class="mu">Quelques questions (2 minutes) pour un programme vraiment adapté à vous, sans risque de blessure. Tout reste sur votre téléphone : rien n’est envoyé sans votre accord.</p>
     <div class="grid2"><label class="f">Prénom<input class="in" id="oP" value="${esc(P.prenom || '')}"></label>${birthInput('oA')}</div>
-    <div class="grid3"><label class="f">Sexe<select class="in" id="oS"><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option></select></label><label class="f">Taille (cm)<input class="in" type="text" inputmode="numeric" id="oT" placeholder="ex. 175" value="${P.taille || ''}"></label><label class="f">Poids (kg)<input class="in" type="text" inputmode="decimal" id="oW" placeholder="ex. 72,5" value="${P.poids ? String(P.poids).replace('.', ',') : ''}"></label></div>`, `${back}${next()}`);
+    <div class="grid3"><label class="f">Sexe<select class="in" id="oS"><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option></select></label><label class="f">Taille (cm)<input class="in" type="text" inputmode="numeric" id="oT" placeholder="ex. 175" value="${P.taille || ''}"></label><label class="f">Poids (kg)<input class="in" type="text" inputmode="decimal" id="oW" placeholder="ex. 72,5" value="${P.poids ? String(P.poids).replace('.', ',') : ''}"></label></div>${OB.edit ? '' : privCheckHtml()}`, `${back}${next()}`);
   if (st === 1) return obShell('Votre point de départ', `<label class="f">Aujourd’hui, vous êtes…</label>${Object.entries(STARTS).map(([k, [e, l]]) => `<button class="li ${P.start === k ? 'sel' : ''}" onclick="S.profile.start='${k}';onboardRender()"><span class="em">${e}</span><span class="t"><b>${l}</b></span>${P.start === k ? ic('check') : ''}</button>`).join('')}
     <label class="f" style="margin-top:12px">Objectif principal<select class="in" id="oO">${Object.entries(OBJ).filter(([k]) => k !== 'sport').map(([k, v]) => `<option value="${k}" ${P.obj === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label class="f">Séances possibles par semaine<select class="in" id="oJ">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option ${+P.jours === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`, `${back}${next()}`);
@@ -117,7 +117,7 @@ function onboardRender0() {
 }
 function obSave() {
   const P = S.profile, st = OB.step;
-  if (st === 0) { if (!$('#oP').value.trim()) { toast('Indiquez votre prénom'); return false; } if (!birthRead('oA')) return false;
+  if (st === 0) { if (!$('#oP').value.trim()) { toast('Indiquez votre prénom'); return false; } if (!birthRead('oA')) return false; if (!OB.edit && !privCheckOk()) return false;
     const T = bodyNum('taille', $('#oT').value), W = bodyNum('poids', $('#oW').value); if (T.err || W.err) { toast(T.err || W.err, 3500); return false; }
     const bad = bodyCheck(T.v, W.v); if (bad) { toast(bad, 4000); return false; }
     Object.assign(P, { prenom: $('#oP').value.trim().slice(0, 30), sexe: $('#oS').value, taille: T.v, poids: W.v }); }

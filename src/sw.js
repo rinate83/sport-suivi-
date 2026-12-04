@@ -2,7 +2,7 @@
 // Les photos vont dans un cache permanent (gardé d'une version à l'autre) ; seules les photos de base sont préchargées,
 // (préchargement des ~5 Mo d’images de base seulement en Wi-Fi) les 1 400 photos de la bibliothèque complète s'enregistrent à la consultation ou via « Télécharger toutes les photos ».
 const CACHE = 'apexfit-/*HASH*/', IMGC = 'apexfit-img-v1';
-const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg?v=bog2', 'icons/icon-192.png?v=bog2', 'icons/apple-touch-icon.png?v=bog2', 'fonts/RussoOne.ttf'];
+const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg?v=bog2', 'icons/icon-192.png?v=bog2', 'icons/apple-touch-icon.png?v=bog2', 'fonts/RussoOne.ttf', 'confidentialite.html', 'mentions-legales.html', 'legal/style.css'];
 const IMGS = /*IMGS*/;
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

@@ -17,6 +17,8 @@ const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, header
 const PUSH_HOSTS = /^(web\.push\.apple\.com|fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)$/;
 const pushUrlOk = e => { try { const u = new URL(e); return u.protocol === 'https:' && PUSH_HOSTS.test(u.hostname) && e.length < 600; } catch (x) { return false; } };
 const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+/* RGPD : durée de conservation. Toute donnée non mise à jour pendant 13 mois est effacée automatiquement (renouvelée à chaque utilisation). */
+const KEEP = { expirationTtl: 400 * 86400 };
 const MAX_SYNC = 10 * 1024 * 1024; // sauvegarde compressée : ~100 Ko + les tracés GPS (≈ 10-30 Ko chacun) ; limite KV = 25 Mo
 // limite de débit par adresse IP (par instance du serveur) : freine les abus qui épuiseraient le quota gratuit
 const RL = new Map();
@@ -123,8 +125,8 @@ async function social(req, env, a, b, c) {
     if (u && u.th !== th) return json({ ok: false, err: 'clé incorrecte' }, 403);
     const p = PSEUDO(body.pseudo); if (p.length < 2) return json({ ok: false, err: 'pseudo trop court' }, 400);
     u = Object.assign(u || { g: [], c: [] }, { th, p, a: AVATARS.includes(body.av) ? body.av : '💪', pub: !!body.pub, st: cleanStats(body.st), t: Date.now() });
-    await env.DB.put('u:' + uid, JSON.stringify(u));
-    if (u.pub) await env.DB.put('pub:' + uid, '1', { metadata: pubRow(u) }); else await env.DB.delete('pub:' + uid);
+    await env.DB.put('u:' + uid, JSON.stringify(u), KEEP);
+    if (u.pub) await env.DB.put('pub:' + uid, '1', { ...KEEP, metadata: pubRow(u) }); else await env.DB.delete('pub:' + uid);
     return json({ ok: true, groups: u.g });
   }
   if (a === 'me' && req.method === 'DELETE') { // droit à l’effacement : profil, groupes, classement
@@ -178,17 +180,18 @@ async function social(req, env, a, b, c) {
       const who = owner && d ? d : uid; if (!owner && who !== uid) return json({ ok: false }, 403);
       C.m = C.m.filter(x => x !== who); await env.DB.put('cs:' + b, JSON.stringify(C)); await env.DB.delete(`cd:${b}:${who}`); await env.DB.delete(`cm:${b}:${who}`); return json({ ok: true });
     }
+    if (c === 'del' && owner) { for (const m of C.m) { await env.DB.delete(`cd:${b}:${m}`); await env.DB.delete(`cm:${b}:${m}`); } await env.DB.delete('cs:' + b); return json({ ok: true }); } // effacement de l’espace coach et de tout ce qu’il contient
     if (c === 'list' && owner) { const L = await Promise.all(C.m.map(async id => { const r = await env.DB.getWithMetadata(`cd:${b}:${id}`, 'stream'); if (r.value) r.value.cancel && r.value.cancel(); const m = await env.DB.getWithMetadata(`cm:${b}:${id}`, 'stream'); if (m.value) m.value.cancel && m.value.cancel(); return { id, t: (r.metadata || {}).t || 0, mt: (m.metadata || {}).t || 0, mr: (m.metadata || {}).r || 0 }; })); return json({ ok: true, n: C.n, list: L }); }
     // données du client (chiffrées) : le client écrit les siennes, le coach les lit
     if (c === 'data') {
       const who = owner ? d : uid; if (!owner && !member) return json({ ok: false, err: 'non membre' }, 403); if (!UID.test(who || '')) return json({ ok: false }, 400);
-      if (req.method === 'PUT' && who === uid) { const buf = await req.arrayBuffer(); if (buf.byteLength > 512 * 1024 || buf.byteLength < 29) return json({ ok: false, err: 'taille invalide' }, 413); await env.DB.put(`cd:${b}:${uid}`, buf, { metadata: { t: Date.now() } }); return json({ ok: true }); }
+      if (req.method === 'PUT' && who === uid) { const buf = await req.arrayBuffer(); if (buf.byteLength > 512 * 1024 || buf.byteLength < 29) return json({ ok: false, err: 'taille invalide' }, 413); await env.DB.put(`cd:${b}:${uid}`, buf, { ...KEEP, metadata: { t: Date.now() } }); return json({ ok: true }); }
       if (req.method === 'GET') { const r = await env.DB.getWithMetadata(`cd:${b}:${who}`, 'arrayBuffer'); return r.value ? new Response(r.value, { headers: { ...CORS, ...SEC, 'Content-Type': 'application/octet-stream', 'X-Stamp': String((r.metadata || {}).t || 0) } }) : json({ ok: false }, 404); }
     }
     // message / programme du coach (chiffré) : le coach écrit, le client lit puis confirme la lecture
     if (c === 'msg') {
       const who = owner ? d : uid; if (!owner && !member) return json({ ok: false }, 403); if (!UID.test(who || '')) return json({ ok: false }, 400);
-      if (req.method === 'PUT' && owner) { const buf = await req.arrayBuffer(); if (buf.byteLength > 256 * 1024 || buf.byteLength < 29) return json({ ok: false, err: 'taille invalide' }, 413); await env.DB.put(`cm:${b}:${who}`, buf, { metadata: { t: Date.now(), r: 0 } }); return json({ ok: true }); }
+      if (req.method === 'PUT' && owner) { const buf = await req.arrayBuffer(); if (buf.byteLength > 256 * 1024 || buf.byteLength < 29) return json({ ok: false, err: 'taille invalide' }, 413); await env.DB.put(`cm:${b}:${who}`, buf, { ...KEEP, metadata: { t: Date.now(), r: 0 } }); return json({ ok: true }); }
       if (req.method === 'GET') { const r = await env.DB.getWithMetadata(`cm:${b}:${who}`, 'arrayBuffer'); return r.value ? new Response(r.value, { headers: { ...CORS, ...SEC, 'Content-Type': 'application/octet-stream', 'X-Stamp': String((r.metadata || {}).t || 0), 'X-Read': String((r.metadata || {}).r || 0) } }) : json({ ok: false }, 404); }
       if (req.method === 'POST' && !owner) { const r = await env.DB.getWithMetadata(`cm:${b}:${uid}`, 'arrayBuffer'); if (r.value) await env.DB.put(`cm:${b}:${uid}`, r.value, { metadata: { t: r.metadata.t, r: Date.now() } }); return json({ ok: true }); }
     }
@@ -218,7 +221,7 @@ async function stravaToken(env, h) {
   if (T.exp > Date.now() / 1000 + 120) return T;
   const r = await fetch('https://www.strava.com/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: env.STRAVA_ID, client_secret: env.STRAVA_SECRET, grant_type: 'refresh_token', refresh_token: T.rt }) });
   if (!r.ok) { if (r.status === 400 || r.status === 401) await env.DB.delete('st:' + h); return null; }
-  const o = await r.json(); Object.assign(T, { at: o.access_token, rt: o.refresh_token, exp: o.expires_at }); await env.DB.put('st:' + h, JSON.stringify(T)); return T;
+  const o = await r.json(); Object.assign(T, { at: o.access_token, rt: o.refresh_token, exp: o.expires_at }); await env.DB.put('st:' + h, JSON.stringify(T), KEEP); return T;
 }
 // réduit un tracé à ~n points, en gardant le début et la fin
 const thin = (arr, n) => { if (!arr || arr.length <= n) return arr || []; const out = [], step = (arr.length - 1) / (n - 1); for (let i = 0; i < n; i++) out.push(arr[Math.round(i * step)]); return out; };
@@ -243,7 +246,7 @@ async function strava(req, env, b) {
     const r = await fetch('https://www.strava.com/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: env.STRAVA_ID, client_secret: env.STRAVA_SECRET, code: u.searchParams.get('code'), grant_type: 'authorization_code' }) });
     if (!r.ok) return html('Strava', '<h2>Strava a refusé la connexion</h2><p>Réessayez dans quelques minutes.</p>' + back.replace('?strava=ok', ''), 502);
     const o = await r.json(), ath = o.athlete || {};
-    await env.DB.put('st:' + P.h, JSON.stringify({ at: o.access_token, rt: o.refresh_token, exp: o.expires_at, id: ath.id, n: [ath.firstname, ath.lastname].filter(Boolean).join(' ').slice(0, 40), t: Date.now() }));
+    await env.DB.put('st:' + P.h, JSON.stringify({ at: o.access_token, rt: o.refresh_token, exp: o.expires_at, id: ath.id, n: String(ath.firstname || '').slice(0, 30), t: Date.now() }), KEEP); /* RGPD : minimisation, seul le prénom est gardé */
     return html('Strava connecté', `<div style="font-size:56px">✅</div><h2>Strava est connecté</h2><p>Vos activités arriveront automatiquement dans Bogatyr.</p>${back}<p style="color:#94a3b8;font-size:13px">Si Bogatyr est installé sur l’écran d’accueil, fermez cette page et rouvrez l’appli depuis son icône.</p>`);
   }
   const o = await req.json().catch(() => ({})); if (!SKEY.test(o.k || '')) return json({ ok: false, err: 'clé invalide' }, 400);
@@ -292,7 +295,7 @@ export default {
         const p = o.plan || {}, meta = { e: o.sub.endpoint, tz: /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(p.tz || '') ? p.tz : 'Europe/Paris', md: p.md ? Math.min(28, Math.max(1, Math.round(+p.md) || 1)) : 0, mt: HM.test(p.mt || '') ? p.mt : '07:30',
           sd: Array.isArray(p.sd) ? [...new Set(p.sd.map(Number).filter(x => Number.isInteger(x) && x >= 0 && x <= 6))] : null, st: HM.test(p.st || '') ? p.st : null };
         if (JSON.stringify(meta).length > 1000) return json({ ok: false, err: 'adresse de notification trop longue' }, 400);
-        await env.DB.put('sub:' + o.id, '1', { metadata: meta }); return json({ ok: true });
+        await env.DB.put('sub:' + o.id, '1', { ...KEEP, metadata: meta }); return json({ ok: true });
       }
       if (a === 'sub' && req.method === 'DELETE' && ID.test(b || '')) { await env.DB.delete('sub:' + b); return json({ ok: true }); }
       if (a === 'test' && req.method === 'POST' && ID.test(b || '')) {
@@ -311,7 +314,7 @@ export default {
           if (old.metadata && Date.now() - old.metadata.w < 30000) return json({ ok: false, err: 'trop rapproché' }, 429);
           const body = await req.arrayBuffer(); if (body.byteLength > MAX_SYNC || body.byteLength < 29) return json({ ok: false, err: 'taille invalide' }, 413);
           const t = Math.min(+req.headers.get('X-Stamp') || Date.now(), Date.now() + 864e5), dev = (req.headers.get('X-Dev') || '').replace(/[^a-z0-9]/g, '').slice(0, 24);
-          await env.DB.put('sync:' + b, body, { metadata: { t, w: Date.now(), dev, n: body.byteLength } }); return json({ ok: true, t });
+          await env.DB.put('sync:' + b, body, { ...KEEP, metadata: { t, w: Date.now(), dev, n: body.byteLength } }); return json({ ok: true, t });
         }
         if (req.method === 'DELETE') { await env.DB.delete('sync:' + b); return json({ ok: true }); }
         if (u.searchParams.has('meta')) { const r = await env.DB.getWithMetadata('sync:' + b, 'stream'); if (r.value) r.value.cancel && r.value.cancel(); return json(r.metadata || { t: 0 }); }

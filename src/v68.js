@@ -150,25 +150,15 @@ function srvSave() {
 async function srvTest() { try { const o = await (await srv('/')).json(); toast(o.ok ? `✅ Serveur Bogatyr joignable (v${o.v})` : '⚠️ ' + (o.err || 'réponse inattendue'), 4000); } catch (e) { toast('⚠️ Serveur injoignable : ' + e.message, 5000); } }
 
 // ---------- confidentialité : ce qui reste sur le téléphone, ce qui part (et seulement si vous l’activez) ----------
-function privacySheet() {
-  sheet(`<h2>🔒 Vos données</h2><p class="small" style="line-height:1.5">Bogatyr n’a pas de compte, pas de publicité, pas de mesure d’audience. Par défaut, <b>tout reste sur ce téléphone</b> (profil, santé, séances, mesures, photos, vidéos).</p>
-    <h3 class="sec">Seulement si vous l’activez</h3>
-    <div class="card small" style="line-height:1.5"><b>☁️ Sauvegarde en ligne</b> : vos données (sans photos ni vidéos), y compris votre profil santé, sont <b>chiffrées sur le téléphone</b> avec votre code secret avant l’envoi. Le serveur ne stocke que des données illisibles ; sans le code, personne ne peut les lire, ni le propriétaire du serveur ni Cloudflare. Vous pouvez les effacer à tout moment (« Arrêter et effacer en ligne »).</div>
-    <div class="card small" style="line-height:1.5"><b>🔔 Notifications</b> : le serveur garde l’adresse technique de notification de votre téléphone, votre fuseau horaire, vos jours et heure de rappel et le jour de pesée. Aucune donnée de santé, aucun nom. « Désactiver » efface tout.</div>
-    <div class="card small" style="line-height:1.5"><b>🤖 Coach IA</b> : si vous ajoutez votre propre clé, vos questions et un résumé de votre entraînement sont envoyés au fournisseur d’IA que vous avez choisi, selon ses propres conditions. Votre profil santé n’est ajouté que si vous l’autorisez :
-      <label class="row tgl" style="margin-top:6px"><span style="flex:1">Inclure mes antécédents de santé dans les questions à l’IA</span><input type="checkbox" ${S.aiHealth ? 'checked' : ''} onchange="S.aiHealth=this.checked;save()"></label></div>
-    <div class="card small" style="line-height:1.5"><b>🏆 Classements</b> : un pseudo, un avatar et des chiffres d’entraînement (séances, minutes, XP, rang, série). Jamais de santé, de poids ni de nom. Le classement général est facultatif. « Supprimer mon profil de classement » efface tout.</div>
-    <div class="card small" style="line-height:1.5"><b>🧑‍🏫 Coach</b> : vous choisissez ce que vous partagez ; c’est chiffré avec la clé du code de votre coach, que le serveur ne connaît pas. Quitter le coach efface vos données partagées.</div>
-    <div class="card small" style="line-height:1.5"><b>⌚ Montre / Strava</b> : uniquement des fichiers que vous importez vous-même ; rien n’est envoyé.</div>
-    <h3 class="sec">Hébergement</h3><p class="small mu" style="line-height:1.5">Appli : GitHub Pages et Cloudflare. Serveur facultatif : Cloudflare Workers. Code source ouvert : chacun peut vérifier ce que fait l’appli et installer son propre serveur.</p>
-    <p class="mu tiny">Bogatyr donne des conseils généraux de sport et ne remplace pas l’avis d’un médecin ou d’un kinésithérapeute.</p>`);
-}
+/* écran « Vos données » : voir v84.js (RGPD) */
 // accord explicite avant le premier envoi (les données de santé sont des données sensibles)
 function consentOk(kind) {
   if ((S.consent || {})[kind]) return true;
   const t = { sync: 'Vos données, y compris votre profil santé, seront chiffrées sur ce téléphone puis envoyées sur le serveur Bogatyr (Cloudflare). Sans votre code secret, elles sont illisibles. Vous pourrez tout effacer à tout moment.',
     push: 'Le serveur Bogatyr (Cloudflare) gardera l’adresse de notification de ce téléphone, votre fuseau horaire et vos jours de rappel. Aucune donnée de santé.',
     social: 'Votre pseudo, votre avatar et vos chiffres d’entraînement (séances et minutes de la semaine, XP, rang, série, nombre de succès) seront visibles par les membres de vos groupes, et dans le classement général si vous le cochez. Jamais votre santé, votre poids ni votre nom. Vous pourrez tout supprimer.',
-    coach: 'Les informations que vous cochez seront chiffrées sur ce téléphone avec la clé du code de votre coach, puis déposées sur le serveur Bogatyr. Seul votre coach pourra les lire. Vous pourrez arrêter à tout moment.' }[kind] + '\n\nAccepter ?';
+    coach: 'Les informations que vous cochez seront chiffrées sur ce téléphone avec la clé du code de votre coach, puis déposées sur le serveur Bogatyr. Seul votre coach pourra les lire. Vous pourrez arrêter à tout moment.',
+    strava: 'Bogatyr va se connecter à votre compte Strava. Le serveur Bogatyr (Cloudflare) gardera vos jetons d’accès Strava et votre prénom Strava pour importer vos activités ; les activités sont copiées sur ce téléphone, pas sur le serveur. Elles ne sont jamais montrées aux autres. Vous pourrez déconnecter Strava à tout moment.',
+    ai: 'Vos questions et un résumé de votre entraînement (sans votre prénom, sans votre santé sauf si vous l’autorisez) seront envoyés directement depuis ce téléphone au fournisseur d’IA dont vous avez saisi la clé (Google, Groq…), souvent situé aux États-Unis, selon ses propres conditions. Avec l’offre gratuite de Google, les échanges peuvent servir à améliorer ses produits.' }[kind] + '\n\nAccepter ? (Vous pourrez retirer votre accord dans Profil › Confidentialité.)';
   if (!confirm(t)) return false; S.consent = Object.assign(S.consent || {}, { [kind]: today() }); save(); return true;
 }

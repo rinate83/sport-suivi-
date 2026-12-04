@@ -24,3 +24,9 @@ Le dossier `marque/` contient le logo en vectoriel (SVG, PDF) et en PNG : versio
 - Le code est dans `src/` ; `./build.sh` assemble `index.html`, vérifie la syntaxe et les doublons de noms, et génère `sw.js` (cache hors connexion).
 - Tests des calculs (sans navigateur) : `node tests/unit.mjs`.
 - Partager une séance ou un parcours : le lien contient les données, aucun serveur n’est nécessaire.
+
+## Confidentialité (RGPD)
+
+- [Politique de confidentialité](confidentialite.html) · [Mentions légales](mentions-legales.html)
+- Registre des traitements : [docs/registre-rgpd.md](docs/registre-rgpd.md)
+- Données sur l’appareil par défaut ; fonctions en ligne facultatives avec accord explicite, retrait et effacement (appareil + serveur) depuis l’appli ; conservation serveur limitée à 13 mois sans utilisation.

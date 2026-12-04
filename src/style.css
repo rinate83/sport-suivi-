@@ -566,3 +566,5 @@ body.light svg text:is([fill="#fff"],[fill="#ffffff"],[fill="#eef2f9"]):not(.bog
 .bk-ctrl{display:grid;grid-template-columns:1fr 1fr 1.3fr 1fr 1fr;gap:6px;margin-top:14px}.bk-ctrl .btn{padding:14px 4px;font-size:16px}.bk-pp{font-size:24px!important}
 .pwc{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center}.pwc-b{height:90px;display:flex;align-items:flex-end;justify-content:center;gap:3px}.pwc-b i{width:14px;border-radius:4px 4px 0 0;background:var(--ac)}.pwc-b i.all{opacity:.3}
 .pwc-c b{display:block;font-size:15px;margin-top:4px}.pwc-c small{font-size:11px;color:var(--mu);font-weight:600}
+.priv-ok a,.sheet p a,.sheet .tiny a{color:var(--ac);text-decoration:underline}
+a.btn{color:var(--tx);text-decoration:none}
