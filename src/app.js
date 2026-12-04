@@ -542,29 +542,37 @@ async function idbAll() { const d = await idb(); return new Promise(r => { const
 const toDataURL = b => new Promise(r => { if (typeof b === 'string') return r(b); const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(null); f.readAsDataURL(b); });
 const daysSince = d => d ? Math.floor((Date.now() - parseD(d)) / 864e5) : 9999;
 const needBackup = () => S.sessions.length >= 5 && daysSince(S.lastBackup) > 14;
-async function exportData() {
+async function exportData() { bkChoose(); }
+async function exportGo(pw) {
   /* TOUT dans un seul fichier : séances, programmes, tests, pesées, réglages + photos + tracés GPS */
   const ph = {}, raw = {}; let all = {}; try { all = await idbAll(); } catch (e) {}
   for (const [k, v] of Object.entries(all)) { if (/^vid_/.test(k)) continue; try { if (v instanceof Blob) { const u = await toDataURL(v); if (u) ph[k] = u; } else if (typeof v === 'string') ph[k] = v; else raw[k] = v; } catch (e) {} }
   S.lastBackup = today(); save();
-  const name = `bogatyr_${(S.profile.prenom || 'sauvegarde').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_')}_${today()}.json`;
-  const file = new File([JSON.stringify({ ...S, syncCode: undefined, _photos: ph, _idb: raw, _exported: new Date().toISOString(), _app: APP_VERSION })], name, { type: 'application/json' });
+  const name = `bogatyr_${(S.profile.prenom || 'sauvegarde').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_')}_${today()}${pw ? '_chiffre' : ''}.json`;
+  const obj = { ...S, syncCode: undefined, _photos: ph, _idb: raw, _exported: new Date().toISOString(), _app: APP_VERSION };
+  const file = new File([pw ? JSON.stringify(await bkSeal(obj, pw)) : JSON.stringify(obj)], name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Sauvegarde Bogatyr' }); toast('💾 Sauvegarde prête'); render(); return; } catch (e) { if (e.name === 'AbortError') { render(); return; } }
+    try { await navigator.share({ files: [file], title: 'Sauvegarde Bogatyr' }); toast(pw ? '🔐 Sauvegarde chiffrée prête' : '💾 Sauvegarde prête'); render(); return; } catch (e) { if (e.name === 'AbortError') { render(); return; } }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('💾 Sauvegarde téléchargée'); render();
 }
 function importData(f) {
   if (!f) return;
   f.text().then(async t => {
-    const d = JSON.parse(t); if (d.v !== 3) throw 0;
+    let d = JSON.parse(t); if (d && d._enc) return bkAskPw(d);
+    importObj(d);
+  }).catch(() => toast('Fichier invalide'));
+}
+async function importObj(d) {
+  {
+    if (!d || d.v !== 3) return toast('Fichier invalide');
     const ph = d._photos || {}, raw = d._idb || {}; delete d._photos; delete d._idb; delete d._exported; delete d._app;
     if (S.sessions.length && !confirm(`Remplacer vos données actuelles (${S.sessions.length} séances) par cette sauvegarde (${(d.sessions || []).length} séances) ?`)) return;
     S = migrate(Object.assign(blank(), d)); save();
     for (const [k, u] of Object.entries(ph)) { try { await idbPut(k, await (await fetch(u)).blob()); } catch (e) {} }
     for (const [k, v] of Object.entries(raw)) { try { await idbPut(k, v); } catch (e) {} }
     render(); toast(`Données restaurées ✅ · ${(d.sessions || []).length} séances, ${Object.keys(raw).filter(k => /^trk_/.test(k)).length} tracés GPS`);
-  }).catch(() => toast('Fichier invalide'));
+  }
 }
 
 // ===================== OBJECTIF COMPÉTITION : PÉRIODISATION =====================
@@ -1923,7 +1931,7 @@ function profilRaw() {
     <div class="pbar" style="margin:10px 0 6px"><i style="width:${r.p * 100}%"></i></div><div class="row" style="justify-content:space-between"><span class="mu small">${g.type === 'km' ? r.v.toFixed(1) : Math.round(r.v)} / ${g.target} ${g.type === 'km' ? 'km' : g.type === 'minutes' ? 'min' : 'séances'}</span>${r.p >= 1 ? '<span class="pill ok">Réussi ✓</span>' : `<span class="pill dan">Pénalité : ${esc(g.penalite || '—')}</span>`}</div></div>`; }).join('') || '<div class="card empty">Aucun objectif.</div>';
   h += penCard(missed);
   h += '<!--§tests-->' + `<h3 class="sec">Tests de capacités</h3>${testEvo()}${tmodSection()}${retestDue() ? '<div class="tip" style="margin-bottom:8px">🧪 Votre dernier test date de plus de 6 semaines : refaites-le pour mesurer vos progrès.</div>' : ''}${S.tests.length ? S.tests.map((t, i) => `<button class="li" onclick="showTest(${i})"><span class="em">🧪</span><span class="t"><b>${t.levelTxt} · ${t.avg.toFixed(1)}/5</b><small>${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>${ic('right')}</button>`).reverse().join('') : ''}<button class="btn w" style="margin-top:8px" onclick="startTest()">${ic('test')}${S.tests.length ? 'Refaire le test (conseillé toutes les 6 semaines)' : 'Faire le test'}</button>`;
-  h += '<!--§data-->' + `<h3 class="sec">Données</h3><button class="btn pri w" style="min-height:56px;flex-direction:column;gap:2px" onclick="exportData()"><b>💾 Tout sauvegarder (un seul fichier)</b><small style="font-weight:500;opacity:.85">Toutes les séances depuis le début, programmes, tests, pesées, photos, tracés GPS, réglages</small></button><label class="btn w" style="cursor:pointer;margin:8px 0 14px">⬆️ Restaurer une sauvegarde<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label><button class="li" onclick="pdfSheet()"><span class="em">📄</span><span class="t"><b>Bilan mensuel en PDF</b><small>Un résumé lisible d’un mois (ce n’est pas une sauvegarde)</small></span>${ic('right')}</button><div class="card"><p class="mu small" style="margin-top:0">Vos données restent sur cet appareil (<a onclick="privacySheet()">en savoir plus</a>). Sauvegardez-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde fichier : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div id="svSt" style="margin:-2px 0 10px"></div><div class="grid2" style="margin-bottom:8px"><button class="btn" onclick="qrSendSheet()">📤 Envoyer (QR)</button><button class="btn" onclick="qrRecvSheet()">📥 Recevoir (QR)</button></div>
+  h += '<!--§data-->' + `<h3 class="sec">Données</h3><button class="btn pri w" style="min-height:56px;flex-direction:column;gap:2px" onclick="exportData()"><b>💾 Tout sauvegarder (un seul fichier)</b><small style="font-weight:500;opacity:.85">Toutes les séances, programmes, tests, pesées, photos, tracés GPS, réglages · chiffrement par mot de passe possible</small></button><label class="btn w" style="cursor:pointer;margin:8px 0 14px">⬆️ Restaurer une sauvegarde<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label><button class="li" onclick="pdfSheet()"><span class="em">📄</span><span class="t"><b>Bilan mensuel en PDF</b><small>Un résumé lisible d’un mois (ce n’est pas une sauvegarde)</small></span>${ic('right')}</button><div class="card"><p class="mu small" style="margin-top:0">Vos données restent sur cet appareil (<a onclick="privacySheet()">en savoir plus</a>). Sauvegardez-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde fichier : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div id="svSt" style="margin:-2px 0 10px"></div><div class="grid2" style="margin-bottom:8px"><button class="btn" onclick="qrSendSheet()">📤 Envoyer (QR)</button><button class="btn" onclick="qrRecvSheet()">📥 Recevoir (QR)</button></div>
     <button class="btn dan w" style="margin-top:8px" onclick="if(confirm('Effacer toutes les données ?')&&confirm('Vraiment tout effacer ?')){localStorage.removeItem(KEY);localStorage.removeItem('apexfit_state');S=blank();save();render()}">Tout effacer</button></div>
     <p class="mu tiny" style="text-align:center;margin:18px 0">Bogatyr v${APP_VERSION} · données sur votre téléphone, rien n’est envoyé sans votre accord · <a onclick="privacySheet()">confidentialité</a><br>Photos d’exercices : free-exercise-db (domaine public) · Planche anatomique : react-body-highlighter (MIT, © GV79)</p>`;
   return h;

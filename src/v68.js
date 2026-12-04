@@ -72,12 +72,22 @@ async function unseal(buf, key) {
   if (u[0] === 2) data = await gz(data, true); return JSON.parse(new TextDecoder().decode(data));
 }
 let SYNC = { busy: false, t: null, k: null };
+const SYNC_MAX = 9.5 * 1024 * 1024;
+/* Tracés GPS pour la sauvegarde en ligne : allégés (≈ 1 m de précision), du plus récent au plus ancien */
+const trkSlim = P => (P || []).map(p => Array.isArray(p) ? p.map((v, i) => typeof v !== 'number' ? v : i < 2 ? Math.round(v * 1e5) / 1e5 : Math.round(v * 10) / 10) : p);
+async function syncTracks() {
+  const out = []; for (const x of [...(S.sessions || [])].filter(x => x.trk).sort((a, b) => (b.ts || 0) - (a.ts || 0))) { try { const P = await idbGet('trk_' + x.id); if (P && P.length) out.push(['trk_' + x.id, trkSlim(P)]); } catch (e) {} }
+  return out;
+}
 async function syncKey() { if (!SYNC.k || SYNC.k.code !== S.syncCode) SYNC.k = Object.assign(await syncKeys(S.syncCode), { code: S.syncCode }); return SYNC.k; }
 async function syncUp(manual) {
   if (!S.syncCode || !SRV() || SYNC.busy) return; SYNC.busy = true;
   try {
     const { sid, key } = await syncKey(), o = JSON.parse(JSON.stringify(S)); delete o.syncCode; // le code ne voyage jamais
-    const r = await srv('/sync/' + sid, { method: 'PUT', headers: { 'X-Stamp': String(S._ts || Date.now()), 'X-Dev': devId() }, body: await seal(o, key) });
+    let body = null, trk = await syncTracks(); /* tracés GPS inclus (les plus récents d'abord) ; s'il y en a trop, on garde ce qui tient */
+    for (let n = trk.length; ; n = Math.floor(n / 2)) { o._trk = Object.fromEntries(trk.slice(0, n)); body = await seal(o, key); if (body.byteLength <= SYNC_MAX || !n) break; }
+    SYNC.nTrk = Object.keys(o._trk).length; SYNC.allTrk = trk.length;
+    const r = await srv('/sync/' + sid, { method: 'PUT', headers: { 'X-Stamp': String(S._ts || Date.now()), 'X-Dev': devId() }, body });
     if (r.status === 429) { if (manual) toast('Patientez 30 secondes entre deux envois'); return; }
     S.syncAt = Date.now(); S.syncT = S._ts; localStorage.setItem(KEY, JSON.stringify(S)); if (manual) { toast('☁️ Sauvegarde en ligne à jour'); render(); }
   } catch (e) { if (manual) toast('⚠️ ' + e.message, 5000); } finally { SYNC.busy = false; }
@@ -99,8 +109,9 @@ async function syncDown(code) {
     if (S.sessions.length && !confirm(`Remplacer les données de ce téléphone (${S.sessions.length} séances) par la sauvegarde en ligne (${(o.sessions || []).length} séances, ${fmtDate(new Date(+r.headers.get('X-Stamp') || Date.now()).toISOString().slice(0, 10), { day: 'numeric', month: 'long' })}) ?`)) return;
     try { await svPut('avant-restauration', JSON.stringify(S)); } catch (e) {}
     const keep = { server: S.server, devId: devId(), pushId: S.pushId, pushOn: S.pushOn };
+    const trk = o._trk || {}; delete o._trk; for (const [k, v] of Object.entries(trk)) { try { await idbPut(k, v); } catch (e) {} }
     S = migrate(Object.assign(blank(), o, keep, { syncCode: normCode(code).match(/.{5}/g).join('-'), syncT: +r.headers.get('X-Stamp') || Date.now() })); SYNC.newer = null; saveNow(); closeSheet(); render();
-    toast('☁️ Données récupérées ✅ (les photos restent sur l’ancien téléphone)', 5000);
+    toast(`☁️ Données récupérées ✅ · ${Object.keys(trk).length} tracés GPS (les photos restent sur l’ancien téléphone)`, 5000);
   } catch (e) { toast('⚠️ ' + e.message, 5000); }
 }
 function syncNewerCard() {
@@ -125,7 +136,7 @@ function serverSection() {
     ${on ? `<h3 class="sec">Notifications</h3><div class="card"><div class="small">Rappels de séance (selon vos jours de rappel) et pesée du mois (le ${mesDay()} à 7 h 30) : <b>${ps}</b></div>
       <div class="grid2" style="margin-top:10px">${S.pushOn ? `<button class="btn" onclick="srv('/test/'+S.pushId,{method:'POST'}).then(()=>toast('Notification envoyée')).catch(e=>toast(e.message))">Tester</button><button class="btn dan" onclick="pushOff()">Désactiver</button>` : `<button class="btn pri" style="grid-column:1/-1" onclick="pushOn()">🔔 Activer les notifications</button>`}</div>
       ${IOS && !STANDALONE() ? '<p class="mu tiny" style="margin:8px 0 0">Sur iPhone : ouvrez l’appli depuis son icône sur l’écran d’accueil pour pouvoir activer les notifications.</p>' : ''}</div>
-    <h3 class="sec">Sauvegarde en ligne chiffrée</h3><div class="card">${S.syncCode ? `<div class="small">Code : <b style="font-family:ui-monospace,monospace">${esc(S.syncCode)}</b><br><span class="mu">Dernier envoi : ${S.syncAt ? new Date(S.syncAt).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'} · automatique après chaque séance</span></div>
+    <h3 class="sec">Sauvegarde en ligne chiffrée</h3><div class="card">${S.syncCode ? `<div class="small">Code : <b style="font-family:ui-monospace,monospace">${esc(S.syncCode)}</b><br><span class="mu">Dernier envoi : ${S.syncAt ? new Date(S.syncAt).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'} · automatique après chaque séance<br>Inclus : séances, programmes, tests, pesées, réglages${SYNC.allTrk ? ` et ${SYNC.nTrk < SYNC.allTrk ? SYNC.nTrk + ' / ' + SYNC.allTrk : SYNC.allTrk} tracés GPS` : ' et tracés GPS'} · photos : uniquement dans la sauvegarde fichier</span></div>
       <div class="grid2" style="margin-top:10px"><button class="btn" onclick="syncUp(true)">☁️ Envoyer maintenant</button><button class="btn" onclick="syncDown()">⬇️ Récupérer</button></div>
       <button class="btn ghost w" style="margin-top:6px" onclick="if(confirm('Arrêter la sauvegarde en ligne et l’effacer du serveur ?')){syncKey().then(k=>srv('/sync/'+k.sid,{method:'DELETE'})).catch(()=>{});delete S.syncCode;save();render()}">Arrêter et effacer en ligne</button>`
       : `<div class="mu small">Retrouvez vos données sur un nouveau téléphone. Chiffrées avant l’envoi : seul votre code permet de les lire.</div>

@@ -440,5 +440,12 @@ await t('noms de séances : clairs et sans doublon dans chaque programme', () =>
     if (!['courir30', '5k'].includes(p.id) && !p.spec) assert.equal(new Set(wk.map(s => s.nom)).size, wk.length, p.id + ' doublon ' + wk.map(s => s.nom)); }
   assert.equal(autoNom([{ n: 'Pompes' }, { n: 'Squat' }, { n: 'Dips' }]), 'Pompes · Squat + 1');
 });
+await t('sauvegarde fichier chiffrée : aller-retour, mauvais mot de passe refusé, tracés allégés', async () => {
+  const o = { v: 3, sessions: [{ id: 'a', nom: 'Test' }], _idb: { trk_a: [[48.8566123, 2.3522219, 35.27, 12.3]] } };
+  const f = await bkSeal(o, 'motdepasse1'); assert.equal(f._enc, 'bogatyr-1'); assert.ok(!JSON.stringify(f).includes('Test'));
+  assert.deepEqual(await bkOpen(f, 'motdepasse1'), o);
+  await assert.rejects(() => bkOpen(f, 'mauvais-mdp'));
+  assert.deepEqual(trkSlim([[48.8566123, 2.3522219, 35.27, 12.34]]), [[48.85661, 2.35222, 35.3, 12.3]]);
+});
 console.log(`\n${ok} tests réussis`);
 

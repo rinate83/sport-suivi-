@@ -369,3 +369,37 @@ function installNudge() {
       : INSTALL_EVT ? `<button class="btn pri w" onclick="closeSheet();installApp()">📲 Installer maintenant</button>` : `<ol class="how"><li>Menu ⋮ du navigateur.</li><li>« Installer l’application » ou « Ajouter à l’écran d’accueil ».</li></ol>`}
     <button class="btn ghost w" style="margin-top:8px" onclick="closeSheet()">Plus tard</button>`);
 }
+
+/* ===================== SAUVEGARDE FICHIER CHIFFRÉE (mot de passe) =====================
+   AES-256-GCM, clé tirée du mot de passe (PBKDF2-SHA256, 310 000 tours, sel aléatoire). Le fichier peut aller dans iCloud Drive / Google Drive : illisible sans le mot de passe. */
+const b64e = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function bkKey(pw, salt, it) {
+  const enc = new TextEncoder(), base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: it, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function bkSeal(obj, pw) { const salt = crypto.getRandomValues(new Uint8Array(16)), it = 310000; return { _enc: 'bogatyr-1', app: 'Bogatyr', it, s: b64e(salt), d: b64e(await seal(obj, await bkKey(pw, salt, it))) }; }
+async function bkOpen(f, pw) { return unseal(b64d(f.d), await bkKey(pw, b64d(f.s), +f.it || 310000)); }
+function bkChoose() {
+  sheet(`<h2>💾 Tout sauvegarder</h2><p class="mu small">Un seul fichier avec tout : séances, programmes, tests, pesées, photos, tracés GPS, réglages.</p>
+    <label class="f">Mot de passe (facultatif, conseillé)<input class="in" id="bkP" type="password" autocomplete="new-password" placeholder="8 caractères minimum"></label>
+    <label class="f">Confirmer le mot de passe<input class="in" id="bkP2" type="password" autocomplete="new-password"></label>
+    <p class="mu tiny" style="margin:0 0 10px">🔐 Avec un mot de passe, le fichier est <b>chiffré</b> : vous pouvez le ranger dans iCloud Drive, Google Drive ou l’envoyer par mail, il reste illisible sans lui. ⚠️ Mot de passe perdu = sauvegarde perdue : personne ne peut le retrouver.</p>
+    <div class="grid2"><button class="btn pri" onclick="bkGo(true)">🔐 Chiffrer et sauvegarder</button><button class="btn" onclick="bkGo(false)">Sans mot de passe</button></div>`);
+}
+function bkGo(enc) {
+  const p = ($('#bkP') || {}).value || '', p2 = ($('#bkP2') || {}).value || '';
+  if (enc) { if (p.length < 8) return toast('Mot de passe : 8 caractères minimum'); if (p !== p2) return toast('Les deux mots de passe ne correspondent pas'); }
+  closeSheet(); toast(enc ? '🔐 Chiffrement en cours…' : '💾 Préparation…'); exportGo(enc ? p : null).catch(e => toast('⚠️ ' + e.message, 5000));
+}
+function bkAskPw(f) {
+  window.__bkF = f;
+  sheet(`<h2>🔐 Sauvegarde chiffrée</h2><p class="mu small">Ce fichier est protégé. Entrez le mot de passe choisi lors de la sauvegarde.</p>
+    <label class="f">Mot de passe<input class="in" id="bkI" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')bkDec()"></label>
+    <button class="btn pri w" onclick="bkDec()">Déchiffrer et restaurer</button>`);
+}
+async function bkDec() {
+  const pw = ($('#bkI') || {}).value || '', f = window.__bkF; if (!f || !pw) return;
+  let d; try { d = await bkOpen(f, pw); } catch (e) { return toast('Mot de passe incorrect'); }
+  window.__bkF = null; closeSheet(); importObj(d);
+}

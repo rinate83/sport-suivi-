@@ -17,7 +17,7 @@ const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, header
 const PUSH_HOSTS = /^(web\.push\.apple\.com|fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)$/;
 const pushUrlOk = e => { try { const u = new URL(e); return u.protocol === 'https:' && PUSH_HOSTS.test(u.hostname) && e.length < 600; } catch (x) { return false; } };
 const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
-const MAX_SYNC = 3 * 1024 * 1024; // une sauvegarde compressée pèse ~100 Ko ; 3 Mo laisse de la marge
+const MAX_SYNC = 10 * 1024 * 1024; // sauvegarde compressée : ~100 Ko + les tracés GPS (≈ 10-30 Ko chacun) ; limite KV = 25 Mo
 // limite de débit par adresse IP (par instance du serveur) : freine les abus qui épuiseraient le quota gratuit
 const RL = new Map();
 function limited(req, kind, max, per = 60000) {

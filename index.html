@@ -2814,8 +2814,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '8.9', APP_DATE = '2026-12-03';
+const APP_VERSION = '9.0', APP_DATE = '2026-12-04';
 const CHANGELOG = [
+  ['9.0', '04/12/2026', 'Sauvegarde fichier chiffrée par mot de passe (AES-256) : rangez-la dans iCloud Drive ou Google Drive sans risque, photos et tracés GPS compris. La sauvegarde en ligne chiffrée inclut maintenant les tracés GPS.'],
   ['8.9', '03/12/2026', 'Calories corrigées : une séance de musculation enregistrée rapidement (chrono court ou notée après coup) était très sous-estimée ; le calcul se base maintenant aussi sur le travail réel (séries + repos), et le poids du corps intense compte davantage. Créer sa séance : nom dès le départ, réglage de tout (séries, répétitions, charge, durée) et repos identique ou différent série par série. Séances types modifiables (✏️). Noms de séances revus dans tous les programmes.'],
   ['8.8', '03/12/2026', 'Installation sur l’écran d’accueil proposée dès la création du profil (sur iPhone : avant de remplir, car l’icône a sa propre mémoire). Taille, poids et mensurations contrôlés : valeurs impossibles refusées, gros écart de poids à confirmer.'],
   ['8.7.1', '03/12/2026', 'Les liens partagés (appli, séances, parcours) utilisent l’adresse réellement ouverte : ils marchent pour vos amis.'],
@@ -4180,12 +4181,22 @@ async function unseal(buf, key) {
   if (u[0] === 2) data = await gz(data, true); return JSON.parse(new TextDecoder().decode(data));
 }
 let SYNC = { busy: false, t: null, k: null };
+const SYNC_MAX = 9.5 * 1024 * 1024;
+/* Tracés GPS pour la sauvegarde en ligne : allégés (≈ 1 m de précision), du plus récent au plus ancien */
+const trkSlim = P => (P || []).map(p => Array.isArray(p) ? p.map((v, i) => typeof v !== 'number' ? v : i < 2 ? Math.round(v * 1e5) / 1e5 : Math.round(v * 10) / 10) : p);
+async function syncTracks() {
+  const out = []; for (const x of [...(S.sessions || [])].filter(x => x.trk).sort((a, b) => (b.ts || 0) - (a.ts || 0))) { try { const P = await idbGet('trk_' + x.id); if (P && P.length) out.push(['trk_' + x.id, trkSlim(P)]); } catch (e) {} }
+  return out;
+}
 async function syncKey() { if (!SYNC.k || SYNC.k.code !== S.syncCode) SYNC.k = Object.assign(await syncKeys(S.syncCode), { code: S.syncCode }); return SYNC.k; }
 async function syncUp(manual) {
   if (!S.syncCode || !SRV() || SYNC.busy) return; SYNC.busy = true;
   try {
     const { sid, key } = await syncKey(), o = JSON.parse(JSON.stringify(S)); delete o.syncCode; // le code ne voyage jamais
-    const r = await srv('/sync/' + sid, { method: 'PUT', headers: { 'X-Stamp': String(S._ts || Date.now()), 'X-Dev': devId() }, body: await seal(o, key) });
+    let body = null, trk = await syncTracks(); /* tracés GPS inclus (les plus récents d'abord) ; s'il y en a trop, on garde ce qui tient */
+    for (let n = trk.length; ; n = Math.floor(n / 2)) { o._trk = Object.fromEntries(trk.slice(0, n)); body = await seal(o, key); if (body.byteLength <= SYNC_MAX || !n) break; }
+    SYNC.nTrk = Object.keys(o._trk).length; SYNC.allTrk = trk.length;
+    const r = await srv('/sync/' + sid, { method: 'PUT', headers: { 'X-Stamp': String(S._ts || Date.now()), 'X-Dev': devId() }, body });
     if (r.status === 429) { if (manual) toast('Patientez 30 secondes entre deux envois'); return; }
     S.syncAt = Date.now(); S.syncT = S._ts; localStorage.setItem(KEY, JSON.stringify(S)); if (manual) { toast('☁️ Sauvegarde en ligne à jour'); render(); }
   } catch (e) { if (manual) toast('⚠️ ' + e.message, 5000); } finally { SYNC.busy = false; }
@@ -4207,8 +4218,9 @@ async function syncDown(code) {
     if (S.sessions.length && !confirm(`Remplacer les données de ce téléphone (${S.sessions.length} séances) par la sauvegarde en ligne (${(o.sessions || []).length} séances, ${fmtDate(new Date(+r.headers.get('X-Stamp') || Date.now()).toISOString().slice(0, 10), { day: 'numeric', month: 'long' })}) ?`)) return;
     try { await svPut('avant-restauration', JSON.stringify(S)); } catch (e) {}
     const keep = { server: S.server, devId: devId(), pushId: S.pushId, pushOn: S.pushOn };
+    const trk = o._trk || {}; delete o._trk; for (const [k, v] of Object.entries(trk)) { try { await idbPut(k, v); } catch (e) {} }
     S = migrate(Object.assign(blank(), o, keep, { syncCode: normCode(code).match(/.{5}/g).join('-'), syncT: +r.headers.get('X-Stamp') || Date.now() })); SYNC.newer = null; saveNow(); closeSheet(); render();
-    toast('☁️ Données récupérées ✅ (les photos restent sur l’ancien téléphone)', 5000);
+    toast(`☁️ Données récupérées ✅ · ${Object.keys(trk).length} tracés GPS (les photos restent sur l’ancien téléphone)`, 5000);
   } catch (e) { toast('⚠️ ' + e.message, 5000); }
 }
 function syncNewerCard() {
@@ -4233,7 +4245,7 @@ function serverSection() {
     ${on ? `<h3 class="sec">Notifications</h3><div class="card"><div class="small">Rappels de séance (selon vos jours de rappel) et pesée du mois (le ${mesDay()} à 7 h 30) : <b>${ps}</b></div>
       <div class="grid2" style="margin-top:10px">${S.pushOn ? `<button class="btn" onclick="srv('/test/'+S.pushId,{method:'POST'}).then(()=>toast('Notification envoyée')).catch(e=>toast(e.message))">Tester</button><button class="btn dan" onclick="pushOff()">Désactiver</button>` : `<button class="btn pri" style="grid-column:1/-1" onclick="pushOn()">🔔 Activer les notifications</button>`}</div>
       ${IOS && !STANDALONE() ? '<p class="mu tiny" style="margin:8px 0 0">Sur iPhone : ouvrez l’appli depuis son icône sur l’écran d’accueil pour pouvoir activer les notifications.</p>' : ''}</div>
-    <h3 class="sec">Sauvegarde en ligne chiffrée</h3><div class="card">${S.syncCode ? `<div class="small">Code : <b style="font-family:ui-monospace,monospace">${esc(S.syncCode)}</b><br><span class="mu">Dernier envoi : ${S.syncAt ? new Date(S.syncAt).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'} · automatique après chaque séance</span></div>
+    <h3 class="sec">Sauvegarde en ligne chiffrée</h3><div class="card">${S.syncCode ? `<div class="small">Code : <b style="font-family:ui-monospace,monospace">${esc(S.syncCode)}</b><br><span class="mu">Dernier envoi : ${S.syncAt ? new Date(S.syncAt).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'} · automatique après chaque séance<br>Inclus : séances, programmes, tests, pesées, réglages${SYNC.allTrk ? ` et ${SYNC.nTrk < SYNC.allTrk ? SYNC.nTrk + ' / ' + SYNC.allTrk : SYNC.allTrk} tracés GPS` : ' et tracés GPS'} · photos : uniquement dans la sauvegarde fichier</span></div>
       <div class="grid2" style="margin-top:10px"><button class="btn" onclick="syncUp(true)">☁️ Envoyer maintenant</button><button class="btn" onclick="syncDown()">⬇️ Récupérer</button></div>
       <button class="btn ghost w" style="margin-top:6px" onclick="if(confirm('Arrêter la sauvegarde en ligne et l’effacer du serveur ?')){syncKey().then(k=>srv('/sync/'+k.sid,{method:'DELETE'})).catch(()=>{});delete S.syncCode;save();render()}">Arrêter et effacer en ligne</button>`
       : `<div class="mu small">Retrouvez vos données sur un nouveau téléphone. Chiffrées avant l’envoi : seul votre code permet de les lire.</div>
@@ -6611,6 +6623,40 @@ function installNudge() {
     <button class="btn ghost w" style="margin-top:8px" onclick="closeSheet()">Plus tard</button>`);
 }
 
+/* ===================== SAUVEGARDE FICHIER CHIFFRÉE (mot de passe) =====================
+   AES-256-GCM, clé tirée du mot de passe (PBKDF2-SHA256, 310 000 tours, sel aléatoire). Le fichier peut aller dans iCloud Drive / Google Drive : illisible sans le mot de passe. */
+const b64e = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function bkKey(pw, salt, it) {
+  const enc = new TextEncoder(), base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: it, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function bkSeal(obj, pw) { const salt = crypto.getRandomValues(new Uint8Array(16)), it = 310000; return { _enc: 'bogatyr-1', app: 'Bogatyr', it, s: b64e(salt), d: b64e(await seal(obj, await bkKey(pw, salt, it))) }; }
+async function bkOpen(f, pw) { return unseal(b64d(f.d), await bkKey(pw, b64d(f.s), +f.it || 310000)); }
+function bkChoose() {
+  sheet(`<h2>💾 Tout sauvegarder</h2><p class="mu small">Un seul fichier avec tout : séances, programmes, tests, pesées, photos, tracés GPS, réglages.</p>
+    <label class="f">Mot de passe (facultatif, conseillé)<input class="in" id="bkP" type="password" autocomplete="new-password" placeholder="8 caractères minimum"></label>
+    <label class="f">Confirmer le mot de passe<input class="in" id="bkP2" type="password" autocomplete="new-password"></label>
+    <p class="mu tiny" style="margin:0 0 10px">🔐 Avec un mot de passe, le fichier est <b>chiffré</b> : vous pouvez le ranger dans iCloud Drive, Google Drive ou l’envoyer par mail, il reste illisible sans lui. ⚠️ Mot de passe perdu = sauvegarde perdue : personne ne peut le retrouver.</p>
+    <div class="grid2"><button class="btn pri" onclick="bkGo(true)">🔐 Chiffrer et sauvegarder</button><button class="btn" onclick="bkGo(false)">Sans mot de passe</button></div>`);
+}
+function bkGo(enc) {
+  const p = ($('#bkP') || {}).value || '', p2 = ($('#bkP2') || {}).value || '';
+  if (enc) { if (p.length < 8) return toast('Mot de passe : 8 caractères minimum'); if (p !== p2) return toast('Les deux mots de passe ne correspondent pas'); }
+  closeSheet(); toast(enc ? '🔐 Chiffrement en cours…' : '💾 Préparation…'); exportGo(enc ? p : null).catch(e => toast('⚠️ ' + e.message, 5000));
+}
+function bkAskPw(f) {
+  window.__bkF = f;
+  sheet(`<h2>🔐 Sauvegarde chiffrée</h2><p class="mu small">Ce fichier est protégé. Entrez le mot de passe choisi lors de la sauvegarde.</p>
+    <label class="f">Mot de passe<input class="in" id="bkI" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')bkDec()"></label>
+    <button class="btn pri w" onclick="bkDec()">Déchiffrer et restaurer</button>`);
+}
+async function bkDec() {
+  const pw = ($('#bkI') || {}).value || '', f = window.__bkF; if (!f || !pw) return;
+  let d; try { d = await bkOpen(f, pw); } catch (e) { return toast('Mot de passe incorrect'); }
+  window.__bkF = null; closeSheet(); importObj(d);
+}
+
 </script>
 <script>
 const APEX_ID = 'apexfit-rinate83-7f3c9e'; // empreinte de l’auteur original
@@ -7157,29 +7203,37 @@ async function idbAll() { const d = await idb(); return new Promise(r => { const
 const toDataURL = b => new Promise(r => { if (typeof b === 'string') return r(b); const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(null); f.readAsDataURL(b); });
 const daysSince = d => d ? Math.floor((Date.now() - parseD(d)) / 864e5) : 9999;
 const needBackup = () => S.sessions.length >= 5 && daysSince(S.lastBackup) > 14;
-async function exportData() {
+async function exportData() { bkChoose(); }
+async function exportGo(pw) {
   /* TOUT dans un seul fichier : séances, programmes, tests, pesées, réglages + photos + tracés GPS */
   const ph = {}, raw = {}; let all = {}; try { all = await idbAll(); } catch (e) {}
   for (const [k, v] of Object.entries(all)) { if (/^vid_/.test(k)) continue; try { if (v instanceof Blob) { const u = await toDataURL(v); if (u) ph[k] = u; } else if (typeof v === 'string') ph[k] = v; else raw[k] = v; } catch (e) {} }
   S.lastBackup = today(); save();
-  const name = `bogatyr_${(S.profile.prenom || 'sauvegarde').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_')}_${today()}.json`;
-  const file = new File([JSON.stringify({ ...S, syncCode: undefined, _photos: ph, _idb: raw, _exported: new Date().toISOString(), _app: APP_VERSION })], name, { type: 'application/json' });
+  const name = `bogatyr_${(S.profile.prenom || 'sauvegarde').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_')}_${today()}${pw ? '_chiffre' : ''}.json`;
+  const obj = { ...S, syncCode: undefined, _photos: ph, _idb: raw, _exported: new Date().toISOString(), _app: APP_VERSION };
+  const file = new File([pw ? JSON.stringify(await bkSeal(obj, pw)) : JSON.stringify(obj)], name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Sauvegarde Bogatyr' }); toast('💾 Sauvegarde prête'); render(); return; } catch (e) { if (e.name === 'AbortError') { render(); return; } }
+    try { await navigator.share({ files: [file], title: 'Sauvegarde Bogatyr' }); toast(pw ? '🔐 Sauvegarde chiffrée prête' : '💾 Sauvegarde prête'); render(); return; } catch (e) { if (e.name === 'AbortError') { render(); return; } }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('💾 Sauvegarde téléchargée'); render();
 }
 function importData(f) {
   if (!f) return;
   f.text().then(async t => {
-    const d = JSON.parse(t); if (d.v !== 3) throw 0;
+    let d = JSON.parse(t); if (d && d._enc) return bkAskPw(d);
+    importObj(d);
+  }).catch(() => toast('Fichier invalide'));
+}
+async function importObj(d) {
+  {
+    if (!d || d.v !== 3) return toast('Fichier invalide');
     const ph = d._photos || {}, raw = d._idb || {}; delete d._photos; delete d._idb; delete d._exported; delete d._app;
     if (S.sessions.length && !confirm(`Remplacer vos données actuelles (${S.sessions.length} séances) par cette sauvegarde (${(d.sessions || []).length} séances) ?`)) return;
     S = migrate(Object.assign(blank(), d)); save();
     for (const [k, u] of Object.entries(ph)) { try { await idbPut(k, await (await fetch(u)).blob()); } catch (e) {} }
     for (const [k, v] of Object.entries(raw)) { try { await idbPut(k, v); } catch (e) {} }
     render(); toast(`Données restaurées ✅ · ${(d.sessions || []).length} séances, ${Object.keys(raw).filter(k => /^trk_/.test(k)).length} tracés GPS`);
-  }).catch(() => toast('Fichier invalide'));
+  }
 }
 
 // ===================== OBJECTIF COMPÉTITION : PÉRIODISATION =====================
@@ -8538,7 +8592,7 @@ function profilRaw() {
     <div class="pbar" style="margin:10px 0 6px"><i style="width:${r.p * 100}%"></i></div><div class="row" style="justify-content:space-between"><span class="mu small">${g.type === 'km' ? r.v.toFixed(1) : Math.round(r.v)} / ${g.target} ${g.type === 'km' ? 'km' : g.type === 'minutes' ? 'min' : 'séances'}</span>${r.p >= 1 ? '<span class="pill ok">Réussi ✓</span>' : `<span class="pill dan">Pénalité : ${esc(g.penalite || '—')}</span>`}</div></div>`; }).join('') || '<div class="card empty">Aucun objectif.</div>';
   h += penCard(missed);
   h += '<!--§tests-->' + `<h3 class="sec">Tests de capacités</h3>${testEvo()}${tmodSection()}${retestDue() ? '<div class="tip" style="margin-bottom:8px">🧪 Votre dernier test date de plus de 6 semaines : refaites-le pour mesurer vos progrès.</div>' : ''}${S.tests.length ? S.tests.map((t, i) => `<button class="li" onclick="showTest(${i})"><span class="em">🧪</span><span class="t"><b>${t.levelTxt} · ${t.avg.toFixed(1)}/5</b><small>${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>${ic('right')}</button>`).reverse().join('') : ''}<button class="btn w" style="margin-top:8px" onclick="startTest()">${ic('test')}${S.tests.length ? 'Refaire le test (conseillé toutes les 6 semaines)' : 'Faire le test'}</button>`;
-  h += '<!--§data-->' + `<h3 class="sec">Données</h3><button class="btn pri w" style="min-height:56px;flex-direction:column;gap:2px" onclick="exportData()"><b>💾 Tout sauvegarder (un seul fichier)</b><small style="font-weight:500;opacity:.85">Toutes les séances depuis le début, programmes, tests, pesées, photos, tracés GPS, réglages</small></button><label class="btn w" style="cursor:pointer;margin:8px 0 14px">⬆️ Restaurer une sauvegarde<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label><button class="li" onclick="pdfSheet()"><span class="em">📄</span><span class="t"><b>Bilan mensuel en PDF</b><small>Un résumé lisible d’un mois (ce n’est pas une sauvegarde)</small></span>${ic('right')}</button><div class="card"><p class="mu small" style="margin-top:0">Vos données restent sur cet appareil (<a onclick="privacySheet()">en savoir plus</a>). Sauvegardez-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde fichier : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div id="svSt" style="margin:-2px 0 10px"></div><div class="grid2" style="margin-bottom:8px"><button class="btn" onclick="qrSendSheet()">📤 Envoyer (QR)</button><button class="btn" onclick="qrRecvSheet()">📥 Recevoir (QR)</button></div>
+  h += '<!--§data-->' + `<h3 class="sec">Données</h3><button class="btn pri w" style="min-height:56px;flex-direction:column;gap:2px" onclick="exportData()"><b>💾 Tout sauvegarder (un seul fichier)</b><small style="font-weight:500;opacity:.85">Toutes les séances, programmes, tests, pesées, photos, tracés GPS, réglages · chiffrement par mot de passe possible</small></button><label class="btn w" style="cursor:pointer;margin:8px 0 14px">⬆️ Restaurer une sauvegarde<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label><button class="li" onclick="pdfSheet()"><span class="em">📄</span><span class="t"><b>Bilan mensuel en PDF</b><small>Un résumé lisible d’un mois (ce n’est pas une sauvegarde)</small></span>${ic('right')}</button><div class="card"><p class="mu small" style="margin-top:0">Vos données restent sur cet appareil (<a onclick="privacySheet()">en savoir plus</a>). Sauvegardez-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde fichier : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div id="svSt" style="margin:-2px 0 10px"></div><div class="grid2" style="margin-bottom:8px"><button class="btn" onclick="qrSendSheet()">📤 Envoyer (QR)</button><button class="btn" onclick="qrRecvSheet()">📥 Recevoir (QR)</button></div>
     <button class="btn dan w" style="margin-top:8px" onclick="if(confirm('Effacer toutes les données ?')&&confirm('Vraiment tout effacer ?')){localStorage.removeItem(KEY);localStorage.removeItem('apexfit_state');S=blank();save();render()}">Tout effacer</button></div>
     <p class="mu tiny" style="text-align:center;margin:18px 0">Bogatyr v${APP_VERSION} · données sur votre téléphone, rien n’est envoyé sans votre accord · <a onclick="privacySheet()">confidentialité</a><br>Photos d’exercices : free-exercise-db (domaine public) · Planche anatomique : react-body-highlighter (MIT, © GV79)</p>`;
   return h;

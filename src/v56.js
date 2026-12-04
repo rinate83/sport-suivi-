@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '8.9', APP_DATE = '2026-12-03';
+const APP_VERSION = '9.0', APP_DATE = '2026-12-04';
 const CHANGELOG = [
+  ['9.0', '04/12/2026', 'Sauvegarde fichier chiffrée par mot de passe (AES-256) : rangez-la dans iCloud Drive ou Google Drive sans risque, photos et tracés GPS compris. La sauvegarde en ligne chiffrée inclut maintenant les tracés GPS.'],
   ['8.9', '03/12/2026', 'Calories corrigées : une séance de musculation enregistrée rapidement (chrono court ou notée après coup) était très sous-estimée ; le calcul se base maintenant aussi sur le travail réel (séries + repos), et le poids du corps intense compte davantage. Créer sa séance : nom dès le départ, réglage de tout (séries, répétitions, charge, durée) et repos identique ou différent série par série. Séances types modifiables (✏️). Noms de séances revus dans tous les programmes.'],
   ['8.8', '03/12/2026', 'Installation sur l’écran d’accueil proposée dès la création du profil (sur iPhone : avant de remplir, car l’icône a sa propre mémoire). Taille, poids et mensurations contrôlés : valeurs impossibles refusées, gros écart de poids à confirmer.'],
   ['8.7.1', '03/12/2026', 'Les liens partagés (appli, séances, parcours) utilisent l’adresse réellement ouverte : ils marchent pour vos amis.'],
