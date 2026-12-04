@@ -110,7 +110,7 @@ async function syncDown(code) {
     try { await svPut('avant-restauration', JSON.stringify(S)); } catch (e) {}
     const keep = { server: S.server, devId: devId(), pushId: S.pushId, pushOn: S.pushOn };
     const trk = o._trk || {}; delete o._trk; for (const [k, v] of Object.entries(trk)) { try { await idbPut(k, v); } catch (e) {} }
-    S = migrate(Object.assign(blank(), o, keep, { syncCode: normCode(code).match(/.{5}/g).join('-'), syncT: +r.headers.get('X-Stamp') || Date.now() })); SYNC.newer = null; saveNow(); closeSheet(); render();
+    S = migrate(Object.assign(blank(), o, keep, { syncCode: normCode(code).match(/.{5}/g).join('-'), syncT: +r.headers.get('X-Stamp') || Date.now() })); SYNC.newer = null; saveNow(); try { myExoSync(); } catch (e) {} closeSheet(); render();
     toast(`☁️ Données récupérées ✅ · ${Object.keys(trk).length} tracés GPS (les photos restent sur l’ancien téléphone)`, 5000);
   } catch (e) { toast('⚠️ ' + e.message, 5000); }
 }

@@ -22,7 +22,7 @@ const mvById = id => LIB.find(m => m.id === id);
 // image d'un mouvement : 2 images = animation départ ↔ arrivée
 function mvImg(id, cls = '') {
   const m = IMG[id]; if (!m) return '';
-  const src = i => `img/${m[2] || ''}${id}-${i}.${m[0]}`;
+  const src = i => `img/${m[2] || ''}${m[3] || id}-${i}.${m[0]}`;
   const ctl = cls === 'big' && m[1] > 1 ? `<span class="mvctl"><button onclick="event.stopPropagation();this.closest('.mvimg').classList.toggle('slow');this.textContent=this.closest('.mvimg').classList.contains('slow')?'🐢 Ralenti':'⏩ Normal'">⏩ Normal</button><button onclick="event.stopPropagation();const e=this.closest('.mvimg');e.classList.toggle('paused');this.textContent=e.classList.contains('paused')?'▶':'⏸'">⏸</button></span>` : '';
   return `<span class="mvimg ${cls} ${m[1] > 1 ? 'anim' : ''}"><img src="${src(0)}" alt="" loading="lazy">${m[1] > 1 ? `<img src="${src(1)}" alt="" loading="lazy">` : ''}${ctl}</span>`;
 }
@@ -49,6 +49,7 @@ function beep(f = 880, ms = 180) { try { const a = beep.ctx || (beep.ctx = new (
 // ===================== DONNÉES =====================
 const KEY = 'apexfit_v3';
 let S = load();
+try { myExoSync(); } catch (e) {}
 try { themeApply(S.theme); lightApply(); } catch (e) {}
 function blank() { return { v: 3, profile: { prenom: '', age: 30, sexe: 'h', poids: '', taille: '', obj: 'forme', jours: 3, mat: ['aucun'], sports: [] }, sessions: [], templates: [], tests: [], prog: null, goals: [], skipTest: false, body: [], remind: null, avail: {}, weekOk: {} }; }
 function load() {
@@ -568,7 +569,7 @@ async function importObj(d) {
     if (!d || d.v !== 3) return toast('Fichier invalide');
     const ph = d._photos || {}, raw = d._idb || {}; delete d._photos; delete d._idb; delete d._exported; delete d._app;
     if (S.sessions.length && !confirm(`Remplacer vos données actuelles (${S.sessions.length} séances) par cette sauvegarde (${(d.sessions || []).length} séances) ?`)) return;
-    S = migrate(Object.assign(blank(), d)); save();
+    S = migrate(Object.assign(blank(), d)); save(); try { myExoSync(); } catch (e) {}
     for (const [k, u] of Object.entries(ph)) { try { await idbPut(k, await (await fetch(u)).blob()); } catch (e) {} }
     for (const [k, v] of Object.entries(raw)) { try { await idbPut(k, v); } catch (e) {} }
     render(); toast(`Données restaurées ✅ · ${(d.sessions || []).length} séances, ${Object.keys(raw).filter(k => /^trk_/.test(k)).length} tracés GPS`);
@@ -1210,7 +1211,7 @@ function openMv(id, fromLive) {
   const m = mvById(id); if (!m) return;
   const zc = k => (m.pk || []).includes(k) ? '#818cf8' : (m.sk || []).includes(k) ? 'rgba(129,140,248,.4)' : null, hasZ = (m.pk || []).length;
   sheet(`${mvImg(m.id, 'big')}${IMG[m.id] && IMG[m.id][1] > 1 ? '<div class="mu tiny" style="text-align:center;margin:-4px 0 8px">Position de départ ↔ position d’arrivée</div>' : ''}
-    <div class="mu tiny" style="text-transform:uppercase;letter-spacing:.08em;font-weight:800">${m.cat ? CATN[m.cat] : SPORTS[m.s].nom} · ${esc(m.g)}</div><h2>${esc(m.n)}</h2>${m.en ? `<div class="mu tiny" style="margin-top:-6px">En anglais : ${esc(m.en)}</div>` : ''}
+    <div class="mu tiny" style="text-transform:uppercase;letter-spacing:.08em;font-weight:800">${m.cat ? CATN[m.cat] : SPORTS[m.s].nom} · ${esc(m.g)}</div><h2>${esc(m.n)}</h2>${m.en ? `<div class="mu tiny" style="margin-top:-6px">En anglais : ${esc(m.en)}</div>` : ''}${m.own ? `<div class="row" style="gap:8px;margin:6px 0"><span class="pill ok">✍️ Mon exercice</span><button class="btn sm" onclick="myExoForm('${m.id}')">✏️ Modifier</button><button class="btn sm ghost" onclick="myExoDel('${m.id}')">🗑 Supprimer</button></div>` : ''}
     <div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0"><span class="pill">🧰 ${esc(m.mat)}</span><span class="pill">Niveau ${lvl(m.niv)}</span>${m.dose ? `<span class="pill ok">⏱ ${esc(m.dose)}</span>` : ''}</div>
     ${hasZ ? `<div class="mzbox">${bodyPair(zc)}</div><div class="mu small" style="text-align:center;margin-top:-4px"><b style="color:#a5b4fc">■</b> ${(m.pk || []).map(k => ZN[k]).join(', ')}${(m.sk || []).length ? ` &nbsp;<b style="color:rgba(129,140,248,.5)">■</b> ${m.sk.map(k => ZN[k]).join(', ')}` : ''}</div>` : `<div class="pill" style="margin-bottom:6px">💪 ${esc(m.mu)}</div>`}
     <h3 class="sec" style="margin-top:14px">Exécution${m.ext ? ' <span class="mu tiny" style="text-transform:none;letter-spacing:0">(consignes d’origine en anglais)</span>' : ''}</h3><ol class="how">${m.how.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
@@ -1634,7 +1635,7 @@ function pickExo() {
   LX.added = 0; LX.ids = []; LX.q = ''; LX.mode = 'quick'; LX.path = []; LX.qz = 'all'; LX.more = false;
   sheet(`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Ajouter des exercices</h2><button class="btn sm pri" id="pkDone" onclick="closeSheet()">Terminé</button></div>
     <p class="mu tiny" style="margin:4px 2px 0">Touchez autant d’exercices que vous voulez : ils s’ajoutent à la séance.</p>${libExplorer('pick')}
-    <button class="li" style="margin-top:10px" onclick="const n=prompt('Nom de l’exercice :');if(n){L.items.push({mv:'perso_'+uid(),n,rest:90,sets:[{reps:10,kg:''},{reps:10,kg:''},{reps:10,kg:''}]});closeSheet();renderLive()}"><span class="em">✍️</span><span class="t"><b>Exercice personnalisé</b><small>Hors bibliothèque</small></span>${ic('plus')}</button>`);
+    <button class="li" style="margin-top:10px" onclick="myExoForm(null, LX.q, 1)"><span class="em">✍️</span><span class="t"><b>Créer mon exercice</b><small>Introuvable dans la bibliothèque ? Ajoutez-le, il sera gardé pour les prochaines fois</small></span>${ic('plus')}</button>`);
 }
 function quitLive() { if (L.tplMode || confirm('Quitter la séance sans l’enregistrer ?')) { PEN_GO = null; endLive(); } }
 function endLive() { liveClear(); clearInterval(liveTick); clearInterval(L && L.t2); restStop(); awakeOff(); L = null; const el = $('#live'); if (el) el.remove(); document.body.style.overflow = ''; }

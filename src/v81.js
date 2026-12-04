@@ -403,3 +403,51 @@ async function bkDec() {
   let d; try { d = await bkOpen(f, pw); } catch (e) { return toast('Mot de passe incorrect'); }
   window.__bkF = null; closeSheet(); importObj(d);
 }
+
+/* ===================== MES EXERCICES (créés par l’utilisateur, gardés dans S.myExo) ===================== */
+const MYG = [['Pectoraux', 'pecs'], ['Dos', 'dorsaux'], ['Épaules', 'epaules'], ['Biceps', 'biceps'], ['Triceps', 'triceps'], ['Avant-bras', 'avantbras'], ['Cuisses (quadriceps)', 'quadris'], ['Ischios', 'ischios'], ['Fessiers', 'fessiers'],
+  ['Adducteurs', 'adducteurs'], ['Mollets', 'mollets'], ['Abdos / gainage', 'abdos'], ['Lombaires', 'lombaires'], ['Trapèzes', 'trapezes'], ['Corps entier', ''], ['Cardio', ''], ['Étirement / mobilité', '']];
+const MYMAT = ['Aucun', 'Haltères', 'Barre', 'Poulie', 'Machine', 'Kettlebell', 'Élastique', 'Smith machine', 'Barre fixe', 'Autre'];
+function myExoSync() {
+  for (let i = LIB.length - 1; i >= 0; i--) if (LIB[i].own) LIB.splice(i, 1);
+  (S.myExo || []).forEach(x => { const z = (MYG.find(g => g[0] === x.g) || [])[1], cat = x.g === 'Cardio' ? 'cardio' : /^Étirement/.test(x.g) ? 'etir' : 'force';
+    LIB.push({ s: cat === 'etir' ? 'mobilite' : 'muscu', id: x.id, n: x.n, en: '', g: x.g, mat: x.mat || 'Aucun', niv: 1, mu: x.g + (x.g2 ? ', ' + x.g2 : ''), how: (x.notes || '').split('\n').map(t => t.trim()).filter(Boolean), err: [], tip: '', dose: '',
+      pk: z ? [z] : [], sk: (MYG.find(g => g[0] === x.g2) || [])[1] ? [(MYG.find(g => g[0] === x.g2) || [])[1]] : [], cat, t: x.timed ? (cat === 'cardio' ? 600 : 30) : 0, own: 1 }); });
+  try { mvZoneCacheReset(); } catch (e) {}
+}
+function myExoForm(id, name, pick) {
+  const x = (S.myExo || []).find(e => e.id === id) || { n: (name || '').trim().replace(/^./, c => c.toUpperCase()), g: 'Pectoraux', g2: '', mat: 'Haltères', timed: 0, notes: '' };
+  const opt = (L, v) => L.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('');
+  sheet(`<h2>${id ? '✏️ Modifier mon exercice' : '✍️ Créer mon exercice'}</h2><p class="mu small">Il rejoint la bibliothèque : vous le retrouverez en recherche, dans vos séances types et vos statistiques.</p>
+    <label class="f">Nom<input class="in" id="meN" maxlength="60" value="${esc(x.n)}" placeholder="ex. Pull-over à la poulie prise corde"></label>
+    <div class="grid2"><label class="f">Muscle principal<select class="in" id="meG">${opt(MYG.map(g => g[0]), x.g)}</select></label><label class="f">Muscle secondaire<select class="in" id="meG2"><option value="">—</option>${opt(MYG.map(g => g[0]), x.g2)}</select></label></div>
+    <div class="grid2"><label class="f">Matériel<select class="in" id="meM">${opt(MYMAT, x.mat)}</select></label><label class="f">Se mesure en<select class="in" id="meT"><option value="0" ${x.timed ? '' : 'selected'}>Répétitions</option><option value="1" ${x.timed ? 'selected' : ''}>Durée (secondes)</option></select></label></div>
+    <label class="f">Comment le faire (facultatif, une étape par ligne)<textarea class="in" id="meH" rows="3" placeholder="Position de départ…&#10;Mouvement…">${esc(x.notes || '')}</textarea></label>
+    <p class="mu tiny" style="margin:0 0 10px">Matériel « Aucun » = au poids du corps (bouton « ＋ Lest » disponible pendant la séance).</p>
+    <button class="btn pri w" onclick="myExoSave('${id || ''}', ${pick ? 1 : 0})">${id ? 'Enregistrer' : pick && L ? 'Créer et ajouter à la séance' : 'Créer l’exercice'}</button>`);
+}
+function myExoSave(id, pick) {
+  const n = (($('#meN') || {}).value || '').trim().slice(0, 60); if (n.length < 2) return toast('Donnez un nom à l’exercice');
+  if (!id && LIB.some(m => norm(m.n) === norm(n))) return toast('Cet exercice existe déjà dans la bibliothèque : cherchez « ' + n + ' »', 4000);
+  S.myExo = S.myExo || []; const g = $('#meG').value, g2 = $('#meG2').value, o = { n, g, g2: g2 !== g ? g2 : '', mat: $('#meM').value, timed: +$('#meT').value, notes: ($('#meH').value || '').slice(0, 600) };
+  let x = S.myExo.find(e => e.id === id); if (x) Object.assign(x, o); else { x = { id: 'u_' + uid(), ...o }; S.myExo.push(x); }
+  myExoSync(); save(); closeSheet();
+  /* le nom affiché dans les séances passées suit la modification */
+  if (id) S.sessions.forEach(s => (s.items || []).forEach(it => { if (it.mv === id) it.n = n; }));
+  if (pick && L && !id) { L.items.push(newItem(x.id)); renderLive(); toast('✅ ' + n + ' créé et ajouté'); }
+  else { toast(id ? '✏️ Exercice modifié' : '✍️ Exercice créé : retrouvez-le dans la bibliothèque'); if (typeof libRefresh === 'function') try { libRefresh(); } catch (e) {} if (route.v === 'lib') render(); }
+}
+function myExoDel(id) {
+  const x = (S.myExo || []).find(e => e.id === id); if (!x) return;
+  const used = S.sessions.filter(s => (s.items || []).some(it => it.mv === id)).length;
+  if (!confirm(`Supprimer « ${x.n} » de vos exercices ?${used ? `\nIl reste visible dans vos ${used} séance${used > 1 ? 's' : ''} passée${used > 1 ? 's' : ''}.` : ''}`)) return;
+  S.sessions.forEach(s => (s.items || []).forEach(it => { if (it.mv === id && !it.n) it.n = x.n; }));
+  S.myExo = S.myExo.filter(e => e.id !== id); myExoSync(); save(); closeSheet(); render(); toast('Exercice supprimé');
+}
+function myExoList() {
+  const A = S.myExo || []; if (!A.length) return '';
+  return `<h3 class="sec">✍️ Mes exercices (${A.length})</h3>${A.map(x => libRow(mvById(x.id))).join('')}`;
+}
+
+/* images : on réutilise la photo de l’exercice le plus proche (même mouvement, même plan) */
+Object.entries({"pullopoulie":"pulldownbt","pullopouliebanc":"pullover","marteaupoulie1":"marteaucorde","curlpoulie1":"curlpoulie","curlbayes":"curlpoulie","tricroise":"triceps","kickpoulie":"kickbackh","devpoulie1":"xcablechestpress","visavis":"ecarte","pendlay":"rowb","sealrow":"rowTcouche","rowappui":"rowTcouche","krocrow":"rowh","meadows":"xbentoveronearmlongbarr","tirage1genou":"tirage1bras","tracmachine":"tracassist","dipsmachine2":"dipsmachine","yraise":"xdumbbelllyingrearlater","luraise":"elev","zpress":"dm","vikingpress":"landmine","elevpouliedos":"elevpoulie","oiseaupoulie1":"oiseaupoulie","beltsquat":"machinesquat","presse1":"presse","hipthrustm":"hipthrust","hipthrust1":"glutepont1","abdpoulie":"xcablehipadduction","revnordic":"nordic","bulgareh":"bulgare","hyperext":"xweightedballhyperexten","valise":"farmer","rotlandmine":"woodchop"}).forEach(([id, src]) => { if (IMG[src] && !IMG[id]) IMG[id] = [IMG[src][0], IMG[src][1], IMG[src][2] || '', src]; });

@@ -1293,3 +1293,107 @@ PROGRAMS.push(
         { nom: `Sem. ${w} · Sortie longue`, sport: 'course', ref: 'sl', week: w, key: `c${w}c`, blocks: [B('Corps', `${long} min en endurance fondamentale${w >= 5 && w !== 8 ? ', les 10 dernières minutes à allure 10 km' : ''}`)] }
       ]; }) }
 );
+
+// ---- Ajouts v9.1 : exercices courants qui manquaient (poulie, unilatéral, machines, variantes connues)
+// MX(id, nom, nom anglais / alias, groupe, matériel, niveau, muscles, [étapes], [erreurs], conseil, dose)
+const MX = (id, n, en, g, mat, niv, mu, how, err, tip, dose) => { M('muscu', id, n, g, mat, niv, mu, how, err, tip, dose); LIB.at(-1).en = en; };
+MX('pullopoulie', 'Pull-over à la poulie', 'Cable pullover, straight-arm pulldown', 'Dos', 'Poulie haute + barre ou corde', 1, 'Grand dorsal, grand rond, triceps (long chef)',
+  ['Face à la poulie haute, un pas en arrière, buste légèrement penché, bras presque tendus.', 'Ramenez la barre (ou la corde) en arc de cercle jusqu’aux cuisses, en serrant les dorsaux.', 'Remontez lentement jusqu’à sentir l’étirement sous les aisselles.'],
+  ['Plier les coudes (ça devient un pushdown triceps)', 'Se servir du buste pour lancer la charge'], 'Pensez à « pousser la barre vers les poches » : les bras restent des leviers, ce sont les dorsaux qui travaillent.', '3 × 12–15, repos 75 s');
+MX('pullopouliebanc', 'Pull-over à la poulie allongé sur banc', 'Lying cable pullover', 'Dos', 'Poulie basse + banc', 2, 'Grand dorsal, pectoraux, triceps (long chef)',
+  ['Allongé sur un banc, tête du côté de la poulie basse, barre ou corde bras tendus derrière la tête.', 'Ramenez la barre au-dessus de la poitrine en gardant les bras presque tendus.', 'Repartez lentement vers l’arrière jusqu’à l’étirement.'],
+  ['Cambrer le bas du dos', 'Descendre trop loin (épaules)'], 'Tension constante grâce à la poulie, idéal en fin de séance dos.', '3 × 12–15, repos 75 s');
+MX('marteaupoulie1', 'Curl marteau un bras à la poulie', 'Single-arm cable hammer curl', 'Bras', 'Poulie basse + corde ou poignée', 1, 'Brachial, brachio-radial, biceps',
+  ['De profil ou face à la poulie basse, une poignée (ou un bout de corde) en prise neutre, pouce vers le haut.', 'Fléchissez le coude en le gardant collé au corps.', 'Redescendez lentement jusqu’au bras tendu.'],
+  ['Avancer le coude', 'Tourner le poignet en supination'], 'Prise marteau = épaisseur du bras et avant-bras. Faites le bras faible en premier.', '3 × 10–12 par bras, repos 60 s');
+MX('curlpoulie1', 'Curl un bras à la poulie', 'Single-arm cable curl', 'Bras', 'Poulie basse + poignée', 1, 'Biceps',
+  ['Face à la poulie basse, poignée en supination, coude contre le flanc.', 'Montez jusqu’à la contraction complète du biceps.', 'Redescendez en 2–3 s.'],
+  ['Balancer le buste', 'Remonter le coude vers l’avant'], 'La poulie garde la tension en bas, là où l’haltère « décroche ».', '3 × 10–12 par bras, repos 60 s');
+MX('curlbayes', 'Curl bayésien (poulie derrière soi)', 'Bayesian cable curl', 'Bras', 'Poulie basse + poignée', 2, 'Biceps (long chef étiré)',
+  ['Dos à la poulie basse, un pas en avant, bras tiré en arrière du corps.', 'Fléchissez le coude sans avancer l’épaule.', 'Revenez lentement jusqu’à l’étirement complet du biceps.'],
+  ['Laisser l’épaule partir vers l’avant', 'Charge trop lourde'], 'Le biceps travaille étiré : excellent pour l’hypertrophie.', '3 × 10–12 par bras, repos 60 s');
+MX('tricroise', 'Extension triceps croisée à la poulie', 'Cross-body cable triceps extension', 'Bras', 'Poulies hautes', 2, 'Triceps',
+  ['Entre deux poulies hautes, poignées croisées (main droite tient la poulie gauche).', 'Tendez les bras vers l’extérieur et le bas en gardant les coudes fixes.', 'Revenez lentement.'],
+  ['Bouger les coudes', 'Pencher le buste'], 'Sans poignée, tenez directement les boules d’arrêt des câbles.', '3 × 12–15, repos 60 s');
+MX('kickpoulie', 'Kickback triceps à la poulie', 'Cable triceps kickback', 'Bras', 'Poulie basse', 1, 'Triceps',
+  ['Buste penché, poignée de la poulie basse dans une main, coude collé au flanc.', 'Tendez le bras vers l’arrière jusqu’à l’alignement complet.', 'Revenez jusqu’à 90° de coude.'],
+  ['Coude qui descend', 'Élan du bras'], 'Tension constante, contrairement au kickback haltère.', '3 × 12–15 par bras, repos 45 s');
+MX('devpoulie1', 'Développé un bras à la poulie', 'Single-arm cable chest press', 'Pectoraux', 'Poulie à hauteur de poitrine', 1, 'Pectoraux, triceps, gainage',
+  ['Dos à la poulie, une poignée à hauteur de poitrine, pieds décalés.', 'Poussez vers l’avant en gardant le buste face à l’avant (anti-rotation).', 'Revenez jusqu’à l’étirement du pectoral.'],
+  ['Tourner le buste', 'Coude trop haut'], 'Travail du pec + gainage rotatif en même temps.', '3 × 10–12 par bras, repos 60 s');
+MX('visavis', 'Vis-à-vis (écarté poulie haute)', 'Cable crossover, high-to-low cable fly', 'Pectoraux', 'Poulies hautes', 1, 'Bas et milieu des pectoraux',
+  ['Entre deux poulies hautes, un pas en avant, coudes légèrement fléchis.', 'Ramenez les mains devant le bas de la poitrine en arc de cercle.', 'Revenez lentement jusqu’à l’étirement.'],
+  ['Pousser au lieu d’écarter', 'Changer l’angle des coudes'], 'Croisez légèrement les mains en fin de mouvement pour une contraction maximale.', '3 × 12–15, repos 60 s');
+MX('pendlay', 'Rowing Pendlay', 'Pendlay row', 'Dos', 'Barre', 3, 'Milieu du dos, grand dorsal, lombaires',
+  ['Buste parallèle au sol, barre posée au sol sous les épaules.', 'Tirez explosivement la barre jusqu’au bas des pectoraux.', 'Reposez-la au sol à chaque répétition.'],
+  ['Redresser le buste pour tirer', 'Dos rond'], 'Chaque répétition repart de l’arrêt : idéal pour la force.', '4 × 5–8, repos 2 min');
+MX('sealrow', 'Rowing allongé sur banc (seal row)', 'Seal row, chest-supported barbell row', 'Dos', 'Banc haut + barre ou haltères', 2, 'Milieu du dos, grand dorsal, arrière d’épaule',
+  ['Allongé à plat ventre sur un banc surélevé, bras tendus vers le sol.', 'Tirez la barre ou les haltères jusqu’au banc.', 'Redescendez bras tendus.'],
+  ['Décoller la poitrine du banc', 'Amplitude réduite'], 'Aucune contrainte sur le bas du dos : parfait en cas de lombaires fragiles.', '3 × 8–12, repos 90 s');
+MX('rowappui', 'Rowing haltères poitrine appuyée', 'Chest-supported dumbbell row, incline dumbbell row', 'Dos', 'Haltères + banc incliné', 1, 'Milieu du dos, grand dorsal, arrière d’épaule',
+  ['Allongé sur le ventre sur un banc à 30–45°, un haltère dans chaque main.', 'Tirez les coudes vers l’arrière en serrant les omoplates.', 'Redescendez lentement.'],
+  ['Hausser les épaules', 'Décoller la poitrine'], 'Variante simple et sans triche du rowing.', '3 × 10–12, repos 90 s');
+MX('krocrow', 'Rowing Kroc', 'Kroc row, heavy one-arm dumbbell row', 'Dos', 'Haltère + banc', 3, 'Grand dorsal, trapèzes, avant-bras',
+  ['Une main en appui sur un banc, haltère lourd dans l’autre main.', 'Tirez fort avec un léger mouvement du buste autorisé.', 'Enchaînez beaucoup de répétitions.'],
+  ['Dos rond', 'Tourner tout le buste'], 'Haltère lourd, séries longues (15–25) : force et prise.', '2 × 15–25 par bras, repos 2 min');
+MX('meadows', 'Rowing Meadows', 'Meadows row, landmine one-arm row', 'Dos', 'Barre + landmine', 3, 'Grand dorsal, arrière d’épaule, milieu du dos',
+  ['De profil à une barre en landmine, prise sur le bout du manchon.', 'Buste penché, tirez le coude haut et vers l’arrière.', 'Redescendez jusqu’à l’étirement.'],
+  ['Arrondir le dos', 'Tirer avec le biceps'], 'Grosse amplitude et étirement du grand dorsal.', '3 × 8–12 par bras, repos 90 s');
+MX('tirage1genou', 'Tirage vertical un bras à genoux', 'Half-kneeling single-arm lat pulldown', 'Dos', 'Poulie haute + poignée', 1, 'Grand dorsal',
+  ['À genoux sous une poulie haute, une poignée au-dessus de la tête.', 'Tirez le coude vers la hanche.', 'Remontez jusqu’à l’étirement complet.'],
+  ['Tourner le buste', 'Tirer avec la main au lieu du coude'], 'Excellent pour corriger un déséquilibre gauche/droite.', '3 × 10–12 par bras, repos 60 s');
+MX('tracmachine', 'Tractions à la machine assistée', 'Assisted pull-up machine', 'Dos', 'Machine', 1, 'Grand dorsal, biceps',
+  ['Genoux sur la plateforme, poids d’assistance choisi.', 'Tirez jusqu’au menton au-dessus de la barre.', 'Redescendez bras tendus.'],
+  ['Assistance trop forte', 'Demi-amplitude'], 'Notez l’assistance en kg négatif (ex. −20) : moins d’aide = progrès.', '3 × 8–12, repos 90 s');
+MX('dipsmachine2', 'Dips à la machine assistée', 'Assisted dip machine', 'Pectoraux', 'Machine', 1, 'Triceps, bas des pectoraux',
+  ['Genoux sur la plateforme, mains sur les poignées.', 'Descendez jusqu’aux coudes à 90°.', 'Remontez sans verrouiller.'],
+  ['Descendre trop bas', 'Épaules qui montent'], 'Diminuez l’assistance au fil des semaines.', '3 × 8–12, repos 90 s');
+MX('yraise', 'Élévation en Y (Y raise)', 'Y raise, incline Y raise', 'Épaules', 'Haltères légers + banc incliné', 1, 'Trapèzes inférieurs, arrière d’épaule, coiffe',
+  ['Allongé sur le ventre sur un banc incliné, haltères légers, pouces vers le haut.', 'Montez les bras en Y dans le prolongement du corps.', 'Redescendez lentement.'],
+  ['Charge trop lourde', 'Hausser les épaules'], 'Santé des épaules et posture : très léger, très contrôlé.', '3 × 12–15, repos 45 s');
+MX('luraise', 'Lu raise', 'Lu raise, lateral-to-front raise', 'Épaules', 'Disques ou haltères légers', 2, 'Épaules (avant et milieu), trapèzes',
+  ['Debout, poids légers, bras tendus pouces vers le haut.', 'Montez les bras sur les côtés jusqu’au-dessus de la tête.', 'Redescendez lentement.'],
+  ['Charge trop lourde', 'Cambrer le dos'], 'Rendu célèbre par l’haltérophile Lu Xiaojun : mobilité + épaules solides.', '3 × 10–12, repos 60 s');
+MX('zpress', 'Z press (développé assis au sol)', 'Z press', 'Épaules', 'Barre ou haltères', 3, 'Épaules, triceps, gainage',
+  ['Assis au sol jambes tendues, dos droit sans appui.', 'Poussez la charge au-dessus de la tête.', 'Redescendez sous le menton.'],
+  ['S’arrondir vers l’arrière', 'Charge trop lourde'], 'Impossible de tricher avec les jambes : gainage obligatoire.', '3 × 6–10, repos 2 min');
+MX('vikingpress', 'Développé viking (landmine)', 'Viking press, landmine shoulder press', 'Épaules', 'Barre + landmine + poignée', 2, 'Épaules, triceps, trapèzes',
+  ['Face au bout de la barre en landmine, poignée en prise neutre à hauteur d’épaules.', 'Poussez vers le haut jusqu’aux bras tendus.', 'Redescendez contrôlé.'],
+  ['Cambrer', 'Demi-amplitude'], 'Trajectoire en arc, plus douce pour les épaules qu’un développé militaire.', '3 × 8–12, repos 90 s');
+MX('elevpouliedos', 'Élévation latérale à la poulie derrière le dos', 'Behind-the-back cable lateral raise', 'Épaules', 'Poulie basse', 2, 'Épaules (milieu)',
+  ['Dos à la poulie basse, câble qui passe derrière vous, poignée dans la main opposée.', 'Montez le bras sur le côté jusqu’à l’horizontale.', 'Redescendez lentement.'],
+  ['Hausser l’épaule', 'Coude trop plié'], 'Le muscle travaille dès le bas du mouvement.', '3 × 12–15 par bras, repos 45 s');
+MX('oiseaupoulie1', 'Oiseau un bras à la poulie', 'Single-arm cable reverse fly', 'Épaules', 'Poulie', 1, 'Arrière d’épaule',
+  ['De profil à une poulie à hauteur d’épaules, poignée dans la main opposée.', 'Ouvrez le bras vers l’arrière, coude légèrement fléchi.', 'Revenez lentement.'],
+  ['Tourner le buste', 'Tirer avec le dos'], 'Léger et contrôlé : l’arrière d’épaule est un petit muscle.', '3 × 12–15 par bras, repos 45 s');
+MX('beltsquat', 'Belt squat', 'Belt squat', 'Cuisses', 'Machine belt squat ou ceinture de lest', 2, 'Quadriceps, fessiers',
+  ['Ceinture autour des hanches, charge suspendue entre les jambes.', 'Descendez en squat, buste droit.', 'Remontez en poussant dans le sol.'],
+  ['Genoux qui rentrent', 'Amplitude réduite'], 'Zéro charge sur la colonne : idéal si le dos est fragile.', '4 × 8–12, repos 2 min');
+MX('presse1', 'Presse à cuisses une jambe', 'Single-leg leg press', 'Cuisses', 'Presse à cuisses', 2, 'Quadriceps, fessiers',
+  ['Un pied au centre de la plateforme, l’autre au sol ou replié.', 'Descendez jusqu’à 90° de genou.', 'Poussez sans verrouiller le genou.'],
+  ['Bassin qui décolle', 'Genou qui rentre'], 'Égalise les deux jambes.', '3 × 10–12 par jambe, repos 90 s');
+MX('hipthrustm', 'Hip thrust à la machine', 'Hip thrust machine, glute drive', 'Fessiers', 'Machine', 1, 'Fessiers, ischios',
+  ['Dos contre le dossier, ceinture ou coussin sur les hanches.', 'Poussez les hanches vers le haut et serrez les fessiers 1 s.', 'Redescendez contrôlé.'],
+  ['Cambrer au lieu d’étendre la hanche', 'Pieds trop loin'], 'Menton rentré, regard vers l’avant.', '3 × 10–15, repos 90 s');
+MX('hipthrust1', 'Hip thrust une jambe', 'Single-leg hip thrust', 'Fessiers', 'Banc', 2, 'Fessiers, ischios',
+  ['Haut du dos sur un banc, un pied au sol, l’autre jambe levée.', 'Montez les hanches jusqu’à l’alignement épaules-genou.', 'Redescendez sans poser les fesses.'],
+  ['Bassin qui bascule', 'Pousser avec le dos'], 'Ajoutez un haltère sur la hanche pour progresser.', '3 × 10–12 par jambe, repos 60 s');
+MX('abdpoulie', 'Abduction de hanche à la poulie', 'Cable hip abduction', 'Fessiers', 'Poulie basse + sangle de cheville', 1, 'Moyen fessier (abducteurs)',
+  ['De profil à la poulie basse, sangle sur la cheville éloignée.', 'Écartez la jambe sur le côté sans pencher le buste.', 'Revenez lentement.'],
+  ['Pencher le buste', 'Tourner le pied vers le haut'], 'Stabilise le genou et le bassin, utile pour les coureurs.', '3 × 12–15 par jambe, repos 45 s');
+MX('revnordic', 'Nordic inversé (reverse nordic)', 'Reverse Nordic', 'Cuisses', 'Aucun', 2, 'Quadriceps (droit fémoral)',
+  ['À genoux, buste droit, pieds calés.', 'Penchez-vous en arrière en gardant hanches et buste alignés.', 'Revenez en contractant les quadriceps.'],
+  ['Casser au niveau des hanches', 'Descendre trop bas trop tôt'], 'Protège les genoux et les tendons. Commencez par une petite amplitude.', '3 × 6–10, repos 90 s');
+MX('bulgareh', 'Fente bulgare aux haltères', 'Bulgarian split squat with dumbbells', 'Cuisses', 'Haltères + banc', 2, 'Quadriceps, fessiers, adducteurs',
+  ['Pied arrière sur un banc, un haltère dans chaque main.', 'Descendez le genou arrière vers le sol.', 'Remontez en poussant dans le talon avant.'],
+  ['Pied avant trop près', 'Genou qui rentre'], 'Buste penché = plus de fessiers ; buste droit = plus de quadriceps.', '3 × 8–12 par jambe, repos 90 s');
+MX('valise', 'Marche valise (suitcase carry)', 'Suitcase carry', 'Abdos / gainage', 'Haltère ou kettlebell', 1, 'Obliques, gainage, avant-bras',
+  ['Une charge lourde dans une seule main, comme une valise.', 'Marchez en restant parfaitement droit.', 'Changez de main à mi-parcours.'],
+  ['Se pencher du côté de la charge', 'Hausser l’épaule'], 'Gainage latéral « de la vraie vie ».', '3 × 30–40 m par côté');
+MX('rotlandmine', 'Rotation landmine (essuie-glace debout)', 'Landmine rotation, landmine 180', 'Abdos / gainage', 'Barre + landmine', 2, 'Obliques, gainage rotatif, épaules',
+  ['Debout face à la barre en landmine, bout de la barre tenu bras tendus.', 'Amenez la barre vers une hanche en pivotant sur les pieds.', 'Repassez par le centre et allez de l’autre côté.'],
+  ['Plier les bras', 'Tourner avec le bas du dos seulement'], 'Le mouvement part des hanches et des pieds.', '3 × 8–10 par côté, repos 60 s');
+/* alias de recherche sur des exercices existants (noms courants en salle) */
+const LIB_AL = { hyperext: 'hyperextension back extension', pulldownbt: 'pull over poulie pullover cable', pullopoulie: 'pullover pull down cable', marteaupoulie1: 'unilateral marteau poulie', curlbayes: 'curl poulie dos a la poulie', curlpoulie: 'curl cable', ecarte: 'cable fly poulie vis a vis', triceps: 'pushdown cable corde', tirhoriz: 'seated cable row rowing assis poulie', presse: 'leg press', abdmachine: 'abduction', sdt: 'deadlift', dc: 'bench press' };
+Object.entries(LIB_AL).forEach(([id, a]) => { const m = LIB.find(x => x.id === id); if (m) m.al = a; });
+

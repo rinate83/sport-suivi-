@@ -131,9 +131,12 @@ const ESSENTIELS = ['squat', 'goblet', 'fentes', 'bulgare', 'presse', 'sdt', 'sd
   'curl', 'marteau', 'triceps', 'barrefront', 'gainage', 'gainlat', 'releve', 'crunch', 'deadbug', 'swing'];
 LX.qz = 'all'; LX.more = false; LX.ids = [];
 const SYN = { bench: 'developpe couche', dc: 'developpe couche', dev: 'developpe', sdt: 'souleve de terre', deadlift: 'souleve de terre', 'pull up': 'tractions', pullup: 'tractions', traction: 'tractions', row: 'rowing', abdo: 'abdos', abs: 'abdos', biceps: 'curl', press: 'developpe', planche: 'gainage', plank: 'gainage', squats: 'squat', fessier: 'fessiers', jambe: 'jambes', epaule: 'epaules', pec: 'pectoraux', pecs: 'pectoraux' };
+Object.assign(SYN, { cable: 'poulie', cables: 'poulie', pullover: 'pull over', unilateral: 'un bras', unilat: 'un bras', haltere: 'haltere', db: 'haltere', kb: 'kettlebell', rdl: 'souleve de terre roumain', ohp: 'developpe militaire', hammer: 'marteau', lat: 'tirage', pulldown: 'pull down' });
+const lxN = t => norm(t || '').replace(/[-‐–’'().,/«»]/g, ' ').replace(/\s+/g, ' ');
 function libSearch(q, base) {
-  const w = norm(q).split(/\s+/).filter(Boolean).map(x => SYN[x] || x), all = w.join(' ').split(' ');
-  return base.map(m => { const n = norm(m.n), o = norm((m.en || '') + ' ' + m.mu + ' ' + m.mat + ' ' + m.g); if (!all.every(x => n.includes(x) || o.includes(x))) return null;
+  const w = lxN(q).split(' ').filter(Boolean).map(x => SYN[x] || x), all = w.join(' ').split(' ').filter(x => !['a', 'au', 'aux', 'la', 'le', 'les', 'de', 'du', 'des', 'l', 'd', 'avec', 'en', 'sur'].includes(x));
+  const has = (t, x) => t.includes(x) || (x.length > 4 && /[sx]$/.test(x) && t.includes(x.slice(0, -1)));
+  return base.map(m => { const n = lxN(m.n), o = lxN((m.en || '') + ' ' + (m.al || '') + ' ' + m.mu + ' ' + m.mat + ' ' + m.g); if (!all.every(x => has(n, x) || has(o, x))) return null;
     const sc = (n.startsWith(all[0]) ? 4 : 0) + (all.every(x => n.includes(x)) ? 3 : 0) + (m.ext ? 0 : 2) + (ESSENTIELS.includes(m.id) ? 2 : 0) + (lastPerf(m.id) ? 2 : 0); return [sc, m]; })
     .filter(Boolean).sort((a, b) => b[0] - a[0] || a[1].n.length - b[1].n.length).map(x => x[1]);
 }

@@ -447,5 +447,21 @@ await t('sauvegarde fichier chiffrée : aller-retour, mauvais mot de passe refus
   await assert.rejects(() => bkOpen(f, 'mauvais-mdp'));
   assert.deepEqual(trkSlim([[48.8566123, 2.3522219, 35.27, 12.34]]), [[48.85661, 2.35222, 35.3, 12.3]]);
 });
+await t('bibliothèque : nouveaux exercices trouvés par la recherche (tirets, anglais, pluriels)', () => {
+  const f = q => libSearch(q, LIB).slice(0, 5).map(m => m.id);
+  assert.ok(f('pull over poulie').includes('pullopoulie')); assert.ok(f('pull-over à la poulie').includes('pullopoulie')); assert.ok(f('pullover cable').includes('pullopoulie'));
+  assert.ok(f('curl marteau un bras poulie').includes('marteaupoulie1')); assert.ok(f('hammer curl cable').includes('marteaupoulie1'));
+  assert.ok(f('pendlay').includes('pendlay')); assert.ok(f('curls marteaux').length);
+  ['pullopoulie', 'marteaupoulie1', 'zpress', 'valise'].forEach(id => assert.ok(IMG[id] && mvById(id).pk.length, id));
+});
+await t('mes exercices : création, recherche, séance, modification, suppression', () => {
+  S().myExo = [{ id: 'u_test', n: 'Tirage poulie corde genou au sol', g: 'Dos', g2: 'Biceps', mat: 'Poulie', timed: 0, notes: 'À genoux\nTirez' }]; myExoSync();
+  const m = mvById('u_test'); assert.ok(m && m.own && m.pk[0] === 'dorsaux' && m.sk[0] === 'biceps' && m.how.length === 2);
+  assert.ok(libSearch('genou au sol', LIB).some(x => x.id === 'u_test'));
+  const it = newItem0('u_test'); assert.ok(it.sets.length && it.sets[0].reps && it.sets[0].sec == null);
+  S().myExo.push({ id: 'u_gain', n: 'Planche sur ballon', g: 'Abdos / gainage', mat: 'Aucun', timed: 1 }); myExoSync(); assert.ok(newItem0('u_gain').sets[0].sec > 0);
+  const n0 = LIB.length; myExoSync(); assert.equal(LIB.length, n0, 'pas de doublon');
+  S().myExo = []; myExoSync(); assert.ok(!mvById('u_test'));
+});
 console.log(`\n${ok} tests réussis`);
 
