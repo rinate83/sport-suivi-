@@ -951,7 +951,7 @@ function vHome() {
   // ---- carte unique « Aujourd'hui » : séance, forme du jour, douleurs, phase
   {
     const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'} aujourd’hui` : nx ? (tp && tp.express ? '⏱ Aujourd’hui (journée chargée)' : tp ? '🔔 Séance prévue aujourd’hui' : 'Prochaine séance') : 'Aujourd’hui';
-    const sub = doneToday.length ? doneToday.map(x => esc(x.nom || SPORTS[x.sport].nom)).join(' · ') + (streak() > 1 ? ` · 🔥 ${streak()} jours d’affilée` : '') : nx ? `${SPORTS[nx.s.sport].ic} ${esc(nx.s.nom)} · ${esc(sessDesc(nx.s))}` : 'Choisissez une séance ou un programme.';
+    const sub = doneToday.length ? todayDone(doneToday) : nx ? `${SPORTS[nx.s.sport].ic} ${esc(nx.s.nom)} · ${esc(sessDesc(nx.s))}` : 'Choisissez une séance ou un programme.';
     h += `<div class="card today"><div class="mu tiny" style="text-transform:uppercase;letter-spacing:.08em;font-weight:800">${title}</div><div style="font-size:16px;font-weight:700;margin-top:6px;line-height:1.35">${sub}</div>
       ${nx && !doneToday.length ? `<div class="pbar" style="margin:10px 0 4px"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><div class="mu tiny">${esc(nx.p.nom)} · ${nx.done}/${nx.total} séances${ph ? ' · ' + PH[ph.k][0] + ' ' + PH[ph.k][1] : ''}</div>` : ''}
       <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="chipb ${r ? 'ok' : ''}" onclick="readyForm()">${r ? MODE[r.mode][0] + ' ' + MODE[r.mode][1] : '📝 Forme du jour'}</button>${diffChip()}${activePain().length ? `<button class="chipb bad" onclick="painForm()">🩹 ${activePain().map(z => ZONES[z]).join(', ')}</button>` : ''}<button class="chipb" onclick="openCoach()">🤖 Coach</button></div>

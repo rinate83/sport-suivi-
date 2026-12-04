@@ -509,3 +509,12 @@ function aiWeekCard() {
   const w = S.aiWeek; if (!w || w.hide || (Date.now() - new Date(w.d + 'T12:00:00')) / 864e5 > 4) return '';
   return `<div class="card aibox" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><b>🤖 Récap de la semaine</b><button class="btn sm ghost" onclick="S.aiWeek.hide=1;save();render()" aria-label="Masquer">✕</button></div>${mdLite(w.t)}<button class="btn sm" style="margin-top:8px" onclick="openCoach()">💬 En parler au coach</button></div>`;
 }
+
+/* ===================== ACCUEIL : séances faites aujourd’hui, avec leurs chiffres (touchez pour le détail) ===================== */
+function todayDone(list) {
+  const nb = n => Math.round(n).toLocaleString('fr-FR');
+  const rows = list.map(x => { const sp = SPORTS[x.sport] || SPORTS.autre || { ic: '🏅', nom: 'Séance' }, km = distKm(x), ser = (x.items || []).reduce((a, it) => a + (it.sets || []).filter(z => z.done).length, 0), v = x.items ? volKg(x) : 0, k = kc(x);
+    const st = [x.dur ? '⏱ ' + hmin(x.dur) : '', v ? '🏋️ ' + nb(v) + ' kg' : '', ser ? ser + ' série' + (ser > 1 ? 's' : '') : '', km ? '📍 ' + frDec(+km.toFixed(2)) + ' km' : '', k ? '🔥 ' + nb(k) + ' kcal' : '', x.rpe ? 'effort ' + x.rpe + '/10' : ''].filter(Boolean);
+    return `<button class="td-row" onclick="openSession('${x.id}')"><span class="td-ic" style="--c:${sp.c || 'var(--ac)'}">${sp.ic}</span><span class="td-t"><b>${esc(x.nom || sp.nom)}</b><small>${st.map(t => '<span style="white-space:nowrap">' + t + '</span>').join(' · ') || 'Voir le détail'}</small></span><span class="td-go">›</span></button>`; }).join('');
+  return `<div class="td-list">${rows}</div>${streak() > 1 ? `<div class="mu small" style="margin-top:6px;font-weight:600">🔥 ${streak()} jours d’affilée</div>` : ''}`;
+}
