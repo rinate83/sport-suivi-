@@ -50,6 +50,7 @@ function beep(f = 880, ms = 180) { try { const a = beep.ctx || (beep.ctx = new (
 const KEY = 'apexfit_v3';
 let S = load();
 try { myExoSync(); } catch (e) {}
+try { bikeCatalog(); bikePlanInstall(); triPlanInstall(); } catch (e) { console.error(e); }
 try { themeApply(S.theme); lightApply(); } catch (e) {}
 function blank() { return { v: 3, profile: { prenom: '', age: 30, sexe: 'h', poids: '', taille: '', obj: 'forme', jours: 3, mat: ['aucun'], sports: [] }, sessions: [], templates: [], tests: [], prog: null, goals: [], skipTest: false, body: [], remind: null, avail: {}, weekOk: {} }; }
 function load() {
@@ -129,6 +130,7 @@ function setRest(it, j) { const z = (it.sets || [])[j] || {}; return it.rv && z.
 /* Nom automatique d'une séance d'après ses exercices : « Pompes · Squat + 2 » */
 function autoNom(items) { const n = [...new Set((items || []).map(it => it.n || mvName(it)).filter(Boolean))]; return n.length ? n.slice(0, 2).join(' · ') + (n.length > 2 ? ' + ' + (n.length - 2) : '') : 'Séance libre'; }
 function kcalOf(s) {
+  if (s.pw && +s.pw.avg && +s.dur) return { k: Math.round(s.pw.avg * s.dur * 60 / 1000), src: 'puissance' }; /* vélo : 1 kJ de travail ≈ 1 kcal dépensée (rendement ~24 %) */
   if (s.hrd && +s.hrd.kcal) return { k: Math.round(+s.hrd.kcal), src: 'montre' };
   if (s.ext && +s.ext.kcal) return { k: Math.round(+s.ext.kcal), src: 'montre' };
   const kg = bodyKg() || 70, age = +S.profile.age || 30, f = age >= 60 ? 2.7 / 3.5 : 1; // ≥ 60 ans : métabolisme de repos plus bas (Compendium seniors)
@@ -428,15 +430,16 @@ function parseFIT(u8) {
     let o = p; const v = {};
     for (const fd of def.f) { if ([1, 2, 4].includes(fd.size)) { const x = rd(o, fd.size, def.le); if (x !== INV[fd.size]) v[fd.num] = x; } o += fd.size; }
     if (v[253] != null) lastTs = v[253];
-    if (def.gnum === 18) sessions.push({ start: v[2] != null ? v[2] : v[253], sport: v[5], sub: v[6], el: v[7] != null ? v[7] / 1000 : null, tm: v[8] != null ? v[8] / 1000 : null, dist: v[9] != null ? v[9] / 100 : null, kcal: v[11], hr: v[16], hrmax: v[17], asc: v[22] });
+    if (def.gnum === 18) sessions.push({ start: v[2] != null ? v[2] : v[253], sport: v[5], sub: v[6], el: v[7] != null ? v[7] / 1000 : null, tm: v[8] != null ? v[8] / 1000 : null, dist: v[9] != null ? v[9] / 100 : null, kcal: v[11], hr: v[16], hrmax: v[17], asc: v[22], pw: v[20], pmax: v[21], np: v[34], cad: v[18] });
     if (def.gnum === 20 && v[253] != null) { if (v[0] != null && v[1] != null && v[0] !== 0x7FFFFFFF && v[0] !== -0x80000000) { const sc = x => (x > 0x7FFFFFFF ? x - 0x100000000 : x) * 180 / 2147483648, al = v[78] != null ? v[78] / 5 - 500 : v[2] != null ? v[2] / 5 - 500 : null; (rec.trk = rec.trk || []).push([sc(v[0]), sc(v[1]), al, v[253]]); } if (rec.t0 == null) rec.t0 = v[253]; rec.t1 = v[253]; if (v[5] != null) rec.dist = v[5] / 100; if (v[3] != null) { rec.hr.push(v[3]); rec.hs.push([(v[253] + 631065600) * 1000, v[3]]); } }
     if (def.gnum === 12 && v[0] != null) rec.sport = v[0];
+    if (def.gnum === 20 && v[253] != null) { if (v[7] != null && v[7] < 3000) (rec.pw = rec.pw || []).push([v[253], v[7]]); if (v[4] != null && v[4] < 250) (rec.cd = rec.cd || []).push(v[4]); }
     p += def.len;
   }
   const FE = 631065600; // époque FIT (31/12/1989) en secondes Unix
-  const out = sessions.filter(s => s.start != null).map(s => ({ start: new Date((s.start + FE) * 1000), sport: s.sport, sub: s.sub, sec: s.tm || s.el, m: s.dist, kcal: s.kcal, hr: s.hr, hrmax: s.hrmax, asc: s.asc }));
+  const out = sessions.filter(s => s.start != null).map(s => ({ start: new Date((s.start + FE) * 1000), sport: s.sport, sub: s.sub, sec: s.tm || s.el, m: s.dist, kcal: s.kcal, hr: s.hr, hrmax: s.hrmax, asc: s.asc, pw: s.pw, pmax: s.pmax, np: s.np, cad: s.cad }));
   if (!out.length && rec.t0 != null) out.push({ start: new Date((rec.t0 + FE) * 1000), sport: rec.sport, sec: rec.t1 - rec.t0, m: rec.dist, hr: rec.hr.length ? Math.round(rec.hr.reduce((a, b) => a + b, 0) / rec.hr.length) : null });
-  if (out.length && rec.hs.length) out[0].hrs = rec.hs; if (out.length && rec.trk && rec.trk.length > 1) out[0].trk = rec.trk;
+  if (out.length && rec.pw && rec.pw.length > 30) out[0].pws = rec.pw; if (out.length && rec.cd) out[0].cads = rec.cd; if (out.length && rec.hs.length) out[0].hrs = rec.hs; if (out.length && rec.trk && rec.trk.length > 1) out[0].trk = rec.trk;
   return out;
 }
 const hav = (a, b) => { const R = 6371000, r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r, x = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
@@ -491,7 +494,7 @@ async function importFiles(files) {
   const out = $('#impOut'); let added = 0, dup = 0, bad = 0, seen = 0;
   const known = new Set(S.sessions.filter(x => x.ext).map(x => x.ext.start + x.sport));
   const src = $('#impSrc') ? $('#impSrc').value : 'fichier';
-  const take = (acts) => acts.forEach(a => { if (!a.start || isNaN(a.start) || !a.sec) return; const s = toSession(a, src), k = s.ext.start + s.sport; if (known.has(k)) { dup++; return; } known.add(k); S.sessions.push(s); if (!S.profile.sports.includes(s.sport)) S.profile.sports.push(s.sport); added++; });
+  const take = (acts) => acts.forEach(a => { if (!a.start || isNaN(a.start) || !a.sec) return; const s = pwApply(toSession(a, src), a), k = s.ext.start + s.sport; if (known.has(k)) { dup++; return; } known.add(k); S.sessions.push(s); if (!S.profile.sports.includes(s.sport)) S.profile.sports.push(s.sport); added++; });
   const one = async (name, data) => {
     seen++; if (out && seen % 10 === 0) out.innerHTML = `<div class="aiload"><i></i><i></i><i></i> ${seen} fichiers lus…</div>`;
     try {
@@ -1095,8 +1098,8 @@ function openSession(id) {
     <div class="kpi"><div class="l">Durée</div><div class="v">${s.dur ? hmin(s.dur) : '—'}</div></div>
     <div class="kpi"><div class="l">${s.items ? 'Volume' : 'Distance'}</div><div class="v">${s.items ? Math.round(volKg(s)) + '<small> kg</small>' : s.dist ? (sp.dist === 'm' ? s.dist + '<small> m</small>' : (+s.dist).toFixed(2) + '<small> km</small>') : '—'}</div></div>
     <div class="kpi"><div class="l">Ressenti</div><div class="v">${s.rpe ? s.rpe + '<small>/10</small>' : '—'}</div></div></div>`;
-  h += aiSessBox(s);
-  { const K = kcalOf(s); if (K) h += `<p class="mu small" style="margin-top:8px" onclick="kcalInfo()">🔥 Dépense : <b style="color:var(--tx)">${kcTxt(K.k)}</b> ${K.src ? '(mesurée par la montre)' : `(estimation · MET ${String(K.met).replace('.', ',')} · ${K.kg} kg${K.est ? ' par défaut' : ''})`} <span style="color:var(--ac2)">ⓘ</span></p>`; }
+  h += pwBox(s) + aiSessBox(s);
+  { const K = kcalOf(s); if (K) h += `<p class="mu small" style="margin-top:8px" onclick="kcalInfo()">🔥 Dépense : <b style="color:var(--tx)">${kcTxt(K.k)}</b> ${K.src === 'puissance' ? '(calculée avec la puissance)' : K.src ? '(mesurée par la montre)' : `(estimation · MET ${String(K.met).replace('.', ',')} · ${K.kg} kg${K.est ? ' par défaut' : ''})`} <span style="color:var(--ac2)">ⓘ</span></p>`; }
   if (s.sport === 'course' && s.dist && s.dur) h += `<p class="mu small">Allure moyenne : <b style="color:var(--tx)">${pace((s.sec ? s.sec / 60 : s.dur) / s.dist)}/km</b>${s.deniv ? ' · D+ ' + s.deniv + ' m' : ''}</p>`;
   if (s.items) { const sx = statsHtml(s); if (sx) h += `<h3 class="sec">Analyse de la séance</h3>` + sx + `<h3 class="sec">Détail des séries</h3>`; }
   if (s.items) h += s.items.map(it => `<div class="kpi" style="margin-top:8px"><b>${esc(mvName(it))}</b><div class="mu small" style="margin-top:4px">${it.sets.filter(z => z.done).map(z => z.sec ? z.sec + ' s' : (z.w === 'E' ? 'éch. ' : '') + (z.reps || 0) + (z.kg ? ' × ' + z.kg + ' kg' : ' reps')).join(' · ') || 'Aucune série validée'}</div></div>`).join('');
@@ -1256,7 +1259,7 @@ function saveAsTemplate(id) {
 function toTemplate(s, nom) {
   return { id: uid(), sport: s.sport, nom, items: s.items ? s.items.map(it => ({ mv: it.mv, n: it.n, rest: it.rest || 90, ...(it.ss ? { ss: true } : {}), ...(it.rv ? { rv: 1 } : {}), sets: it.sets.map(z => ({ reps: z.reps, kg: z.kg, sec: z.sec, ...(it.rv && z.r != null ? { r: z.r } : {}) })) })) : null, blocks: s.blocks ? s.blocks.map(b => ({ t: b.t, d: b.d })) : null, dist: s.dist || null };
 }
-function tplEdit(id) { const t = S.templates.find(x => x.id === id); if (!t) return; startLive(t, { tplMode: true }); if (L) { L.editId = id; livePersist(); } }
+function tplEdit(id) { const t = S.templates.find(x => x.id === id); if (!t) return; if (t.bike) return bkBuilder(id); startLive(t, { tplMode: true }); if (L) { L.editId = id; livePersist(); } }
 function replay(id) { const s = S.sessions.find(x => x.id === id); closeSheet(); startLive(toTemplate(s, s.nom || SPORTS[s.sport].nom)); }
 
 // ===================== + : DÉMARRER / ENREGISTRER =====================
@@ -1551,6 +1554,7 @@ function statsHtml(s, st) {
 // ===================== SÉANCE EN DIRECT =====================
 let L = null, liveTick = null, rest = null;
 function startLive(sess, opt = {}) {
+  if (sess && sess.bike && !(opt || {}).tplMode) return bkGo({ ...sess, src: opt.src || null });
   if (!opt.skipPrep && !opt.tplMode && sess.items && sess.items.length && S.prepSheet !== false) return prepSheet(sess, opt);
   closeSheet();
   const progItems = sess.items && sess.items.some(it => typeof it.sets === 'number');
@@ -1719,7 +1723,7 @@ function openProg(id) {
   const p = PROGRAMS.find(x => x.id === id), S0 = (p.weeks ? p.weeks[0] : p.seances).map(s => personalize(JSON.parse(JSON.stringify(s))));
   sheet(`<div style="font-size:40px">${p.ic}</div><h2>${esc(p.nom)}</h2><div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0"><span class="pill">${NIV[p.niv]}</span><span class="pill">${p.sem} semaines</span><span class="pill">${p.freq} séances / sem.</span><span class="pill">${{ aucun: 'Sans matériel', salle: 'Salle', piscine: 'Piscine', velo: 'Vélo' }[p.mat]}</span></div>
     ${typeof progHealthWhy === 'function' && progHealthWhy(p) ? `<div class="tip" style="border-color:rgba(244,63,94,.55)">🛡️ <b>Déconseillé pour vous en ce moment</b> : ${esc(progHealthWhy(p))}. Voyez plutôt les programmes « Recommandés pour vous ».</div>` : ''}
-    <p>${esc(p.desc)}</p><div class="tip">📈 Progression : ${esc(p.prog)}</div>
+    <p>${esc(p.desc)}</p><div class="tip">📈 Progression : ${esc(p.prog)}</div>${typeof planCfgHtml === 'function' ? planCfgHtml(p) : ''}
     ${S.tests.length ? '<p class="mu small" style="margin-top:10px">✅ Séries, durées et allures adaptées à votre test.</p>' : ''}
     <h3 class="sec">${p.weeks ? 'Semaine 1' : 'Les séances'}</h3>${S0.map(s => `<div class="kpi" style="margin-top:8px"><b>${SPORTS[s.sport].ic} ${esc(s.nom)}</b><div class="mu small" style="margin-top:4px">${s.items ? s.items.map(it => `${esc(mvName(it))} ${esc(itPlan(it))}`).join(' · ') : s.blocks.map(b => `<b>${esc(b.t)}</b> : ${esc(b.d)}`).join('<br>')}</div></div>`).join('')}
     ${p.reh ? rehProgHtml(p) + `<button class="btn pri w" style="margin-top:14px" onclick="rehStart('${p.id}')">🩹 Commencer la rééducation</button>` : `<button class="btn pri w" style="margin-top:14px" onclick="S.prog={id:'${p.id}',start:today(),done:[]};S.profile.jours=Math.max(S.profile.jours,${p.freq});save();closeSheet();go('home');toast('Programme lancé : bonne séance ! 💪')">${S.prog && S.prog.id === p.id ? 'Recommencer ce programme' : 'Suivre ce programme'}</button>`}`);
@@ -2152,7 +2156,7 @@ if (!window.__TEST__) {
 
 $('#nav').innerHTML = `<button data-v="home" onclick="go('home')">${ic('home')}Accueil</button><button data-v="programmes" onclick="go('programmes')">${ic('dumb')}S’entraîner</button>
   <button class="plus" onclick="plusMenu()" aria-label="Nouvelle séance">${ic('plus')}</button><button data-v="sports" onclick="go('sports')">${ic('trend')}Progrès</button><button data-v="profil" onclick="go('profil')">${ic('user')}Profil</button>`;
-save(); ageSync(true); render(); checkBadges(true); addBadges(); ZRE.ventre = /crunch|sit-up|relevé|roue abdo|v-up|jackknife|portefeuille|dragon|hollow/; mvZoneCacheReset(); rescoreTests(); if (S.awakeAll) awakeOn(); if (!S.health && !S.sessions.length && !S.profile.start) { if (!SHARED_IN) setTimeout(() => (!STANDALONE() && !S.landSeen ? landingShow() : onboardStart()), 600); } inviteLinks(); setTimeout(() => { coachMsgCheck(); socSoon(); if (S.myCoach && Date.now() - (S.myCoach.sent || 0) > 6 * 36e5) coachShare(1); }, 3000); urlAction(); storageBoot(); setTimeout(friendHash, 900); window.addEventListener('hashchange', friendHash); gpsResumeCheck(); setTimeout(stravaBoot, 2000); setTimeout(() => { syncCheck(); pushRefresh(); }, 2500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncCheck(); coachMsgCheck(); if (STV().on && Date.now() - (STV().at || 0) > 9e5) stravaSync(); } else if (S.syncCode && S.syncT !== S._ts) syncUp(); }); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ Bogatyr mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
+save(); ageSync(true); render(); checkBadges(true); addBadges(); ZRE.ventre = /crunch|sit-up|relevé|roue abdo|v-up|jackknife|portefeuille|dragon|hollow/; mvZoneCacheReset(); rescoreTests(); if (S.awakeAll) awakeOn(); if (!S.health && !S.sessions.length && !S.profile.start) { if (!SHARED_IN) setTimeout(() => (!STANDALONE() && !S.landSeen ? landingShow() : onboardStart()), 600); } inviteLinks(); setTimeout(() => { coachMsgCheck(); socSoon(); if (S.myCoach && Date.now() - (S.myCoach.sent || 0) > 6 * 36e5) coachShare(1); }, 3000); urlAction(); storageBoot(); setTimeout(friendHash, 900); window.addEventListener('hashchange', friendHash); gpsResumeCheck(); setTimeout(stravaBoot, 2000); setTimeout(() => { syncCheck(); pushRefresh(); }, 2500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncCheck(); coachMsgCheck(); if (STV().on && Date.now() - (STV().at || 0) > 9e5) stravaSync(); } else if (S.syncCode && S.syncT !== S._ts) syncUp(); }); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ Bogatyr mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); triPlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
 window.addEventListener('resize', () => { if (route.v === 'home') weekChart(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

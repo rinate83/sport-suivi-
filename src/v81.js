@@ -385,9 +385,9 @@ function bkChoose() {
     <label class="f">Mot de passe (facultatif, conseillé)<input class="in" id="bkP" type="password" autocomplete="new-password" placeholder="8 caractères minimum"></label>
     <label class="f">Confirmer le mot de passe<input class="in" id="bkP2" type="password" autocomplete="new-password"></label>
     <p class="mu tiny" style="margin:0 0 10px">🔐 Avec un mot de passe, le fichier est <b>chiffré</b> : vous pouvez le ranger dans iCloud Drive, Google Drive ou l’envoyer par mail, il reste illisible sans lui. ⚠️ Mot de passe perdu = sauvegarde perdue : personne ne peut le retrouver.</p>
-    <div class="grid2"><button class="btn pri" onclick="bkGo(true)">🔐 Chiffrer et sauvegarder</button><button class="btn" onclick="bkGo(false)">Sans mot de passe</button></div>`);
+    <div class="grid2"><button class="btn pri" onclick="bkupGo(true)">🔐 Chiffrer et sauvegarder</button><button class="btn" onclick="bkupGo(false)">Sans mot de passe</button></div>`);
 }
-function bkGo(enc) {
+function bkupGo(enc) {
   const p = ($('#bkP') || {}).value || '', p2 = ($('#bkP2') || {}).value || '';
   if (enc) { if (p.length < 8) return toast('Mot de passe : 8 caractères minimum'); if (p !== p2) return toast('Les deux mots de passe ne correspondent pas'); }
   closeSheet(); toast(enc ? '🔐 Chiffrement en cours…' : '💾 Préparation…'); exportGo(enc ? p : null).catch(e => toast('⚠️ ' + e.message, 5000));

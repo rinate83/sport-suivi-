@@ -260,12 +260,12 @@ async function strava(req, env, b) {
     const lr = await fetch(`https://www.strava.com/api/v3/athlete/activities?after=${after}&per_page=30`, { headers: H }); if (!lr.ok) return json({ ok: false, err: 'Strava indisponible (' + lr.status + ')' }, 502);
     const L = (await lr.json()).sort((a, b) => a.start_date.localeCompare(b.start_date)); const out = [];
     for (const a of L) {
-      const x = { id: String(a.id), name: String(a.name || '').slice(0, 80), type: a.sport_type || a.type, start: a.start_date, local: a.start_date_local, sec: a.moving_time, el: a.elapsed_time, m: a.distance, asc: a.total_elevation_gain, hr: a.average_heartrate || null, hrmax: a.max_heartrate || null, kj: a.kilojoules || null };
-      if (out.filter(y => y.trk).length < max && (a.map && a.map.summary_polyline || a.has_heartrate)) {
-        try { const sr = await fetch(`https://www.strava.com/api/v3/activities/${a.id}/streams?keys=latlng,altitude,time,heartrate&key_by_type=true`, { headers: H });
+      const x = { id: String(a.id), name: String(a.name || '').slice(0, 80), type: a.sport_type || a.type, start: a.start_date, local: a.start_date_local, sec: a.moving_time, el: a.elapsed_time, m: a.distance, asc: a.total_elevation_gain, hr: a.average_heartrate || null, hrmax: a.max_heartrate || null, kj: a.kilojoules || null, pw: a.device_watts ? a.average_watts || null : null, np: a.device_watts ? a.weighted_average_watts || null : null, pmax: a.device_watts ? a.max_watts || null : null, cad: a.average_cadence || null };
+      if (out.filter(y => y.trk).length < max && (a.map && a.map.summary_polyline || a.has_heartrate || a.device_watts)) {
+        try { const sr = await fetch(`https://www.strava.com/api/v3/activities/${a.id}/streams?keys=latlng,altitude,time,heartrate,watts&key_by_type=true`, { headers: H });
           if (sr.ok) { const s = await sr.json(), t = (s.time || {}).data || [], ll = (s.latlng || {}).data || [], al = (s.altitude || {}).data || [], hrd = (s.heartrate || {}).data || [];
             const pts = ll.map((p, i) => [Math.round(p[0] * 1e5) / 1e5, Math.round(p[1] * 1e5) / 1e5, al[i] != null ? Math.round(al[i] * 10) / 10 : null, t[i] || 0]);
-            x.trk = thin(pts, 900); x.hrs = thin(hrd.map((v, i) => [t[i] || 0, v]), 300); } } catch (e) {}
+            x.trk = thin(pts, 900); x.hrs = thin(hrd.map((v, i) => [t[i] || 0, v]), 300); const wd = (s.watts || {}).data || []; if (wd.length > 30) x.best = bestPow(t, wd); } } catch (e) {}
       }
       out.push(x);
     }
@@ -326,3 +326,11 @@ export default {
   },
   async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([tick(env), topTick(env).catch(() => {})])); },
 };
+
+/* meilleures puissances moyennes (5 s, 1, 5, 20, 60 min) calculées ici pour ne pas envoyer tout le flux au téléphone */
+function bestPow(t, w) {
+  const n = Math.min(6 * 3600, Math.round((t[t.length - 1] || 0) - (t[0] || 0)) + 1); if (n < 10) return null;
+  const a = new Float32Array(n); let j = 0; for (let s = 0; s < n; s++) { while (j + 1 < t.length && t[j + 1] - t[0] <= s) j++; a[s] = s - (t[j] - t[0]) > 5 ? 0 : (w[j] || 0); }
+  const out = {}; for (const d of [5, 60, 300, 1200, 3600]) { if (d > n) break; let sm = 0, b = 0; for (let i = 0; i < n; i++) { sm += a[i]; if (i >= d) sm -= a[i - d]; if (i >= d - 1 && sm > b) b = sm; } out[d] = Math.round(b / d); }
+  return out;
+}

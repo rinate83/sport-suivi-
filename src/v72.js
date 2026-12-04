@@ -255,6 +255,7 @@ async function stravaSync(manual) {
         if (a.hrs && a.hrs.length > 5) s.hrd = { avg: s.ext.hr || Math.round(a.hrs.reduce((x, y) => x + y[1], 0) / a.hrs.length), max: a.hrmax || Math.max(...a.hrs.map(x => x[1])), src: 'strava', pts: a.hrs.map(([t, v]) => [t - a.hrs[0][0], v]) };
         if (a.trk && a.trk.length > 1) { const t0 = a.trk[0][3], P = trkSimplify(a.trk.map(p => [p[0], p[1], p[2], p[3] - t0])); s.trk = P.length; await trkPut(s.id, P); }
         const hrmax = 220 - (+S.profile.age || 35), pct = s.ext.hr ? s.ext.hr / hrmax : 0; s.rpe = !pct ? 5 : pct < .6 ? 3 : pct < .7 ? 4 : pct < .78 ? 5 : pct < .85 ? 6 : pct < .9 ? 7 : 8;
+        pwApply(s, a);
         S.sessions.push(s); known.add(a.id); added++; if (Array.isArray(S.profile.sports) && !S.profile.sports.includes(sport)) S.profile.sports.push(sport);
       }
       if (!r.acts.length) break;

@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '9.3', APP_DATE = '2026-12-04';
+const APP_VERSION = '9.4', APP_DATE = '2026-12-04';
 const CHANGELOG = [
+  ['9.4', '04/12/2026', 'Vélo pour cyclistes confirmés : créateur de séances (modèles ou texte « 3x12min 95% r4min », réglage aux boutons ±), mode guidé en watts avec bips, export Zwift (.zwo), puissance des sorties (fichiers .fit, Strava, saisie), courbe de puissance, TSS et courbe forme / fatigue / fraîcheur. 8 programmes vélo × 4 niveaux (jusqu’à élite avec séances « Défi ») et préparation triathlon (Sprint à Ironman) calculée d’après vos temps, avec courbe de charge, affûtage et plan de course. Programmes fondés sur les études (polarisé, 30/15 de Rønnestad, affûtage de Bosquet…).'],
   ['9.3', '04/12/2026', 'Accueil : les séances faites aujourd’hui s’affichent avec leurs chiffres (durée, volume, séries, distance, calories, effort). Touchez-en une pour voir toutes ses statistiques.'],
   ['9.2', '04/12/2026', 'Coach IA : vraie conversation (il se souvient de vos échanges), bilan automatique après chaque séance, récap de la semaine le dimanche soir, charges proposées exercice par exercice d’après vos dernières performances (bornées pour rester prudentes), bouton « Tester ma clé » et modèles Gemini toujours à jour.'],
   ['9.1', '04/12/2026', '33 exercices ajoutés (pull-over à la poulie, curl marteau un bras à la poulie, curl bayésien, rowing Pendlay / Kroc / Meadows / seal row, Z press, Lu raise, belt squat, hip thrust machine…). Recherche plus tolérante (tirets, pluriels, noms anglais : « cable », « hammer »…). Créez vos propres exercices : ils sont gardés dans la bibliothèque, modifiables et inclus dans les sauvegardes.'],
