@@ -108,15 +108,20 @@ function wodSheet(id, lv) {
 }
 // ---------- chrono ----------
 let WT = null;
-function wodStart(id, lv) {
-  const w = WODS.find(x => x.id === id); closeSheet(); awakeOn();
+function wodStart(id, lv, go) {
+  const w = WODS.find(x => x.id === id); closeSheet();
+  if (!go && !(S.wodSkip || {})[w.ladder ? 'ladder' : w.type]) return wodRules(w, lv);
+  awakeOn();
   const tot = w.type === 'amrap' ? w.dur * 60 : w.type === 'emom' ? w.dur * 60 : w.type === 'tabata' ? (w.rounds || 32) * 30 : w.type === 'time' ? (w.cap || 30) * 60 : 0;
-  WT = { w, lv, tot, t0: 0, cd: 10, rounds: 0, run: true };
+  WT = { w, lv, tot, t0: 0, cd: 10, rounds: 0, run: true, okM: {}, reps: 0, repI: {} };
   let el = $('#wodT'); if (!el) { el = document.createElement('div'); el.id = 'wodT'; document.body.appendChild(el); } document.body.style.overflow = 'hidden';
   el.innerHTML = `<div class="wod-top"><b>${w.n}</b><span>${WLV[lv]}</span><button class="btn sm ghost" onclick="wodQuit()">${ic('x')}</button></div>
     <div class="wod-phase" id="wPh">Prêt ?</div><div class="wod-clock" id="wCl">10</div><div class="wod-sub" id="wSub"></div>
     <div class="wod-moves">${w[lv].map(x => `<div>${esc(x)}</div>`).join('')}</div>
-    <div class="wod-btns">${w.type !== 'emom' && w.type !== 'tabata' ? `<button class="btn" onclick="WT.rounds++;haptic(15);wodUi()">+1 tour</button>` : '<span></span>'}<button class="btn pri" id="wEnd" onclick="wodFinish()">${w.type === 'time' ? '🏁 Terminé' : '■ Arrêter'}</button></div>`;
+    <div class="wod-btns">${w.type === 'emom' ? (w.ladder ? `<button class="btn pri" id="wOk" onclick="wodMin(1)">✅ Minute réussie</button><button class="btn dan" onclick="wodMin(0)">❌ Pas fini : j’arrête</button>` : `<button class="btn pri" id="wOk" onclick="wodMin(1)">✅ Minute réussie</button><button class="btn" id="wKo" onclick="wodMin(0)">❌ Ratée</button>`)
+      : w.type === 'tabata' || w.type === 'max' ? `<button class="btn pri wod-plus" onclick="wodRep(1)">+1 répétition</button><button class="btn" onclick="wodRep(-1)">−1</button>`
+      : `<button class="btn" onclick="WT.rounds++;haptic(15);wodUi()">+1 tour</button>`}</div>
+    <div class="wod-btns" style="margin-top:8px"><span></span><button class="btn ${w.type === 'time' ? 'pri' : 'ghost'}" id="wEnd" onclick="wodFinish()">${w.type === 'time' ? '🏁 Terminé' : '■ Arrêter'}</button></div>`;
   if (S.voice !== false) say(`${w.n}. Départ dans 10 secondes.`);
   WT.iv = setInterval(wodTick, 250); wodUi();
 }
@@ -138,20 +143,23 @@ function wodUi() {
   const el = (Date.now() - WT.t0) / 1000;
   if (w.type === 'time') { set('wPh', 'Pour le temps'); set('wCl', fmtClock(el)); set('wSub', `Limite ${w.cap} min${WT.rounds ? ' · ' + WT.rounds + ' tour(s)' : ''}`); }
   else if (w.type === 'amrap') { set('wPh', 'AMRAP · temps restant'); set('wCl', fmtClock(WT.tot - el)); set('wSub', `${WT.rounds} tour(s) terminés`); }
-  else if (w.type === 'emom') { const m = Math.floor(el / 60) + 1; set('wPh', `Minute ${m} / ${w.dur}${w.ladder ? ` · ${w.id === 'hsquat' ? 2 * m : m} répétitions` : ''}`); set('wCl', fmtClock(60 - el % 60)); set('wSub', `Total ${fmtClock(el)}`); }
-  else if (w.type === 'tabata') { const i = Math.floor(el / 30), ph = el % 30, work = ph < 20; set('wPh', `${work ? '💥 EFFORT' : '😮‍💨 REPOS'} · intervalle ${i + 1} / ${w.rounds || 32}`); set('wCl', Math.ceil(work ? 20 - ph : 30 - ph)); const mv = (w[WT.lv] || []).filter(x => /^\d+ ×|^8 ×/.test(x)); set('wSub', mv.length ? esc(mv[Math.floor(i / 8) % mv.length]) : ''); $('#wodT').classList.toggle('rest', !work); }
-  else { set('wPh', 'Chrono'); set('wCl', fmtClock(el)); }
+  else if (w.type === 'emom') { const m = Math.floor(el / 60) + 1, st = WT.okM[m], nOk = Object.values(WT.okM).filter(x => x === 1).length; set('wPh', `Minute ${m} / ${w.dur}${w.ladder ? ` · ${w.id === 'hsquat' ? 2 * m : m} répétitions` : ''}`); set('wCl', fmtClock(60 - el % 60));
+    set('wSub', `${st === 1 ? '✅ Réussie : repos jusqu’au top' : st === 0 ? '❌ Ratée : repartez au prochain top' : 'Faites vos répétitions puis touchez ✅'} · ${nOk} réussie${nOk > 1 ? 's' : ''}`);
+    const ok = $('#wOk'), ko = $('#wKo'); if (ok) ok.disabled = st !== undefined; if (ko) ko.disabled = st !== undefined; $('#wodT').classList.toggle('rest', st === 1); }
+  else if (w.type === 'tabata') { const i = Math.floor(el / 30), ph = el % 30, work = ph < 20; WT.curI = i; set('wPh', `${work ? '💥 EFFORT' : '😮‍💨 REPOS'} · intervalle ${i + 1} / ${w.rounds || 32} · ${WT.repI[i] || 0} rép. · total ${WT.reps}`); set('wCl', Math.ceil(work ? 20 - ph : 30 - ph)); const mv = (w[WT.lv] || []).filter(x => /^\d+ ×|^8 ×/.test(x)); set('wSub', mv.length ? esc(mv[Math.floor(i / 8) % mv.length]) : ''); $('#wodT').classList.toggle('rest', !work); }
+  else { set('wPh', 'Chrono'); set('wCl', fmtClock(el)); set('wSub', `${WT.reps} répétition${WT.reps > 1 ? 's' : ''} comptée${WT.reps > 1 ? 's' : ''}`); }
 }
 function wodQuit() { if (WT && WT.t0 && !confirm('Quitter sans enregistrer ?')) return; wodClose(); }
 function wodClose() { if (WT) clearInterval(WT.iv); const e = $('#wodT'); if (e) e.remove(); document.body.style.overflow = ''; if (!S.awakeAll) awakeOff(); WT = null; }
 function wodFinish() {
-  if (!WT) return; const w = WT.w, lv = WT.lv, sec = WT.t0 ? Math.round((Date.now() - WT.t0) / 1000) : 0, capHit = w.type === 'time' && WT.done, rounds = WT.rounds; wodClose(); wodLog(w.id, lv, { sec, capHit, rounds });
+  if (!WT) return; const w = WT.w, lv = WT.lv, sec = WT.t0 ? Math.round((Date.now() - WT.t0) / 1000) : 0, capHit = w.type === 'time' && WT.done, rounds = WT.rounds, okM = WT.okM, reps = WT.reps, fail = WT.fail, done = !!WT.done; wodClose(); wodLog(w.id, lv, { sec, capHit, rounds, okM, reps, fail, done, timed: true });
 }
 function wodLog(id, lv, o = {}) {
   const w = WODS.find(x => x.id === id), sec = o.sec || 0;
   const inp = w.type === 'time' ? (o.capHit ? `<p class="small">Temps limite atteint : combien de répétitions avez-vous faites au total ?</p><input class="in" type="number" inputmode="numeric" id="wV" placeholder="Répétitions">` : `<label class="f">Temps (min : s)<div class="row" style="gap:6px"><input class="in" type="number" inputmode="numeric" id="wM" value="${sec ? Math.floor(sec / 60) : ''}" placeholder="min"><b>:</b><input class="in" type="number" inputmode="numeric" id="wS" value="${sec ? sec % 60 : ''}" placeholder="s"></div></label>`)
     : w.type === 'amrap' ? `<div class="grid2"><label class="f">Tours complets<input class="in" type="number" inputmode="numeric" id="wR" value="${o.rounds || ''}"></label><label class="f">+ répétitions<input class="in" type="number" inputmode="numeric" id="wP" placeholder="0"></label></div>`
-    : `<label class="f">${w.type === 'emom' ? 'Minutes complètes réussies' : 'Total (' + (w.score || 'répétitions') + ')'}<input class="in" type="number" inputmode="numeric" id="wV" value="${w.type === 'emom' && sec ? Math.min(w.dur, Math.floor(sec / 60)) : ''}"></label>`;
+    : w.type === 'emom' && o.timed ? wodEmomRes(w, o)
+    : `<label class="f">${w.type === 'emom' ? 'Minutes réussies' : 'Total (' + (w.score || 'répétitions') + ')'}<input class="in" type="number" inputmode="numeric" id="wV" value="${o.reps || ''}"></label>${o.reps ? '<p class="mu tiny">Compté pendant le chrono, corrigez si besoin.</p>' : ''}`;
   sheet(`<h2>📝 ${w.n} · ${WLV[lv]}</h2>${inp}
     <label class="f">Effort ressenti<input type="range" min="1" max="10" value="8" id="wE" oninput="$('#wEv').textContent=this.value" style="width:100%"><b id="wEv">8</b>/10</label>
     <label class="f">Note (charges, adaptations…)<input class="in" id="wNo" maxlength="120"></label>
@@ -168,3 +176,41 @@ function wodSave(id, lv, sec, cap) {
   if (pr && prev) setTimeout(() => toast(`🏅 Nouveau record sur ${w.n} !`, 4000), 800);
   const dF = (S.wodDefis || {})[id]; if (dF) { const won = w.type === 'time' ? (!r.cap && (dF.r.cap || r.sec < dF.r.sec)) : (r.v || 0) > (dF.r.v || 0); setTimeout(() => toast(won ? `🏆 Vous avez battu ${dF.f} sur ${w.n} !` : `${dF.f} garde l’avantage… la revanche ?`, 4500), 1600); }
 }
+
+/* ---------- règles avant de lancer (le format change tout : on l’explique avant le chrono) ---------- */
+const WOD_RULES = {
+  emom: ['⏰ EMOM : « chaque minute, à la minute »', ['Au <b>top de chaque minute</b>, faites toutes les répétitions indiquées.', 'Le temps qui reste dans la minute, c’est <b>votre repos</b>.', 'Dès que vous avez fini, touchez <b>✅ Minute réussie</b>.', 'Pas fini avant le top suivant ? Touchez <b>❌ Ratée</b> (ou rien) et repartez au top.', 'Score : <b>nombre de minutes réussies</b>. Un bip retentit 3 s avant chaque minute.']],
+  ladder: ['🪜 « Death by » : une répétition de plus chaque minute', ['Minute 1 : 1 répétition, minute 2 : 2, minute 3 : 3… (le nombre s’affiche).', 'Finissez dans la minute puis touchez <b>✅ Minute réussie</b> ; le reste de la minute est votre repos.', 'Le jour où vous ne finissez pas dans la minute, c’est terminé : touchez <b>❌ Pas fini</b>.', 'Score : <b>dernière minute réussie</b>.']],
+  amrap: ['🔁 AMRAP : le maximum de tours', ['Enchaînez les mouvements dans l’ordre, en boucle, jusqu’à la fin du chrono.', 'Touchez <b>+1 tour</b> à chaque tour terminé.', 'À la fin, ajoutez les répétitions du tour en cours.', 'Score : <b>tours + répétitions</b>. Gérez votre allure : partir trop vite se paie.']],
+  time: ['⏱ Pour le temps', ['Faites tout le travail, dans l’ordre, <b>le plus vite possible</b>.', 'Repos libre, mais le chrono tourne.', 'Touchez <b>🏁 Terminé</b> dès la dernière répétition.', 'Si la limite de temps est atteinte, l’appli vous demandera vos répétitions.']],
+  tabata: ['🔔 Tabata', ['<b>20 s à fond, 10 s de repos</b>, 8 fois par mouvement (4 min).', 'Touchez <b>+1 répétition</b> à chaque répétition (ou comptez de tête et corrigez à la fin).', 'Score : <b>total des répétitions</b>.']],
+  max: ['💯 Maximum de répétitions', ['Faites le plus de répétitions possible, en respectant les temps et repos indiqués.', 'Touchez <b>+1 répétition</b> pour compter, ou notez le total à la fin.', 'Score : <b>total des répétitions</b>.']] };
+function wodRules(w, lv) {
+  const k = w.ladder ? 'ladder' : w.type, R0 = WOD_RULES[k] || WOD_RULES.time;
+  sheet(`<h2>${R0[0]}</h2><p class="mu small" style="margin-top:-4px">${esc(w.n)} · ${WLV[lv]}</p>
+    <ol class="wod-rules">${R0[1].map(x => `<li>${x}</li>`).join('')}</ol>
+    <div class="card small"><b>Au programme</b>${w[lv].map(x => `<div>${esc(x)}</div>`).join('')}</div>
+    <label class="row" style="gap:10px;margin:10px 0"><input type="checkbox" id="wRs"><span class="small">Je connais ce format, ne plus afficher</span></label>
+    <button class="btn pri w" style="font-size:17px;padding:15px" onclick="if($('#wRs').checked){S.wodSkip=S.wodSkip||{};S.wodSkip['${k}']=1;save()}wodStart('${w.id}','${lv}',1)">▶ C’est parti (départ dans 10 s)</button>`);
+}
+/* EMOM : valider ou rater la minute en cours */
+function wodMin(ok) {
+  if (!WT || WT.cd > 0 || !WT.t0) return; const m = Math.floor((Date.now() - WT.t0) / 60000) + 1; if (WT.okM[m] !== undefined) return;
+  WT.okM[m] = ok ? 1 : 0; haptic(ok ? 20 : [40, 30, 40]);
+  if (!ok && WT.w.ladder) { WT.fail = m; if (S.voice !== false) say(`Terminé. ${m - 1} minutes réussies.`); return wodFinish(); }
+  wodUi();
+}
+function wodRep(d) { if (!WT || WT.cd > 0) return; const i = WT.curI || 0; WT.repI[i] = Math.max(0, (WT.repI[i] || 0) + d); WT.reps = Math.max(0, WT.reps + d); haptic(8); wodUi(); }
+/* fin d’EMOM : grille des minutes déjà remplie (✅ / ❌), modifiable d’un toucher, pas de question inutile */
+function wodEmomRes(w, o) {
+  const played = Math.min(w.dur, Math.max(1, Math.round(o.sec / 60))), used = Object.keys(o.okM || {}).length > 0;
+  if (w.ladder) { const v = o.fail ? o.fail - 1 : Object.values(o.okM).filter(x => x === 1).length || played; return `<div class="card" style="text-align:center"><div class="mu small">Dernière minute réussie</div><div style="font-size:42px;font-weight:900">${v}</div></div><label class="f">Corriger si besoin<input class="in" type="number" inputmode="numeric" id="wV" value="${v}"></label>`; }
+  window.__wm = Array.from({ length: played }, (_, i) => { const x = (o.okM || {})[i + 1]; return x === 0 ? 0 : x === 1 || !used || o.done ? 1 : 1; });
+  const n = window.__wm.filter(Boolean).length;
+  return `<div class="card" style="text-align:center"><div class="mu small">Minutes réussies</div><div style="font-size:42px;font-weight:900"><span id="wmN">${n}</span><small style="font-size:20px"> / ${w.dur}</small></div>${n === w.dur ? '<div>Toutes réussies 💪</div>' : ''}</div>
+    <p class="mu tiny">Touchez une minute pour la corriger (✅ réussie / ❌ ratée).</p>
+    <div class="wod-grid">${window.__wm.map((x, i) => `<button class="wm ${x ? 'ok' : 'ko'}" onclick="wodWm(${i},this)">${i + 1}<br>${x ? '✅' : '❌'}</button>`).join('')}</div>
+    <input type="hidden" id="wV" value="${n}">`;
+}
+function wodWm(i, b) { window.__wm[i] = window.__wm[i] ? 0 : 1; b.className = 'wm ' + (window.__wm[i] ? 'ok' : 'ko'); b.innerHTML = `${i + 1}<br>${window.__wm[i] ? '✅' : '❌'}`; const n = window.__wm.filter(Boolean).length; $('#wV').value = n; $('#wmN').textContent = n; haptic(6); }
+

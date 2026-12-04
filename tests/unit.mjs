@@ -555,5 +555,13 @@ await t('RGPD : information à l’accueil, retrait d’un accord = arrêt + eff
   assert.ok(!S().strava && !S().social && !S().consent.strava);
   Object.assign(S(), keep);
 });
+await t('WOD : règles pour chaque format, EMOM pré-rempli d’après les minutes validées', () => {
+  ['time', 'amrap', 'emom', 'tabata', 'max'].forEach(k => assert.ok(WOD_RULES[k] && WOD_RULES[k][1].length >= 3, k)); assert.ok(WOD_RULES.ladder);
+  const w = WODS.find(x => x.type === 'emom' && !x.ladder && x.dur === 20);
+  let h = wodEmomRes(w, { sec: 1200, okM: { 1: 1, 2: 0, 3: 1 }, done: true }); assert.ok(h.includes('value="19"'), 'une minute ratée');
+  h = wodEmomRes(w, { sec: 1200, okM: {}, done: true }); assert.ok(h.includes('value="20"') && h.includes('Toutes réussies'), 'rien touché et fini = tout réussi');
+  h = wodEmomRes(w, { sec: 600, okM: {} }); assert.ok(h.includes('value="10"'), 'arrêt à 10 min');
+  const L = WODS.find(x => x.ladder); assert.ok(wodEmomRes(L, { sec: 430, okM: {}, fail: 8 }).includes('value="7"'));
+});
 console.log(`\n${ok} tests réussis`);
 
