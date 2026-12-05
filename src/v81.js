@@ -449,6 +449,7 @@ function myExoList() {
   return `<h3 class="sec">✍️ Mes exercices (${A.length})</h3>${A.map(x => libRow(mvById(x.id))).join('')}`;
 }
 
+Object.entries({ squatesp: 'squatchaise', molletisoL: 'mollets', isomtp: 'sdt', ponthold: 'pont', isowrist: 'poignetpro', isorotext: 'rotext', pogo: 'corde' }).forEach(([id, src]) => { if (IMG[src] && !IMG[id]) IMG[id] = [IMG[src][0], IMG[src][1], IMG[src][2] || '', src]; });
 /* images : on réutilise la photo de l’exercice le plus proche (même mouvement, même plan) */
 Object.entries({"pullopoulie":"pulldownbt","pullopouliebanc":"pullover","marteaupoulie1":"marteaucorde","curlpoulie1":"curlpoulie","curlbayes":"curlpoulie","tricroise":"triceps","kickpoulie":"kickbackh","devpoulie1":"xcablechestpress","visavis":"ecarte","pendlay":"rowb","sealrow":"rowTcouche","rowappui":"rowTcouche","krocrow":"rowh","meadows":"xbentoveronearmlongbarr","tirage1genou":"tirage1bras","tracmachine":"tracassist","dipsmachine2":"dipsmachine","yraise":"xdumbbelllyingrearlater","luraise":"elev","zpress":"dm","vikingpress":"landmine","elevpouliedos":"elevpoulie","oiseaupoulie1":"oiseaupoulie","beltsquat":"machinesquat","presse1":"presse","hipthrustm":"hipthrust","hipthrust1":"glutepont1","abdpoulie":"xcablehipadduction","revnordic":"nordic","bulgareh":"bulgare","hyperext":"xweightedballhyperexten","valise":"farmer","rotlandmine":"woodchop"}).forEach(([id, src]) => { if (IMG[src] && !IMG[id]) IMG[id] = [IMG[src][0], IMG[src][1], IMG[src][2] || '', src]; });
 

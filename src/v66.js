@@ -74,7 +74,7 @@ function bilansSheet() {
 // ---------- S’entraîner : programmes rangés par familles ----------
 const PFAM = [['debut', '🌱 Débuter ou reprendre', ['premiers', 'feminin', 'postpartum', 'remise', 'courir30', 'pdc1']], ['maison', '🏠 À la maison, sans matériel', ['maison', 'pdcx', 'pdc2', 'pdc3', 'gainel']],
   ['muscle', '💪 Muscle et force (salle)', ['fb', 'hb', 'force']], ['poids', '🔥 Perte de poids', ['perte']], ['endu', '🏃 Course, vélo, natation', ['5k', '10k', 'objcourse', 'nage', 'veloP']], ['velo', '🚴 Vélo : 8 objectifs, du débutant à l’élite', ['v_base', 'v_ftp', 'v_vo2', 'v_block', 'v_cyclo', 'v_climb', 'v_tt', 'v_crit']], ['tri', '🏊🚴🏃 Triathlon : du Sprint à l’Ironman', ['tri_S', 'tri_M', 'tri_H', 'tri_IM']],
-  ['mob', '🧘 Mobilité, souplesse, dos', ['mob', 'mobfull', 'souple', 'dos']], ['obj', '🎯 Objectifs précis', ['objpompes', 'objtractions']]];
+  ['tendon', '🦴 Tendons solides (prévention)', ['tendons']], ['mob', '🧘 Mobilité, souplesse, dos', ['mob', 'mobfull', 'souple', 'dos']], ['obj', '🎯 Objectifs précis', ['objpompes', 'objtractions']]];
 function progFamilies() {
   const seen = new Set(), rows = PFAM.map(([k, t, ids]) => { const L = ids.map(id => PROGRAMS.find(p => p.id === id)).filter(Boolean); L.forEach(p => seen.add(p.id)); return [k, t, L]; });
   const rest = PROGRAMS.filter(p => !seen.has(p.id) && !p.reh && !p.spec && (p.seances || p.weeks)); if (rest.length) rows.push(['autres', '📦 Autres', rest]);

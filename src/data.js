@@ -1397,3 +1397,32 @@ MX('rotlandmine', 'Rotation landmine (essuie-glace debout)', 'Landmine rotation,
 const LIB_AL = { hyperext: 'hyperextension back extension', pulldownbt: 'pull over poulie pullover cable', pullopoulie: 'pullover pull down cable', marteaupoulie1: 'unilateral marteau poulie', curlbayes: 'curl poulie dos a la poulie', curlpoulie: 'curl cable', ecarte: 'cable fly poulie vis a vis', triceps: 'pushdown cable corde', tirhoriz: 'seated cable row rowing assis poulie', presse: 'leg press', abdmachine: 'abduction', sdt: 'deadlift', dc: 'bench press' };
 Object.entries(LIB_AL).forEach(([id, a]) => { const m = LIB.find(x => x.id === id); if (m) m.al = a; });
 
+
+// ---- Ajouts v10.0 : isométrie lourde et pliométrie pour des tendons solides (Rio 2015 ; Bohm, Mersmann & Arampatzis 2015)
+MX('squatesp', 'Squat espagnol isométrique', 'Spanish squat isometric hold', 'Cuisses', 'Sangle ou gros élastique fixé', 2, 'Quadriceps, tendon rotulien',
+  ['Sangle fixée à un poteau, passée derrière les genoux, pieds écartés largeur de hanches.', 'Reculez les fesses, tibias verticaux, et descendez à 60-90° de genou en vous laissant tenir par la sangle.', 'Tenez la position, quadriceps contractés fort, buste droit.'],
+  ['Genoux qui passent devant les orteils', 'Tenir sans effort (trop facile = descendez plus bas ou ajoutez une charge)'], 'Le classique des tendinites rotuliennes : très forte charge sur le tendon, sans douleur au genou.', '5 × 45 s, repos 2 min');
+LIB.at(-1).t = 45;
+MX('molletisoL', 'Mollet isométrique lesté', 'Weighted isometric calf hold', 'Mollets', 'Smith machine, haltère ou sac lesté', 2, 'Mollets, tendon d’Achille',
+  ['Debout, genoux tendus, charge lourde (Smith, haltère ou sac).', 'Montez sur l’avant des pieds à mi-hauteur.', 'Tenez immobile, sans redescendre.'],
+  ['Talon qui redescend', 'Genoux pliés (soléaire) si vous visez le gastrocnémien'], 'Tendon d’Achille plus raide et plus solide : indispensable pour la course et les sauts.', '5 × 45 s, repos 2 min');
+LIB.at(-1).t = 45;
+MX('isomtp', 'Tirage isométrique mi-cuisse', 'Isometric mid-thigh pull', 'Chaîne postérieure', 'Barre bloquée dans un rack ou sangle', 3, 'Fessiers, ischios, quadriceps, dos, trapèzes',
+  ['Barre bloquée à mi-cuisse (position de seconde traction), dos plat, épaules au-dessus de la barre.', 'Tirez le plus fort possible vers le haut, comme pour arracher la barre, sans qu’elle bouge.', 'Montée en force en 1 s, puis maximum 3 à 5 s.'],
+  ['Dos rond', 'Tirer avec les bras'], 'Test et entraînement de la force maximale sans charge sur les articulations.', '5 × 5 s à fond, repos 2 min');
+LIB.at(-1).t = 5;
+MX('ponthold', 'Pont isométrique ischios (talons sur banc)', 'Isometric hamstring bridge hold', 'Ischios', 'Banc ou chaise', 1, 'Ischios, fessiers',
+  ['Allongé, talons sur un banc, genoux légèrement fléchis.', 'Montez les hanches et tenez, en poussant les talons vers le bas.', 'Progression : une jambe, puis genou plus tendu.'],
+  ['Crampes : rapprochez les fesses du banc', 'Cambrer le dos'], 'Ischios et tendons proximaux solides : prévention des déchirures en sprint.', '4 × 30 s, repos 60 s');
+LIB.at(-1).t = 30;
+MX('isowrist', 'Extension du poignet isométrique', 'Isometric wrist extension', 'Avant-bras', 'Haltère léger ou élastique', 1, 'Extenseurs du poignet, tendons du coude',
+  ['Avant-bras posé sur la cuisse, paume vers le bas, poignet dépassant du genou.', 'Tenez un haltère poignet à plat (ou relevé), sans bouger.', 'Effort fort mais sans douleur au coude (> 3/10 : allégez).'],
+  ['Serrer trop fort la poignée', 'Laisser tomber le poignet'], 'Référence pour le « tennis elbow » et les grimpeurs.', '5 × 45 s, repos 60 s');
+LIB.at(-1).t = 45;
+MX('isorotext', 'Rotation externe isométrique', 'Isometric shoulder external rotation', 'Épaules', 'Élastique ou mur', 1, 'Coiffe des rotateurs (infra-épineux)',
+  ['Coude collé au corps, plié à 90°, élastique tiré vers l’extérieur.', 'Tenez l’avant-bras ouvert, sans bouger le coude.', 'Variante sans matériel : dos de la main contre un mur, poussez.'],
+  ['Coude qui s’écarte', 'Hausser l’épaule'], 'Coiffe des rotateurs solide : épaules de nageurs, lanceurs, grimpeurs, combattants.', '4 × 30 s par bras, repos 45 s');
+LIB.at(-1).t = 30;
+MX('pogo', 'Pogo jumps (sauts chevilles raides)', 'Pogo hops', 'Mollets', 'Aucun', 2, 'Mollets, tendon d’Achille (raideur, réactivité)',
+  ['Debout, genoux presque tendus.', 'Rebondissez sur l’avant des pieds, le plus vite et le plus haut possible, temps de contact très court.', 'Bras souples, réception silencieuse.'],
+  ['Talons qui touchent le sol', 'Genoux qui plient beaucoup'], 'Le tendon devient un ressort : plus de vitesse pour la même énergie.', '4 × 20 sauts, repos 60 s');

@@ -132,10 +132,10 @@ function planCurveSvg(C) {
 }
 /* encart « science + courbe + adapter » dans la fiche d’un programme */
 function planCfgHtml(p) {
-  if (!p.cfg) return ''; const t = p.cfg.kind === 'tri';
+  if (!p.cfg) return ''; const t = p.cfg.kind === 'tri', adj = p.cfg.kind === 'tri' || p.cfg.kind === 'bike';
   return `<div class="card" style="margin-top:10px;padding:12px"><div class="mu tiny" style="margin-bottom:6px;font-weight:700">COURBE DE CHARGE (heures / semaine)</div>${planCurveSvg(p.curve)}</div>
     ${p.sci ? `<div class="tip" style="margin-top:8px">🔬 <b>Fondé sur</b> : ${esc(p.sci)}</div>` : ''}${p.race ? `<div class="tip" style="margin-top:8px">🏁 <b>Plan de course</b> : ${p.race}</div>` : ''}
-    <button class="btn w" style="margin-top:8px" onclick="closeSheet();setTimeout(()=>${t ? `triPlanForm('${p.cfg.dist || ''}')` : `bikePlanForm('${p.cfg.goal}')`},250)">⚙️ ${t ? 'Modifier mes temps / ma course' : 'Adapter à mon niveau, mes semaines, mes séances'}</button>`;
+    ${adj ? '' : '<!--'}<button class="btn w" style="margin-top:8px" onclick="closeSheet();setTimeout(()=>${t ? `triPlanForm('${p.cfg.dist || ''}')` : `bikePlanForm('${p.cfg.goal}')`},250)">⚙️ ${t ? 'Modifier mes temps / ma course' : 'Adapter à mon niveau, mes semaines, mes séances'}</button>${adj ? '' : '-->'}`;
 }
 
 /* ---------------------- TRIATHLON ---------------------- */

@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '9.9', APP_DATE = '2026-12-04';
+const APP_VERSION = '10.0', APP_DATE = '2026-12-05';
 const CHANGELOG = [
+  ['10.0', '05/12/2026', 'Tendons & temps sous tension : tempo chiffré (ex. 3-1-1-0) sur les exercices clés, qui évolue selon la phase ; métronome sonore et vocal pendant les séries, temps sous tension calculé et affiché dans le bilan ; isométrie lourde (45 s) ajoutée aux programmes de force et aux préparations par sport, ciblée sur leurs tendons à risque (Achille, rotulien, coude, épaule, adducteurs) ; nouveau programme « Tendons solides » de 12 semaines (isométrie → charges lourdes lentes → pliométrie). 7 nouveaux exercices.'],
   ['9.9', '04/12/2026', 'WOD : les règles du format (EMOM, Death by, AMRAP, pour le temps, Tabata, max) s’affichent avant le chrono. EMOM : boutons « ✅ Minute réussie / ❌ Ratée » pendant la séance et grille des minutes pré-remplie à la fin (plus de question inutile quand tout est fait). Death by : bouton « Pas fini » qui arrête et donne le score. Tabata et max : compteur « +1 répétition ».'],
   ['9.8', '04/12/2026', 'Fiabilité et sérénité : tests automatiques avant chaque mise en ligne (appli, serveur et parcours dans un navigateur), appli plus légère (−10 %), conditions d’utilisation, pseudos injurieux refusés et bouton ⚑ pour signaler un pseudo, « Signaler un problème », adresse de surveillance du serveur, test cardio vélo / natation / rameur sans la photo de course.'],
   ['9.7', '04/12/2026', 'Confidentialité (RGPD) : politique de confidentialité et mentions légales, information et âge minimum (15 ans) dès le premier écran, accord explicite pour Strava et le coach IA, écran « Vos données » avec retrait de chaque accord, « Supprimer toutes mes données » (téléphone + serveur), effacement automatique sur le serveur après 13 mois sans utilisation, seul le prénom Strava est conservé.'],
