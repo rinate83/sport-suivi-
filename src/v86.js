@@ -178,11 +178,51 @@ function monthTrack(y, m) {
   const pk = ymd(new Date(y, m - 1, 1)), pk1 = ymd(new Date(y, m, 0)), pv = S.sessions.filter(s => s.date >= pk && s.date <= pk1), pvDays = new Set(pv.filter(s => +parseD(s.date).getDate() <= past).map(s => s.date)).size;
   return { n: L.length, days, min, km, goal, soFar, cur, pvDays };
 }
+let HC_I = 0;
 function homeCal() {
   const y = calMonth.getFullYear(), m = calMonth.getMonth(), t = monthTrack(y, m), pc = clamp(Math.round(t.days / Math.max(1, t.goal) * 100), 0, 100);
   const late = t.cur && t.days < t.soFar, st = (v, l) => `<div style="flex:1;text-align:center"><b style="font-size:18px">${v}</b><div class="mu tiny">${l}</div></div>`;
-  return `<div class="card" style="padding:12px 12px 10px">${calendar()}
+  const s1 = `${calendar()}
     <div class="row" style="margin-top:10px;gap:4px">${st(t.days + '/' + t.goal, 'jours actifs')}${st(t.n, 'séance' + (t.n > 1 ? 's' : ''))}${st(hmin(t.min) || '0 min', 'au total')}${t.km ? st(t.km.toFixed(t.km < 100 ? 1 : 0), 'km') : ''}</div>
     <div class="pbar" style="margin:10px 2px 4px"><i style="width:${pc}%"></i></div>
-    <div class="mu tiny" style="text-align:center">${t.cur ? (t.days >= t.goal ? '🏆 Objectif du mois atteint !' : late ? `Un peu en retard : ${t.soFar - t.days} jour${t.soFar - t.days > 1 ? 's' : ''} à rattraper pour rester dans l’objectif` : '✅ Dans les temps pour l’objectif du mois') + (t.pvDays || t.days ? ` · ${t.days >= t.pvDays ? '▲' : '▼'} ${Math.abs(t.days - t.pvDays)} jour${Math.abs(t.days - t.pvDays) > 1 ? 's' : ''} vs le mois dernier à la même date` : '') : `Objectif : ${+S.profile.jours || 3} jours par semaine · ${pc} % atteint`} · touchez un jour pour le détail</div></div>`;
+    <div class="mu tiny" style="text-align:center">${t.cur ? (t.days >= t.goal ? '🏆 Objectif du mois atteint !' : late ? `Un peu en retard : ${t.soFar - t.days} jour${t.soFar - t.days > 1 ? 's' : ''} à rattraper pour rester dans l’objectif` : '✅ Dans les temps pour l’objectif du mois') + (t.pvDays || t.days ? ` · ${t.days >= t.pvDays ? '▲' : '▼'} ${Math.abs(t.days - t.pvDays)} jour${Math.abs(t.days - t.pvDays) > 1 ? 's' : ''} vs le mois dernier à la même date` : '') : `Objectif : ${+S.profile.jours || 3} jours par semaine · ${pc} % atteint`}</div>`;
+  const slides = [['📅 Calendrier', s1], ['🏅 Par sport', hcSports(y, m)], ['📆 Semaine par semaine', hcWeeks(y, m)], ['📈 Tendances', hcTrends(y, m)]];
+  return `<div class="hcar-w"><div class="hcar" id="hcar" onscroll="hcarDot(this)">${slides.map(([n, b], i) => `<div class="card hcs">${i ? `<div class="hc-t"><b>${n}</b><span class="mu tiny cap1">${new Date(y, m, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span></div>` : ''}${b}</div>`).join('')}</div>
+    <div class="hcdots">${slides.map(([n], i) => `<button aria-label="${esc(n)}" class="${i === HC_I ? 'on' : ''}" onclick="hcarGo(${i})"></button>`).join('')}</div></div>`;
+}
+function hcarInit() { const c = $('#hcar'); if (c && HC_I) { c.style.scrollBehavior = 'auto'; c.scrollLeft = HC_I * c.clientWidth; c.style.scrollBehavior = ''; } }
+function hcarDot(c) { const i = Math.round(c.scrollLeft / Math.max(1, c.clientWidth)); if (i === HC_I) return; HC_I = i; haptic(5); $$('.hcdots button').forEach((b, k) => b.classList.toggle('on', k === i)); }
+function hcarGo(i) { const c = $('#hcar'); if (c) c.scrollTo({ left: i * c.clientWidth, behavior: 'smooth' }); }
+const hcRange = (y, m) => [ymd(new Date(y, m, 1)), ymd(new Date(y, m + 1, 0))];
+const hcBar = (v, mx, c) => `<div style="height:8px;border-radius:4px;background:rgba(127,127,127,.15);overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:${mx ? Math.max(3, v / mx * 100) : 0}%;background:${c}"></i></div>`;
+function hcSports(y, m) {
+  const [a, b] = hcRange(y, m), L = S.sessions.filter(s => s.date >= a && s.date <= b), by = {};
+  L.forEach(s => { const o = by[s.sport] = by[s.sport] || { n: 0, min: 0, km: 0 }; o.n++; o.min += +s.dur || 0; o.km += distKm(s); });
+  const E = Object.entries(by).sort((p, q) => q[1].min - p[1].min), mx = Math.max(1, ...E.map(e => e[1].min));
+  if (!E.length) return '<div class="mu small" style="padding:30px 0;text-align:center">Aucune séance ce mois-ci.</div>';
+  return E.map(([k, o]) => { const sp = SPORTS[k] || SPORTS.autre; return `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>${sp.ic} ${esc(sp.nom)}</b><span class="mu small">${o.n} séance${o.n > 1 ? 's' : ''} · ${hmin(o.min)}${o.km ? ' · ' + o.km.toFixed(1) + ' km' : ''}</span></div>${hcBar(o.min, mx, sp.c)}</div>`; }).join('')
+    + `<div class="mu tiny" style="margin-top:8px">Part du temps : ${E.map(([k, o]) => `${(SPORTS[k] || SPORTS.autre).ic} ${Math.round(o.min / Math.max(1, E.reduce((x, e) => x + e[1].min, 0)) * 100)} %`).join(' · ')}</div>`;
+}
+function hcWeeks(y, m) {
+  const goal = +S.profile.jours || 3, d0 = monday(new Date(y, m, 1)), out = [];
+  for (let w = 0; w < 6; w++) { const a = new Date(d0); a.setDate(a.getDate() + 7 * w); if (a.getMonth() !== m && a > new Date(y, m, 1)) break; const days = [...Array(7)].map((_, i) => { const d = new Date(a); d.setDate(d.getDate() + i); return ymd(d); });
+    const L = S.sessions.filter(s => days.includes(s.date)), act = new Set(L.map(s => s.date)).size, min = L.reduce((x, s) => x + (+s.dur || 0), 0), fut = days[0] > today();
+    out.push(`<div style="margin:9px 0"><div class="row" style="justify-content:space-between"><b>Sem. du ${parseD(days[0]).getDate()} ${parseD(days[0]).toLocaleDateString('fr-FR', { month: 'short' })}</b><span class="mu small">${fut ? 'à venir' : `${act}/${goal} jours · ${hmin(min) || '0 min'}`}${!fut && act >= goal ? ' ✅' : ''}</span></div>
+      <div class="row" style="gap:3px;margin-top:4px">${days.map(d => { const n = S.sessions.filter(s => s.date === d), c = n.length ? (SPORTS[n[0].sport] || SPORTS.autre).c : d === today() ? 'rgba(34,197,94,.35)' : 'rgba(127,127,127,.15)'; return `<i style="flex:1;height:10px;border-radius:3px;background:${c};opacity:${parseD(d).getMonth() === m ? 1 : .35}"></i>`; }).join('')}</div></div>`); }
+  return out.join('') + `<div class="mu tiny" style="margin-top:6px">Objectif : ${goal} jours actifs par semaine (modifiable dans le profil).</div>`;
+}
+function hcTrends(y, m) {
+  const M = [...Array(6)].map((_, i) => { const d = new Date(y, m - 5 + i, 1), [a, b] = hcRange(d.getFullYear(), d.getMonth()), L = S.sessions.filter(s => s.date >= a && s.date <= b); return { lab: d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', ''), days: new Set(L.map(s => s.date)).size, min: L.reduce((x, s) => x + (+s.dur || 0), 0), L }; });
+  const mx = Math.max(1, ...M.map(x => x.min)), cur = M[5], L = cur.L, rpe = L.filter(s => s.rpe), long = [...L].sort((p, q) => (+q.dur || 0) - (+p.dur || 0))[0], far = [...L].sort((p, q) => distKm(q) - distKm(p))[0];
+  let prs = 0; L.forEach(s => { try { prs += sessStats(s).prs.length; } catch (e) {} });
+  const avg = a => a.length ? a.reduce((x, v) => x + v, 0) / a.length : 0, prevAvg = avg(M.slice(2, 5).map(x => x.min));
+  return `<div class="row" style="align-items:flex-end;gap:6px;height:96px;margin:8px 0 2px">${M.map((x, i) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><span class="mu tiny">${x.days || ''}</span><i style="display:block;width:70%;border-radius:5px 5px 2px 2px;height:${Math.max(3, x.min / mx * 70)}px;background:${i === 5 ? 'var(--ac)' : 'rgba(127,127,127,.35)'}"></i></div>`).join('')}</div>
+    <div class="row" style="gap:6px">${M.map(x => `<span class="mu tiny cap1" style="flex:1;text-align:center">${x.lab}</span>`).join('')}</div>
+    <div class="mu tiny" style="text-align:center;margin-top:2px">Temps d’entraînement par mois (chiffre = jours actifs)</div>
+    <div class="grid2" style="margin-top:10px;gap:8px">
+      <div class="kpi"><b>${prevAvg ? (cur.min >= prevAvg ? '▲ ' : '▼ ') + Math.abs(Math.round((cur.min / prevAvg - 1) * 100)) + ' %' : '—'}</b><div class="mu tiny">vs moyenne des 3 mois d’avant</div></div>
+      <div class="kpi"><b>${rpe.length ? avg(rpe.map(s => +s.rpe)).toFixed(1) + '/10' : '—'}</b><div class="mu tiny">effort moyen ressenti</div></div>
+      <div class="kpi"><b>${prs || '—'}</b><div class="mu tiny">record${prs > 1 ? 's' : ''} battu${prs > 1 ? 's' : ''} ce mois</div></div>
+      <div class="kpi"><b>${long ? hmin(+long.dur || 0) : '—'}</b><div class="mu tiny">plus longue séance${long ? ' · ' + (SPORTS[long.sport] || SPORTS.autre).ic : ''}</div></div>
+      ${far && distKm(far) ? `<div class="kpi" style="grid-column:1/-1"><b>${distKm(far).toFixed(1)} km</b><div class="mu tiny">plus longue distance · ${(SPORTS[far.sport] || SPORTS.autre).ic} ${esc(far.nom || '')}</div></div>` : ''}</div>`;
 }
