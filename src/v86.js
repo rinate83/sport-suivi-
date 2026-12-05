@@ -168,3 +168,21 @@ function abs8End(full) {
     if (full) { confetti(120); say('Bravo, c’est terminé !'); toast('🔥 Abdos en 8 minutes : séance enregistrée', 3500); } else toast('Séance enregistrée (' + items.length + ' exercices)');
   }
 }
+
+// ---------- accueil : calendrier du mois + suivi (séances, jours actifs, temps, km, objectif) ----------
+function monthTrack(y, m) {
+  const k0 = ymd(new Date(y, m, 1)), k1 = ymd(new Date(y, m + 1, 0)), L = S.sessions.filter(s => s.date >= k0 && s.date <= k1);
+  const days = new Set(L.map(s => s.date)).size, min = L.reduce((a, s) => a + (+s.dur || 0), 0), km = L.reduce((a, s) => a + distKm(s), 0);
+  const nd = new Date(y, m + 1, 0).getDate(), cur = y === new Date().getFullYear() && m === new Date().getMonth(), past = cur ? new Date().getDate() : nd;
+  const goal = Math.round((+S.profile.jours || 3) * nd / 7), soFar = Math.round((+S.profile.jours || 3) * past / 7);
+  const pk = ymd(new Date(y, m - 1, 1)), pk1 = ymd(new Date(y, m, 0)), pv = S.sessions.filter(s => s.date >= pk && s.date <= pk1), pvDays = new Set(pv.filter(s => +parseD(s.date).getDate() <= past).map(s => s.date)).size;
+  return { n: L.length, days, min, km, goal, soFar, cur, pvDays };
+}
+function homeCal() {
+  const y = calMonth.getFullYear(), m = calMonth.getMonth(), t = monthTrack(y, m), pc = clamp(Math.round(t.days / Math.max(1, t.goal) * 100), 0, 100);
+  const late = t.cur && t.days < t.soFar, st = (v, l) => `<div style="flex:1;text-align:center"><b style="font-size:18px">${v}</b><div class="mu tiny">${l}</div></div>`;
+  return `<div class="card" style="padding:12px 12px 10px">${calendar()}
+    <div class="row" style="margin-top:10px;gap:4px">${st(t.days + '/' + t.goal, 'jours actifs')}${st(t.n, 'séance' + (t.n > 1 ? 's' : ''))}${st(hmin(t.min) || '0 min', 'au total')}${t.km ? st(t.km.toFixed(t.km < 100 ? 1 : 0), 'km') : ''}</div>
+    <div class="pbar" style="margin:10px 2px 4px"><i style="width:${pc}%"></i></div>
+    <div class="mu tiny" style="text-align:center">${t.cur ? (t.days >= t.goal ? '🏆 Objectif du mois atteint !' : late ? `Un peu en retard : ${t.soFar - t.days} jour${t.soFar - t.days > 1 ? 's' : ''} à rattraper pour rester dans l’objectif` : '✅ Dans les temps pour l’objectif du mois') + (t.pvDays || t.days ? ` · ${t.days >= t.pvDays ? '▲' : '▼'} ${Math.abs(t.days - t.pvDays)} jour${Math.abs(t.days - t.pvDays) > 1 ? 's' : ''} vs le mois dernier à la même date` : '') : `Objectif : ${+S.profile.jours || 3} jours par semaine · ${pc} % atteint`} · touchez un jour pour le détail</div></div>`;
+}

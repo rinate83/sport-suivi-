@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '10.2', APP_DATE = '2026-12-05';
+const APP_VERSION = '10.3', APP_DATE = '2026-12-05';
 const CHANGELOG = [
+  ['10.3', '05/12/2026', 'Accueil : le calendrier du mois s’affiche tout en haut avec le suivi (jours actifs sur l’objectif, séances, temps total, km, avance ou retard, comparaison avec le mois dernier). Les « dernières séances » sont retirées de l’accueil (toujours dans l’historique).'],
   ['10.2', '05/12/2026', 'Modifier une séance déjà faite : ajout en un geste des « Abdos en 8 minutes » (les 8 exercices × 30 reps) ou d’une de vos séances types, ajout d’exercices quel que soit le sport, saisie après coup des coups / cadence / mètres (rameur, SkiErg, vélo…) et du rythme par minute des séances cardio. Les noms d’exercices personnalisés s’affichent partout.'],
   ['10.1', '05/12/2026', 'Rameur, SkiErg, BikeErg et corde : nombre de coups (ou sauts), rythme par minute et mètres sous chaque série, avec un bip au rythme visé pendant le chrono. Séances rameur, vélo, course, marche et natation : minuteur inversé réglable (répétitions × durée, récupération, cadence visée) guidé à la voix. Nouveau : « Abdos en 8 minutes » guidé (8 exercices × 30 répétitions comptées au rythme, pauses de 30 s), dans Cardio guidé et la recherche.'],
   ['10.0', '05/12/2026', 'Tendons & temps sous tension : tempo chiffré (ex. 3-1-1-0) sur les exercices clés, qui évolue selon la phase ; métronome sonore et vocal pendant les séries, temps sous tension calculé et affiché dans le bilan ; isométrie lourde (45 s) ajoutée aux programmes de force et aux préparations par sport, ciblée sur leurs tendons à risque (Achille, rotulien, coude, épaule, adducteurs) ; nouveau programme « Tendons solides » de 12 semaines (isométrie → charges lourdes lentes → pliométrie). 7 nouveaux exercices.'],
