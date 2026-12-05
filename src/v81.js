@@ -44,13 +44,35 @@ function edRender() {
     <label class="f">Nom<input class="in" value="${esc(s.nom || '')}" maxlength="80" onchange="ED.nom=this.value"></label>
     <div class="grid3"><label class="f">Durée (min)<input class="in" inputmode="numeric" value="${s.dur || ''}" onchange="ED.dur=edNum(this.value)"></label><label class="f">Effort /10<input class="in" inputmode="numeric" value="${s.rpe || ''}" onchange="ED.rpe=edNum(this.value)"></label>${sp.dist ? `<label class="f">Distance (${sp.dist})<input class="in" inputmode="decimal" value="${s.dist != null ? String(s.dist).replace('.', ',') : ''}" onchange="ED.dist=edNum(this.value)"></label>` : '<span></span>'}</div>
     ${sp.deniv ? `<label class="f">Dénivelé + (m)<input class="in" inputmode="numeric" value="${s.deniv || ''}" onchange="ED.deniv=edNum(this.value)"></label>` : ''}
-    ${(s.items || []).map((it, i) => { const timed = it.sets.some(z => z.sec != null); return `<div class="card" style="padding:10px 12px;margin-top:10px"><div class="row" style="justify-content:space-between"><b>${esc(mvName(it))}</b><button class="btn sm ghost" onclick="ED.items.splice(${i},1);edRender()" aria-label="Retirer l’exercice">🗑</button></div>
-      ${it.sets.map((z, j) => `<div class="row ed-set"><span class="mu small" style="width:22px">${j + 1}</span>${timed ? `<input class="in" inputmode="numeric" value="${z.sec ?? ''}" onchange="ED.items[${i}].sets[${j}].sec=edNum(this.value)" aria-label="Secondes"><span class="mu small">s</span>` : `<input class="in" inputmode="numeric" value="${z.reps ?? ''}" onchange="ED.items[${i}].sets[${j}].reps=edNum(this.value)" aria-label="Répétitions"><span class="mu small">rép.</span><input class="in" inputmode="decimal" value="${z.kg === '' || z.kg == null ? '' : String(z.kg).replace('.', ',')}" onchange="ED.items[${i}].sets[${j}].kg=edNum(this.value)" aria-label="Kilos"><span class="mu small">kg</span>`}<button class="btn sm ghost" onclick="ED.items[${i}].sets.splice(${j},1);edRender()" aria-label="Supprimer la série">✕</button></div>`).join('')}
+    ${(s.items || []).map((it, i) => { const timed = it.sets.some(z => z.sec != null); return `<div class="card" style="padding:10px 12px;margin-top:10px"><div class="row" style="justify-content:space-between"><b>${esc(it.n || mvName(it))}</b><button class="btn sm ghost" onclick="ED.items.splice(${i},1);edRender()" aria-label="Retirer l’exercice">🗑</button></div>
+      ${it.sets.map((z, j) => `<div class="row ed-set"><span class="mu small" style="width:22px">${j + 1}</span>${timed ? `<input class="in" inputmode="numeric" value="${z.sec ?? ''}" onchange="ED.items[${i}].sets[${j}].sec=edNum(this.value)" aria-label="Secondes"><span class="mu small">s</span>` : `<input class="in" inputmode="numeric" value="${z.reps ?? ''}" onchange="ED.items[${i}].sets[${j}].reps=edNum(this.value)" aria-label="Répétitions"><span class="mu small">rép.</span><input class="in" inputmode="decimal" value="${z.kg === '' || z.kg == null ? '' : String(z.kg).replace('.', ',')}" onchange="ED.items[${i}].sets[${j}].kg=edNum(this.value)" aria-label="Kilos"><span class="mu small">kg</span>`}<button class="btn sm ghost" onclick="ED.items[${i}].sets.splice(${j},1);edRender()" aria-label="Supprimer la série">✕</button></div>${edCardRow(it, i, j)}`).join('')}
       <button class="btn sm ghost" onclick="const L2=ED.items[${i}].sets,l=L2.at(-1)||{reps:10};L2.push({...l,done:true,pr:false});edRender()">＋ Série</button></div>`; }).join('')}
-    ${s.items || ['force', 'libre'].includes(sp.kind) ? `<div class="row" style="gap:8px;margin-top:10px"><input class="in" id="edAdd" list="edMv" placeholder="Ajouter un exercice…" style="margin:0"><datalist id="edMv">${LIB.slice(0, 1200).map(m => `<option value="${esc(m.n)}">`).join('')}</datalist><button class="btn" onclick="edAddMv()">Ajouter</button></div>` : ''}
+    <div class="row" style="gap:8px;margin-top:10px"><input class="in" id="edAdd" list="edMv" placeholder="Ajouter un exercice…" style="margin:0"><datalist id="edMv">${LIB.slice(0, 1200).map(m => `<option value="${esc(m.n)}">`).join('')}</datalist><button class="btn" onclick="edAddMv()">Ajouter</button></div>
+    <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm ghost" onclick="edAddAbs()">＋ 🔥 Abdos en 8 min (niveau 1)</button>${(S.templates || []).filter(t => t.items && t.items.length).length ? `<select class="in" style="margin:0;flex:1;min-width:150px" onchange="edAddTpl(this.value);this.value=''"><option value="">＋ Ajouter une séance type…</option>${S.templates.filter(t => t.items && t.items.length).map(t => `<option value="${t.id}">${esc(t.nom)}</option>`).join('')}</select>` : ''}</div>
+    ${edCardioHtml(s)}
     <label class="f">Notes<textarea class="in" rows="2" onchange="ED.notes=this.value">${esc(s.notes || '')}</textarea></label>
     <div class="grid2" style="margin-top:12px"><button class="btn" onclick="ED=null;closeSheet()">Annuler</button><button class="btn pri" onclick="edSave()">${ic('check')}Enregistrer</button></div>`);
   const sh = $('#sheetBg .sheet'); if (sh) sh.scrollTop = sc;
+}
+function edAddAbs() {
+  ED.items = ED.items || []; if (ED.items.some(it => it.n === ABS8[0].n) && !confirm('Les abdos en 8 minutes sont déjà dans cette séance. Les ajouter encore ?')) return;
+  ABS8.forEach(x => ED.items.push({ mv: x.mv, n: x.n, rest: x.rest || 0, sets: [{ reps: 30, done: true }] }));
+  if (!ED.dur || ED.dur < 8) ED.dur = (+ED.dur || 0) + 8; toast('🔥 8 exercices ajoutés (30 reps) : ajustez si besoin'); edRender();
+}
+function edAddTpl(id) { const t = S.templates.find(x => x.id === id); if (!t) return; ED.items = ED.items || []; t.items.forEach(it => ED.items.push({ mv: it.mv, n: it.n, rest: it.rest || 90, sets: (it.sets || []).map(z => ({ reps: z.reps, kg: z.kg, sec: z.sec, done: true })) })); toast('Séance type ajoutée'); edRender(); }
+function edCardRow(it, i, j) {
+  const u = CARD_U[it.mv]; if (!u) return ''; const z = it.sets[j], f = (k, lab) => `<label class="f" style="margin:0;flex:1;font-size:11px">${lab}<input class="in" style="margin:2px 0 0;padding:6px 8px" inputmode="numeric" value="${z[k] ?? ''}" onchange="ED.items[${i}].sets[${j}].${k}=edNum(this.value)"></label>`;
+  return `<div class="row" style="gap:6px;margin:0 0 6px 30px">${f('cnt', u.c)}${f('spm', u.r)}${u.m ? f('m', 'Mètres') : ''}</div>`;
+}
+function edCardioHtml(s) {
+  const u = SPORT_CU[s.sport]; if (!u) return ''; const c = s.cardio || [];
+  return `<div class="card" style="padding:10px 12px;margin-top:10px"><b>⏳ Rythme et ${esc(u.w)}</b>${c.map((x, q) => `<div class="row" style="gap:6px;margin-top:6px;align-items:flex-end">
+    <label class="f" style="margin:0;flex:1;font-size:11px">Répét.<input class="in" style="margin:2px 0 0;padding:6px 8px" inputmode="numeric" value="${x.k ?? 1}" onchange="ED.cardio[${q}].k=edNum(this.value)"></label>
+    <label class="f" style="margin:0;flex:1;font-size:11px">Durée (min)<input class="in" style="margin:2px 0 0;padding:6px 8px" inputmode="decimal" value="${x.w ? String(+(x.w / 60).toFixed(2)).replace('.', ',') : ''}" onchange="ED.cardio[${q}].w=Math.round(edNum(this.value)*60)||0"></label>
+    <label class="f" style="margin:0;flex:1;font-size:11px">${esc(u.c)}<input class="in" style="margin:2px 0 0;padding:6px 8px" inputmode="numeric" value="${x.cnt ?? ''}" onchange="ED.cardio[${q}].cnt=edNum(this.value)"></label>
+    <label class="f" style="margin:0;flex:1;font-size:11px">Rythme/min<input class="in" style="margin:2px 0 0;padding:6px 8px" inputmode="numeric" value="${x.spm ?? ''}" onchange="ED.cardio[${q}].spm=edNum(this.value)"></label>
+    <button class="btn sm ghost" onclick="ED.cardio.splice(${q},1);edRender()">✕</button></div>`).join('')}
+    <button class="btn sm ghost" style="margin-top:6px" onclick="ED.cardio=ED.cardio||[];ED.cardio.push({k:1,w:(+ED.dur||20)*60,r:0,spm:null,cnt:null});edRender()">＋ Ajouter rythme / ${esc(u.w)}</button></div>`;
 }
 function edAddMv() { const v = ($('#edAdd').value || '').trim(); if (!v) return; const m = LIB.find(x => x.n === v) || mvById(matchMv(v)); if (!m) return toast('Exercice introuvable'); ED.items = ED.items || []; ED.items.push({ mv: m.id, rest: 90, sets: [{ reps: 10, kg: '', done: true }] }); edRender(); }
 function edSave() {
@@ -66,6 +88,8 @@ function edSave() {
     if (!timed && typeof z.reps === 'number') z.reps = Math.round(z.reps); z.done = true; z.pr = false;
   } }
   if (s.items) s.items = s.items.filter(it => it.sets.length);
+  for (const it of s.items || []) for (const z of it.sets) ['cnt', 'spm', 'm'].forEach(k => { if (z[k] === '' || z[k] == null || !(z[k] >= 0 && z[k] <= 50000)) delete z[k]; else z[k] = Math.round(z[k]); });
+  if (s.cardio) s.cardio = s.cardio.filter(x => x.w > 0).map(x => ({ ...x, k: Math.max(1, Math.round(+x.k || 1)), cnt: x.cnt >= 0 && x.cnt <= 50000 && x.cnt !== '' ? Math.round(x.cnt) : null, spm: x.spm > 0 && x.spm <= 250 ? Math.round(x.spm) : null }));
   s.nom = String(s.nom || '').slice(0, 80); s.edited = today();
   const i = S.sessions.findIndex(x => x.id === s.id); if (i < 0) return; S.sessions[i] = s; S.sessions.sort((a, b) => a.date.localeCompare(b.date)); ED = null; save();
   try { syncSoon(); closeSheet(); render(); toast('✅ Séance modifiée'); setTimeout(() => openSession(s.id), 250); } catch (e) {} return true;

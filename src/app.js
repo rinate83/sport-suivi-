@@ -26,7 +26,7 @@ function mvImg(id, cls = '') {
   const ctl = cls === 'big' && m[1] > 1 ? `<span class="mvctl"><button onclick="event.stopPropagation();this.closest('.mvimg').classList.toggle('slow');this.textContent=this.closest('.mvimg').classList.contains('slow')?'🐢 Ralenti':'⏩ Normal'">⏩ Normal</button><button onclick="event.stopPropagation();const e=this.closest('.mvimg');e.classList.toggle('paused');this.textContent=e.classList.contains('paused')?'▶':'⏸'">⏸</button></span>` : '';
   return `<span class="mvimg ${cls} ${m[1] > 1 ? 'anim' : ''}"><img src="${src(0)}" alt="" loading="lazy">${m[1] > 1 ? `<img src="${src(1)}" alt="" loading="lazy">` : ''}${ctl}</span>`;
 }
-const mvName = it => (mvById(it.mv) || {}).n || it.n || it.mv;
+const mvName = it => it.n || (mvById(it.mv) || {}).n || it.mv;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const monday = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 const ICONS = {
