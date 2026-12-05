@@ -1098,7 +1098,7 @@ function openSession(id) {
     <div class="kpi"><div class="l">Durée</div><div class="v">${s.dur ? hmin(s.dur) : '—'}</div></div>
     <div class="kpi"><div class="l">${s.items ? 'Volume' : 'Distance'}</div><div class="v">${s.items ? Math.round(volKg(s)) + '<small> kg</small>' : s.dist ? (sp.dist === 'm' ? s.dist + '<small> m</small>' : (+s.dist).toFixed(2) + '<small> km</small>') : '—'}</div></div>
     <div class="kpi"><div class="l">Ressenti</div><div class="v">${s.rpe ? s.rpe + '<small>/10</small>' : '—'}</div></div></div>`;
-  h += tutBox(s) + pwBox(s) + aiSessBox(s);
+  h += tutBox(s) + cardBox(s) + pwBox(s) + aiSessBox(s);
   { const K = kcalOf(s); if (K) h += `<p class="mu small" style="margin-top:8px" onclick="kcalInfo()">🔥 Dépense : <b style="color:var(--tx)">${kcTxt(K.k)}</b> ${K.src === 'puissance' ? '(calculée avec la puissance)' : K.src ? '(mesurée par la montre)' : `(estimation · MET ${String(K.met).replace('.', ',')} · ${K.kg} kg${K.est ? ' par défaut' : ''})`} <span style="color:var(--ac2)">ⓘ</span></p>`; }
   if (s.sport === 'course' && s.dist && s.dur) h += `<p class="mu small">Allure moyenne : <b style="color:var(--tx)">${pace((s.sec ? s.sec / 60 : s.dur) / s.dist)}/km</b>${s.deniv ? ' · D+ ' + s.deniv + ' m' : ''}</p>`;
   if (s.items) { const sx = statsHtml(s); if (sx) h += `<h3 class="sec">Analyse de la séance</h3>` + sx + `<h3 class="sec">Détail des séries</h3>`; }
@@ -1584,13 +1584,13 @@ function renderLive() {
         <div class="set ${timed ? 't3' : hasKg ? '' : 't3'}"><span></span>${timed ? '<span class="lab">Durée (s)</span>' : '<span class="lab">Reps</span>' + (hasKg ? `<span class="lab" onclick="plateCalc(+L.items[${i}].sets[0].kg||60)" style="cursor:pointer">${kgLab(m)}</span>` : '')}<span></span></div>
         ${it.sets.map((z, j) => `<div class="set ${timed || !hasKg ? 't3' : ''} ${z.done ? 'done' : ''}"><span class="n ${z.w ? 'w' + z.w : ''}" onclick="cycleSetType(${i},${j})" title="Type de série">${z.w ? SET_TYPES[z.w][0] : j + 1}</span>
           ${timed ? `<input type="text" inputmode="numeric" value="${z.sec ?? ''}" onchange="setIn(${i},${j},'sec',this)">` : `<input type="text" inputmode="numeric" value="${z.reps ?? ''}" onchange="setIn(${i},${j},'reps',this)">${hasKg ? `<input type="text" inputmode="decimal" value="${z.kg === '' || z.kg == null ? '' : String(z.kg).replace('.', ',')}" placeholder="—" onchange="setIn(${i},${j},'kg',this)">` : ''}`}
-          ${L.tplMode ? `<button class="ok" onclick="L.items[${i}].sets.splice(${j},1);renderLive()">${ic('x')}</button>` : `<button class="ok" onclick="toggleSet(${i},${j})">${timed && !z.done ? ic('play') : ic('check')}</button>`}</div>${feelRow(i, j)}${L.tplMode ? '' : duoRow(i, j, timed, hasKg)}${it.rv ? `<div class="srest"><span class="mu tiny">⏱ Repos après la série ${j + 1}</span><span class="stepper sm"><button onclick="setRestAdj(${i},${j},-15)">−</button><span id="sr${i}_${j}">${restTxt(setRest(it, j))}</span><button onclick="setRestAdj(${i},${j},15)">+</button></span></div>` : ''}`).join('')}
+          ${L.tplMode ? `<button class="ok" onclick="L.items[${i}].sets.splice(${j},1);renderLive()">${ic('x')}</button>` : `<button class="ok" onclick="toggleSet(${i},${j})">${timed && !z.done ? ic('play') : ic('check')}</button>`}</div>${feelRow(i, j)}${cardRow(i, j)}${L.tplMode ? '' : duoRow(i, j, timed, hasKg)}${it.rv ? `<div class="srest"><span class="mu tiny">⏱ Repos après la série ${j + 1}</span><span class="stepper sm"><button onclick="setRestAdj(${i},${j},-15)">−</button><span id="sr${i}_${j}">${restTxt(setRest(it, j))}</span><button onclick="setRestAdj(${i},${j},15)">+</button></span></div>` : ''}`).join('')}
         <div class="row" style="margin-top:10px;justify-content:space-between"><button class="btn sm" onclick="addSet(${i})">${ic('plus')}Série</button>${bw ? `<button class="btn sm ghost" onclick="L.items[${i}].lest=1;renderLive()">＋ Lest</button>` : ''}${!hasKg || !it.sets.some(z => +z.kg) ? (() => { const d = it.sets.filter(z => z.done); return d.length ? `<span class="mu tiny">Total ${itTotal(d)}${timed ? ' s' : ''}${last ? ' / ' + itTotal(last.sets) : ''}</span>` : ''; })() : ''}
         ${S.easy ? `<button class="btn sm ghost" onclick="tooHard(${i})">😮‍💨 Trop dur ?</button>` : '<span class="mu tiny">Touchez le n° pour : échauffement · dégressive · échec</span>'}</div></div>${i < L.items.length - 1 && !S.easy ? `<button class="sslink ${it.ss ? 'on' : ''}" onclick="toggleSS(${i})">${it.ss ? '🔗 Enchaîné avec le suivant (superset) — toucher pour délier' : '🔗 Enchaîner avec le suivant (superset / circuit)'}</button>` : ''}`;
     }).join('');
     h += `<div style="padding:12px 16px"><button class="btn w" onclick="pickExo()">${ic('plus')}Ajouter un exercice</button></div>`;
   } else {
-    h += `<div style="padding:14px 16px">${L.tplMode ? '' : `<div class="bigclock" id="liveClock2">${mmss((Date.now() - L.start) / 1000)}</div><p class="mu small" style="text-align:center;margin-top:-6px">Lancez votre activité, l’écran reste allumé. Cochez chaque étape.</p>`}
+    h += `<div style="padding:14px 16px">${L.tplMode ? '' : `<div class="bigclock" id="liveClock2">${mmss((Date.now() - L.start) / 1000)}</div><p class="mu small" style="text-align:center;margin-top:-6px">Lancez votre activité, l’écran reste allumé. Cochez chaque étape.</p>${ctCard()}`}
       ${L.gw && !L.tplMode ? `<button class="btn pri w" style="margin-bottom:10px" onclick="guideWalkRun(${L.gw.join(',')})">🎧 Me guider à la voix (course / marche)</button>` : ''}${L.blocks.map((b, i) => `<div class="block ${b.done ? 'done' : ''}" ${L.tplMode ? '' : `onclick="L.blocks[${i}].done=!L.blocks[${i}].done;renderLive()"`}><span class="ck">${b.done ? ic('check') : ''}</span><div style="flex:1">
         ${L.tplMode ? `<input class="in" style="margin:0 0 6px" value="${esc(b.t)}" onchange="L.blocks[${i}].t=this.value"><textarea class="in" style="margin:0;min-height:50px" onchange="L.blocks[${i}].d=this.value">${esc(b.d)}</textarea>` : `<b>${esc(b.t)}</b><div class="mu small">${esc(b.d)}</div>`}</div>
         ${L.tplMode ? `<button class="btn sm ghost" onclick="L.blocks.splice(${i},1);renderLive()">${ic('trash')}</button>` : ''}</div>`).join('')}
@@ -1616,7 +1616,7 @@ function setIn(i, j, f, el) {
 }
 function toggleSet(i, j) {
   const it = L.items[i], z = it.sets[j];
-  if (z.sec != null && !z.done) { const go = () => countdown(z.sec, mvName(it), () => { z.done = true; z.t = Date.now(); renderLive(); setDoneFx(i, j); restCheckLong(i, j); afterSet(i, j); }); const pr = S.prepSec ?? 5; return pr ? countdown(pr, 'Mettez-vous en place', go) : go(); }
+  if (z.sec != null && !z.done) { const go = () => { countdown(z.sec, mvName(it), () => { cadOff(); cardAfter(it, z); z.done = true; z.t = Date.now(); renderLive(); setDoneFx(i, j); restCheckLong(i, j); afterSet(i, j); }); cadOn(cardSpm(it, z)); }; const pr = S.prepSec ?? 5; return pr ? countdown(pr, 'Mettez-vous en place', go) : go(); }
   if (!z.done && z.sec == null && !(+z.reps >= 1)) { toast('Indiquez d’abord le nombre de répétitions'); return; }
   z.done = !z.done; if (z.done) z.t = Date.now(); else delete z.t; renderLive(); if (z.done) { setDoneFx(i, j); restCheckLong(i, j); afterSet(i, j); }
 }
@@ -1660,6 +1660,7 @@ function pickExo() {
 function quitLive() { if (L.tplMode || confirm('Quitter la séance sans l’enregistrer ?')) { PEN_GO = null; endLive(); } }
 function endLive() { liveClear(); clearInterval(liveTick); clearInterval(L && L.t2); restStop(); awakeOff(); L = null; const el = $('#live'); if (el) el.remove(); document.body.style.overflow = ''; }
 function finishLive() {
+  if (CT) ctStop();
   const sp = SPORTS[L.sport], dur = Math.max(1, Math.round((Date.now() - L.start) / 60000));
   if (L.tplMode) { const nom = L.nom.trim() || sp.nom, t = toTemplate({ sport: L.sport, items: L.items, blocks: L.blocks, dist: +L.dist || null }, nom), k = L.editId ? S.templates.findIndex(x => x.id === L.editId) : -1; if (k >= 0) { t.id = L.editId; S.templates[k] = t; } else S.templates.push(t); save(); endLive(); render(); return toast(k >= 0 ? 'Séance type modifiée ✏️' : 'Séance type enregistrée 💾'); }
   const doneSets = L.items ? L.items.reduce((a, it) => a + it.sets.filter(z => z.done).length, 0) : 1;
@@ -1678,8 +1679,9 @@ function fiKcal() { const el = $('#fiK'); if (!el || !L) return; const tmp = { i
 function saveLive() {
   const s = { id: uid(), date: today(), ts: Date.now(), sport: L.sport, nom: L.nom, dur: +$('#fiT').value || 0, rpe: +$('#fiR').value, notes: $('#fiN').value.trim() };
   if ($('#fiD') && +$('#fiD').value) s.dist = +$('#fiD').value; if ($('#fiE') && +$('#fiE').value) s.deniv = +$('#fiE').value;
-  if (L.items) s.items = L.items.map(it => ({ mv: it.mv, n: it.n || mvName(it), rest: it.rest, ...(it.ss ? { ss: true } : {}), target: it.target || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), sets: it.sets.map(z => ({ reps: z.reps, kg: z.kg, sec: z.sec, done: !!z.done, ...(z.feel ? { feel: z.feel } : {}), ...(z.t ? { t: z.t } : {}), ...(z.w ? { w: z.w } : {}) })) }));
+  if (L.items) s.items = L.items.map(it => ({ mv: it.mv, n: it.n || mvName(it), rest: it.rest, ...(it.ss ? { ss: true } : {}), target: it.target || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), sets: it.sets.map(z => ({ reps: z.reps, kg: z.kg, sec: z.sec, done: !!z.done, ...(z.cnt != null ? { cnt: z.cnt } : {}), ...(z.spm ? { spm: z.spm } : {}), ...(z.m ? { m: z.m } : {}), ...(z.feel ? { feel: z.feel } : {}), ...(z.t ? { t: z.t } : {}), ...(z.w ? { w: z.w } : {}) })) }));
   if (L.blocks) s.blocks = L.blocks.map(b => ({ t: b.t, d: b.d, done: b.done }));
+  if (L.cardio && L.cardio.length) s.cardio = L.cardio.map(x => ({ ...x }));
   if ($('#fiPain')) s.pain = +$('#fiPain').value;
   if (L.src && L.src.type === 'prog' && S.prog) { s.prog = S.prog.id; S.prog.done.push(L.src.key); }
   if ($('#fiTpl').checked) { const tp = toTemplate(s, s.nom); tp.items && tp.items.forEach(it => it.sets.forEach(z => delete z.done)); S.templates.push(tp); }

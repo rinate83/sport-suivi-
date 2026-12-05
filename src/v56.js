@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '10.0', APP_DATE = '2026-12-05';
+const APP_VERSION = '10.1', APP_DATE = '2026-12-05';
 const CHANGELOG = [
+  ['10.1', '05/12/2026', 'Rameur, SkiErg, BikeErg et corde : nombre de coups (ou sauts), rythme par minute et mètres sous chaque série, avec un bip au rythme visé pendant le chrono. Séances rameur, vélo, course, marche et natation : minuteur inversé réglable (répétitions × durée, récupération, cadence visée) guidé à la voix. Nouveau : « Abdos en 8 minutes » guidé (8 exercices × 30 répétitions comptées au rythme, pauses de 30 s), dans Cardio guidé et la recherche.'],
   ['10.0', '05/12/2026', 'Tendons & temps sous tension : tempo chiffré (ex. 3-1-1-0) sur les exercices clés, qui évolue selon la phase ; métronome sonore et vocal pendant les séries, temps sous tension calculé et affiché dans le bilan ; isométrie lourde (45 s) ajoutée aux programmes de force et aux préparations par sport, ciblée sur leurs tendons à risque (Achille, rotulien, coude, épaule, adducteurs) ; nouveau programme « Tendons solides » de 12 semaines (isométrie → charges lourdes lentes → pliométrie). 7 nouveaux exercices.'],
   ['9.9', '04/12/2026', 'WOD : les règles du format (EMOM, Death by, AMRAP, pour le temps, Tabata, max) s’affichent avant le chrono. EMOM : boutons « ✅ Minute réussie / ❌ Ratée » pendant la séance et grille des minutes pré-remplie à la fin (plus de question inutile quand tout est fait). Death by : bouton « Pas fini » qui arrête et donne le score. Tabata et max : compteur « +1 répétition ».'],
   ['9.8', '04/12/2026', 'Fiabilité et sérénité : tests automatiques avant chaque mise en ligne (appli, serveur et parcours dans un navigateur), appli plus légère (−10 %), conditions d’utilisation, pseudos injurieux refusés et bouton ⚑ pour signaler un pseudo, « Signaler un problème », adresse de surveillance du serveur, test cardio vélo / natation / rameur sans la photo de course.'],
@@ -287,6 +288,7 @@ let GD = null;
 function guideSheet() {
   const vma = (S.tests.findLast ? S.tests.findLast(t => t.info && t.info.vma) : null) || null, V = vma ? vma.info.vma : null;
   sheet(`<h2>🎧 Cardio guidé à la voix</h2><p class="mu small">Téléphone dans la poche : la voix annonce chaque changement (« Accélère ! », « Récupère », tours restants). L’écran reste allumé.</p>
+    <button class="li" onclick="closeSheet();abdosSheet()"><span class="em">🔥</span><span class="t"><b>Abdos en 8 minutes</b><small>8 exercices × 30 reps comptés au rythme · ≈ 8 min</small></span>${ic('play')}</button>
     ${GUIDES.map(g => `<button class="li" onclick="guideStart('${g.id}')"><span class="em">${g.ic}</span><span class="t"><b>${g.n}</b><small>${g.d}${g.run && V ? ` · rapide à ${pace(60 / (V * g.run))}/km` : ''} · ${Math.round((g.wu + g.cd + g.k * (g.w + g.r)) / 60)} min</small></span>${ic('play')}</button>`).join('')}
     <details class="card"><summary><b>✍️ Personnalisé</b></summary><div class="grid3" style="margin-top:8px"><label class="f">Effort (s)<input class="in" type="number" id="gw" value="40"></label><label class="f">Repos (s)<input class="in" type="number" id="gr" value="20"></label><label class="f">Tours<input class="in" type="number" id="gk" value="8"></label></div><button class="btn pri w" onclick="guideStart('perso')">${ic('play')}Lancer</button></details>`);
 }
