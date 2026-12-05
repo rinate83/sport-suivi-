@@ -72,10 +72,10 @@ function rmApply(items) {
   (items || []).forEach(it => {
     if (!it.rm) { // séries au RIR sans historique : charge calculée sur le 1RM connu
       if (it.rir == null || it.sug || it.sets.some(z => z.sec != null)) return; const b = bestE1(it.mv), reps = it.target || +it.sets[0].reps || 0; if (!b || !reps) return;
-      const kg = Math.max(2, r25(b / (1 + (reps + it.rir) / 30))); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; }); it.sug = { kg, why: `🎯 ${reps} répétitions en gardant ${it.rir} en réserve ≈ ${String(kg).replace('.', ',')} kg (1RM estimé ${Math.round(b)} kg)` }; return; }
+      const kg = Math.max(1, roundStep(it.mv, b / (1 + (reps + it.rir) / 30))); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; }); it.sug = { kg, why: `🎯 ${reps} répétitions en gardant ${it.rir} en réserve ≈ ${String(kg).replace('.', ',')} kg (1RM estimé ${Math.round(b)} kg)` }; return; }
     const b = bestE1(it.mv);
     if (!b) { it.sug = { why: `📊 ${Math.round(it.rm * 100)} % du 1RM : pas encore de record : faites le test de force (Progrès › Corps & tests) ou choisissez une charge où il vous reste 2 répétitions` }; return; }
-    const kg = Math.max(20, r25(b * it.rm)); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; });
+    const kg = Math.max(loadEq(it.mv, 20) === 'bar' ? 20 : 1, roundStep(it.mv, b * it.rm)); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; });
     it.sug = { kg, why: `📊 ${Math.round(it.rm * 100)} % de votre 1RM estimé (${Math.round(b)} kg) = ${String(kg).replace('.', ',')} kg` };
   });
   return items;

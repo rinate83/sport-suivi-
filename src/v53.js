@@ -81,8 +81,8 @@ function feelRow(i, j) {
 function feelSet(i, j, k) {
   const it = L.items[i], z = it.sets[j], rest = it.sets.filter((q, n) => n > j && !q.done && q.w !== 'E'); z.feel = k; haptic(8);
   const kg = +z.kg || 0, big = BIG.includes(it.mv) || isPoly(mvById(it.mv)), tg = +z.reps || 0; let msg = '';
-  if (k === 'f') { if (kg) { const inc = big ? 5 : 2.5; rest.forEach(q => q.kg = kg + inc); msg = `😌 Facile : +${String(inc).replace('.', ',')} kg pour les séries suivantes (${kg + inc} kg).`; } else { rest.forEach(q => q.reps = tg + 2); msg = `😌 Facile : +2 répétitions (${tg + 2}).`; } }
-  else if (k === 'd') { const miss = it.target && tg < it.target; if (kg && (miss || rest.length > 1)) { const nk = Math.max(0, Math.round(kg * .92 / 2.5) * 2.5); rest.forEach(q => q.kg = nk); msg = `🥵 À fond : charge baissée à ${nk} kg (-8 %) pour finir les séries proprement.`; } else if (!kg) { rest.forEach(q => q.reps = Math.max(1, tg - 2)); msg = `🥵 À fond : ${Math.max(1, tg - 2)} répétitions pour les séries suivantes.`; } else msg = '🥵 Dernière série : on garde la charge, donnez tout !'; it.rest = Math.min(600, (it.rest || 90) + 30); }
+  if (k === 'f') { if (kg) { const inc = +(roundStep(it.mv, kg + Math.max(loadStep(it.mv, kg), big && kg >= 60 ? 5 : 0)) - kg).toFixed(2); rest.forEach(q => q.kg = kg + inc); msg = `😌 Facile : +${String(inc).replace('.', ',')} kg pour les séries suivantes (${kg + inc} kg).`; } else { rest.forEach(q => q.reps = tg + 2); msg = `😌 Facile : +2 répétitions (${tg + 2}).`; } }
+  else if (k === 'd') { const miss = it.target && tg < it.target; if (kg && (miss || rest.length > 1)) { const nk = Math.min(kg - loadStep(it.mv, kg) / 2, roundStep(it.mv, kg * .92)) > 0 ? roundStep(it.mv, Math.min(kg * .92, kg - loadStep(it.mv, kg))) : 0; rest.forEach(q => q.kg = nk); msg = `🥵 À fond : charge baissée à ${nk} kg (-8 %) pour finir les séries proprement.`; } else if (!kg) { rest.forEach(q => q.reps = Math.max(1, tg - 2)); msg = `🥵 À fond : ${Math.max(1, tg - 2)} répétitions pour les séries suivantes.`; } else msg = '🥵 Dernière série : on garde la charge, donnez tout !'; it.rest = Math.min(600, (it.rest || 90) + 30); }
   else msg = '💪 Parfait : on garde la même charge.';
   renderLive(); toast(msg, 3500);
 }
@@ -92,6 +92,7 @@ function stagnation(mv) {
   const H = []; [...S.sessions].sort((a, b) => a.date.localeCompare(b.date)).forEach(s => { const it = (s.items || []).find(i => i.mv === mv && i.sets.some(z => z.done)); if (!it) return;
     const d = it.sets.filter(z => z.done && z.w !== 'E'), v = Math.max(0, ...d.map(z => +z.kg && +z.reps ? e1rm(+z.kg, +z.reps) : (+z.reps || 0) + (+z.sec || 0))); if (v) H.push([s.date, v]); });
   if (H.length < 5) return null;
+  if (stuckOf(mv)) return null; // tout réussi à la même charge : ce n’est pas un plateau, il faut juste augmenter
   const before = Math.max(...H.slice(0, -3).map(x => x[1])), last3 = Math.max(...H.slice(-3).map(x => x[1]));
   return last3 <= before * 1.005 ? { since: H.at(-3)[0], best: Math.round(before * 10) / 10, n: 3 } : null;
 }
@@ -249,7 +250,7 @@ function partnersHtml() {
 
 // décharge demandée sur un exercice qui stagne : -10 % et une série de moins pendant 7 jours
 function applyDeload(items) {
-  const D = S.deload || {}; (items || []).forEach(it => { const d = D[it.mv]; if (!d || daysSince(d) > 7) return; it.sets.forEach(z => { if (+z.kg) z.kg = Math.round(+z.kg * .9 / 2.5) * 2.5; }); if (it.sets.length > 2) it.sets.pop(); it.sug = { why: '🔻 Semaine allégée (stagnation) : -10 % et une série de moins', down: 1 }; });
+  const D = S.deload || {}; (items || []).forEach(it => { const d = D[it.mv]; if (!d || daysSince(d) > 7) return; it.sets.forEach(z => { if (+z.kg) z.kg = roundStep(it.mv, +z.kg * .9); }); if (it.sets.length > 2) it.sets.pop(); it.sug = { why: '🔻 Semaine allégée (stagnation) : -10 % et une série de moins', down: 1 }; });
 }
 
 function partDel(i) { const n = Object.keys(S.partners || {})[i]; if (n != null && confirm(`Effacer l’historique de ${n} ?`)) { delete S.partners[n]; save(); render(); } }

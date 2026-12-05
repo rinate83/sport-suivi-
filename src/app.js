@@ -967,7 +967,7 @@ function vHome() {
     <div style="flex:1"><div class="mu small">Cette semaine</div><div style="font-size:22px;font-weight:800;margin:2px 0">${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min)}</div>
     <div class="mu small">${w.km ? w.km.toFixed(1) + ' km · ' : ''}${w.kcal ? '🔥 ' + kcTxt(w.kcal) + ' · ' : ''}${prev.min || w.min ? (delta >= 0 ? '▲ ' : '▼ ') + hmin(Math.abs(delta)) + ' vs sem. dernière' : 'Commencez votre semaine !'}</div></div></div>
     <canvas class="ch" id="weekChart" height="110" style="margin-top:12px;position:relative"></canvas>${challengeLine()}${w.n ? `<button class="btn sm ghost w" style="margin-top:10px" onclick="weekRecapImage(0)">📤 Partager ma semaine</button>` : ''}</div>`;
-  if (!nb) h += `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`; h += overloadCard() + ((S.objectifs || []).length ? goalsCard() : '');
+  if (!nb) h += `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`; h += overloadCard() + stuckCard() + ((S.objectifs || []).length ? goalsCard() : '');
   // ---- rappels utiles uniquement (au plus 2)
   const alerts = [];
   if (S.event && ph) alerts.push(eventCard());
@@ -1368,13 +1368,69 @@ function totalsHtml(items) {
   const rows = items.filter(it => !it.sets.some(z => +z.kg)).map(it => { const done = it.sets.filter(z => z.done); if (!done.length) return ''; const t = itTotal(done), lp = lastPerf(it.mv), p = lp ? itTotal(lp.sets) : null, u = done[0].sec != null ? ' s' : ''; return `<span class="chip" style="margin:3px 4px 0 0">${esc(mvName(it))} : <b>${t}${u}</b>${p != null ? ` <span style="color:${t >= p ? 'var(--ac2)' : '#fb7185'}">${t >= p ? '+' : ''}${t - p}</span>` : ''}</span>`; }).filter(Boolean);
   return rows.length ? `<div style="margin-top:8px"><div class="mu tiny">Total par exercice (vs dernière fois)</div><div style="display:flex;flex-wrap:wrap">${rows.join('')}</div></div>` : '';
 }
+// ---------- hausse des charges : pas réalistes selon le matériel ----------
+// barre : disques de 1,25 kg (+2,5 kg), 5 kg sur les gros mouvements lourds ; haltères : de 1 en 1 sous 10 kg puis de 2 en 2 ;
+// machines et poulies : 2,5 kg ; kettlebell : 4 kg. Les charges proposées tombent toujours sur une charge qui existe.
+function loadEq(mv, kg) {
+  const m = mvById(mv) || {}, t = m.mat || '';
+  if (/^Kettlebell/i.test(t)) return 'kb';
+  if (/^Halt/i.test(t) || /^Banc \+ halt|Haltère léger/i.test(t)) return /barre/i.test(t) && kg && kg % 2 && kg % 2.5 === 0 && kg >= 20 ? 'bar' : 'db'; // « haltères ou barre » : 22,5 kg = barre
+  if (/Machine|Poulie|Presse|Smith|Poulies/i.test(t)) return 'st';
+  if (/Barre|EZ|landmine/i.test(t)) return 'bar';
+  return 'other';
+}
+function loadStep(mv, kg) {
+  const e = loadEq(mv, kg); kg = +kg || 0;
+  if (e === 'kb') return 4;
+  if (e === 'db') return kg < 10 ? 1 : 2;
+  if (BIG.includes(mv) && kg >= 60) return 5;
+  return 2.5;
+}
+function roundStep(mv, v) {
+  const e = loadEq(mv, v); v = Math.max(0, +v || 0);
+  if (e === 'kb') return Math.max(4, Math.round(v / 2) * 2);
+  if (e === 'db') return v < 10 ? Math.max(1, Math.round(v)) : Math.round(v / 2) * 2;
+  return r25(v);
+}
+// haut de la fourchette pour la double progression (on ajoute des répétitions, puis des kilos)
+const repTop = tg => tg + (tg < 8 ? 2 : tg < 12 ? 3 : 4);
+// meilleure charge tenue sur au moins tg répétitions ces 6 derniers mois (sert à remonter vite après une baisse ou une pause)
+function bestKgAt(mv, tg) {
+  let b = 0; S.sessions.forEach(s => { if (daysSince(s.date) > 180) return; (s.items || []).forEach(it => { if (it.mv === mv) it.sets.forEach(z => { if (z.done && z.w !== 'E' && +z.kg && (+z.reps || 0) >= tg) b = Math.max(b, +z.kg); }); }); });
+  return b;
+}
+const kgTxt = v => String(v).replace('.', ',');
 function suggest(mv, targetReps, isTimed) {
   const H = mvHistory(mv); if (!H.length) return null;
-  const last = H[0].it, done = last.sets.filter(z => z.done), kg = Math.max(0, ...done.map(z => +z.kg || 0));
+  const last = H[0].it, done = last.sets.filter(z => z.done && z.w !== 'E'), kg = Math.max(0, ...done.map(z => +z.kg || 0)), gap = daysSince(H[0].s.date);
+  // reprise après une pause : on repart plus bas pour les muscles et les tendons, puis on remonte vite
+  if (gap >= 21 && done.length) {
+    const f = gap >= 90 ? .7 : gap >= 42 ? .8 : .9, pc = Math.round((1 - f) * 100), why = `🔄 Reprise après ${Math.round(gap / 7)} semaines sans cet exercice : −${pc} % pour réhabituer muscles et tendons. On remonte vers votre niveau dès les prochaines séances.`;
+    if (isTimed) return { sec: Math.max(10, Math.round(Math.max(...done.map(z => +z.sec || 0)) * f / 5) * 5), why, down: 1 };
+    if (!kg) return { reps: Math.max(1, Math.round(Math.max(...done.map(z => +z.reps || 0)) * f)), why, down: 1 };
+    return { kg: roundStep(mv, kg * f), why, down: 1 };
+  }
   if (isTimed) { const up = ladderUp(mv, done); if (up) return up; const s = Math.max(...done.map(z => +z.sec || 0)); return success(H[0]) ? { sec: s + 5, why: '↑ +5 s : tenu la dernière fois', up: 1 } : { sec: s, why: '= même durée que la dernière fois' }; }
   if (!kg) { const up = ladderUp(mv, done); if (up) return up; const r = Math.max(...done.map(z => +z.reps || 0)); return success(H[0]) ? { reps: r + 1, why: '↑ +1 répétition : séance précédente réussie', up: 1 } : { reps: r, why: '= mêmes répétitions : consolidez' }; }
-  if (success(H[0])) { const inc = BIG.includes(mv) ? 5 : 2.5; return { kg: kg + inc, why: `↑ +${String(inc).replace('.', ',')} kg : toutes les séries réussies la dernière fois`, up: 1 }; }
-  if (H.length >= 2 && !success(H[1])) return { kg: r25(kg * .9), why: '↓ −10 % : 2 séances difficiles d’affilée, on repart plus léger', down: 1 };
+  const tg = +targetReps || 0, ok = success(H[0]), reps = done.map(z => +z.reps || 0), minR = Math.min(...reps), med = reps.slice().sort((a, b) => a - b)[reps.length >> 1];
+  // le nombre de répétitions demandé change (nouvelle phase) : charge recalculée sur le 1RM estimé
+  const prevTg = +last.target || med;
+  if (tg && Math.abs(prevTg - tg) >= 3) {
+    const e1 = Math.max(...done.map(z => e1rm(+z.kg || 0, +z.reps || 0))), nk = roundStep(mv, e1 / (1 + (tg + (ok ? 1 : 2)) / 30));
+    return { kg: nk, reps: tg, why: `↻ ${tg} répétitions au lieu de ${prevTg} : charge recalculée sur votre 1RM estimé (${Math.round(e1)} kg) = ${kgTxt(nk)} kg`, up: nk > kg ? 1 : 0, down: nk < kg ? 1 : 0 };
+  }
+  const step = loadStep(mv, kg);
+  if (ok) {
+    // retour vers le niveau d’avant (après une pause, une baisse ou une semaine allégée) : on remonte plus vite
+    const ref = tg ? bestKgAt(mv, tg) : 0;
+    if (ref && kg < ref * .97) { const nk = Math.min(ref, Math.max(roundStep(mv, kg + step), roundStep(mv, kg * 1.05))); return { kg: nk, reps: tg || undefined, why: `↗ Retour vers votre niveau d’avant (${kgTxt(ref)} kg) : +${kgTxt(+(nk - kg).toFixed(2))} kg`, up: 1 }; }
+    // double progression quand le saut de charge est gros (petits exercices) ou en séries longues
+    const dbl = tg >= 6 && (step / kg > .05 || tg >= 12), top = repTop(tg);
+    if (dbl && minR < top) { const r = Math.min(top, minR + 1); return { kg, reps: r, why: `↑ +1 répétition (${r}, objectif ${top}) : à ${top} sur toutes les séries, on ajoutera ${kgTxt(step)} kg`, up: 1 }; }
+    const nk = roundStep(mv, kg + step);
+    return { kg: nk, reps: dbl ? tg : undefined, why: dbl ? `↑ +${kgTxt(+(nk - kg).toFixed(2))} kg : ${top} répétitions réussies partout, on repart à ${tg}` : `↑ +${kgTxt(+(nk - kg).toFixed(2))} kg : toutes les séries réussies la dernière fois`, up: 1 };
+  }
+  if (H.length >= 2 && !success(H[1])) return { kg: roundStep(mv, kg * .9), why: `↓ −10 % : 2 séances difficiles d’affilée, on repart plus léger pour regagner ${kgTxt(kg)} kg en 2 à 3 séances`, down: 1 };
   return { kg, why: '= même charge : terminez toutes les séries avant d’augmenter' };
 }
 // séries d'échauffement pour les exercices lourds
@@ -1389,7 +1445,7 @@ function applySuggestions(items) {
     if (it.pyr || it.test) return;
     const timed = it.sets.some(z => z.sec != null), tg = it.target || (timed ? 0 : Math.max(...it.sets.map(z => +z.reps || 0)));
     it.target = tg || it.target; const sg = suggest(it.mv, tg, timed); if (!sg) return; it.sug = sg;
-    it.sets.forEach(z => { if (sg.kg != null) z.kg = sg.kg; if (sg.sec != null && z.sec != null) z.sec = sg.sec; if (sg.reps != null && !timed && !z.kg) z.reps = Math.max(+z.reps || 0, sg.reps); });
+    it.sets.forEach(z => { if (z.w === 'E') return; if (sg.kg != null) z.kg = sg.kg; if (sg.sec != null && z.sec != null) z.sec = sg.sec; if (sg.reps != null && !timed) z.reps = sg.kg != null ? sg.reps : Math.max(+z.reps || 0, sg.reps); });
   });
   return items;
 }

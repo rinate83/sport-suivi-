@@ -186,8 +186,8 @@ function homeCal() {
     <div class="row" style="margin-top:10px;gap:4px">${st(t.days + '/' + t.goal, 'jours actifs')}${st(t.n, 'séance' + (t.n > 1 ? 's' : ''))}${st(hmin(t.min) || '0 min', 'au total')}${t.km ? st(t.km.toFixed(t.km < 100 ? 1 : 0), 'km') : ''}</div>
     <div class="pbar" style="margin:10px 2px 4px"><i style="width:${pc}%"></i></div>
     <div class="mu tiny" style="text-align:center">${t.cur ? (t.days >= t.goal ? '🏆 Objectif du mois atteint !' : late ? `Un peu en retard : ${t.soFar - t.days} jour${t.soFar - t.days > 1 ? 's' : ''} à rattraper pour rester dans l’objectif` : '✅ Dans les temps pour l’objectif du mois') + (t.pvDays || t.days ? ` · ${t.days >= t.pvDays ? '▲' : '▼'} ${Math.abs(t.days - t.pvDays)} jour${Math.abs(t.days - t.pvDays) > 1 ? 's' : ''} vs le mois dernier à la même date` : '') : `Objectif : ${+S.profile.jours || 3} jours par semaine · ${pc} % atteint`}</div>`;
-  const slides = [['📅 Calendrier', s1], ['🏅 Par sport', hcSports(y, m)], ['📆 Semaine par semaine', hcWeeks(y, m)], ['📈 Tendances', hcTrends(y, m)]];
-  return `<div class="hcar-w"><div class="hcar" id="hcar" onscroll="hcarDot(this)">${slides.map(([n, b], i) => `<div class="card hcs">${i ? `<div class="hc-t"><b>${n}</b><span class="mu tiny cap1">${new Date(y, m, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span></div>` : ''}${b}</div>`).join('')}</div>
+  const slides = [['📅 Calendrier', s1], ['🏅 Par sport', hcSports(y, m)], ['📆 Semaine par semaine', hcWeeks(y, m)], ['📈 Tendances', hcTrends(y, m)], ['💪 Mes progrès', progHtml()]];
+  return `<div class="hcar-w"><div class="hcar" id="hcar" onscroll="hcarDot(this)">${slides.map(([n, b], i) => `<div class="card hcs">${i ? `<div class="hc-t"><b>${n}</b><span class="mu tiny cap1">${i === 4 ? (PG_W === 28 ? '4' : '12') + ' dernières semaines' : new Date(y, m, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span></div>` : ''}${b}</div>`).join('')}</div>
     <div class="hcdots">${slides.map(([n], i) => `<button aria-label="${esc(n)}" class="${i === HC_I ? 'on' : ''}" onclick="hcarGo(${i})"></button>`).join('')}</div></div>`;
 }
 function hcarInit() { const c = $('#hcar'); if (c && HC_I) { c.style.scrollBehavior = 'auto'; c.scrollLeft = HC_I * c.clientWidth; c.style.scrollBehavior = ''; } }
@@ -225,4 +225,44 @@ function hcTrends(y, m) {
       <div class="kpi"><b>${prs || '—'}</b><div class="mu tiny">record${prs > 1 ? 's' : ''} battu${prs > 1 ? 's' : ''} ce mois</div></div>
       <div class="kpi"><b>${long ? hmin(+long.dur || 0) : '—'}</b><div class="mu tiny">plus longue séance${long ? ' · ' + (SPORTS[long.sport] || SPORTS.autre).ic : ''}</div></div>
       ${far && distKm(far) ? `<div class="kpi" style="grid-column:1/-1"><b>${distKm(far).toFixed(1)} km</b><div class="mu tiny">plus longue distance · ${(SPORTS[far.sport] || SPORTS.autre).ic} ${esc(far.nom || '')}</div></div>` : ''}</div>`;
+}
+
+// ---------- même charge depuis des semaines alors que tout est réussi : il faut augmenter ----------
+function stuckOf(mv) {
+  const H0 = mvHistory(mv, 8).filter(h => daysSince(h.s.date) <= 56); if (H0.length < 3) return null;
+  const top = h => { const d = h.it.sets.filter(z => z.done && z.w !== 'E'); return { kg: Math.max(0, ...d.map(z => +z.kg || 0)), r: Math.min(...d.map(z => z.sec != null ? +z.sec || 0 : +z.reps || 0)) }; };
+  const T0 = H0.map(top); let n = 1; while (n < H0.length && T0[n].kg === T0[0].kg && T0[n].r === T0[0].r) n++; // séances d’affilée identiques, en partant de la plus récente
+  const H = H0.slice(0, n), T = T0.slice(0, n), span = daysSince(H.at(-1).s.date) - daysSince(H[0].s.date);
+  if (n < 3 || span < 13 || daysSince(H[0].s.date) > 21 || !H.every(success)) return null;
+  return { mv, kg: T[0].kg, r: T[0].r, n, weeks: Math.round(span / 7) + 1, timed: H[0].it.sets.some(z => z.sec != null) };
+}
+function stuckLifts() { const seen = new Set(); return S.sessions.filter(s => daysSince(s.date) <= 21).flatMap(s => (s.items || []).map(i => i.mv)).filter(mv => !seen.has(mv) && seen.add(mv)).map(stuckOf).filter(Boolean); }
+function stuckCard() {
+  const L0 = stuckLifts().slice(0, 2); if (!L0.length) return '';
+  return `<div class="card" style="border-color:rgba(34,197,94,.55)"><b>🚀 Vous pouvez augmenter</b>${L0.map(x => { const H = mvHistory(x.mv, 1), tg = +H[0].it.target || x.r, sg = suggest(x.mv, tg, x.timed) || {};
+    const nxt = sg.kg != null && sg.kg > x.kg ? `passez à <b>${kgTxt(sg.kg)} kg</b>${sg.reps ? ' × ' + sg.reps : ''}` : sg.reps ? `visez <b>${sg.reps} répétitions</b>${x.kg ? ' à ' + kgTxt(x.kg) + ' kg' : ''}` : sg.sec ? `tenez <b>${sg.sec} s</b>` : 'ajoutez un peu de charge ou une répétition';
+    return `<div class="mu small" style="margin-top:6px;line-height:1.5"><b>${esc(mvName({ mv: x.mv }))}</b> : ${x.n} séances d’affilée (${x.weeks} semaines) ${x.kg ? 'à ' + kgTxt(x.kg) + ' kg × ' + x.r : x.timed ? 'à ' + x.r + ' s' : 'à ' + x.r + ' répétitions'}, toutes les séries réussies → ${nxt}.</div>`; }).join('')}
+    <div class="mu tiny" style="margin-top:6px">Sans hausse régulière, le corps arrête de progresser. La séance du programme vous proposera déjà ces charges.</div></div>`;
+}
+
+// ---------- mes progrès : chaque exercice sur 4 ou 12 semaines (avec ou sans charge) ----------
+let PG_W = 28;
+function progOf(mv, days) {
+  const pts = []; [...S.sessions].filter(s => daysSince(s.date) <= days).sort((a, b) => a.date.localeCompare(b.date)).forEach(s => (s.items || []).filter(i => i.mv === mv).forEach(it => {
+    const d = it.sets.filter(z => z.done && z.w !== 'E'); if (!d.length) return; const kg = d.filter(z => +z.kg && +z.reps);
+    if (kg.length) { const b = kg.reduce((p, z) => e1rm(+z.kg, +z.reps) > e1rm(+p.kg, +p.reps) ? z : p); pts.push({ v: e1rm(+b.kg, +b.reps), t: `${kgTxt(+b.kg)} kg × ${b.reps}`, kg: 1 }); }
+    else { const tm = d.some(z => z.sec != null), v = Math.max(...d.map(z => tm ? +z.sec || 0 : +z.reps || 0)); if (v) pts.push({ v, t: tm ? v + ' s' : v + ' rép.', kg: 0 }); }
+  }));
+  if (pts.length < 2) return null; const a = pts[0], b = pts.slice(-2).reduce((p, q) => q.v >= p.v ? q : p);
+  return { mv, n: pts.length, a, b, pc: Math.round((b.v / a.v - 1) * 100) };
+}
+function progList(days) { const c = {}; S.sessions.filter(s => daysSince(s.date) <= days).forEach(s => (s.items || []).forEach(it => { if (it.sets.some(z => z.done)) c[it.mv] = (c[it.mv] || 0) + 1; })); return Object.keys(c).filter(m => c[m] >= 2).sort((x, y) => c[y] - c[x]).slice(0, 10).map(m => progOf(m, days)).filter(Boolean); }
+function progHtml() {
+  const L0 = progList(PG_W), sw = `<div class="seg" style="margin:4px 0 8px">${[[28, '4 semaines'], [84, '12 semaines']].map(([k, l]) => `<button class="${PG_W === k ? 'on' : ''}" onclick="PG_W=${k};render()">${l}</button>`).join('')}</div>`;
+  if (!L0.length) return sw + '<div class="mu small" style="padding:24px 8px;text-align:center">Faites au moins 2 séances avec le même exercice : vous verrez ici ce qui progresse, ce qui stagne et ce qui baisse.</div>';
+  const row = x => `<button class="li" style="padding:8px 4px" onclick="openMv('${x.mv}')"><span class="t"><b>${esc(mvName({ mv: x.mv }))}</b><small>${esc(x.a.t)} → ${esc(x.b.t)} · ${x.n} séances</small></span><b style="color:${x.pc >= 2 ? 'var(--ac2)' : x.pc <= -3 ? '#fb7185' : 'var(--mu)'}">${x.pc > 0 ? '+' : ''}${x.pc} %</b></button>`;
+  const up = L0.filter(x => x.pc >= 2), flat = L0.filter(x => x.pc > -3 && x.pc < 2), down = L0.filter(x => x.pc <= -3), g = (t, A) => A.length ? `<div class="mu tiny" style="margin:8px 0 2px;font-weight:700">${t}</div>${A.map(row).join('')}` : '';
+  return sw + `<div class="mu tiny">Comparaison de la première séance de la période avec vos 2 dernières. Avec charge : la force estimée (1RM), donc comparable même si les répétitions changent.</div>`
+    + g(`📈 Progresse (${up.length})`, up) + g(`➖ Stable (${flat.length}) : pensez à augmenter`, flat) + g(`📉 En baisse (${down.length}) : fatigue, pause ou technique ?`, down)
+    + `<button class="btn sm ghost w" style="margin-top:8px" onclick="go('charges')">📈 Voir les courbes de charges</button>`;
 }

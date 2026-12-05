@@ -76,7 +76,7 @@ await t('calories : MET × kg × h (Compendium 2024) et montre prioritaire', () 
   S().profile.poids = ''; assert.equal(kcalOf({ sport: 'hiit', dur: 30, rpe: 9 }).est, true);
 });
 await t('poids du corps : 3 séries au plafond -> variante plus dure proposée', () => {
-  S().sessions = [{ id: 'a', date: '2026-01-05', sport: 'muscu', rpe: 7, items: [{ mv: 'pompe', target: 15, sets: [15, 16, 15].map(r => ({ reps: r, done: true })) }] }];
+  S().sessions = [{ id: 'a', date: today(), sport: 'muscu', rpe: 7, items: [{ mv: 'pompe', target: 15, sets: [15, 16, 15].map(r => ({ reps: r, done: true })) }] }];
   const sg = suggest('pompe', 15, false); assert.equal(sg.next, 'pompediam');
   S().sessions[0].items[0].sets[2].reps = 12; assert.equal(suggest('pompe', 15, false).next, undefined);
   S().sessions = [];
@@ -582,6 +582,40 @@ await t('v10.1 : coups et cadence sur machines, minuteur inversé, abdos 8 min g
   const ph = abs8Plan(1), tot = ph.reduce((a, p) => a + p[1], 0); assert.ok(tot >= 450 && tot <= 540, 'environ 8 min : ' + tot);
   assert.equal(ph.filter(p => p[0] === 'r').length, 3);
   assert.ok(FEAT.some(x => x[3] === 'abdosSheet()'));
+});
+await t('progression des charges : règles verrouillées (pas réels, double progression, phases, reprise, retour, échecs)', () => {
+  const sv = S().sessions, D = n => { const d = new Date(); d.setDate(d.getDate() - n); return ymd(d); };
+  const mk = (mv, kg, reps, days, tgt, n = 3, rpe = 7) => ({ id: 'p' + mv + days + kg, date: D(days), ts: Date.now() - days * 864e5, sport: 'muscu', rpe, items: [{ mv, target: tgt, sets: [...Array(n)].map(() => ({ kg, reps, done: true })) }] });
+  const sg = (list, mv, tg) => { S().sessions = list; return suggest(mv, tg, false); };
+  // pas de charge réalistes
+  assert.equal(loadStep('elev', 8), 1); assert.equal(loadStep('curlincl', 12), 2); assert.equal(loadStep('dc', 60), 2.5); assert.equal(loadStep('squat', 100), 5); assert.equal(loadStep('legcurl', 35), 2.5);
+  assert.equal(roundStep('curlincl', 14.5), 14); assert.equal(roundStep('dc', 61), 60); assert.equal(roundStep('elev', 7.6), 8);
+  // gros mouvement, séries courtes : +kg direct
+  let r = sg([mk('squat', 100, 5, 3, 5)], 'squat', 5); assert.equal(r.kg, 105); r = sg([mk('dc', 80, 5, 3, 5)], 'dc', 5); assert.equal(r.kg, 82.5);
+  // petits exercices : d’abord les répétitions, puis la charge (jamais +31 %)
+  r = sg([mk('elev', 8, 12, 3, 12)], 'elev', 12); assert.equal(r.kg, 8); assert.equal(r.reps, 13);
+  r = sg([mk('elev', 8, 16, 3, 12)], 'elev', 12); assert.equal(r.kg, 9); assert.equal(r.reps, 12);
+  r = sg([mk('curlincl', 14, 13, 3, 10)], 'curlincl', 10); assert.equal(r.kg, 16); assert.equal(r.reps, 10);
+  // nouvelle phase (12 → 6 répétitions) : charge recalculée sur le 1RM estimé
+  r = sg([mk('dc', 60, 12, 3, 12)], 'dc', 6); assert.ok(r.kg >= 65 && r.kg <= 72.5, String(r.kg)); assert.equal(r.reps, 6);
+  // échec : même charge ; 2 échecs : −10 % arrondi ; ce n’est pas pris pour un changement de phase
+  r = sg([mk('dc', 60, 5, 3, 8)], 'dc', 8); assert.equal(r.kg, 60); assert.ok(!r.up);
+  r = sg([mk('dc', 60, 5, 3, 8), mk('dc', 60, 6, 6, 8)], 'dc', 8); assert.equal(r.kg, 55); assert.ok(r.down);
+  // retour vers le niveau d’avant après une baisse : plus vite que +2,5
+  r = sg([mk('dc', 52.5, 8, 3, 8), mk('dc', 60, 8, 30, 8)], 'dc', 8); assert.ok(r.kg > 52.5 && r.kg <= 60); assert.ok(/niveau d’avant/.test(r.why));
+  // reprise après une pause : −10 % (3 sem.), −20 % (6 sem.), −30 % (3 mois), aussi sans charge
+  assert.equal(sg([mk('squat', 100, 5, 25, 5)], 'squat', 5).kg, 90); assert.equal(sg([mk('squat', 100, 5, 50, 5)], 'squat', 5).kg, 80); assert.equal(sg([mk('squat', 100, 5, 100, 5)], 'squat', 5).kg, 70);
+  S().sessions = [{ id: 'bw', date: D(50), sport: 'muscu', rpe: 7, items: [{ mv: 'pompe', target: 20, sets: [20, 20, 20].map(x => ({ reps: x, done: true })) }] }]; assert.equal(suggest('pompe', 20, false).reps, 16);
+  // séance « à fond » (RPE 10) : pas de hausse
+  r = sg([mk('dc', 60, 8, 3, 8, 3, 10)], 'dc', 8); assert.equal(r.kg, 60);
+  // même charge 3 semaines en réussissant tout : rappel d’augmenter, et pas de « stagnation » (ce n’est pas un plateau)
+  S().sessions = [mk('dc', 60, 8, 2, 8), mk('dc', 60, 8, 9, 8), mk('dc', 60, 8, 16, 8), mk('dc', 60, 8, 23, 8), mk('dc', 57.5, 8, 30, 8)];
+  assert.ok(stuckOf('dc')); assert.equal(stagnation('dc'), null); assert.ok(/augmenter/.test(stuckCard()));
+  S().sessions[0].items[0].sets[2].reps = 6; assert.equal(stuckOf('dc'), null);
+  // mes progrès : 1RM estimé comparable, avec et sans charge
+  S().sessions = [mk('dc', 60, 8, 20, 8), mk('dc', 65, 8, 2, 8), { id: 'q1', date: D(20), sport: 'muscu', items: [{ mv: 'pompe', sets: [{ reps: 10, done: true }] }] }, { id: 'q2', date: D(1), sport: 'muscu', items: [{ mv: 'pompe', sets: [{ reps: 14, done: true }] }] }];
+  const P = progList(28); assert.equal(P.find(x => x.mv === 'dc').pc, 8); assert.equal(P.find(x => x.mv === 'pompe').pc, 40); assert.ok(/Progresse/.test(progHtml()));
+  S().sessions = sv;
 });
 console.log(`\n${ok} tests réussis`);
 
