@@ -50,7 +50,7 @@ function beep(f = 880, ms = 180) { try { const a = beep.ctx || (beep.ctx = new (
 const KEY = 'apexfit_v3';
 let S = load();
 try { myExoSync(); } catch (e) {}
-try { bikeCatalog(); bikePlanInstall(); triPlanInstall(); tendonsInstall(); tendonize(); } catch (e) { console.error(e); }
+try { bikeCatalog(); bikePlanInstall(); triPlanInstall(); tendonsInstall(); tendonize(); pbInstall(); } catch (e) { console.error(e); }
 try { themeApply(S.theme); lightApply(); } catch (e) {}
 function blank() { return { v: 3, profile: { prenom: '', age: 30, sexe: 'h', poids: '', taille: '', obj: 'forme', jours: 3, mat: ['aucun'], sports: [] }, sessions: [], templates: [], tests: [], prog: null, goals: [], skipTest: false, body: [], remind: null, avail: {}, weekOk: {} }; }
 function load() {
@@ -1479,7 +1479,7 @@ function estDur(items) { return Math.round(items.reduce((a, it) => a + (it.rv &&
 function prepSheet(sess, opt) {
   PREP = { sess, opt };
   const its = sess.items;
-  sheet(`<h2>⏱ Avant de commencer</h2><p class="mu small">Réglez le repos de chaque exercice. Durée estimée : <b id="prepDur" style="color:var(--tx)">${estDur(its)} min</b>.</p>
+  sheet(`<h2>⏱ Avant de commencer</h2><p class="mu small">Réglez le repos de chaque exercice. Durée estimée (échauffement compris) : <b id="prepDur" style="color:var(--tx)">${realDur(its)} min</b>.</p>
     <h3 class="sec">Repos pour tous les exercices</h3><div class="chips">${[30, 45, 60, 90, 120, 180].map(v => `<button class="chip" onclick="PREP.sess.items.forEach(i=>{if(i.rest)i.rest=${v}});prepSheet(PREP.sess,PREP.opt)">${restTxt(v)}</button>`).join('')}</div>
     <h3 class="sec">Exercice par exercice</h3>
     ${its.map((it, i) => `<div class="prow"><div style="flex:1;min-width:0"><b>${esc(mvName(it))}</b><div class="mu tiny">${esc(itPlan(it))}${it.tempo ? ' · ' + tempoLabel(it.tempo) : ''}${it.iso ? ' · 🧱 isométrie lourde' : ''}</div></div>
@@ -1489,7 +1489,7 @@ function prepSheet(sess, opt) {
     <label class="row" style="margin-top:14px;gap:10px"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--ac)" ${S.prepSheet === false ? '' : 'checked'} onchange="S.prepSheet=this.checked;save()"> <span class="small">Afficher cet écran avant chaque séance</span></label>
     <button class="btn pri w" style="margin-top:14px" onclick="startLive(PREP.sess,Object.assign({},PREP.opt,{skipPrep:true}))">${ic('play')}C’est parti</button>`);
 }
-function prepRest(i, d) { const it = PREP.sess.items[i]; it.rest = clamp((it.rest || 0) + d, 0, 600); $('#pr' + i).textContent = restTxt(it.rest); $('#prepDur').textContent = estDur(PREP.sess.items) + ' min'; }
+function prepRest(i, d) { const it = PREP.sess.items[i]; it.rest = clamp((it.rest || 0) + d, 0, 600); $('#pr' + i).textContent = restTxt(it.rest); $('#prepDur').textContent = realDur(PREP.sess.items) + ' min'; }
 function rvToggle(i) { const it = L.items[i]; it.rv = it.rv ? 0 : 1; if (it.rv) it.sets.forEach(z => { if (z.r == null) z.r = +it.rest || 0; }); else { const v = it.sets.map(z => +z.r).filter(x => x >= 0); if (v.length) it.rest = v[0]; } renderLive(); }
 function setRestAdj(i, j, d) { const it = L.items[i], z = it.sets[j]; z.r = clamp(setRest(it, j) + d, 0, 600); const e = $('#sr' + i + '_' + j); if (e) e.textContent = restTxt(z.r); livePersist(); }
 function liveRest(i, d) { const it = L.items[i]; it.rest = clamp((it.rest || 0) + d, 0, 600); const e = $('#lr' + i); if (e) e.textContent = restTxt(it.rest); }
@@ -1751,12 +1751,14 @@ function nextProgSession() {
   if (!S.prog) return null; const p = PROGRAMS.find(x => x.id === S.prog.id); if (!p) return null;
   const all = progSessions(p).map((s, i) => ({ ...s, key: s.key || String(i) })), s = all.find(x => !S.prog.done.includes(x.key));
   H_SKIP = !!p.reh; const ps = s ? applyDiff(personalize(JSON.parse(JSON.stringify(s))), diffOf(p.id)) : null; H_SKIP = false; // rééducation : exercices choisis pour la zone, validés par le kiné
-  return s ? { p, s: p.reh ? ps : healthFilter(ps), done: S.prog.done.length, total: all.length } : null;
+  return s ? { p, s: p.reh ? ps : progAdapt(healthFilter(ps), p), done: S.prog.done.length, total: all.length } : null;
 }
 function startProgSession(ex) { const nx = nextProgSession(); if (nx) startLive(ex ? express(nx.s) : nx.s, { src: { type: 'prog', key: nx.s.key } }); }
 function progRaw() {
   const t = S.tests.at(-1), rec = recommend();
-  let h = `<!--§custom--><button class="li" style="border-color:rgba(129,140,248,.5)" onclick="customProgSheet()"><span class="em" style="font-size:26px">🧬</span><span class="t"><b>Mon programme sur mesure</b><small>8 à 12 semaines construites pour vous : objectif, niveau, jours, matériel</small></span>${ic('right')}</button>` + healthRehCard();
+  let h = `<!--§custom--><button class="li" style="border-color:rgba(34,197,94,.6);background:linear-gradient(135deg,rgba(34,197,94,.12),rgba(129,140,248,.1))" onclick="pbOpen()"><span class="em" style="font-size:26px">🛠️</span><span class="t"><b>Créer mon programme</b><small>10 questions : objectif, maxis, jours, temps, priorités, exercices, gênes, autre sport</small></span>${ic('right')}</button>`
+    + (S.pb && S.pb.T ? `<button class="li" onclick="PB_DRAFT=JSON.parse(JSON.stringify(S.pb));PB_WK=0;pbPreview()"><span class="em">📝</span><span class="t"><b>Modifier mon programme créé</b><small>Exercices, séries, puis relancer</small></span>${ic('right')}</button>` : '')
+    + `<button class="li" onclick="customProgSheet()"><span class="em">🧬</span><span class="t"><b>Programme automatique rapide</b><small>Sans questions, à partir du profil</small></span>${ic('right')}</button>` + healthRehCard();
   h += '<!--§test-->' + (t ? `<div class="card"><div class="row"><div class="em" style="font-size:28px">🧪</div><div style="flex:1"><b>Votre niveau : ${t.levelTxt}</b><div class="mu small">Test du ${fmtDate(t.date, { day: 'numeric', month: 'long' })} · objectif ${OBJ[S.profile.obj].toLowerCase()}</div></div><button class="btn sm" onclick="showTest(${S.tests.length - 1})">Détail</button></div>
       <div class="grid2" style="margin-top:12px"><button class="btn" onclick="startTest()">${ic('test')}Refaire le test</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button></div></div>`
     : `<div class="card" style="border-color:rgba(245,158,11,.45)"><b>🧪 Avant de choisir : testez vos capacités</b><p class="mu small">Une séance structurée (échauffement + 5 tests) pour connaître votre niveau et adapter les séries, durées et allures du programme.</p><button class="btn pri w" onclick="startTest()">${ic('test')}Faire le test</button></div>`);
@@ -2024,7 +2026,8 @@ function editProfile() {
   sheet(`<h2>Mon profil</h2><div class="grid2"><label class="f">Prénom<input class="in" id="pP" value="${esc(P.prenom)}"></label>${birthInput('pA')}</div>
     <label class="f">Objectif<select class="in" id="pO">${Object.entries(OBJ).map(([k, v]) => `<option value="${k}" ${P.obj === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label class="f">Séances visées par semaine<input class="in" type="number" min="1" max="7" id="pJ" value="${P.jours}"></label>
-    <button class="btn pri w" style="margin-top:14px" onclick="if(!birthRead('pA'))return;Object.assign(S.profile,{prenom:$('#pP').value.trim(),obj:$('#pO').value,jours:clamp(+$('#pJ').value||3,1,7)});save();closeSheet();render()">Enregistrer</button>`);
+    <label class="f">Temps par séance (échauffement compris)<select class="in" id="pMin"><option value="">Pas de préférence</option>${[30, 45, 60, 75, 90].map(n => `<option value="${n}" ${+P.min === n ? 'selected' : ''}>${n} min</option>`).join('')}</select></label>
+    <button class="btn pri w" style="margin-top:14px" onclick="if(!birthRead('pA'))return;Object.assign(S.profile,{prenom:$('#pP').value.trim(),obj:$('#pO').value,jours:clamp(+$('#pJ').value||3,1,7),min:+$('#pMin').value||undefined});save();closeSheet();render()">Enregistrer</button>`);
 }
 function goalForm(id) {
   const g = id ? S.goals.find(x => x.id === id) : null, o = (v, cur, lab) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${lab}</option>`;

@@ -68,7 +68,9 @@ function swapSheet(i) {
     ${A.map((m, k) => `${k === 3 ? '<details><summary class="mu small" style="margin:8px 2px">Plus d’alternatives</summary>' : ''}<button class="li" onclick="swapDo(${i},'${m.id}')">${mvImg(m.id, 'thumb') || '<span class="em">🏋️</span>'}<span class="t"><b>${esc(m.n)}</b><small>${esc(m.mat)} · ${(m.pk || []).map(z => ZN[z]).join(', ')}</small></span>${lvl(m.niv)}</button>`).join('')}${A.length > 3 ? '</details>' : ''}
     ${A.length ? '' : '<div class="empty">Aucune alternative avec votre matériel. Ajoutez du matériel dans votre profil.</div>'}`);
 }
-function swapDo(i, id) { const old = L.items[i], it = newItem(id); it.sets = it.sets.slice(0, Math.max(1, old.sets.length)); while (it.sets.length < old.sets.length) it.sets.push({ ...it.sets.at(-1) }); if (old.ss) it.ss = true; L.items[i] = it; closeSheet(); renderLive(); toast('⇄ Remplacé par ' + mvName(it)); }
+function swapDo(i, id) { const old = L.items[i], it = newItem(id); it.sets = it.sets.slice(0, Math.max(1, old.sets.length)); while (it.sets.length < old.sets.length) it.sets.push({ ...it.sets.at(-1) }); if (old.ss) it.ss = true; L.items[i] = it; closeSheet(); renderLive();
+  if (L.src && L.src.type === 'prog' && S.prog) toastAction('⇄ ' + mvName(it) + ' : le garder pour tout le programme ?', 'Oui, toujours', () => { const m = S.swaps = S.swaps || {}, k = S.prog.id; (m[k] = m[k] || {})[old.mv] = id; save(); toast('✓ Remplacé dans toutes les prochaines séances'); });
+  else toast('⇄ Remplacé par ' + mvName(it)); }
 
 // ---------- 3. charge ajustée en direct (ressenti après chaque série) ----------
 const FEEL = { f: ['😌', 'Facile'], j: ['💪', 'Juste'], d: ['🥵', 'À fond'] };
