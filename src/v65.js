@@ -38,17 +38,18 @@ function mvRisk(mv) {
   const m = mvById(mv); if (!m) return null; const txt = (m.n + ' ' + m.mu + ' ' + (m.en || '')).toLowerCase(), zs = mvZones(mv);
   const st = strictZones().find(z => zs.includes(z) || (z === 'ventre' && PRUD_RE.ventre.test(txt))); if (st) return { lvl: 3, z: st, why: `${H_ZONES()[st]} à protéger (antécédent récent ou en rééducation)` };
   const pr = [...prudZones(), ...strictZones()].find(z => PRUD_RE[z] && PRUD_RE[z].test(txt)); if (pr) return { lvl: 2, z: pr, why: `déconseillé pour l’instant : ${H_ZONES()[pr].toLowerCase()} (impact ou charge élevée)` };
+  const ir = typeof injRisk === 'function' && injRisk(txt); if (ir) return ir;
   if (medHigh() && /burpee|sprint|saut|jump|tabata|arraché|épaulé|soulevé de terre|squat barre/.test(txt)) return { lvl: 2, z: 'coeur', why: 'effort très intense : demandez l’avis de votre médecin' };
   return null;
 }
 // filtre des séances : retire les exercices à risque et les remplace par une alternative sûre de la même zone musculaire
 let H_SKIP = false;
 function healthFilter(s) {
-  if (H_SKIP || !s || !s.items || !S.health || !S.health.done) return s; const out = [];
+  if (H_SKIP || !s || !S.health || !S.health.done) return s; if (!s.items) return injAdapt(s); const out = [];
   const seen = new Set(s.items.flatMap(it => [it.mv, (mvById(it.mv) || {}).n])); s.items = s.items.map(it => { const r = !(mvById(it.mv) || {}).reh && mvRisk(it.mv); if (!r) return it; const alt = safeAlt(it.mv); out.push(mvName(it) + (alt ? ' → ' + alt.n : ''));
     if (alt && (seen.has(alt.id) || seen.has(alt.n))) return null; if (alt) { seen.add(alt.id); seen.add(alt.n); } return alt ? { ...it, mv: alt.id, n: undefined } : null; }).filter(Boolean);
   if (out.length) s.healthSwap = out; if (!s.items.length) s.items = [T('worlds', 2, 45, 10), T('chatvache', 1, 60, 10)];
-  return s;
+  return injAdapt(s);
 }
 
 // ---------- test de capacités adapté ----------
@@ -68,7 +69,7 @@ function testNote(t) {
 
 // ---------- programme de rééducation conseillé selon l’antécédent ----------
 function rehFor(h) {
-  const z = h.zone, t = h.type;
+  const z = h.zone, t = h.type; if (h.inj && INJ[h.inj] && INJ[h.inj].reh !== undefined) return INJ[h.inj].reh;
   return z === 'genou' ? (t === 'operation' || t === 'ligament' ? 'reh_lca' : 'reh_genou') : z === 'cheville' ? (t === 'fracture' ? 'reh_fracjambe' : t === 'tendinite' ? 'reh_achille' : 'reh_cheville') : z === 'epaule' ? 'reh_epaule'
     : z === 'dos' ? 'reh_dos' : z === 'ventre' && t === 'cesarienne' ? 'reh_cesar' : z === 'coude' ? 'reh_coude' : z === 'poignet' ? 'reh_poignet' : z === 'hanche' ? 'reh_genou' : null;
 }
@@ -98,8 +99,9 @@ function onboardRender0() {
     const items = H.items || [];
     return obShell('Santé et antécédents 🩺', `<p class="mu small" style="line-height:1.5">Pour choisir des exercices sans danger pour vous. Indiquez blessures, opérations ou douleurs passées, <b>avec la date</b> : la protection diminue avec le temps et selon votre état.</p>
       <label class="f">Conditions médicales</label><div class="chips" style="flex-wrap:wrap">${Object.entries(H_CONDS).filter(([k]) => k !== 'enceinte' || P.sexe === 'f').map(([k, [e, l]]) => `<button class="chip ${(H.conds || {})[k] ? 'on' : ''}" onclick="S.health.conds=S.health.conds||{};S.health.conds['${k}']=!S.health.conds['${k}'];onboardRender()">${e} ${l}</button>`).join('')}</div>
-      <h3 class="sec">Antécédents (blessures, opérations)</h3>${items.length ? items.map((h, i) => { const l = hLevel(h); return `<div class="li" style="cursor:default"><span class="em">${H_TYPES[h.type][0]}</span><span class="t"><b>${H_TYPES[h.type][1]} · ${H_ZONES()[h.zone]}${h.side ? ' ' + h.side : ''}</b><small>${h.date ? fmtDate(h.date + '-15', { month: 'long', year: 'numeric' }) : 'date inconnue'} · ${H_STATUS[h.status]} · ${['aucune adaptation', 'vigilance', 'prudence', 'zone protégée'][l]}</small></span><button class="btn sm ghost" onclick="S.health.items.splice(${i},1);onboardRender()">${ic('trash')}</button></div>`; }).join('') : '<div class="mu small">Aucun antécédent ajouté.</div>'}
+      <h3 class="sec">Antécédents (blessures, opérations)</h3>${items.length ? items.map((h, i) => { const l = hLevel(h); return `<div class="li" style="cursor:default"><span class="em">${H_TYPES[h.type][0]}</span><span class="t"><b>${h.inj && INJ[h.inj] ? esc(INJ[h.inj].n) : H_TYPES[h.type][1] + ' · ' + H_ZONES()[h.zone]}${h.side ? ' ' + h.side : ''}</b><small>${h.date ? fmtDate(h.date + '-15', { month: 'long', year: 'numeric' }) : 'date inconnue'} · ${H_STATUS[h.status]} · ${['aucune adaptation', 'vigilance', 'prudence', 'zone protégée'][l]}</small></span><button class="btn sm ghost" onclick="S.health.items.splice(${i},1);onboardRender()">${ic('trash')}</button></div>`; }).join('') : '<div class="mu small">Aucun antécédent ajouté.</div>'}
       <details class="card" style="margin-top:10px" ${items.length && !OB.hd ? '' : 'open'}><summary><b>+ Ajouter un antécédent</b></summary>
+        ${injSelect()}
         <div class="grid2" style="margin-top:8px"><label class="f">Zone<select class="in" id="hZ" onchange="obHD()">${Object.entries(H_ZONES()).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label><label class="f">Type<select class="in" id="hT" onchange="obHD()">${Object.entries(H_TYPES).map(([k, [e, l]]) => `<option value="${k}">${e} ${l}</option>`).join('')}</select></label></div>
         <div class="grid2"><label class="f">Quand (mois / année)<input class="in" type="month" id="hD" max="${today().slice(0, 7)}" onchange="obHD()" oninput="obHD()"></label><label class="f">Côté<select class="in" id="hS" onchange="obHD()"><option value="">—</option><option>gauche</option><option>droit</option><option>les deux</option></select></label></div>
         <label class="f">État aujourd’hui<select class="in" id="hE" onchange="obHD()">${Object.entries(H_STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
@@ -126,20 +128,21 @@ function obSave() {
   if (st === 2) { P.mat = $$('#onb .chip.on[data-m]').map(b => b.dataset.m); if (!P.mat.length) P.mat = ['aucun']; P.pratique = $$(`[id^="oSp_"] .chip.on`).map(b => b.dataset.sp); if ($('#oEn')) { P.endu = $('#oEn').value; enduAddSport(); } }
   save();
 }
-function obHD() { if (!$('#hZ')) return; OB.hd = { z: $('#hZ').value, t: $('#hT').value, d: $('#hD').value, s: $('#hS').value, e: $('#hE').value }; }
-function obHDRestore() { const d = OB && OB.hd; if (!d || !$('#hZ')) return; $('#hZ').value = d.z; $('#hT').value = d.t; $('#hD').value = d.d; $('#hS').value = d.s; $('#hE').value = d.e; }
+function obHD() { if (!$('#hZ')) return; OB.hd = { z: $('#hZ').value, t: $('#hT').value, d: $('#hD').value, s: $('#hS').value, e: $('#hE').value, i: ($('#hI') || {}).value || '' }; }
+function obHDRestore() { const d = OB && OB.hd; if (!d || !$('#hZ')) return; $('#hZ').value = d.z; $('#hT').value = d.t; $('#hD').value = d.d; $('#hS').value = d.s; $('#hE').value = d.e; if ($('#hI')) $('#hI').value = d.i || ''; }
 function obAddH(auto) {
-  if (!$('#hZ')) return true; const h = { id: uid(), zone: $('#hZ').value, type: $('#hT').value, date: $('#hD').value, side: $('#hS').value, status: $('#hE').value };
+  if (!$('#hZ')) return true; const h = { id: uid(), zone: $('#hZ').value, type: $('#hT').value, date: $('#hD').value, side: $('#hS').value, status: $('#hE').value, ...($('#hI') && $('#hI').value ? { inj: $('#hI').value } : {}) };
   if (!h.date && !confirm('Sans date, l’appli considère l’antécédent comme ancien. Continuer ?')) return false;
   S.health.items = S.health.items || []; S.health.items.push(h); OB.hd = null; save(); haptic(10);
-  if (auto) toast(`🩺 Antécédent ajouté : ${H_TYPES[h.type][1]} · ${H_ZONES()[h.zone]}`); else onboardRender(); return true;
+  if (auto) toast(`🩺 Antécédent ajouté : ${h.inj ? INJ[h.inj].n : H_TYPES[h.type][1] + ' · ' + H_ZONES()[h.zone]}`); else onboardRender(); return true;
 }
 function obFinish() { const first = !OB.edit; S.health.done = today(); S.health.v = 1; save(); const el = $('#onb'); if (el) el.remove(); OB = null; mvZoneCacheReset(); render(); toast('✅ Profil enregistré : séances et test adaptés', 3000); if (first) setTimeout(installNudge, 1200); }
 function mvZoneCacheReset() { for (const k in mvZoneCache) delete mvZoneCache[k]; }
 // ---------- résumé santé (profil) ----------
 function healthSection() {
   const H = S.health || {}, Z = healthZones(), prot = Object.entries(Z).filter(([, l]) => l);
-  return `<h3 class="sec">🩺 Santé et antécédents <a onclick="onboardStart('sante')">Modifier</a></h3><div class="card">${H.done ? `${(H.items || []).length ? (H.items || []).map(h => `<div class="small" style="padding:3px 0">${H_TYPES[h.type][0]} ${H_TYPES[h.type][1]} · ${H_ZONES()[h.zone]}${h.side ? ' ' + h.side : ''} · ${h.date ? fmtDate(h.date + '-15', { month: 'short', year: 'numeric' }) : '?'} — <b>${['aucune adaptation', 'vigilance', 'prudence', 'zone protégée'][hLevel(h)]}</b></div>`).join('') : '<div class="mu small">Aucun antécédent déclaré.</div>'}
+  return `<h3 class="sec">🩺 Santé et antécédents <a onclick="onboardStart('sante')">Modifier</a></h3><div class="card">${H.done ? `${(H.items || []).length ? (H.items || []).map(h => `<div class="small" style="padding:3px 0">${H_TYPES[h.type][0]} ${h.inj && INJ[h.inj] ? esc(INJ[h.inj].n) : H_TYPES[h.type][1] + ' · ' + H_ZONES()[h.zone]}${h.side ? ' ' + h.side : ''} · ${h.date ? fmtDate(h.date + '-15', { month: 'short', year: 'numeric' }) : '?'} — <b>${['aucune adaptation', 'vigilance', 'prudence', 'zone protégée'][hLevel(h)]}</b></div>`).join('') : '<div class="mu small">Aucun antécédent déclaré.</div>'}
+    ${injActive().map(injCard).join('')}
     ${prot.length ? `<div class="mu tiny" style="margin-top:6px">Les niveaux baissent tout seuls avec le temps : pensez à mettre à jour l’état (« guéri ») quand c’est le cas.</div>` : ''}` : `<div class="mu small">Profil santé non rempli : les exercices ne sont pas encore filtrés selon vos antécédents.</div><button class="btn pri w" style="margin-top:8px" onclick="onboardStart('sante')">Remplir mon profil santé</button>`}</div>`;
 }
 function healthHomeCard() {

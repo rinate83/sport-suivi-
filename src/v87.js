@@ -83,7 +83,7 @@ function realDur(items) { const it = (items || []).filter(Boolean); return it.le
 // ---------- choix d’un exercice pour un emplacement ----------
 function pbPick(slotK, A, used, alt) {
   const avoid = new Set([...(A.avoid || []), ...(A.inj || []).flatMap(z => (PB_INJ[z] || [0, []])[1])]);
-  const ok = id => { const m = mvById(id); return m && matOk(m) && !avoid.has(id) && !used.has(id); };
+  const ok = id => { const m = mvById(id); return m && matOk(m) && !avoid.has(id) && !used.has(id) && !(S.health && S.health.done && mvRisk(id)); };
   const list = (PB_SLOTS[slotK] || []).filter(ok);
   // exercice favori : s’il fait partie de l’emplacement, ou s’il travaille le même muscle principal de la même façon
   const ref = mvById((PB_SLOTS[slotK] || [])[0]) || {};
@@ -219,7 +219,7 @@ const PB_STEPS = ['obj', 'lvl', 'days', 'min', 'split', 'prio', 'ex', 'inj', 'sp
 function pbOpen() {
   const P = S.profile, t = S.tests.at(-1), kn = ['squat', 'dc', 'sdt', 'dm'].reduce((o, mv) => { const b = bestE1(mv); if (b) o[mv] = Math.round(b); return o; }, {});
   PBQ = (S.pb && S.pb.A) ? JSON.parse(JSON.stringify(S.pb.A)) : { obj: ['muscle', 'force'].includes(P.obj) ? P.obj : P.obj === 'poids' ? 'seche' : 'muscle', lvl: t ? Math.min(4, t.level) : 2, rm: kn,
-    days: [0, 1, 3, 4].slice(0, clamp(+P.jours || 4, 2, 6)).concat([2, 5].slice(0, Math.max(0, (+P.jours || 4) - 4))), sportk: '', min: +P.min || 60, split: 'auto', prio: [], fav: [], avoid: [], inj: [], sport: { k: '', days: [] }, weeks: 12, style: 'wave', mat: (P.mat || ['aucun']).slice() };
+    days: [0, 1, 3, 4].slice(0, clamp(+P.jours || 4, 2, 6)).concat([2, 5].slice(0, Math.max(0, (+P.jours || 4) - 4))), sportk: '', min: +P.min || 60, split: 'auto', prio: [], fav: [], avoid: [], inj: [], sport: { k: '', days: [] }, weeks: 12, style: 'wave', mat: (P.mat || ['aucun']).slice(), inj: Object.entries(healthZones()).filter(([z, l]) => l >= 2 && PB_INJ[z]).map(([z]) => z) };
   PBQ.sportk = (PBQ.sport && PBQ.sport.k) || ''; PB_I = 0; pbDraw();
 }
 function pbSet(k, v) { PBQ[k] = v; pbDraw(); }
