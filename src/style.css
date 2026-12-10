@@ -598,3 +598,8 @@ a.btn{color:var(--tx);text-decoration:none}
 .ig-step{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:12px 14px;font-size:15.5px;line-height:1.45}
 .ig-step>span{flex:0 0 32px;height:32px;border-radius:50%;background:var(--ac);color:#04110a;font-weight:900;display:grid;place-items:center}
 .ig-arrow{text-align:center;font-size:34px;animation:igb 1.2s ease-in-out infinite}@keyframes igb{50%{transform:translateY(10px)}}
+/* v11.7 — accessibilité : cibles tactiles et textes minimum */
+.chip{min-height:40px}
+.mg-x{width:40px;height:40px;top:4px;right:4px}
+.hcdots{gap:10px;margin-top:4px;padding:8px 0}.hcdots button{position:relative}.hcdots button::after{content:'';position:absolute;inset:-16px -5px}
+.bdg small,.diffrow button small,.spi .b,.mg-tag,.mini small{font-size:11.5px}

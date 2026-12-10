@@ -31,7 +31,7 @@ function eqOk(m) {
   if (LX.eq === 'all') return true; const g = EQG.find(x => x[0] === LX.eq);
   if (g[2]) return g[2].test(m.mat || ''); return !EQG.some(x => x[2] && x[2].test(m.mat || ''));
 }
-const libBase = () => LIB.filter(m => (!LX.niv || m.niv === LX.niv) && eqOk(m));
+const libBase = () => LIB.filter(m => !m.dup && (!LX.niv || m.niv === LX.niv) && eqOk(m));
 function libTree() {
   const Z = k => ({ id: 'z_' + k, n: ZN[k], z: k, f: m => (m.pk || []).includes(k) || (LX.sec && (m.sk || []).includes(k)) });
   const C = (k, ic) => ({ id: 'c_' + k, n: CATN[k], ic, f: m => m.cat === k });

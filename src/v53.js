@@ -58,7 +58,7 @@ function dayGo() { const D = window.__day; if (!D) return; closeSheet(); if (D.p
 // ---------- 2. remplacer un exercice ----------
 function altsFor(mv, n = 3) {
   const m = mvById(mv); if (!m) return []; const pk = m.pk || [], poly = isPoly(m), inSess = L ? L.items.map(x => x.mv) : [];
-  return LIB.filter(x => x.id !== mv && !inSess.includes(x.id) && (x.pk || []).some(k => pk.includes(k)) && matOk(x) && x.cat !== 'etir' && (['cardio', 'plio'].includes(x.cat) === ['cardio', 'plio'].includes(m.cat)))
+  return LIB.filter(x => x.id !== mv && !x.dup && !inSess.includes(x.id) && (x.pk || []).some(k => pk.includes(k)) && matOk(x) && x.cat !== 'etir' && (['cardio', 'plio'].includes(x.cat) === ['cardio', 'plio'].includes(m.cat)))
     .map(x => [(x.pk[0] === pk[0] ? 4 : 0) + (isPoly(x) === poly ? 3 : 0) + (ESSENTIELS.includes(x.id) ? 2 : 0) + (x.ext ? 0 : 2) - Math.abs((x.niv || 1) - (m.niv || 1)) + (lastPerf(x.id) ? 1 : 0), x])
     .sort((a, b) => b[0] - a[0]).slice(0, n).map(x => x[1]);
 }

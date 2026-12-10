@@ -255,7 +255,7 @@ function pbDraw() {
   else if (k === 'ex') b = H('Vos exercices', 'Ceux que vous voulez garder seront placés en priorité ; ceux à éviter ne seront jamais proposés.')
     + `<label class="f" style="margin-top:10px">⭐ À garder</label><input class="in" list="pbMv" placeholder="Rechercher un exercice…" onchange="pbAddEx('fav',this)">${pbExList('fav')}
       <label class="f" style="margin-top:12px">🚫 À éviter (douleur, machine absente…)</label><input class="in" list="pbMv" placeholder="Rechercher un exercice…" onchange="pbAddEx('avoid',this)">${pbExList('avoid')}
-      <datalist id="pbMv">${LIB.filter(m => m.cat === 'force').slice(0, 900).map(m => `<option value="${esc(m.n)}">`).join('')}</datalist>
+      <datalist id="pbMv">${LIB.filter(m => m.cat === 'force' && !m.dup).slice(0, 900).map(m => `<option value="${esc(m.n)}">`).join('')}</datalist>
       <label class="f" style="margin-top:12px">Nom du programme (facultatif)</label><input class="in" id="pbNom" value="${esc(A.nom || '')}" placeholder="Mon programme">`;
   else if (k === 'inj') b = H('Une gêne ou une blessure ?', 'Les exercices à risque pour la zone sont remplacés.') + pbChips('inj', Object.entries(PB_INJ).map(([v, [l]]) => [v, l]), true);
   else if (k === 'sport') b = H('Un autre sport à côté ?', 'Les séances de jambes lourdes seront placées loin de ces jours.') + pbChips('sportk', [['', 'Non'], ['course', '🏃 Course'], ['velo', '🚴 Vélo'], ['natation', '🏊 Natation'], ['collectif', '⚽ Sport collectif'], ['combat', '🥊 Sport de combat'], ['autre', 'Autre']].map(x => x), false).replace(/pbSet\('sportk',/g, "pbSport(")
@@ -297,7 +297,7 @@ function pbPreview() {
 }
 function pbSwapSheet(ti, j) {
   const t = PB_DRAFT.T[ti], it = t.items[j], used = new Set(t.items.map(x => x.mv)), m0 = mvById(it.mv) || {};
-  const alts = [...new Set([...(PB_SLOTS[it.slot] || []), ...LIB.filter(m => m.cat === 'force' && (m.pk || [])[0] === (m0.pk || [])[0]).map(m => m.id)])].filter(id => id !== it.mv && !used.has(id)).map(mvById).filter(m => m && matOk(m)).slice(0, 14);
+  const alts = [...new Set([...(PB_SLOTS[it.slot] || []), ...LIB.filter(m => m.cat === 'force' && !m.dup && (m.pk || [])[0] === (m0.pk || [])[0]).map(m => m.id)])].filter(id => id !== it.mv && !used.has(id)).map(mvById).filter(m => m && matOk(m)).slice(0, 14);
   sheet(`<h2>⇄ Remplacer ${esc(mvName(it))}</h2><p class="mu small">Même muscle, avec votre matériel. Le changement vaut pour toutes les semaines.</p>
     ${alts.map(m => `<button class="li" onclick="pbSwap(${ti},${j},'${m.id}')">${mvImg(m.id, 'thumb')}<span class="t"><b>${esc(m.n)}</b><small>${esc(m.mat || '')}</small></span></button>`).join('')}
     <button class="btn ghost w" style="margin-top:8px" onclick="pbPreview()">Annuler</button>`);
@@ -305,7 +305,7 @@ function pbSwapSheet(ti, j) {
 function pbSwap(ti, j, id) { PB_DRAFT.T[ti].items[j].mv = id; pbPreview(); }
 function pbRemove(ti, j) { const t = PB_DRAFT.T[ti]; if (t.items.length <= 2) return toast('Gardez au moins 2 exercices'); t.items.splice(j, 1); pbPreview(); }
 function pbAddSheet(ti) {
-  sheet(`<h2>＋ Ajouter un exercice</h2><input class="in" id="pbAddIn" list="pbMv2" placeholder="Rechercher un exercice…"><datalist id="pbMv2">${LIB.filter(m => m.cat === 'force' && matOk(m)).slice(0, 900).map(m => `<option value="${esc(m.n)}">`).join('')}</datalist>
+  sheet(`<h2>＋ Ajouter un exercice</h2><input class="in" id="pbAddIn" list="pbMv2" placeholder="Rechercher un exercice…"><datalist id="pbMv2">${LIB.filter(m => m.cat === 'force' && !m.dup && matOk(m)).slice(0, 900).map(m => `<option value="${esc(m.n)}">`).join('')}</datalist>
     <div class="grid2" style="margin-top:12px"><button class="btn" onclick="pbPreview()">Annuler</button><button class="btn pri" onclick="pbAdd(${ti})">Ajouter</button></div>`);
 }
 function pbAdd(ti) {
