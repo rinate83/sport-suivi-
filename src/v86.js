@@ -38,7 +38,7 @@ function cardSpm(it, z) { const u = CARD_U[it.mv]; return u ? +z.spm || 0 : 0; }
 let CAD = null;
 function cadOn(spm, sel) {
   cadOff(); if (!(spm >= 10 && spm <= 250) || S.cadBeep === false) return;
-  CAD = setInterval(() => { if (!document.querySelector(sel || '#restbar')) return cadOff(); if (CT && CT.pause) return; beep(1250, 35); }, 60000 / spm);
+  CAD = setInterval(() => { if (!document.querySelector(sel || '#restbar')) return cadOff(); if ((CT && CT.pause) || (typeof GD !== 'undefined' && GD && GD.pause)) return; beep(1250, 35); }, 60000 / spm);
 }
 function cadOff() { clearInterval(CAD); CAD = null; }
 // fin d’une série chronométrée sur machine : coups estimés si non saisis
@@ -52,7 +52,7 @@ function ctCard() {
   if (CT) return `<div class="card" id="ctBox" style="margin-bottom:12px;border-color:rgba(45,212,191,.5)">${ctInner()}</div>`;
   const num = (id, lab, v, st) => `<label class="f" style="margin:0">${lab}<input class="in" id="${id}" type="number" inputmode="decimal" step="${st || 1}" value="${v}"></label>`;
   return `<div class="card" style="margin-bottom:12px"><b>⏳ Minuteur inversé</b><div class="mu tiny" style="margin:2px 0 8px">Réglez la durée, le nombre de répétitions et votre rythme par minute : la voix et un bip vous guident.</div>
-    <div class="grid2">${num('ctK', 'Répétitions (×)', c.k)}${num('ctS', u.r + ' visé', c.spm)}
+    <div class="grid2">${num('ctK', 'Répétitions (×)', c.k)}${num('ctS', (c.r && c.k > 1 ? 'Effort · ' : '') + u.r.replace(/ \(.*/, '') + ' visé', c.spm)}${c.r && c.k > 1 ? num('ctS2', 'Récup · ' + u.r.replace(/ \(.*/, '') + ' visé', c.spmR ?? Math.max(u.lo, Math.round((c.spm || u.d) * .78))) : ''}
       <label class="f" style="margin:0">Durée de chaque<button class="in dur-b" style="width:100%" onclick="ctDur('w')">${mmss(Math.round(c.w * 60))}</button><input type="hidden" id="ctW" value="${c.w}"></label>
       <label class="f" style="margin:0">Récup entre<button class="in dur-b" style="width:100%" onclick="ctDur('r')">${c.r ? mmss(Math.round(c.r * 60)) : 'aucune'}</button><input type="hidden" id="ctR" value="${c.r}"></label></div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${[[1, 10, 0], [1, 20, 0], [1, 30, 0], [4, 5, 1], [3, 10, 2], [8, 1, 1], [6, 0.5, 0.5]].map(([k, w, r]) => `<button class="btn sm ghost" onclick="L.ctCfg={...L.ctCfg,k:${k},w:${w},r:${r},spm:+$('#ctS').value||L.ctCfg.spm};renderLive()">${k > 1 ? k + ' × ' : ''}${w < 1 ? w * 60 + ' s' : w + ' min'}${r ? ' / ' + (r < 1 ? r * 60 + ' s' : r + ' min') : ''}</button>`).join('')}</div>
@@ -66,14 +66,21 @@ function ctCard() {
 function ctGo() {
   const u = cardUnit(), k = Math.min(50, Math.max(1, Math.round(+$('#ctK').value || 1))), w = Math.round(Math.min(240, Math.max(0.25, +$('#ctW').value || 1)) * 60), r = Math.round(Math.min(30, Math.max(0, +$('#ctR').value || 0)) * 60), spm = Math.round(+$('#ctS').value || 0);
   if (spm && (spm < u.lo || spm > u.hi) && !confirm(`${spm} ${u.r.toLowerCase()}, c’est inhabituel (souvent entre ${u.lo} et ${u.hi}). Continuer ?`)) return;
-  S.cadBeep = $('#ctB').checked; save(); L.ctCfg = { k, w: w / 60, r: r / 60, spm };
+  const spmR = r && k > 1 ? Math.round(+(($('#ctS2') || {}).value) || 0) : 0;
+  if (spm && spmR && spmR >= spm && !confirm(`Cadence de récup (${spmR}) ≥ cadence d’effort (${spm}) : la récup doit être plus facile. Continuer quand même ?`)) return;
+  S.cadBeep = $('#ctB').checked; save(); L.ctCfg = { k, w: w / 60, r: r / 60, spm, spmR };
   const ph = []; for (let q = 0; q < k; q++) { ph.push(['w', w, q]); if (r && q < k - 1) ph.push(['r', r, q]); }
-  CT = { u, k, w, r, spm, ph, i: -1, pause: false, t0: Date.now() }; awakeOn(); ctNext(); CT.iv = setInterval(ctTick, 250);
+  const cad = v => v ? ` · cadence <b>${v}</b> ${esc(u.r.replace(/.*\(|\)/g, '').toLowerCase())}` : '';
+  briefSheet(`${k > 1 ? k + ' × ' : ''}${restTxt(w)}${r && k > 1 ? ' / ' + restTxt(r) : ''}`, [
+    ['🔥', `<b>Effort : ${restTxt(w)}</b>${k > 1 ? ' soutenu' : ' régulier'}${cad(spm)}`], ...(r && k > 1 ? [['😮‍💨', `<b>Récup : ${restTxt(r)}</b> facile, on souffle${cad(spmR)}`], ['🔁', `<b>${k} fois</b> · ${restTxt(ph.reduce((a, p) => a + p[1], 0))} au total`]] : []),
+    ['💡', CT_TIP[L.sport] || 'Régulier du début à la fin.']], profSvg(ph.map(p => [p[0], p[1]])), () => ctRun({ u, k, w, r, spm, spmR, ph }));
 }
+const CT_TIP = { ergo: 'Jambes, puis dos, puis bras ; au retour : bras, dos, jambes. La force vient des jambes.', velo: 'Cadence souple, buste relâché, pédalez rond.', course: 'Foulée courte et légère, regard devant.', marche: 'Pas rapides, bras qui accompagnent.', natation: 'Expirez sous l’eau, allongez chaque mouvement.' };
+function ctRun(c) { CT = { ...c, i: -1, pause: false, t0: Date.now() }; awakeOn(); ctNext(); CT.iv = setInterval(ctTick, 250); }
 function ctNext() {
   CT.i++; if (CT.i >= CT.ph.length) return ctStop(true); const [t, d, q] = CT.ph[CT.i]; CT.end = Date.now() + d * 1000; CT.c3 = 4; CT.half = false;
   if (t === 'w') { say(`${CT.k > 1 ? `Répétition ${q + 1} sur ${CT.k}. ` : ''}C’est parti, ${sayDur(d)}${CT.spm ? `, rythme ${CT.spm}` : ''}.`); beep(990, 300); haptic([30, 40, 30]); if (CT.spm) cadOn(CT.spm, '#ctBox'); }
-  else { cadOff(); say(`Récupère, ${sayDur(d)}.`); beep(660, 300); haptic(20); }
+  else { cadOff(); say(`Récupère, ${sayDur(d)}${CT.spmR ? `, rythme ${CT.spmR}` : ''}.`); beep(660, 300); haptic(20); if (CT.spmR) cadOn(CT.spmR, '#ctBox'); }
   renderLive();
 }
 function ctTick() {
@@ -87,14 +94,14 @@ function ctTick() {
 }
 function ctInner() {
   const [t, d, q] = CT.ph[CT.i] || ['w', 1, 0], r = Math.max(0, CT.pause ? CT.left / 1000 : (CT.end - Date.now()) / 1000);
-  return `<div class="row" style="justify-content:space-between"><b>${t === 'w' ? '🔥 Effort' : '😮‍💨 Récup'}${CT.k > 1 ? ` · ${q + 1}/${CT.k}` : ''}</b>${CT.spm ? `<span class="pill ok">🎵 ${CT.spm} ${esc(CT.u.r.replace(/.*\(|\)/g, '').replace('Coups/min', 'coups/min'))}</span>` : ''}</div>
+  return `<div class="row" style="justify-content:space-between"><b>${t === 'w' ? '🔥 Effort' : '😮‍💨 Récup'}${CT.k > 1 ? ` · ${q + 1}/${CT.k}` : ''}</b>${(t === 'w' ? CT.spm : CT.spmR) ? `<span class="pill ${t === 'w' ? 'ok' : ''}">🎵 ${t === 'w' ? CT.spm : CT.spmR} ${esc(CT.u.r.replace(/.*\(|\)/g, '').replace('Coups/min', 'coups/min').toLowerCase())}</span>` : ''}</div>
     <div class="bigclock" id="ctT" style="color:${t === 'w' ? '#2dd4bf' : '#a3e635'}">${mmss(Math.ceil(r))}</div><div class="pbar"><i id="ctP" style="width:${100 - r / d * 100}%"></i></div><div style="margin-top:8px" id="ctProf">${profSvg(CT.ph.map(p => [p[0], p[1]]), CT.ph.slice(0, CT.i).reduce((a, p) => a + p[1], 0) + (d - r), { legend: false })}</div>
     <div class="grid3" style="margin-top:10px"><button class="btn" onclick="ctPause()">${CT.pause ? ic('play') + 'Reprendre' : '⏸ Pause'}</button><button class="btn" onclick="ctNext()">⏭ Passer</button><button class="btn ghost" onclick="if(confirm('Arrêter le minuteur ?'))ctStop()">⏹ Stop</button></div>`;
 }
 function ctPause() { if (!CT) return; if (CT.pause) { CT.end = Date.now() + CT.left; CT.pause = false; } else { CT.left = CT.end - Date.now(); CT.pause = true; } renderLive(); }
 function ctStop(done) {
   if (!CT) return; clearInterval(CT.iv); cadOff(); const c = CT, workDone = c.ph.slice(0, done ? c.ph.length : c.i).filter(p => p[0] === 'w').reduce((a, p) => a + p[1], 0) + (!done && c.ph[c.i] && c.ph[c.i][0] === 'w' ? c.ph[c.i][1] - Math.max(0, (c.end - Date.now()) / 1000) : 0);
-  CT = null; if (L && workDone >= 20) { L.cardio = L.cardio || []; L.cardio.push({ k: c.k, w: c.w, r: c.r, spm: c.spm || null, cnt: c.spm ? Math.round(c.spm * workDone / 60) : null, sec: Math.round(workDone), full: !!done }); }
+  CT = null; if (L && workDone >= 20) { L.cardio = L.cardio || []; L.cardio.push({ k: c.k, w: c.w, r: c.r, spm: c.spm || null, spmR: c.spmR || null, cnt: c.spm ? Math.round(c.spm * workDone / 60) : null, sec: Math.round(workDone), full: !!done }); }
   if (done) { say('Terminé, bravo !'); beep(990, 450); confetti(60); toast(`⏳ Terminé${c.spm ? ` · ≈ ${Math.round(c.spm * workDone / 60)} ${c.u.w} : corrigez si votre écran affiche autre chose` : ''}`, 4000); }
   if (L) renderLive();
 }
@@ -195,8 +202,9 @@ function homeCal() {
     <div class="hcdots">${slides.map(([n], i) => `<button aria-label="${esc(n)}" class="${i === HC_I ? 'on' : ''}" onclick="hcarGo(${i})"></button>`).join('')}</div>
     <div class="row" style="justify-content:center;gap:18px;margin-top:8px"><a class="mu small" style="cursor:pointer" onclick="go('sports',{t:'histo'})">📜 Toutes mes séances</a><a class="mu small" style="cursor:pointer" onclick="go('sports',{t:'apercu'})">💪 Mes progrès</a></div></div>`;
 }
-function hcarInit() { const c = $('#hcar'); if (c && HC_I) { c.style.scrollBehavior = 'auto'; c.scrollLeft = HC_I * c.clientWidth; c.style.scrollBehavior = ''; } }
-function hcarDot(c) { const i = Math.round(c.scrollLeft / Math.max(1, c.clientWidth)); if (i === HC_I) return; HC_I = i; haptic(5); $$('.hcdots button').forEach((b, k) => b.classList.toggle('on', k === i)); }
+function hcarInit() { const c = $('#hcar'); if (!c) return; if (HC_I) { c.style.scrollBehavior = 'auto'; c.scrollLeft = HC_I * c.clientWidth; c.style.scrollBehavior = ''; } hcarFit(); }
+function hcarFit() { const c = $('#hcar'); if (!c) return; const s = c.children[HC_I]; if (s) c.style.height = s.offsetHeight + 'px'; }
+function hcarDot(c) { const i = Math.round(c.scrollLeft / Math.max(1, c.clientWidth)); if (i === HC_I) return; HC_I = i; haptic(5); $$('.hcdots button').forEach((b, k) => b.classList.toggle('on', k === i)); hcarFit(); }
 function hcarGo(i) { const c = $('#hcar'); if (c) c.scrollTo({ left: i * c.clientWidth, behavior: 'smooth' }); }
 const hcRange = (y, m) => [ymd(new Date(y, m, 1)), ymd(new Date(y, m + 1, 0))];
 const hcBar = (v, mx, c) => `<div style="height:8px;border-radius:4px;background:rgba(127,127,127,.15);overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:${mx ? Math.max(3, v / mx * 100) : 0}%;background:${c}"></i></div>`;
@@ -216,16 +224,34 @@ function hcWeeks(y, m) {
       <div class="row" style="gap:3px;margin-top:4px">${days.map(d => { const n = S.sessions.filter(s => s.date === d), c = n.length ? (SPORTS[n[0].sport] || SPORTS.autre).c : d === today() ? 'rgba(34,197,94,.35)' : 'rgba(127,127,127,.15)'; return `<i style="flex:1;height:10px;border-radius:3px;background:${c};opacity:${parseD(d).getMonth() === m ? 1 : .35}"></i>`; }).join('')}</div></div>`); }
   return out.join('') + `<div class="mu tiny" style="margin-top:6px">Objectif : ${goal} jours actifs par semaine (modifiable dans le profil).</div>`;
 }
+// courbe lissée (aire) : valeurs + étiquettes, ligne de moyenne en pointillés
+function lineSvg(vals, labs, opt = {}) {
+  const W = 320, H = opt.h || 110, top = 16, bot = 16, n = vals.length; if (n < 2) return '';
+  const mx = Math.max(1, ...vals) * 1.1, X = i => 8 + i * (W - 16) / (n - 1), Y = v => top + (H - top - bot) * (1 - v / mx);
+  const P = vals.map((v, i) => [X(i), Y(v)]);
+  let d = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) { const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
+    d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${Math.min(H - bot, p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${Math.min(H - bot, p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; }
+  const avg = vals.reduce((a, v) => a + v, 0) / n, c = opt.c || 'var(--ac)', id = 'g' + Math.random().toString(36).slice(2, 7), last = P[n - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;color:var(--tx);overflow:visible"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${d} L${last[0].toFixed(1)},${H - bot} L${P[0][0].toFixed(1)},${H - bot} Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="8" x2="${W - 8}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/><text x="${W - 8}" y="${(Y(avg) - 4).toFixed(1)}" font-size="9" text-anchor="end" fill="currentColor" opacity=".6">moyenne ${opt.fmt ? opt.fmt(avg) : Math.round(avg)}</text>
+    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4" fill="${c}"/><text x="${last[0].toFixed(1)}" y="${(last[1] - 8).toFixed(1)}" font-size="10" font-weight="700" text-anchor="end" fill="currentColor">${opt.fmt ? opt.fmt(vals[n - 1]) : vals[n - 1]}${opt.live ? ' (en cours)' : ''}</text>
+    ${labs.map((l, i) => l ? `<text x="${X(i).toFixed(1)}" y="${H - 3}" font-size="9" text-anchor="middle" fill="currentColor" opacity=".55">${l}</text>` : '').join('')}</svg>`;
+}
+const sparkSvg = (v, up) => { if (v.length < 2) return ''; const mx = Math.max(...v), mn = Math.min(...v), W = 64, H = 22, P = v.map((x, i) => `${(i * W / (v.length - 1)).toFixed(1)},${(H - 3 - (mx > mn ? (x - mn) / (mx - mn) : .5) * (H - 6)).toFixed(1)}`);
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="flex:0 0 auto"><polyline points="${P.join(' ')}" fill="none" stroke="${up ? 'var(--ac2)' : 'var(--mu)'}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`; };
 function hcTrends(y, m) {
-  const M = [...Array(6)].map((_, i) => { const d = new Date(y, m - 5 + i, 1), [a, b] = hcRange(d.getFullYear(), d.getMonth()), L = S.sessions.filter(s => s.date >= a && s.date <= b); return { lab: d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', ''), days: new Set(L.map(s => s.date)).size, min: L.reduce((x, s) => x + (+s.dur || 0), 0), L }; });
-  const mx = Math.max(1, ...M.map(x => x.min)), cur = M[5], L = cur.L, rpe = L.filter(s => s.rpe), long = [...L].sort((p, q) => (+q.dur || 0) - (+p.dur || 0))[0], far = [...L].sort((p, q) => distKm(q) - distKm(p))[0];
+  // 12 semaines jusqu’à la fin du mois affiché (ou aujourd’hui)
+  const end = new Date(Math.min(Date.now(), new Date(y, m + 1, 0).getTime())), mon = monday(end), W = [];
+  for (let k = 11; k >= 0; k--) { const a = new Date(mon); a.setDate(a.getDate() - 7 * k); const b = new Date(a); b.setDate(b.getDate() + 6); const A = ymd(a), B = ymd(b), L = S.sessions.filter(s => s.date >= A && s.date <= B); W.push({ a, min: L.reduce((x, s) => x + (+s.dur || 0), 0), days: new Set(L.map(s => s.date)).size }); }
+  const [a0, b0] = hcRange(y, m), L = S.sessions.filter(s => s.date >= a0 && s.date <= b0), rpe = L.filter(s => s.rpe), long = [...L].sort((p, q) => (+q.dur || 0) - (+p.dur || 0))[0], far = [...L].sort((p, q) => distKm(q) - distKm(p))[0];
   let prs = 0; L.forEach(s => { try { prs += sessStats(s).prs.length; } catch (e) {} });
-  const avg = a => a.length ? a.reduce((x, v) => x + v, 0) / a.length : 0, prevAvg = avg(M.slice(2, 5).map(x => x.min));
-  return `<div class="row" style="align-items:flex-end;gap:6px;height:96px;margin:8px 0 2px">${M.map((x, i) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><span class="mu tiny">${x.days || ''}</span><i style="display:block;width:70%;border-radius:5px 5px 2px 2px;height:${Math.max(3, x.min / mx * 70)}px;background:${i === 5 ? 'var(--ac)' : 'rgba(127,127,127,.35)'}"></i></div>`).join('')}</div>
-    <div class="row" style="gap:6px">${M.map(x => `<span class="mu tiny cap1" style="flex:1;text-align:center">${x.lab}</span>`).join('')}</div>
-    <div class="mu tiny" style="text-align:center;margin-top:2px">Temps d’entraînement par mois (chiffre = jours actifs)</div>
+  const avg = a => a.length ? a.reduce((x, v) => x + v, 0) / a.length : 0, l4 = avg(W.slice(8).map(w => w.min)), p8 = avg(W.slice(0, 8).map(w => w.min));
+  return `<div class="mu tiny" style="margin:2px 0 4px">Temps d’entraînement par semaine (12 semaines)</div>
+    ${lineSvg(W.map(w => w.min), W.map((w, i) => i % 3 === 0 || i === 11 ? `${w.a.getDate()}/${w.a.getMonth() + 1}` : ''), { fmt: v => hmin(Math.round(v)) || '0', live: ymd(end) === today() && new Date().getDay() !== 0 })}
     <div class="grid2" style="margin-top:10px;gap:8px">
-      <div class="kpi"><b>${prevAvg ? (cur.min >= prevAvg ? '▲ ' : '▼ ') + Math.abs(Math.round((cur.min / prevAvg - 1) * 100)) + ' %' : '—'}</b><div class="mu tiny">vs moyenne des 3 mois d’avant</div></div>
+      <div class="kpi"><b>${p8 ? (l4 >= p8 ? '▲ ' : '▼ ') + Math.abs(Math.round((l4 / p8 - 1) * 100)) + ' %' : '—'}</b><div class="mu tiny">4 dernières semaines vs les 8 d’avant</div></div>
       <div class="kpi"><b>${rpe.length ? avg(rpe.map(s => +s.rpe)).toFixed(1) + '/10' : '—'}</b><div class="mu tiny">effort moyen ressenti</div></div>
       <div class="kpi"><b>${prs || '—'}</b><div class="mu tiny">record${prs > 1 ? 's' : ''} battu${prs > 1 ? 's' : ''} ce mois</div></div>
       <div class="kpi"><b>${long ? hmin(+long.dur || 0) : '—'}</b><div class="mu tiny">plus longue séance${long ? ' · ' + (SPORTS[long.sport] || SPORTS.autre).ic : ''}</div></div>
@@ -259,13 +285,13 @@ function progOf(mv, days) {
     else { const tm = d.some(z => z.sec != null), v = Math.max(...d.map(z => tm ? +z.sec || 0 : +z.reps || 0)); if (v) pts.push({ v, t: tm ? v + ' s' : v + ' rép.', kg: 0 }); }
   }));
   if (pts.length < 2) return null; const a = pts[0], b = pts.slice(-2).reduce((p, q) => q.v >= p.v ? q : p);
-  return { mv, n: pts.length, a, b, pc: Math.round((b.v / a.v - 1) * 100) };
+  return { mv, n: pts.length, a, b, pts: pts.map(p => p.v), pc: Math.round((b.v / a.v - 1) * 100) };
 }
 function progList(days) { const c = {}; S.sessions.filter(s => daysSince(s.date) <= days).forEach(s => (s.items || []).forEach(it => { if (it.sets.some(z => z.done)) c[it.mv] = (c[it.mv] || 0) + 1; })); return Object.keys(c).filter(m => c[m] >= 2).sort((x, y) => c[y] - c[x]).slice(0, 10).map(m => progOf(m, days)).filter(Boolean); }
 function progHtml() {
   const L0 = progList(PG_W), sw = `<div class="seg" style="margin:4px 0 8px">${[[28, '4 semaines'], [84, '12 semaines']].map(([k, l]) => `<button class="${PG_W === k ? 'on' : ''}" onclick="PG_W=${k};render()">${l}</button>`).join('')}</div>`;
   if (!L0.length) return sw + '<div class="mu small" style="padding:24px 8px;text-align:center">Faites au moins 2 séances avec le même exercice : vous verrez ici ce qui progresse, ce qui stagne et ce qui baisse.</div>';
-  const row = x => `<button class="li" style="padding:8px 4px" onclick="openMv('${x.mv}')"><span class="t"><b>${esc(mvName({ mv: x.mv }))}</b><small>${esc(x.a.t)} → ${esc(x.b.t)} · ${x.n} séances</small></span><b style="color:${x.pc >= 2 ? 'var(--ac2)' : x.pc <= -3 ? '#fb7185' : 'var(--mu)'}">${x.pc > 0 ? '+' : ''}${x.pc} %</b></button>`;
+  const row = x => `<button class="li" style="padding:8px 4px" onclick="openMv('${x.mv}')"><span class="t"><b>${esc(mvName({ mv: x.mv }))}</b><small>${esc(x.a.t)} → ${esc(x.b.t)} · ${x.n} séances</small></span>${sparkSvg(x.pts, x.pc >= 2)}<b style="color:${x.pc >= 2 ? 'var(--ac2)' : x.pc <= -3 ? '#fb7185' : 'var(--mu)'}">${x.pc > 0 ? '+' : ''}${x.pc} %</b></button>`;
   const up = L0.filter(x => x.pc >= 2), flat = L0.filter(x => x.pc > -3 && x.pc < 2), down = L0.filter(x => x.pc <= -3), g = (t, A) => A.length ? `<div class="mu tiny" style="margin:8px 0 2px;font-weight:700">${t}</div>${A.map(row).join('')}` : '';
   return sw + `<div class="mu tiny">Comparaison de la première séance de la période avec vos 2 dernières. Avec charge : la force estimée (1RM), donc comparable même si les répétitions changent.</div>`
     + g(`📈 Progresse (${up.length})`, up) + g(`➖ Stable (${flat.length}) : pensez à augmenter`, flat) + g(`📉 En baisse (${down.length}) : fatigue, pause ou technique ?`, down)

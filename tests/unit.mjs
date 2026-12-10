@@ -663,5 +663,11 @@ await t('installation au premier lancement : proposée sur téléphone avant le 
   assert.equal(typeof installGate, 'function'); assert.equal(typeof needInstall(), 'boolean');
   const st = S(), was = st.installAsked; st.installAsked = 1; assert.equal(needInstall(), false); st.installAsked = was;
 });
+await t('rameur : cadence d’effort et de récup distinctes, rappel avant de commencer, courbes de l’accueil', () => {
+  assert.equal(typeof briefSheet, 'function'); assert.equal(typeof ctRun, 'function');
+  const g = GUIDES.find(x => x.id === 'rame'); assert.ok(g.cad && g.cad[0] > g.cad[1], 'cadence récup < effort');
+  const sv = lineSvg([60, 90, 120, 80], ['a', '', 'b', 'c']); assert.ok(sv.includes('<path') && sv.includes('moyenne'));
+  assert.ok(sparkSvg([1, 2, 3], true).includes('polyline')); assert.equal(sparkSvg([1], true), '');
+});
 console.log(`\n${ok} tests réussis`);
 

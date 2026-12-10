@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '11.3', APP_DATE = '2026-12-05';
+const APP_VERSION = '11.4', APP_DATE = '2026-12-05';
 const CHANGELOG = [
+  ['11.4', '10/12/2026', 'Rameur : cadence d’effort et cadence de récupération séparées (bip et voix pour chacune), aussi dans les séances guidées rameur, SkiErg et vélo. Rappel clair avant de commencer (effort, récup, nombre de répétitions, durée totale, déroulé, conseil technique), puis « C’est parti ». Accueil : le carrousel prend la hauteur de chaque diapo (plus d’espace vide), courbe du temps d’entraînement sur 12 semaines dans Tendances, mini-courbes de progression par exercice dans Mes progrès.'],
   ['11.3', '10/12/2026', 'Installation dès le premier lancement : après « Commencer », un écran guide l’ajout à l’écran d’accueil avant de créer le profil (iPhone : étapes illustrées et avertissement sur les données séparées de Safari ; Android : installation en un toucher ; ouverture depuis Instagram ou Facebook : comment passer dans le navigateur). Bouton « Installer sur mon téléphone » sur la page d’accueil de présentation, et rappel d’installation visible aussi pour les nouveaux.'],
   ['11.2', '10/12/2026', 'Durées faciles à régler : sélecteur ±1, 5, 10, 20 min (et ±15 s), durées toutes prêtes ou saisie libre (25, 12:30, 90s) pour le minuteur rameur et les séries chronométrées longues ; « Rameur, vélo… : je choisis ma durée » dans Cardio guidé. Courbes : déroulé effort / récupération affiché avant et pendant la séance (avec votre position), puis dans le détail de la séance avec le rythme de chaque répétition et la charge de chaque série. Tempo : animation qui explique les 4 chiffres, et métronome plein écran pendant la série (charge qui descend et remonte, couleur et son différents par phase, tic chaque seconde, voix qui compte). Bouton « Valider et démarrer » dès que la durée est choisie, et « Démarrer la séance maintenant » après la création d’un programme.'],
   ['11.1', '10/12/2026', 'Navigation simplifiée : « S’entraîner » en 3 onglets (Démarrer, Programmes, Outils) avec une barre de recherche ; dans Progrès, « Historique » remplace « Sports » (toutes les séances par mois, filtre par sport, recherche, ajout d’une séance faite) ; bouton ＋ avec recherche intégrée et tous les départs de séance ; carte « Où trouver quoi ? » ; liens « Toutes mes séances » et « Mes progrès » sous le calendrier ; recherche mise à jour avec les nouveautés.'],
@@ -288,9 +289,9 @@ const GUIDES = [
   { id: 'frac', n: 'Fractionné course 1/1', ic: '🏃', sp: 'course', w: 60, r: 60, k: 8, wu: 600, cd: 300, d: '1 min rapide, 1 min lente, 8 fois. Échauffement 10 min.', run: .95 },
   { id: 'vma', n: '30/30 à VMA', ic: '🚀', sp: 'course', w: 30, r: 30, k: 12, wu: 900, cd: 300, d: '30 s à VMA, 30 s de trot, 12 fois.', run: 1 },
   { id: 'emom', n: 'EMOM 12 min', ic: '⏱', sp: 'hiit', w: 40, r: 20, k: 12, wu: 120, cd: 60, d: 'Chaque minute : 40 s de travail (burpees, squats…), 20 s de repos.' },
-  { id: 'rame', n: 'Rameur 1/1', ic: '🚣', sp: 'ergo', w: 60, r: 60, k: 8, wu: 300, cd: 180, d: '1 min soutenu (cadence 26–28), 1 min facile, 8 fois.' },
-  { id: 'skig', n: 'SkiErg 30/30', ic: '⛷️', sp: 'ergo', w: 30, r: 30, k: 10, wu: 300, cd: 180, d: '30 s fort, 30 s facile, 10 fois. Hanches et abdos, pas que les bras.' },
-  { id: 'velo', n: 'Vélo / rameur 2/1', ic: '🚴', sp: 'velo', w: 120, r: 60, k: 6, wu: 300, cd: 180, d: '2 min soutenu, 1 min facile, 6 fois.' }
+  { id: 'rame', n: 'Rameur 1/1', ic: '🚣', sp: 'ergo', w: 60, r: 60, k: 8, wu: 300, cd: 180, cad: [27, 20, 'coups/min'], d: '1 min soutenu (cadence 26–28), 1 min facile (cadence 18–20), 8 fois.' },
+  { id: 'skig', n: 'SkiErg 30/30', ic: '⛷️', sp: 'ergo', w: 30, r: 30, k: 10, wu: 300, cd: 180, cad: [36, 24, 'coups/min'], d: '30 s fort, 30 s facile, 10 fois. Hanches et abdos, pas que les bras.' },
+  { id: 'velo', n: 'Vélo / rameur 2/1', ic: '🚴', sp: 'velo', w: 120, r: 60, k: 6, wu: 300, cd: 180, cad: [95, 85, 'tr/min (vélo)'], d: '2 min soutenu, 1 min facile, 6 fois.' }
 ];
 let GD = null;
 function guideSheet() {
@@ -304,7 +305,12 @@ function guideSheet() {
 function guideStart(id) {
   let g = GUIDES.find(x => x.id === id); if (id === 'perso') g = { id, n: 'Intervalles perso', ic: '✍️', sp: 'hiit', w: +$('#gw').value || 40, r: +$('#gr').value || 20, k: +$('#gk').value || 8, wu: 120, cd: 60 };
   const gr = guideRisk(g); if (gr && !confirm('⚠️ ' + gr + '\n\nLancer quand même ?')) return;
-  closeSheet(); const ph = [['Échauffement', g.wu, 'wu']]; for (let i = 0; i < g.k; i++) { ph.push([`Effort ${i + 1}/${g.k}`, g.w, 'w', i]); if (g.r && i < g.k - 1) ph.push(['Récupération', g.r, 'r', i]); } ph.push(['Retour au calme', g.cd, 'cd']);
+  const V = (S.tests.findLast ? S.tests.findLast(x => x.info && x.info.vma) : null), pc = g.run && V ? ` · allure <b>${pace(60 / (V.info.vma * g.run))}</b> au km` : '', cd = (v) => g.cad ? ` · cadence <b>${v}</b> ${g.cad[2]}` : '';
+  const tot = g.wu + g.k * g.w + (g.k - 1) * (g.r || 0) + g.cd, phs = [['wu', g.wu], ...Array.from({ length: g.k }, (_, i) => [['w', g.w], ...(g.r && i < g.k - 1 ? [['r', g.r]] : [])]).flat(), ['cd', g.cd]];
+  briefSheet(`${g.ic} ${g.n} · ≈ ${Math.round(tot / 60)} min`, [['🚶', `<b>Échauffement : ${restTxt(g.wu)}</b> tranquille`], ['🔥', `<b>Effort : ${restTxt(g.w)}</b>${g.sp === 'hiit' ? ' à fond' : ' soutenu'}${pc}${cd(g.cad && g.cad[0])}`], ...(g.r ? [['😮‍💨', `<b>Récup : ${restTxt(g.r)}</b> facile${cd(g.cad && g.cad[1])}`]] : []), ['🔁', `<b>${g.k} fois</b>, puis ${restTxt(g.cd)} de retour au calme`]], profSvg(phs), () => guideRun(g));
+}
+function guideRun(g) {
+  const ph = [['Échauffement', g.wu, 'wu']]; for (let i = 0; i < g.k; i++) { ph.push([`Effort ${i + 1}/${g.k}`, g.w, 'w', i]); if (g.r && i < g.k - 1) ph.push(['Récupération', g.r, 'r', i]); } ph.push(['Retour au calme', g.cd, 'cd']);
   GD = { g, ph, i: -1, t0: Date.now(), pause: false }; awakeOn();
   const el = document.createElement('div'); el.id = 'guide'; el.className = 'guide'; document.body.appendChild(el); guideNext();
   GD.iv = setInterval(guideTick, 250);
@@ -312,7 +318,8 @@ function guideStart(id) {
 function guideNext() {
   GD.i++; if (GD.i >= GD.ph.length) return guideEnd(true); const [n, d, t, k] = GD.ph[GD.i]; GD.end = Date.now() + d * 1000; GD.half = false; GD.c3 = 4;
   const g = GD.g, V = (S.tests.findLast ? S.tests.findLast(x => x.info && x.info.vma) : null), pc = t === 'w' && g.run && V ? ` à ${pace(60 / (V.info.vma * g.run))} au kilo` : '';
-  const left = g.k - (k || 0); say(t === 'w' ? `${k === 0 ? 'C’est parti' : 'Accélère'} ! ${sayDur(d)}${pc}.${left === 1 ? ' Dernier effort, donne tout !' : left <= 3 ? ` Plus que ${left}.` : ''}` : t === 'r' ? `Récupère. ${sayDur(d)}.` : t === 'wu' ? `Échauffement, ${sayDur(d)}, tranquille.` : 'Retour au calme. Bravo !');
+  const left = g.k - (k || 0), cz = g.cad ? (t === 'w' ? `, cadence ${g.cad[0]}` : t === 'r' ? `, cadence ${g.cad[1]}` : '') : ''; cadOff(); if (g.cad && (t === 'w' || t === 'r')) cadOn(t === 'w' ? g.cad[0] : g.cad[1], '#guide');
+  say(t === 'w' ? `${k === 0 ? 'C’est parti' : 'Accélère'} ! ${sayDur(d)}${pc}${cz}.${left === 1 ? ' Dernier effort, donne tout !' : left <= 3 ? ` Plus que ${left}.` : ''}` : t === 'r' ? `Récupère. ${sayDur(d)}${cz}.` : t === 'wu' ? `Échauffement, ${sayDur(d)}, tranquille.` : 'Retour au calme. Bravo !');
   beep(t === 'w' ? 990 : 660, 300); haptic(t === 'w' ? [30, 40, 30] : 20); guideDraw();
 }
 function guideTick() {
@@ -324,7 +331,7 @@ function guideTick() {
 function guideDraw() {
   const el = $('#guide'); if (!el || !GD) return; const [n, d, t] = GD.ph[GD.i], r = Math.max(0, (GD.end - Date.now()) / 1000), nx = GD.ph[GD.i + 1];
   el.className = 'guide ' + t; el.innerHTML = `<div class="gtop"><button class="btn sm ghost" onclick="if(confirm('Arrêter la séance ?'))guideEnd()">${ic('x')}</button><b>${GD.g.ic} ${esc(GD.g.n)}</b><span class="mu tiny">${mmss((Date.now() - GD.t0) / 1000)}</span></div>
-    <div class="gph">${esc(n)}</div><div class="gclock">${mmss(Math.ceil(r))}</div><div class="pbar" style="margin:0 24px"><i style="width:${100 - r / d * 100}%"></i></div>
+    <div class="gph">${esc(n)}${GD.g.cad && (t === 'w' || t === 'r') ? `<div style="font-size:16px;opacity:.85;margin-top:4px">🎵 ${t === 'w' ? GD.g.cad[0] : GD.g.cad[1]} ${GD.g.cad[2]}</div>` : ''}</div><div class="gclock">${mmss(Math.ceil(r))}</div><div class="pbar" style="margin:0 24px"><i style="width:${100 - r / d * 100}%"></i></div>
     <div style="padding:0 24px">${profSvg(GD.ph.map(p => [p[2], p[1]]), GD.ph.slice(0, GD.i).reduce((a, p) => a + p[1], 0) + (d - r), { legend: false, h: 56 })}</div>
     <div class="gnext">${nx ? 'Ensuite : ' + esc(nx[0]) + ' · ' + restTxt(nx[1]) : 'Dernière étape'}</div>
     <div class="grid2" style="padding:0 24px"><button class="btn" onclick="guidePause()">${GD.pause ? ic('play') + 'Reprendre' : '⏸ Pause'}</button><button class="btn" onclick="guideNext()">⏭ Passer</button></div>`;

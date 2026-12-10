@@ -142,3 +142,16 @@ function metTick() {
   const pb = $('#metP'); if (pb) pb.style.width = Math.min(100, (el / (MET.cyc * MET.reps)) * 100).toFixed(1) + '%';
 }
 function metStop() { if (MET) clearInterval(MET.iv); MET = null; const d = $('#metBar'); if (d) d.remove(); }
+
+// ---------- rappel avant de commencer : ce qu’il faut faire, en bref ----------
+let BRIEF_GO = null;
+function briefSheet(title, lines, extra, go) {
+  BRIEF_GO = go;
+  sheet(`<h2>📋 Avant de commencer</h2><div class="mu small" style="margin:-4px 0 10px">${esc(title)}</div>
+    ${lines.map(([e, t]) => `<div class="row" style="gap:12px;align-items:flex-start;margin:8px 0;font-size:15.5px;line-height:1.45"><span style="font-size:22px;width:28px;text-align:center">${e}</span><div style="flex:1">${t}</div></div>`).join('')}
+    ${extra ? `<div style="margin-top:10px">${extra}</div>` : ''}
+    <div class="mu tiny" style="margin-top:10px">🔊 La voix annonce chaque changement. Pause et Passer restent disponibles pendant la séance.</div>
+    <button class="btn pri w" style="margin-top:14px;min-height:58px;font-size:18px" onclick="briefGo()">${ic('play')}C’est parti</button>
+    <button class="btn ghost w" style="margin-top:8px" onclick="BRIEF_GO=null;closeSheet()">Modifier</button>`);
+}
+function briefGo() { const g = BRIEF_GO; BRIEF_GO = null; closeSheet(); if (g) setTimeout(g, 120); }
