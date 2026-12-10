@@ -60,7 +60,7 @@ const WODS = [
 ];
 const WLV = { rx: 'Rx (officielle)', sc: 'Allégée', deb: 'Débutant' };
 const WMAT = { barre: 'barre', traction: 'barre de traction', kb: 'kettlebell', rameur: 'rameur', skierg: 'SkiErg', corde: 'corde à sauter', box: 'box', wallball: 'médecine-ball', anneaux: 'anneaux', gilet: 'gilet lesté', banc: 'banc', aucun: 'aucun' };
-const wodMatOk = w => { const M = S.profile.mat || [], sal = M.includes('salle'); return w.mat.every(m => m === 'aucun' || m === 'gilet' || sal || (m === 'kb' && (M.includes('kb') || M.includes('halteres'))) || (m === 'halteres' && M.includes('halteres')) || (m === 'piscine' && M.includes('piscine')) || (m === 'traction' && M.includes('barre'))); };
+const wodMatOk = w => { const M = S.profile.mat || [], sal = M.includes('salle'); return w.mat.every(m => m === 'aucun' || m === 'gilet' || m === 'sac' || sal || (m === 'kb' && (M.includes('kb') || M.includes('halteres'))) || (m === 'halteres' && M.includes('halteres')) || (m === 'piscine' && M.includes('piscine')) || (m === 'traction' && M.includes('barre'))); };
 // alerte santé : on cherche dans le texte de la version choisie les mouvements à risque pour les zones protégées
 function wodRisk(w, lv) {
   if (!S.health || !S.health.done) return null; const txt = (w[lv] || []).join(' ').toLowerCase(), Z = healthZones();

@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '11.8', APP_DATE = '2026-12-05';
+const APP_VERSION = '11.9', APP_DATE = '2026-12-05';
 const CHANGELOG = [
+  ['11.9', '10/12/2026', 'WOD : nouvelle catégorie « 🪖 Préparation opérationnelle » (style CrossOps) — WOD de référence, 1er RCP, 3e RPIMa, 21e RIMa, 53e RT, BSPP, hommage Matthieu Toinette, 3 séances par niveau et 5 séances sac à dos / sans matériel.'],
   ['11.8', '10/12/2026', 'Kettlebell : nouveau choix de matériel « Kettlebell » séparé des haltères, 3 programmes 100 % kettlebell (Fondations, Force & cardio, Double kettlebell) et créateur de programme compatible. WOD : 40 Hero WODs ajoutés (Kalsu, Hidalgo, Holleyman, Bull, Glen, Arnie, Lumberjack 20, Chad…), soit 92 WOD au total dont 55 Heroes, chacun en 3 versions, et un filtre par niveau.'],
   ['11.7', '10/12/2026', 'Finitions : images pour les 17 exercices de rééducation, muscles ciblés ajoutés (haltérophilie, box jump, rameur…), plus de doublons dans la bibliothèque, boutons et petits textes agrandis pour le doigt et la lecture.'],
   ['11.6', '10/12/2026', 'Audit : correction de plantages rares (profil avec blessure, anciens tests incomplets, programme introuvable), créateur de programme au vouvoiement comme le reste, distances avec virgule (8,0 km), flèches du calendrier lisibles par les lecteurs d’écran.'],
