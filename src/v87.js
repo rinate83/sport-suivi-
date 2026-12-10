@@ -314,7 +314,8 @@ function pbAdd(ti) {
 }
 function pbLaunch() {
   if (S.prog && S.prog.id !== 'pb' && S.prog.done.length && !confirm('Remplacer le programme en cours ? Vos séances déjà faites restent dans l’historique.')) return;
-  S.pb = PB_DRAFT; S.profile.jours = S.pb.A.days.length; S.remind = { time: '18:30', alert: 0, ...(S.remind || {}), days: S.pb.A.days.slice() }; pbInstall(); S.prog = { id: 'pb', start: today(), done: [] }; save(); closeSheet(); go('home'); confetti(80); toast('🛠️ Programme lancé : première séance prête sur l’accueil', 3500);
+  S.pb = PB_DRAFT; S.profile.jours = S.pb.A.days.length; S.remind = { time: '18:30', alert: 0, ...(S.remind || {}), days: S.pb.A.days.slice() }; pbInstall(); S.prog = { id: 'pb', start: today(), done: [] }; save(); go('home'); confetti(80);
+  const nx = nextProgSession(); sheet(`<h2>🛠️ Programme prêt !</h2><p class="mu small">Première séance : <b>${esc(nx ? nx.s.nom : '')}</b>${nx ? ` · ≈ ${realDur(nx.s.items)} min` : ''}. Elle vous attend aussi sur l’accueil.</p><button class="btn pri w" style="min-height:54px;font-size:17px;margin-top:10px" onclick="closeSheet();startProgSession()">${ic('play')}Démarrer la séance maintenant</button><button class="btn ghost w" style="margin-top:8px" onclick="closeSheet()">Plus tard</button>`);
 }
 
 // ---------- programmes existants : remplacements permanents, temps par séance et volume selon le niveau ----------

@@ -52,10 +52,13 @@ function ctCard() {
   if (CT) return `<div class="card" id="ctBox" style="margin-bottom:12px;border-color:rgba(45,212,191,.5)">${ctInner()}</div>`;
   const num = (id, lab, v, st) => `<label class="f" style="margin:0">${lab}<input class="in" id="${id}" type="number" inputmode="decimal" step="${st || 1}" value="${v}"></label>`;
   return `<div class="card" style="margin-bottom:12px"><b>⏳ Minuteur inversé</b><div class="mu tiny" style="margin:2px 0 8px">Réglez la durée, le nombre de répétitions et votre rythme par minute : la voix et un bip vous guident.</div>
-    <div class="grid2">${num('ctK', 'Répétitions (×)', c.k)}${num('ctW', 'Durée de chaque (min)', c.w, 0.25)}${num('ctR', 'Récup entre (min)', c.r, 0.25)}${num('ctS', u.r + ' visé', c.spm)}</div>
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${[[1, 20, 0], [1, 30, 0], [4, 5, 1], [5, 4, 1], [8, 1, 1], [6, 0.5, 0.5]].map(([k, w, r]) => `<button class="btn sm ghost" onclick="$('#ctK').value=${k};$('#ctW').value=${w};$('#ctR').value=${r}">${k > 1 ? k + ' × ' : ''}${w < 1 ? w * 60 + ' s' : w + ' min'}${r ? ' / ' + (r < 1 ? r * 60 + ' s' : r + ' min') : ''}</button>`).join('')}</div>
+    <div class="grid2">${num('ctK', 'Répétitions (×)', c.k)}${num('ctS', u.r + ' visé', c.spm)}
+      <label class="f" style="margin:0">Durée de chaque<button class="in dur-b" style="width:100%" onclick="ctDur('w')">${mmss(Math.round(c.w * 60))}</button><input type="hidden" id="ctW" value="${c.w}"></label>
+      <label class="f" style="margin:0">Récup entre<button class="in dur-b" style="width:100%" onclick="ctDur('r')">${c.r ? mmss(Math.round(c.r * 60)) : 'aucune'}</button><input type="hidden" id="ctR" value="${c.r}"></label></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${[[1, 10, 0], [1, 20, 0], [1, 30, 0], [4, 5, 1], [3, 10, 2], [8, 1, 1], [6, 0.5, 0.5]].map(([k, w, r]) => `<button class="btn sm ghost" onclick="L.ctCfg={...L.ctCfg,k:${k},w:${w},r:${r},spm:+$('#ctS').value||L.ctCfg.spm};renderLive()">${k > 1 ? k + ' × ' : ''}${w < 1 ? w * 60 + ' s' : w + ' min'}${r ? ' / ' + (r < 1 ? r * 60 + ' s' : r + ' min') : ''}</button>`).join('')}</div>
+    <div style="margin-top:10px">${profSvg(ctPh(c))}</div>
     <label class="row" style="gap:8px;margin-top:10px;font-size:13px"><input type="checkbox" id="ctB" ${S.cadBeep === false ? '' : 'checked'} style="width:20px;height:20px;accent-color:var(--ac)"> Bip au rythme visé (${esc(u.r.toLowerCase())})</label>
-    <button class="btn pri w" style="margin-top:10px" onclick="ctGo()">${ic('play')}Lancer le compte à rebours</button>
+    <button class="btn pri w" style="margin-top:10px;min-height:54px;font-size:17px" onclick="ctGo()">${ic('play')}Démarrer : ${c.k > 1 ? c.k + ' × ' : ''}${restTxt(Math.round(c.w * 60))}${c.r && c.k > 1 ? ' / ' + restTxt(Math.round(c.r * 60)) : ''}</button>
     ${done.length ? `<div style="margin-top:10px">${done.map((x, q) => `<div class="row" style="gap:6px;align-items:flex-end;margin-top:6px"><span class="mu tiny" style="flex:1.4">✅ ${x.k > 1 ? x.k + ' × ' : ''}${restTxt(x.w)}${x.r ? ' / ' + restTxt(x.r) : ''}</span>
       <label class="f" style="margin:0;flex:1;font-size:11px">${u.c}<input class="in" style="margin:2px 0 0;padding:6px 8px" type="number" value="${x.cnt ?? ''}" onchange="L.cardio[${q}].cnt=+this.value||null;livePersist()"></label>
       <label class="f" style="margin:0;flex:1;font-size:11px">${u.r.replace(/ \(.*/, '')}<input class="in" style="margin:2px 0 0;padding:6px 8px" type="number" value="${x.spm ?? ''}" onchange="L.cardio[${q}].spm=+this.value||null;livePersist()"></label></div>`).join('')}</div>` : ''}</div>`;
@@ -79,12 +82,13 @@ function ctTick() {
   if (t === 'w' && d >= 60 && Math.ceil(r) === 60 && !CT.m1) { CT.m1 = 1; say('Dernière minute'); } if (Math.ceil(r) > 60) CT.m1 = 0;
   if (r <= 3 && r > 0 && Math.ceil(r) < CT.c3) { CT.c3 = Math.ceil(r); beep(700, 90); }
   if (r <= 0) return ctNext();
+  const pf = $('#ctProf'); if (pf && Math.floor(r) !== CT.lastPf) { CT.lastPf = Math.floor(r); pf.innerHTML = profSvg(CT.ph.map(p => [p[0], p[1]]), CT.ph.slice(0, CT.i).reduce((a, p) => a + p[1], 0) + (d - r), { legend: false }); }
   const el = $('#ctT'); if (el) { el.textContent = mmss(Math.ceil(r)); const b = $('#ctP'); if (b) b.style.width = (100 - r / d * 100) + '%'; } else if (!$('#live')) ctStop();
 }
 function ctInner() {
   const [t, d, q] = CT.ph[CT.i] || ['w', 1, 0], r = Math.max(0, CT.pause ? CT.left / 1000 : (CT.end - Date.now()) / 1000);
   return `<div class="row" style="justify-content:space-between"><b>${t === 'w' ? '🔥 Effort' : '😮‍💨 Récup'}${CT.k > 1 ? ` · ${q + 1}/${CT.k}` : ''}</b>${CT.spm ? `<span class="pill ok">🎵 ${CT.spm} ${esc(CT.u.r.replace(/.*\(|\)/g, '').replace('Coups/min', 'coups/min'))}</span>` : ''}</div>
-    <div class="bigclock" id="ctT" style="color:${t === 'w' ? '#2dd4bf' : '#a3e635'}">${mmss(Math.ceil(r))}</div><div class="pbar"><i id="ctP" style="width:${100 - r / d * 100}%"></i></div>
+    <div class="bigclock" id="ctT" style="color:${t === 'w' ? '#2dd4bf' : '#a3e635'}">${mmss(Math.ceil(r))}</div><div class="pbar"><i id="ctP" style="width:${100 - r / d * 100}%"></i></div><div style="margin-top:8px" id="ctProf">${profSvg(CT.ph.map(p => [p[0], p[1]]), CT.ph.slice(0, CT.i).reduce((a, p) => a + p[1], 0) + (d - r), { legend: false })}</div>
     <div class="grid3" style="margin-top:10px"><button class="btn" onclick="ctPause()">${CT.pause ? ic('play') + 'Reprendre' : '⏸ Pause'}</button><button class="btn" onclick="ctNext()">⏭ Passer</button><button class="btn ghost" onclick="if(confirm('Arrêter le minuteur ?'))ctStop()">⏹ Stop</button></div>`;
 }
 function ctPause() { if (!CT) return; if (CT.pause) { CT.end = Date.now() + CT.left; CT.pause = false; } else { CT.left = CT.end - Date.now(); CT.pause = true; } renderLive(); }

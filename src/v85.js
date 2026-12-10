@@ -27,38 +27,17 @@ function tempoRow(i) {
   const it = L.items[i]; if (!it || !it.sets || it.sets.every(z => z.sec != null)) return '';
   if (!it.tempo) return `<div class="tempo-row"><button class="btn sm ghost" onclick="tempoSet(${i})">🎵 Ajouter un tempo</button></div>`;
   const c = tempoCycle(it.tempo), r = +(it.sets.find(z => !z.done) || it.sets[0] || {}).reps || it.target || 0;
-  return `<div class="tempo-row"><span class="pill ok" onclick="tempoSet(${i})" style="cursor:pointer" title="Changer le tempo">${tempoLabel(it.tempo)}</span><span class="mu tiny">${tempoLabel(it.tempo, 1).replace(/^Tempo [^:]+: /, '')}${r ? ` · ⏱ ${Math.round(r * c)} s sous tension` : ''}</span><button class="btn sm" onclick="tempoGo(${i})">▶ Métronome</button></div>`;
+  return `<div class="tempo-row"><span class="pill ok" onclick="tempoSet(${i})" style="cursor:pointer" title="Changer le tempo">${tempoLabel(it.tempo)}</span><span class="mu tiny">${tempoLabel(it.tempo, 1).replace(/^Tempo [^:]+: /, '')}${r ? ` · ⏱ ${Math.round(r * c)} s sous tension` : ''}</span><button class="btn sm ghost" onclick="tempoHelp('${it.tempo}')" aria-label="Comprendre le tempo">❓</button><button class="btn sm" onclick="tempoGo(${i})">▶ Métronome</button></div>`;
 }
 function tempoSet(i) {
   const it = L.items[i];
   sheet(`<h2>🎵 Tempo · ${esc(mvName(it))}</h2><p class="mu small">4 chiffres : <b>descente</b> · <b>pause en bas</b> · <b>montée</b> · <b>pause en haut</b> (X = explosive). Ex. 3-1-1-0 : 3 s pour descendre, 1 s arrêté en bas, 1 s pour remonter.</p>
     <div class="chips" style="flex-wrap:wrap;margin:8px 0">${TEMPO_PRESETS.map(t => `<button class="chip ${tempoCode(it.tempo) === t ? 'on' : ''}" onclick="tempoPick(${i},'${t}')">${t}</button>`).join('')}<button class="chip" onclick="tempoPick(${i},'')">Aucun</button></div>
+    <button class="btn sm ghost" onclick="tempoHelp(tempoCode($('#tpC').value)||'${tempoCode(it.tempo) || '3-1-1-0'}')">▶ Voir l’animation du tempo</button>
     <label class="f">Ou le vôtre<input class="in" id="tpC" placeholder="3-1-2-0" value="${esc(tempoCode(it.tempo))}"></label><button class="btn pri w" onclick="tempoPick(${i},$('#tpC').value.trim())">Valider</button>
     <p class="mu tiny" style="margin-top:8px">💡 Descente lente (3-4 s) et pauses : contrôle, tendons, technique. Montée explosive (X) : force et vitesse. Au-delà de 10 s par répétition, le muscle progresse moins.</p>`);
 }
 function tempoPick(i, t) { const it = L.items[i]; if (t && !tempoCode(t)) return toast('Format : 4 chiffres séparés par des tirets, ex. 3-1-1-0'); if (t) it.tempo = tempoCode(t); else delete it.tempo; closeSheet(); renderLive(); livePersist(); }
-/* métronome : guide chaque répétition de la prochaine série (bips + voix), puis valide la série */
-let MET = null;
-function tempoGo(i) {
-  const it = L.items[i], j = it.sets.findIndex(z => !z.done); if (j < 0) return toast('Toutes les séries sont faites');
-  const z = it.sets[j], reps = +z.reps || it.target || 8, p = tempoParse(it.tempo || '3-0-1-0'), ph = [['⬇️ Descends', p[0], 520], ['⏸ Pause en bas', p[1], 400], ['⬆️ Monte', p[2], 880], ['⏸ Pause en haut', p[3], 400]].filter(x => x[1] > 0);
-  metStop(); MET = { i, j, reps, rep: 1, ph, k: 0, t0: performance.now() + 3000, tut: reps * p.reduce((a, b) => a + b, 0) };
-  let d = $('#metBar'); if (!d) { d = document.createElement('div'); d.id = 'metBar'; document.body.appendChild(d); }
-  d.className = 'met-bar'; d.innerHTML = `<div class="met-ph" id="metPh">Prêt…</div><div class="met-n" id="metN">3</div><div class="met-sub">${esc(mvName(it))} · série ${j + 1} · ${reps} rép. · ${tempoCode(it.tempo || '3-0-1-0')}</div><button class="btn sm" onclick="metStop()">Arrêter</button>`;
-  if (S.voice !== false) say('Prêt. Trois, deux, un.'); MET.iv = setInterval(metTick, 100);
-}
-function metTick() {
-  if (!MET) return; const now = performance.now();
-  if (now < MET.t0) { const n = Math.ceil((MET.t0 - now) / 1000); if (MET.cd !== n) { MET.cd = n; beep(660, 80); $('#metN').textContent = n; } return; }
-  let el = (now - MET.t0) / 1000, cyc = MET.ph.reduce((a, x) => a + x[1], 0), rep = Math.floor(el / cyc) + 1;
-  if (rep > MET.reps) { const it = L.items[MET.i], z = it.sets[MET.j]; beep(990, 500); if (S.voice !== false) say('Série terminée'); z.tut = Math.round(MET.tut); const { i, j } = MET; metStop(); if (!z.done) toggleSet(i, j); return; }
-  let t = el % cyc, k = 0; while (k < MET.ph.length - 1 && t >= MET.ph[k][1]) { t -= MET.ph[k][1]; k++; }
-  if (rep !== MET.rep || k !== MET.k || !MET.started) { MET.started = 1; MET.rep = rep; MET.k = k; beep(MET.ph[k][2], k === 0 ? 160 : 90); if (S.voice !== false && MET.ph[k][1] >= 2) say(k === 0 ? (rep === MET.reps ? 'Dernière' : String(rep)) : MET.ph[k][0].replace(/^\S+ /, '')); }
-  const e1 = $('#metPh'), e2 = $('#metN'); if (e1) e1.textContent = MET.ph[k][0]; if (e2) e2.textContent = `${rep}/${MET.reps}`;
-  const s = Math.floor(t), last = MET.lastS; if (s !== last) { MET.lastS = s; if (s > 0) beep(300, 30); }
-}
-function metStop() { if (MET) clearInterval(MET.iv); MET = null; const d = $('#metBar'); if (d) d.remove(); }
-
 /* ---------- programmes : isométrie lourde + tempo, selon les tendons à risque ---------- */
 const TISO = { genou: 'squatesp', achille: 'molletisoL', ischio: 'ponthold', coude: 'isowrist', epaule: 'isorotext', adduct: 'copenhague', force: 'isomtp' };
 const SPORT_TENDONS = { foot: ['genou', 'achille', 'adduct'], basket: ['genou', 'achille'], volley: ['genou', 'achille', 'epaule'], hand: ['genou', 'epaule'], rugby: ['ischio', 'genou', 'epaule'],
