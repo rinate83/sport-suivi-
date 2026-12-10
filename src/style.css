@@ -591,3 +591,10 @@ a.btn{color:var(--tx);text-decoration:none}
 .met-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.met-steps span{border:1px solid rgba(127,127,127,.3);border-radius:10px;padding:6px 4px;text-align:center;font-weight:800;font-size:15px;opacity:.6}.met-steps span small{display:block;font-weight:500;font-size:10.5px;color:var(--mu)}
 .met-steps span.on{opacity:1;border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
 .met-demo{display:flex;gap:16px;align-items:stretch;padding:18px 4px}.met-demo .met-track{min-height:170px}
+
+#igate{position:fixed;inset:0;z-index:260;overflow-y:auto;background:radial-gradient(600px 380px at 85% -10%,rgba(var(--acR),.28),transparent 60%),var(--bg)}
+.ig{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 26px) 20px calc(env(safe-area-inset-bottom) + 30px);display:flex;flex-direction:column;gap:10px}
+.ig h1{font-size:24px;line-height:1.2;margin:6px 0 0}.ig p{margin:0;line-height:1.5}
+.ig-step{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:12px 14px;font-size:15.5px;line-height:1.45}
+.ig-step>span{flex:0 0 32px;height:32px;border-radius:50%;background:var(--ac);color:#04110a;font-weight:900;display:grid;place-items:center}
+.ig-arrow{text-align:center;font-size:34px;animation:igb 1.2s ease-in-out infinite}@keyframes igb{50%{transform:translateY(10px)}}

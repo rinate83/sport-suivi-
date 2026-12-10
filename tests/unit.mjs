@@ -659,5 +659,9 @@ await t('durées, courbes de séance et tempo visuel', () => {
   assert.ok(/Rythme/.test(chartBox({ sport: 'ergo', cardio: [{ k: 1, w: 300, r: 0, spm: 24 }, { k: 1, w: 300, r: 0, spm: 27 }] })));
   assert.equal(chartBox({ sport: 'course', dur: 30 }), '');
 });
+await t('installation au premier lancement : proposée sur téléphone avant le profil', () => {
+  assert.equal(typeof installGate, 'function'); assert.equal(typeof needInstall(), 'boolean');
+  const st = S(), was = st.installAsked; st.installAsked = 1; assert.equal(needInstall(), false); st.installAsked = was;
+});
 console.log(`\n${ok} tests réussis`);
 

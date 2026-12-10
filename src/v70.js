@@ -23,6 +23,7 @@ function landingShow(fromProfile) {
     <div class="land-hero"><div class="land-logo">${helmIcon(72)}</div><div class="land-brand land-wm">${WORDMARK}</div>
       <h1>${SLOGAN}</h1><p>${SUB}</p>
       <button class="btn pri land-cta" onclick="landStart()">Commencer gratuitement</button>
+      ${!STANDALONE() && (IOS || ANDROID) ? `<button class="btn w" style="margin-top:8px" onclick="installGate()">📲 Installer sur mon ${IOS ? 'iPhone' : 'téléphone'}</button>` : ''}
       <button class="btn ghost w" style="margin-top:8px" onclick="landClose();syncRestoreForm()">J’ai déjà mes données (code de sauvegarde)</button>
       <div class="land-proof"><span>✅ Gratuit</span><span>✅ Sans compte</span><span>✅ iPhone et Android</span></div></div>
     <h2 class="land-h">Comment ça marche</h2>
@@ -38,7 +39,7 @@ function landingShow(fromProfile) {
 }
 const nExFmt = n => Math.floor(n / 50) * 50 + '+';
 function landClose() { const el = $('#land'); if (el) el.remove(); S.landSeen = 1; save(); document.body.style.overflow = ''; }
-function landStart() { landClose(); if (!(S.health && S.health.done)) onboardStart(); else render(); }
+function landStart() { landClose(); const nb = !(S.health && S.health.done); if (nb && needInstall()) return installGate('onboard'); if (nb) onboardStart(); else render(); }
 function landShare() { const url = location.origin + location.pathname, t = `Bogatyr — ${SLOGAN}`; if (navigator.share) navigator.share({ title: 'Bogatyr', text: t, url }).catch(() => {}); else copyTxt(url, 'Lien copié'); }
 
 // ---------- identité sociale (sans compte) ----------
