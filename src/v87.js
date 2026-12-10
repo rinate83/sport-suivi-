@@ -6,32 +6,32 @@
 
 // ---------- emplacements d’exercices : du meilleur choix au plus simple (filtrés par le matériel) ----------
 const PB_SLOTS = {
-  squat: ['squat', 'squatfront', 'hacksquat', 'beltsquat', 'squath', 'goblet', 'presse', 'squatchaise'],
-  squat2: ['squatfront', 'hacksquat', 'presse', 'goblet', 'squath', 'splitsquat', 'bulgareh', 'bulgare', 'fentes'],
-  legs2: ['presse', 'bulgareh', 'splitsquat', 'fentesmarchees', 'fentes', 'stepup', 'bulgare', 'goblet'],
-  hinge: ['sdt', 'sdthex', 'sdtsumo', 'sdtr', 'sdtrh', 'hipthrust', 'swing', 'pont'],
+  squat: ['squat', 'squatfront', 'hacksquat', 'beltsquat', 'squath', 'goblet', 'presse', 'squatchaise', 'xfrontsquatswithtwokett'],
+  squat2: ['squatfront', 'hacksquat', 'presse', 'goblet', 'squath', 'splitsquat', 'bulgareh', 'bulgare', 'fentes', 'xfrontsquatswithtwokett'],
+  legs2: ['presse', 'bulgareh', 'splitsquat', 'fentesmarchees', 'fentes', 'stepup', 'bulgare', 'goblet', 'xlungepassthrough'],
+  hinge: ['sdt', 'sdthex', 'sdtsumo', 'sdtr', 'sdtrh', 'hipthrust', 'swing', 'pont', 'xkettlebelldeadclean'],
   hinge2: ['sdtr', 'sdtrh', 'goodmorning', 'sdt1j', 'hipthrust', 'pont'],
-  glute: ['hipthrust', 'hipthrustm', 'pontbarre', 'hipthrust1', 'glutepont1', 'pont'],
-  ham: ['legcurl', 'legcurlassis', 'nordic', 'xballlegcurl', 'sdtrh', 'pont'],
+  glute: ['hipthrust', 'hipthrustm', 'pontbarre', 'hipthrust1', 'glutepont1', 'pont', 'swing'],
+  ham: ['legcurl', 'legcurlassis', 'nordic', 'xballlegcurl', 'sdtrh', 'pont', 'swing'],
   legext: ['legext', 'legext1'],
   calf: ['mollets', 'molletsassis', 'molletspresse', 'molletexc'],
-  push: ['dc', 'dch', 'dcmachine', 'pompeleste', 'pompe', 'pompemur'],
-  push2: ['dcincl', 'dih', 'xinclinecablechestpress', 'pompedecl', 'pompe'],
+  push: ['dc', 'dch', 'dcmachine', 'pompeleste', 'pompe', 'pompemur', 'xonearmkettlebellfloorp'],
+  push2: ['dcincl', 'dih', 'xinclinecablechestpress', 'pompedecl', 'pompe', 'xalternatingfloorpress'],
   fly: ['ecarte', 'pecdeck', 'crossbas', 'ecarteh', 'pompearch', 'pompe'],
-  pushv: ['dm', 'dmh', 'dmassis', 'dmmachine', 'landmine', 'pikepush'],
-  pull: ['tractions', 'tracleste', 'tirage', 'tracassist', 'tracmachine', 'tirageserre', 'rowinv'],
-  pull2: ['tirageserre', 'tirage', 'tiragesup', 'pullopoulie', 'tracsup', 'pullover', 'tracneutre'],
-  row: ['rowb', 'pendlay', 'rowT', 'tirhoriz', 'row2h', 'rowh', 'rowinv', 'superman'],
-  row2: ['rowh', 'tirhoriz', 'sealrow', 'rowmachine', 'rowappui', 'row2h', 'rowinv', 'superman'],
-  shoulder: ['elev', 'elevpoulie', 'elev1bras', 'luraise', 'pikepush'],
-  rear: ['facepull', 'oiseau', 'oiseaupoulie', 'oiseaumachine', 'bandpa', 'ytw', 'superman'],
+  pushv: ['dm', 'dmh', 'dmassis', 'dmmachine', 'landmine', 'xtwoarmkettlebellmilita', 'xonearmkettlebellmilita', 'pikepush'],
+  pull: ['tractions', 'tracleste', 'tirage', 'tracassist', 'tracmachine', 'tirageserre', 'rowinv', 'xonearmkettlebellrow'],
+  pull2: ['tirageserre', 'tirage', 'tiragesup', 'pullopoulie', 'tracsup', 'pullover', 'tracneutre', 'xalternatingkettlebellr'],
+  row: ['rowb', 'pendlay', 'rowT', 'tirhoriz', 'row2h', 'rowh', 'rowinv', 'xtwoarmkettlebellrow', 'xonearmkettlebellrow', 'superman'],
+  row2: ['rowh', 'tirhoriz', 'sealrow', 'rowmachine', 'rowappui', 'row2h', 'rowinv', 'xalternatingrenegaderow', 'xonearmkettlebellrow', 'superman'],
+  shoulder: ['elev', 'elevpoulie', 'elev1bras', 'luraise', 'xkettlebellsumohighpull', 'pikepush'],
+  rear: ['facepull', 'oiseau', 'oiseaupoulie', 'oiseaumachine', 'bandpa', 'ytw', 'xkettlebellhalo', 'superman'],
   biceps: ['curlincl', 'curl', 'curlbarre', 'curlez', 'curlpoulie', 'marteau'],
   biceps2: ['marteau', 'curlpupitre', 'curlpoulie', 'curlconc', 'curl'],
-  tri: ['triceps', 'extcorde', 'barrefront', 'exth', 'dips', 'dipsbanc', 'pompediam', 'dipschaise'],
-  tri2: ['exth', 'extcorde', 'dcserre', 'dips', 'kickbackh', 'dipschaise', 'pompediam'],
+  tri: ['triceps', 'extcorde', 'barrefront', 'exth', 'dips', 'dipsbanc', 'pompediam', 'dipschaise', 'xkettlebelloverheadtric'],
+  tri2: ['exth', 'extcorde', 'dcserre', 'dips', 'kickbackh', 'dipschaise', 'pompediam', 'xkettlebelloverheadtric'],
   dips: ['dips', 'dipsmachine', 'dipschaise', 'dipsbanc', 'pompediam'],
-  core: ['gainage', 'roue', 'relevesusp', 'crunchpoulie', 'deadbug', 'releve', 'pallof', 'gainlat'],
-  trap: ['shrugh', 'shrugb', 'ytw', 'tracscap']
+  core: ['gainage', 'roue', 'relevesusp', 'crunchpoulie', 'deadbug', 'releve', 'pallof', 'gainlat', 'kbwindmill'],
+  trap: ['shrugh', 'shrugb', 'ytw', 'tracscap', 'xkettlebellsumohighpull']
 };
 // gênes : exercices retirés d’office (en plus du filtre santé du profil)
 const PB_INJ = {
@@ -244,7 +244,7 @@ function pbDraw() {
   const H = (t, s) => `<h2 style="margin:6px 0 2px">${t}</h2>${s ? `<p class="mu small" style="margin:0">${s}</p>` : ''}`;
   let b = '';
   if (k === 'obj') b = H('Quel est votre objectif principal ?') + pbChips('obj', [['muscle', '💪 Prise de muscle', 'Volume, 6 à 12 répétitions'], ['force', '🏋️ Force', 'Charges lourdes, 3 à 6 répétitions'], ['mixte', '⚡ Muscle + force', 'Les deux, en alternant les blocs'], ['seche', '🔥 Sèche / définition', 'Garder le muscle, plus de répétitions'], ['forme', '🙂 Remise en forme', 'Tout le corps, sans excès']])
-    + `<label class="f" style="margin-top:14px">Matériel</label>` + `<div class="chips" style="flex-wrap:wrap;gap:8px">${[['salle', '🏢 Salle complète'], ['halteres', '🏋️ Haltères / kettlebell'], ['barre', '🪜 Barre de traction'], ['aucun', '🏠 Rien (poids du corps)']].map(([v, l]) => `<button class="chip ${A.mat.includes(v) ? 'on' : ''}" onclick="pbToggle('mat','${v}')">${l}</button>`).join('')}</div>`;
+    + `<label class="f" style="margin-top:14px">Matériel</label>` + `<div class="chips" style="flex-wrap:wrap;gap:8px">${[['salle', '🏢 Salle complète'], ['halteres', '🏋️ Haltères'], ['kb', '🔔 Kettlebell'], ['barre', '🪜 Barre de traction'], ['aucun', '🏠 Rien (poids du corps)']].map(([v, l]) => `<button class="chip ${A.mat.includes(v) ? 'on' : ''}" onclick="pbToggle('mat','${v}')">${l}</button>`).join('')}</div>`;
   else if (k === 'lvl') b = H('Votre niveau', 'Années d’entraînement régulier en musculation.') + pbChips('lvl', [[1, 'Débutant', 'moins d’1 an'], [2, 'Intermédiaire', '1 à 3 ans'], [3, 'Confirmé', '3 à 5 ans'], [4, 'Avancé', 'plus de 5 ans']])
     + `<label class="f" style="margin-top:14px">Vos maxis connus (1 répétition, kg) — facultatif</label><p class="mu tiny" style="margin:0 0 6px">Sert à calculer vos charges dès la 1re séance. Laissez vide si vous ne savez pas : l’appli les déduira de vos séances.</p>
       <div class="grid2">${['squat', 'dc', 'sdt', 'dm'].map(mv => `<label class="f" style="margin:0">${esc(mvName({ mv }))}<input class="in" id="pbrm_${mv}" inputmode="decimal" value="${A.rm[mv] || ''}" placeholder="kg"></label>`).join('')}</div>`;

@@ -73,7 +73,7 @@ function bilansSheet() {
     <button class="li" onclick="pdfSheet()"><span class="em">📄</span><span class="t"><b>Bilan mensuel en PDF</b><small>À garder ou à envoyer à un coach, kiné, médecin</small></span>${ic('right')}</button>`);
 }
 // ---------- S’entraîner : programmes rangés par familles ----------
-const PFAM = [['debut', '🌱 Débuter ou reprendre', ['premiers', 'feminin', 'postpartum', 'remise', 'courir30', 'pdc1']], ['maison', '🏠 À la maison, sans matériel', ['maison', 'pdcx', 'pdc2', 'pdc3', 'gainel']],
+const PFAM = [['debut', '🌱 Débuter ou reprendre', ['premiers', 'feminin', 'postpartum', 'remise', 'courir30', 'pdc1']], ['maison', '🏠 À la maison, sans matériel', ['maison', 'pdcx', 'pdc2', 'pdc3', 'gainel']], ['kb', '🔔 Kettlebell seule', ['kb1', 'kb2', 'kb3']],
   ['muscle', '💪 Muscle et force (salle)', ['fb', 'hb', 'force']], ['poids', '🔥 Perte de poids', ['perte']], ['endu', '🏃 Course, vélo, natation', ['5k', '10k', 'objcourse', 'nage', 'veloP']], ['velo', '🚴 Vélo : 8 objectifs, du débutant à l’élite', ['v_base', 'v_ftp', 'v_vo2', 'v_block', 'v_cyclo', 'v_climb', 'v_tt', 'v_crit']], ['tri', '🏊🚴🏃 Triathlon : du Sprint à l’Ironman', ['tri_S', 'tri_M', 'tri_H', 'tri_IM']],
   ['tendon', '🦴 Tendons solides (prévention)', ['tendons']], ['mob', '🧘 Mobilité, souplesse, dos', ['mob', 'mobfull', 'souple', 'dos']], ['obj', '🎯 Objectifs précis', ['objpompes', 'objtractions']]];
 function progFamilies() {

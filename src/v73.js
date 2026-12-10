@@ -60,7 +60,7 @@ const WODS = [
 ];
 const WLV = { rx: 'Rx (officielle)', sc: 'Allégée', deb: 'Débutant' };
 const WMAT = { barre: 'barre', traction: 'barre de traction', kb: 'kettlebell', rameur: 'rameur', skierg: 'SkiErg', corde: 'corde à sauter', box: 'box', wallball: 'médecine-ball', anneaux: 'anneaux', gilet: 'gilet lesté', banc: 'banc', aucun: 'aucun' };
-const wodMatOk = w => { const M = S.profile.mat || [], sal = M.includes('salle'); return w.mat.every(m => m === 'aucun' || m === 'gilet' || sal || (m === 'kb' && M.includes('halteres')) || (m === 'traction' && M.includes('barre'))); };
+const wodMatOk = w => { const M = S.profile.mat || [], sal = M.includes('salle'); return w.mat.every(m => m === 'aucun' || m === 'gilet' || sal || (m === 'kb' && (M.includes('kb') || M.includes('halteres'))) || (m === 'halteres' && M.includes('halteres')) || (m === 'piscine' && M.includes('piscine')) || (m === 'traction' && M.includes('barre'))); };
 // alerte santé : on cherche dans le texte de la version choisie les mouvements à risque pour les zones protégées
 function wodRisk(w, lv) {
   if (!S.health || !S.health.done) return null; const txt = (w[lv] || []).join(' ').toLowerCase(), Z = healthZones();
@@ -72,14 +72,15 @@ const wodBest = id => { const L = (S.wods || {})[id] || []; if (!L.length) retur
   return L.slice().sort((a, b) => sc(b) - sc(a) || (w.type === 'time' ? (a.sec || 1e9) - (b.sec || 1e9) : (b.v || 0) - (a.v || 0)))[0]; };
 const wodRes = (w, r) => !r ? '' : (w.type === 'time' ? (r.cap ? `limite atteinte (${r.v || 0} rép.)` : fmtClock(r.sec)) : w.type === 'amrap' ? `${r.rounds || 0} tours${r.reps ? ' + ' + r.reps : ''}` : w.type === 'emom' ? `${r.v || 0} min` : `${r.v || 0} ${w.score || 'rép.'}`) + ` · ${r.lv === 'rx' ? 'Rx' : r.lv === 'sc' ? 'allégée' : 'débutant'}`;
 
-let WF = 'all', WQ = '';
+let WF = 'all', WQ = '', WN = 0;
 function vWods() {
   const F = [['all', 'Tous'], ['ok', '✅ Mon matériel'], ...Object.entries(WOD_CAT).map(([k, v]) => [k, v[0] + ' ' + v[1]])];
-  const L = WODS.filter(w => (WF === 'all' || (WF === 'ok' ? wodMatOk(w) : w.cat === WF)) && (!WQ || (w.n + ' ' + w.rx.join(' ')).toLowerCase().includes(WQ.toLowerCase())));
+  const L = WODS.filter(w => (!WN || w.niv === WN) && (WF === 'all' || (WF === 'ok' ? wodMatOk(w) : w.cat === WF)) && (!WQ || (w.n + ' ' + w.rx.join(' ')).toLowerCase().includes(WQ.toLowerCase())));
   const done = Object.keys(S.wods || {}).length;
-  let h = `<h1 class="vt">🔥 WOD</h1><p class="mu small" style="margin:-4px 0 10px">${WODS.length} entraînements célèbres, chacun en 3 versions : officielle, allégée, débutant. ${done ? `${done} déjà réalisé${done > 1 ? 's' : ''}.` : ''}</p>
+  let h = `<h1 class="vt">🔥 WOD · Cross-training</h1><p class="mu small" style="margin:-4px 0 10px">${WODS.length} entraînements célèbres, chacun en 3 versions : officielle, allégée, débutant. ${done ? `${done} déjà réalisé${done > 1 ? 's' : ''}.` : ''}</p>
     <input class="in" placeholder="Rechercher (Fran, Murph, tractions…)" value="${esc(WQ)}" oninput="WQ=this.value;clearTimeout(window.__wq);window.__wq=setTimeout(()=>{render();const i=$('#view input');i&&(i.focus(),i.setSelectionRange(99,99))},250)">
-    <div class="chips" style="flex-wrap:nowrap;overflow-x:auto;margin:10px 0">${F.map(([k, l]) => `<button class="chip ${WF === k ? 'on' : ''}" onclick="WF='${k}';render()">${l}</button>`).join('')}</div>`;
+    <div class="chips" style="flex-wrap:nowrap;overflow-x:auto;margin:10px 0">${F.map(([k, l]) => `<button class="chip ${WF === k ? 'on' : ''}" onclick="WF='${k}';render()">${l}</button>`).join('')}</div>
+    <div class="chips" style="flex-wrap:nowrap;overflow-x:auto;margin:-2px 0 10px">${[[0, 'Tous niveaux'], [1, '● Débutant'], [2, '●● Intermédiaire'], [3, '●●● Confirmé'], [4, '●●●● Élite']].map(([k, l]) => `<button class="chip ${WN === k ? 'on' : ''}" onclick="WN=${k};render()">${l}</button>`).join('')}</div>`;
   const today_ = typeof wodOfDay === 'function' ? wodOfDay() : WODS[Math.floor(Date.now() / 864e5) % WODS.length];
   if (WF === 'all' && !WQ) h += `<div class="card" style="border-color:rgba(249,115,22,.55);cursor:pointer" onclick="wodSheet('${today_.id}')"><div class="mu tiny">WOD DU JOUR</div><b style="font-size:20px">${WOD_TYPE[today_.type][0]} ${today_.n}</b><div class="mu small">${esc(today_.rx.slice(0, 3).join(' · '))}</div></div>`;
   const cats = WF === 'all' || WF === 'ok' ? Object.keys(WOD_CAT) : [WF];

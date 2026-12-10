@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '11.7', APP_DATE = '2026-12-05';
+const APP_VERSION = '11.8', APP_DATE = '2026-12-05';
 const CHANGELOG = [
+  ['11.8', '10/12/2026', 'Kettlebell : nouveau choix de matériel « Kettlebell » séparé des haltères, 3 programmes 100 % kettlebell (Fondations, Force & cardio, Double kettlebell) et créateur de programme compatible. WOD : 40 Hero WODs ajoutés (Kalsu, Hidalgo, Holleyman, Bull, Glen, Arnie, Lumberjack 20, Chad…), soit 92 WOD au total dont 55 Heroes, chacun en 3 versions, et un filtre par niveau.'],
   ['11.7', '10/12/2026', 'Finitions : images pour les 17 exercices de rééducation, muscles ciblés ajoutés (haltérophilie, box jump, rameur…), plus de doublons dans la bibliothèque, boutons et petits textes agrandis pour le doigt et la lecture.'],
   ['11.6', '10/12/2026', 'Audit : correction de plantages rares (profil avec blessure, anciens tests incomplets, programme introuvable), créateur de programme au vouvoiement comme le reste, distances avec virgule (8,0 km), flèches du calendrier lisibles par les lecteurs d’écran.'],
   ['11.5', '10/12/2026', 'Blessures précises : 47 blessures du sport au choix dans le profil santé (LCA, ménisque, tendinite rotulienne ou d’Achille, entorse, fasciite, périostite, fracture de fatigue, ischios, pubalgie, prothèses, lombalgie, hernie discale, sciatique, coiffe des rotateurs, luxation d’épaule, tennis elbow, canal carpien, diastasis…). Pour chacune : exercices déconseillés retirés et remplacés, course remplacée par vélo ou natation tant que l’impact est déconseillé, 1 à 2 exercices de soin ajoutés aux séances, conseil clé et programme de rééducation conseillé. Le créateur de programme en tient compte.'],

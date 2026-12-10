@@ -9,9 +9,10 @@ function matOk(m) {
   if (M.includes('salle')) return true;
   const free = /^(aucun|tapis|mur|chaise|sol|marche|poids léger|mains|banc)\b/.test(t) && !/barre(?! fixe)|machine|poulie|rack/.test(t);
   if (free) return true;
-  if (M.includes('halteres') && /haltère|kettlebell|bouteille/.test(t) && !/poulie|machine|barre \+|rack/.test(t)) return true;
+  if (M.includes('halteres') && /haltère|bouteille/.test(t) && !/poulie|machine|barre \+|rack/.test(t)) return true;
+  if (M.includes('kb') && /kettlebell/.test(t) && !/poulie|machine|barre \+|rack/.test(t)) return true;
   if (M.includes('barre') && /barre fixe|barres parallèles/.test(t)) return true;
-  if (/élastique|mini-bande/.test(t) && M.includes('halteres')) return true;
+  if (/élastique|mini-bande/.test(t) && (M.includes('halteres') || M.includes('kb')) && (!/barre fixe/.test(t) || M.includes('barre'))) return true;
   return false;
 }
 
@@ -40,7 +41,7 @@ function dayPlan(min) {
   items.sort((a, b) => isPoly(mvById(b)) - isPoly(mvById(a)));
   out.s = { sport: 'muscu', nom: `Séance du jour · ${T} min`, items: items.map(id => { const it = newItem0(id); if (T <= 20) it.sets = it.sets.slice(0, 2); if (R.score < 60) it.sets = it.sets.slice(0, Math.max(2, it.sets.length - 1)); return it; }) };
   out.why.push(`Muscles les moins travaillés cette semaine : ${need.slice(0, 3).map(([g]) => ZN[g[0]]).join(', ')}.`);
-  out.why.push(`Objectif ${O.n} · ${T} min · matériel : ${(P.mat || ['aucun']).join(', ').replace('aucun', 'sans matériel').replace('halteres', 'haltères').replace('barre', 'barre de traction')}.`);
+  out.why.push(`Objectif ${O.n} · ${T} min · matériel : ${(P.mat || ['aucun']).join(', ').replace('aucun', 'sans matériel').replace('halteres', 'haltères').replace(/\bkb\b/, 'kettlebell').replace('barre', 'barre de traction')}.`);
   if (R.score < 60) out.why.push(`Forme ${R.score}/100 : une série de moins par exercice.`);
   return out;
 }
