@@ -37,6 +37,7 @@ const fold = (k, title, sub, body) => `<details class="fold" ${OPEN[k] ? 'open' 
 function vProfil() {
   const P = profilSegs();
   $('#view').innerHTML = P.head + P.sante + P.moi + P.entr
+    + `<button class="li" style="margin-top:12px" onclick="whereSheet()"><span class="em">🧭</span><span class="t"><b>Où trouver quoi ?</b><small>Le plan de l’appli, en un écran</small></span>${ic('right')}</button>`
     + `<h3 class="sec">Réglages</h3>`
     + fold('reg', '⚙️ Affichage et séance', 'Couleur de l’appli, voix, grand affichage, RIR, séances par jour', (P.theme || '') + P.affich + P.motiv + perDaySetting() + `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="shortcutsSheet()">📲 Raccourcis iPhone</button><button class="btn" onclick="offlineSheet()">📶 Photos hors ligne</button></div>`)
     + fold('rap', '🔔 Rappels et partenaire', 'Jours et heure de séance, s’entraîner à deux', P.rappels + P.duo)
@@ -51,15 +52,15 @@ function goFold(k) { OPEN[k] = true; FOLDGO = k; go('profil'); }
 let FOLDGO = null;
 function foldScroll() { if (!FOLDGO) return; const k = FOLDGO; FOLDGO = null; setTimeout(() => { const d = document.querySelector(`details[ontoggle*="'${k}'"]`); if (d) d.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); }
 // ---------- Progrès ----------
-let progT = 'apercu';
+let progT = 'apercu', trT = 'go';
 function vProgres() {
-  if (route.t) { progT = route.t; delete route.t; } if (progT === 'succes') { progT = 'apercu'; OPEN.succes = true; }
-  const T = [['apercu', 'Aperçu'], ['sports', 'Sports'], ['corps', 'Corps & tests'], ['amis', 'Amis & défis']];
+  if (route.t) { progT = route.t; delete route.t; } if (progT === 'succes') { progT = 'apercu'; OPEN.succes = true; } if (progT === 'sports') progT = 'histo';
+  const T = [['apercu', 'Aperçu'], ['histo', 'Historique'], ['corps', 'Corps & tests'], ['amis', 'Amis']];
   let h = `<h1 class="vt">Progrès</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
-  const P = progT === 'sports' || progT === 'amis' ? null : profilSegs();
+  const P = progT === 'histo' || progT === 'amis' ? null : profilSegs();
   if (progT === 'apercu') h += rankCard() + `<div class="grid2" style="margin:12px 0"><button class="btn" onclick="go('charges')">📈 Mes charges</button><button class="btn" onclick="bilansSheet()">📊 Bilans & PDF</button></div>`
     + goalsCard() + P.goals + muscleMapCard() + `<h3 class="sec">💪 Mes progrès</h3><div class="card">${progHtml()}</div>` + fold('succes', '🏅 Succès, badges et rangs', 'Ce que vous avez débloqué', P.succes);
-  else if (progT === 'sports') h += vSports();
+  else if (progT === 'histo') h += histHtml();
   else if (progT === 'corps') h += `<div class="grid2" style="margin:12px 0"><button class="btn" onclick="startTest()">🧪 Test de capacités</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button></div>` + P.tests + P.corps;
   else h += amisHtml() + `<h3 class="sec">Mon profil, mon coach</h3>` + socialSection() + `<button class="li" style="margin-top:8px" onclick="go('defis')"><span class="em">🔗</span><span class="t"><b>Défis par lien</b><small>Sans compte : un lien qui circule entre amis</small></span>${ic('right')}</button>`;
   $('#view').innerHTML = h;
@@ -93,9 +94,15 @@ function trainTools() {
 }
 function vProgrammes() {
   const parts = progRaw().split(/<!--§(\w+)-->/), P = {}; for (let i = 1; i < parts.length; i += 2) P[parts[i]] = parts[i + 1];
-  let h = `<h1 class="vt">S’entraîner</h1>` + startGrid();
-  h += S.prog ? P.encours : (S.tests.length ? '' : P.test) + P.rec;
-  h += `<h3 class="sec">Trouver un programme</h3>` + P.custom + progFamilies() + P.sports;
-  h += `<h3 class="sec">Outils</h3>` + trainTools();
+  if (route.t) { trT = route.t; delete route.t; }
+  const T = [['go', '▶️ Démarrer'], ['prog', '📋 Programmes'], ['tools', '🧰 Outils']];
+  let h = `<h1 class="vt">S’entraîner</h1>${trainSearch()}<div class="seg">${T.map(([k, l]) => `<button class="${trT === k ? 'on' : ''}" onclick="trT='${k}';render();window.scrollTo(0,0)">${l}</button>`).join('')}</div>`;
+  if (trT === 'go') {
+    h += startGrid() + (S.prog ? P.encours : (S.tests.length ? '' : P.test) + P.rec);
+    h += S.prog ? '' : `<button class="li" style="margin-top:10px" onclick="trT='prog';render()"><span class="em">📋</span><span class="t"><b>Choisir ou créer un programme</b><small>Plus de 60 programmes, ou le vôtre en 10 questions</small></span>${ic('right')}</button>`;
+    const tp = (S.templates || []).slice(-4).reverse();
+    if (tp.length) h += `<h3 class="sec">Mes séances types</h3>` + tp.map(t => `<button class="li" onclick="startLive(JSON.parse(JSON.stringify(S.templates.find(x=>x.id==='${t.id}'))))"><span class="em">${(SPORTS[t.sport] || SPORTS.autre).ic}</span><span class="t"><b>${esc(t.nom)}</b><small>${(t.items || []).length} exercices</small></span>${ic('play')}</button>`).join('');
+  } else if (trT === 'prog') h += P.custom + `<h3 class="sec">Programmes tout prêts</h3>` + progFamilies() + P.sports;
+  else h += trainTools() + `<h3 class="sec">Séances guidées</h3><div class="tools">${[['🔥', 'Abdos 8 min', 'guidé à la voix', 'abdosSheet()'], ['🚣', 'Rameur', 'coups / min, minuteur', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})"], ['🧘', 'Mobilité', 'programmes', "trT='prog';OPEN.pf_mob=true;render()"]].map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${s}</small></button>`).join('')}</div>`;
   $('#view').innerHTML = h;
 }

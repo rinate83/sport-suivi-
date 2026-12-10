@@ -1262,19 +1262,6 @@ function tplEdit(id) { const t = S.templates.find(x => x.id === id); if (!t) ret
 function replay(id) { const s = S.sessions.find(x => x.id === id); closeSheet(); startLive(toTemplate(s, s.nom || SPORTS[s.sport].nom)); }
 
 // ===================== + : DÉMARRER / ENREGISTRER =====================
-function plusMenu() {
-  const nx = nextProgSession();
-  sheet(`<h2>Que voulez-vous faire ?</h2>
-    <h3 class="sec" style="margin-top:6px">Commencer maintenant</h3>
-    ${nx ? `<button class="li" onclick="closeSheet();startProgSession()"><span class="em">📋</span><span class="t"><b>Séance du programme</b><small>${esc(nx.s.nom)}</small></span>${ic('right')}</button>` : ''}
-    <button class="li" onclick="startPicker()"><span class="em">▶️</span><span class="t"><b>Séance libre</b><small>Chrono, séries, minuteur de repos</small></span>${ic('right')}</button>
-    <button class="li" onclick="gpsSheet()"><span class="em">🛰️</span><span class="t"><b>Sortie GPS</b><small>Course, vélo, marche : tracé et vitesse en direct</small></span>${ic('right')}</button>
-    <h3 class="sec">Enregistrer</h3>
-    <button class="li" onclick="closeSheet();logForm()"><span class="em">✍️</span><span class="t"><b>Une séance déjà faite</b><small>Course, vélo, natation, sport collectif…</small></span>${ic('right')}</button>
-    <button class="li" onclick="quickLog()"><span class="em">🎙️</span><span class="t"><b>En la racontant</b><small>Dictée ou texte : « squat 3 séries de 10 »</small></span>${ic('right')}</button>
-    <button class="li" onclick="closeSheet();mesStart()"><span class="em">⚖️</span><span class="t"><b>Pesée et mensurations</b><small>Poids, tour de taille, photo</small></span>${ic('right')}</button>
-    <button class="li" onclick="fcRestSheet()"><span class="em">💓</span><span class="t"><b>Pouls au repos</b><small>Au réveil, sur 1 minute</small></span>${ic('right')}</button>`);
-}
 function startPicker(k) {
   if (!k) return sheet(`<h2>Quel sport ?</h2><div class="sports" style="margin-top:12px">${Object.keys(SPORTS).map(s => `<button class="sp" style="--c:${SPORTS[s].c}" onclick="startPicker('${s}')"><span class="e">${SPORTS[s].ic}</span><b>${SPORTS[s].nom}</b></button>`).join('')}</div>`);
   const tpl = S.templates.filter(t => t.sport === k), sp = SPORTS[k];
