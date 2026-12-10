@@ -213,7 +213,7 @@ function hcSports(y, m) {
   L.forEach(s => { const o = by[s.sport] = by[s.sport] || { n: 0, min: 0, km: 0 }; o.n++; o.min += +s.dur || 0; o.km += distKm(s); });
   const E = Object.entries(by).sort((p, q) => q[1].min - p[1].min), mx = Math.max(1, ...E.map(e => e[1].min));
   if (!E.length) return '<div class="mu small" style="padding:30px 0;text-align:center">Aucune séance ce mois-ci.</div>';
-  return E.map(([k, o]) => { const sp = SPORTS[k] || SPORTS.autre; return `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>${sp.ic} ${esc(sp.nom)}</b><span class="mu small">${o.n} séance${o.n > 1 ? 's' : ''} · ${hmin(o.min)}${o.km ? ' · ' + o.km.toFixed(1) + ' km' : ''}</span></div>${hcBar(o.min, mx, sp.c)}</div>`; }).join('')
+  return E.map(([k, o]) => { const sp = SPORTS[k] || SPORTS.autre; return `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>${sp.ic} ${esc(sp.nom)}</b><span class="mu small">${o.n} séance${o.n > 1 ? 's' : ''} · ${hmin(o.min)}${o.km ? ' · ' + o.km.toFixed(1).replace('.', ',') + ' km' : ''}</span></div>${hcBar(o.min, mx, sp.c)}</div>`; }).join('')
     + `<div class="mu tiny" style="margin-top:8px">Part du temps : ${E.map(([k, o]) => `${(SPORTS[k] || SPORTS.autre).ic} ${Math.round(o.min / Math.max(1, E.reduce((x, e) => x + e[1].min, 0)) * 100)} %`).join(' · ')}</div>`;
 }
 function hcWeeks(y, m) {
@@ -255,7 +255,7 @@ function hcTrends(y, m) {
       <div class="kpi"><b>${rpe.length ? avg(rpe.map(s => +s.rpe)).toFixed(1) + '/10' : '—'}</b><div class="mu tiny">effort moyen ressenti</div></div>
       <div class="kpi"><b>${prs || '—'}</b><div class="mu tiny">record${prs > 1 ? 's' : ''} battu${prs > 1 ? 's' : ''} ce mois</div></div>
       <div class="kpi"><b>${long ? hmin(+long.dur || 0) : '—'}</b><div class="mu tiny">plus longue séance${long ? ' · ' + (SPORTS[long.sport] || SPORTS.autre).ic : ''}</div></div>
-      ${far && distKm(far) ? `<div class="kpi" style="grid-column:1/-1"><b>${distKm(far).toFixed(1)} km</b><div class="mu tiny">plus longue distance · ${(SPORTS[far.sport] || SPORTS.autre).ic} ${esc(far.nom || '')}</div></div>` : ''}</div>`;
+      ${far && distKm(far) ? `<div class="kpi" style="grid-column:1/-1"><b>${distKm(far).toFixed(1).replace('.', ',')} km</b><div class="mu tiny">plus longue distance · ${(SPORTS[far.sport] || SPORTS.autre).ic} ${esc(far.nom || '')}</div></div>` : ''}</div>`;
 }
 
 // ---------- même charge depuis des semaines alors que tout est réussi : il faut augmenter ----------
