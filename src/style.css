@@ -606,3 +606,11 @@ a.btn{color:var(--tx);text-decoration:none}
 
 /* v11.10 — barre de navigation toujours collée en bas (iPhone) */
 .nav{transform:translateZ(0);-webkit-transform:translateZ(0);will-change:transform;backface-visibility:hidden}
+/* v11.11 — carrousel d'accueil : même hauteur pour chaque diapo, calendrier compact */
+.hcar{height:348px}.hcar>.hcs{height:100%;overflow:hidden;display:flex;flex-direction:column;padding:10px 12px}
+.hcs .cal-h{margin-bottom:2px}.hcs .cal-h button{width:32px;height:32px;border-radius:10px}
+.hcs .cal{gap:3px}.hcs .cal .dn{font-size:11px;padding:1px 0}
+.hcs .cal .d{aspect-ratio:auto;height:30px;border-radius:8px;padding:2px 1px;font-size:12px;justify-content:center;gap:1px}
+.hcs .cal .d .dots{min-height:4px}.hcs .cal .d .dots i{width:4px;height:4px}.hcs .legend{display:none}
+.hc-1l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc-k3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.hc-k3 .kpi{padding:8px 6px;text-align:center}.hc-k3 .kpi b{font-size:15px}

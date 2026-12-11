@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '11.10', APP_DATE = '2026-12-05';
+const APP_VERSION = '11.11', APP_DATE = '2026-12-05';
 const CHANGELOG = [
+  ['11.11', '11/12/2026', 'Accueil : le carrousel retrouve une hauteur fixe, identique pour chaque diapo, avec un calendrier plus compact et des diapos resserrées (tendances, progrès) pour que tout tienne sans espace perdu.'],
   ['11.10', '11/12/2026', 'Accueil : le carrousel ne fait plus sauter la page quand on glisse (la hauteur s’ajuste une fois le geste terminé, plus de défilement vertical piégé dedans) et la barre du bas reste bien fixée sur iPhone.'],
   ['11.9', '10/12/2026', 'WOD : nouvelle catégorie « 🪖 Préparation opérationnelle » (style CrossOps) — WOD de référence, 1er RCP, 3e RPIMa, 21e RIMa, 53e RT, BSPP, hommage Matthieu Toinette, 3 séances par niveau et 5 séances sac à dos / sans matériel.'],
   ['11.8', '10/12/2026', 'Kettlebell : nouveau choix de matériel « Kettlebell » séparé des haltères, 3 programmes 100 % kettlebell (Fondations, Force & cardio, Double kettlebell) et créateur de programme compatible. WOD : 40 Hero WODs ajoutés (Kalsu, Hidalgo, Holleyman, Bull, Glen, Arnie, Lumberjack 20, Chad…), soit 92 WOD au total dont 55 Heroes, chacun en 3 versions, et un filtre par niveau.'],
