@@ -212,9 +212,9 @@ function mgHide() { S.manga = false; save(); render(); toast('Bannières masqué
 function homeBanner() {
   if (S.manga === false) return '';
   const done = S.sessions.some(x => x.date === today()), planned = plannedMap().has(today());
-  const streak = (() => { let n = 0; const d = new Date(); if (!S.sessions.some(x => x.date === ymd(d))) d.setDate(d.getDate() - 1); while (S.sessions.some(x => x.date === ymd(d))) { n++; d.setDate(d.getDate() - 1); } return n; })();
+  const st = streak();
   // la grande affiche « VICTOIRE » ne s’affiche qu’un moment ; ensuite on revient à l’affiche du jour
-  if (done && mgIdx == null && S.vicSeen !== today()) { clearTimeout(window.__vic); window.__vic = setTimeout(() => { S.vicSeen = today(); save(); }, 8000); return bogB(['VICTOIRE', streak > 1 ? `${streak} jours d’affilée. Rien ne peut t’arrêter !` : 'Séance faite aujourd’hui. Bravo, bogatyr.'], { tag: 'AUJOURD’HUI ✓', click: 'nextBanner()' }); }
+  if (done && mgIdx == null && S.vicSeen !== today()) { clearTimeout(window.__vic); window.__vic = setTimeout(() => { S.vicSeen = today(); save(); }, 8000); return bogB(['VICTOIRE', st > 1 ? `${st} jours d’affilée. Rien ne peut t’arrêter !` : 'Séance faite aujourd’hui. Bravo, bogatyr.'], { tag: 'AUJOURD’HUI ✓', click: 'nextBanner()' }); }
   if (!planned && (S.prog || (S.remind && S.remind.days.length)) && mgIdx == null) return bogA(BOG_PROV[4], { tag: 'JOUR DE REPOS', click: 'nextBanner()' });
   const i = mgIdx == null ? Math.floor(Date.now() / 864e5) : mgIdx;
   return bogOfDay(i, { click: 'nextBanner()' });

@@ -22,7 +22,8 @@ async def main():
     for v, pr in [('home', {}), ('programmes', {'t': 'go'}), ('sports', {'t': 'apercu'}), ('sports', {'t': 'histo'}), ('profil', {}), ('sport', {'sp': 'muscu'})]:
       ms = await pg.evaluate(f"(()=>{{const R=[];for(let i=0;i<5;i++){{const t=performance.now();go('{v}',{json.dumps(pr)});R.push(performance.now()-t)}}R.sort((a,b)=>a-b);return Math.round(R[2])}})()")
       res[f'affichage {v} {pr.get("t", pr.get("sp", ""))}'.strip() + ' (ms)'] = ms
-    res['enregistrement (ms)'] = await pg.evaluate("(()=>{const R=[];for(let i=0;i<5;i++){const t=performance.now();saveNow();R.push(performance.now()-t)}R.sort((a,b)=>a-b);return Math.round(R[2]*10)/10})()")
+    res["données sauvegardées (Ko)"] = await pg.evaluate("Math.round(JSON.stringify(S).length/1024)")
+    res["enregistrement (ms)"] = await pg.evaluate("(()=>{const R=[];for(let i=0;i<5;i++){const t=performance.now();saveNow();R.push(performance.now()-t)}R.sort((a,b)=>a-b);return Math.round(R[2]*10)/10})()")
     res['taille index.html (Ko)'] = os.path.getsize(os.path.join(ROOT, 'index.html')) // 1024
     for k, v in res.items(): print(f'{k:32} {v}')
     await b.close()

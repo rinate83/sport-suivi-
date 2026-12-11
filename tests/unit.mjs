@@ -738,5 +738,12 @@ await t('v12.2 : favoris, saisie express, 3 questions, refaire, matériel', () =
   assert.ok(typeof monthLine() === 'string' && typeof staleCard() === 'string');
   st.sessions = sv.s; st.favs = sv.f; st.profile.mat = sv.m;
 });
+await t('ménage : calculs mémorisés mis à jour après un enregistrement, format fr, recherche', () => {
+  const st = S(), sv = st.sessions; st.sessions = [];
+  const a = weekStats().n; st.sessions.push({ id: 'mm1', date: today(), sport: 'course', dur: 30, dist: 5 }); save(); assert.equal(weekStats().n, a + 1);
+  st.sessions[0].dur = 40; save(); assert.equal(weekStats().min, 40, 'recalculé après save()');
+  assert.equal(fr(8, 1), '8,0'); assert.equal(fr(2.345, 2), '2,35'); assert.equal(norm('Élévation'), 'elevation');
+  st.sessions = sv; save();
+});
 console.log(`\n${ok} tests réussis`);
 

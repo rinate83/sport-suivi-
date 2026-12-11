@@ -1,3 +1,5 @@
+// cache des calculs lourds (voir fonctions/progres.js) — déclaré en premier car save() le vide
+const MEMO = { k: null };
 // ===================== SPORTS =====================
 const SPORTS = {
   course:   { nom: 'Course à pied', ic: '🏃', c: '#22c55e', kind: 'cardio', dist: 'km', deniv: true },

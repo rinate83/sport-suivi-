@@ -284,7 +284,7 @@ function kcalInfo() {
     <p class="mu small">Poids utilisé : <b>${bodyKg() || 70} kg</b>${bodyKg() ? '' : ' (par défaut — indiquez votre poids dans « Corps » pour être plus juste)'}.</p>
     <p class="mu small">⚠️ C’est une estimation brute (elle inclut ce que vous auriez dépensé au repos) : comptez ±20–30 % selon la personne. Utile pour comparer vos semaines, pas pour compter au gramme près.</p>`);
 }
-function weekStats(off = 0) {
+function weekStats0(off = 0) {
   const a = monday(new Date()); a.setDate(a.getDate() + 7 * off); const b = new Date(a); b.setDate(b.getDate() + 7);
   const L = S.sessions.filter(x => { const d = parseD(x.date); return d >= a && d < b; });
   return { L, n: L.length, min: L.reduce((s, x) => s + (+x.dur || 0), 0), km: L.reduce((s, x) => s + distKm(x), 0), kcal: L.reduce((s, x) => s + kc(x), 0), days: new Set(L.map(x => x.date)).size, a };
@@ -440,7 +440,7 @@ function musclesOf(mv) {
   const hits = MUSC.map(([g, re]) => { const x = m.mu.search(re); return x >= 0 ? [g, x] : null; }).filter(Boolean).sort((a, b) => a[1] - b[1]);
   return hits.map(([g], k) => [g, k === 0 ? 1 : .5]);
 }
-function sessStats(s) {
+function sessStats0(s) {
   const items = (s.items || []).filter(it => it.sets.some(z => z.done)), W = [], st = { items: [], prs: [], musc: {}, effect: { Force: 0, Hypertrophie: 0, Endurance: 0, Isométrie: 0 } };
   let planned = 0, done = 0;
   (s.items || []).forEach(it => it.sets.forEach(z => { if (z.w !== 'E') { planned++; if (z.done) done++; } }));
@@ -483,10 +483,17 @@ function sessStats(s) {
   st.tips = sessTips(s, st);
   return st;
 }
-function weekMuscles(s) {
+function weekMuscles0(s) {
   const a = monday(parseD(s.date || today())), out = {};
   S.sessions.concat(S.sessions.includes(s) ? [] : [s]).forEach(x => { if (!x.items || parseD(x.date || today()) < a) return; x.items.forEach(it => it.sets.forEach(z => { if (z.done && z.w !== 'E') musclesOf(it.mv).forEach(([g, w]) => out[g] = (out[g] || 0) + w); })); });
   return out;
 }
 function progSessions(p) { return p.weeks ? p.weeks.flat() : Array.from({ length: p.sem }, (_, w) => p.seances.map((s, i) => ({ ...s, nom: `Sem. ${w + 1} · ${s.nom}`, key: `${w}-${i}`, week: w + 1 }))).flat().map((s, i) => ({ ...s, key: s.key || String(i) })); }
 function bodyChart() { const c = $('#bodyChart'); if (!c) return; const B = [...S.body].filter(b => b[bodyM] != null && b[bodyM] !== '').sort((a, b) => a.date.localeCompare(b.date)); drawLine(c, B.map(b => [b.date, +b[bodyM]]), '#22c55e', false, true); }
+
+// ---- calculs mémorisés : recalculés seulement quand les données changent (nouvel enregistrement, autre jour) ----
+// (sur un historique de 600 séances, l’accueil et Progrès refaisaient ces calculs des centaines de fois à chaque affichage)
+function memoFresh() { const k = (S._ts || 0) + '|' + S.sessions.length + '|' + today(); if (MEMO.k !== k || MEMO.S !== S) Object.assign(MEMO, { k, S, ss: new WeakMap(), wm: new WeakMap(), ws: new Map() }); return MEMO; }
+function sessStats(s) { if (!s || !S.sessions.includes(s)) return sessStats0(s); const M = memoFresh(); let v = M.ss.get(s); if (!v) M.ss.set(s, v = sessStats0(s)); return v; }
+function weekMuscles(s) { if (!s || !S.sessions.includes(s)) return weekMuscles0(s); const M = memoFresh(); let v = M.wm.get(s); if (!v) M.wm.set(s, v = weekMuscles0(s)); return v; }
+function weekStats(off = 0) { const M = memoFresh(); let v = M.ws.get(off); if (!v) M.ws.set(off, v = weekStats0(off)); return v; }
