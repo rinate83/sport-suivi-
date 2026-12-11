@@ -208,28 +208,6 @@ function streak() {
   const days = new Set(S.sessions.map(x => x.date)); let d = new Date(); if (!days.has(ymd(d))) d.setDate(d.getDate() - 1);
   let n = 0; while (days.has(ymd(d))) { n++; d.setDate(d.getDate() - 1); } return n;
 }
-// ===================== ACCUEIL : RÉCAP + CALENDRIER =====================
-// ===================== BANNIÈRES MANGA (dessins originaux) =====================
-// silhouette « encrée » : membres épais à bouts ronds, contour blanc façon case de manga
-function mgFig(p, props = '') {
-  const L = (a, b, c) => `M${a[0]} ${a[1]}L${b[0]} ${b[1]}${c ? `L${c[0]} ${c[1]}` : ''}`;
-  const limbs = [L(p.sh, p.e1, p.h1), L(p.sh, p.e2, p.h2), L(p.hip, p.k1, p.f1), L(p.hip, p.k2, p.f2)].join('');
-  const torso = L(p.sh, p.hip);
-  const fist = (h, r = 8) => `<circle cx="${h[0]}" cy="${h[1]}" r="${r}"/>`;
-  const body = (col, w, hr) => `<g stroke="${col}" fill="${col}" stroke-linecap="round" stroke-linejoin="round"><path d="${torso}" stroke-width="${w + 10}" fill="none"/><path d="${limbs}" stroke-width="${w}" fill="none"/><circle cx="${p.head[0]}" cy="${p.head[1]}" r="${hr}"/>${fist(p.h1, w / 2 + 2)}${fist(p.h2, w / 2 + 2)}</g>`;
-  const burst = Array.from({ length: 28 }, (_, i) => { const r = i % 2 ? 62 : 96, t = i / 28 * Math.PI * 2; return `${(100 + r * Math.cos(t)).toFixed(1)},${(104 + r * Math.sin(t) * .9).toFixed(1)}`; }).join(' ');
-  return `<polygon points="${burst}" fill="var(--mc)" opacity=".28" stroke="#0b0b0f" stroke-width="2.5" stroke-linejoin="round"/>${props}${body('#fff', 22, 19)}${body('#0b0b0f', 14, 15)}`;
-}
-function mangaBanner(b, opt = {}) {
-  const sub = opt.sub || b.s, tag = opt.tag || '';
-  return `<div class="manga ${opt.cls || ''}" style="--mc:${b.c}" ${opt.click ? `onclick="${opt.click}"` : ''}>
-    <div class="mg-lines"></div><div class="mg-dots"></div>
-    <div class="mg-sfx">${b.sfx}</div>
-    <svg class="mg-fig" viewBox="0 0 200 200" aria-hidden="true">${mgFig(MG_POSE[b.pose], MG_PROPS[b.pose] || '')}</svg>
-    <div class="mg-txt">${tag ? `<span class="mg-tag">${tag}</span>` : ''}<b>${esc(b.t)}</b><small>${esc(sub)}</small></div>
-    ${opt.click ? `<button class="mg-x" aria-label="Masquer les bannières" onclick="event.stopPropagation();mgHide()">✕</button>` : ''}
-  </div>`;
-}
 function mgHide() { S.manga = false; save(); render(); toast('Bannières masquées · réactivables dans Profil › Réglages'); }
 function homeBanner() {
   if (S.manga === false) return '';
@@ -244,14 +222,6 @@ function homeBanner() {
 function nextBanner() {
   haptic(10); mgIdx = (mgIdx == null ? Math.floor(Date.now() / 864e5) : mgIdx) + 1;
   const el = $('#view .bog'); if (el) { el.outerHTML = bogOfDay(mgIdx, { click: 'nextBanner()', cls: 'slam' }); }
-}
-// écran plein « coup de manga » : départ de séance, record
-function mangaSplash(kind, sub, ms = 1500) {
-  if (S.manga === false || S.calm) return;
-  const d = document.createElement('div'); d.className = 'mg-splash';
-  d.innerHTML = mangaBanner(MG_SPECIAL[kind], { cls: 'slam big', sub: sub || MG_SPECIAL[kind].s });
-  document.body.appendChild(d); haptic([20, 30, 40]);
-  setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 350); }, ms);
 }
 function readyToday() { const r = (S.ready || {})[today()]; if (!r) return null; const v = READY_Q.map(([k]) => r[k] || 3), avg = v.reduce((a, b) => a + b, 0) / v.length; return { ...r, avg, mode: avg >= 3.5 ? 'go' : avg >= 2.5 ? 'light' : 'rest' }; }
 function readyForm(after) {

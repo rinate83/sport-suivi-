@@ -1,4 +1,3 @@
-const APEX_ID = 'apexfit-rinate83-7f3c9e'; // empreinte de l’auteur original
 // ===================== COMPATIBILITÉ (iPhone anciens) + ERREURS VISIBLES =====================
 if (!Array.prototype.at) Object.defineProperty(Array.prototype, 'at', { value: function (i) { i = Math.trunc(i) || 0; if (i < 0) i += this.length; return this[i]; }, writable: true, configurable: true });
 if (!Array.prototype.flat) Object.defineProperty(Array.prototype, 'flat', { value: function () { return [].concat(...this); }, writable: true, configurable: true });
@@ -52,38 +51,6 @@ const usesKg = s => (s.items || []).some(it => it.sets.some(z => z.done && +z.kg
 const kc = s => (kcalOf(s) || {}).k || 0;
 const kcTxt = k => '≈ ' + (k >= 1000 ? (k / 1000).toFixed(1).replace('.', ',') + ' k' : k) + ' kcal';
 
-var MG_POSE = {
-  sprint: { head: [112, 46], sh: [104, 68], hip: [86, 112], e1: [128, 84], h1: [146, 66], e2: [80, 82], h2: [62, 100], k1: [116, 132], f1: [104, 166], k2: [62, 128], f2: [42, 150] },
-  lift: { head: [100, 62], sh: [100, 84], hip: [100, 128], e1: [72, 58], h1: [62, 30], e2: [128, 58], h2: [138, 30], k1: [80, 150], f1: [74, 182], k2: [120, 150], f2: [126, 182] },
-  punch: { head: [96, 52], sh: [100, 74], hip: [92, 120], e1: [130, 70], h1: [162, 62], e2: [78, 92], h2: [86, 72], k1: [118, 146], f1: [130, 180], k2: [70, 148], f2: [54, 178] },
-  victory: { head: [100, 56], sh: [100, 78], hip: [100, 124], e1: [78, 52], h1: [70, 24], e2: [122, 52], h2: [130, 24], k1: [88, 152], f1: [84, 184], k2: [114, 152], f2: [118, 184] },
-  focus: { head: [100, 66], sh: [100, 88], hip: [100, 134], e1: [80, 112], h1: [96, 120], e2: [120, 112], h2: [104, 120], k1: [66, 150], f1: [118, 158], k2: [134, 150], f2: [82, 158] },
-  pull: { head: [100, 60], sh: [100, 80], hip: [100, 124], e1: [74, 52], h1: [70, 22], e2: [126, 52], h2: [130, 22], k1: [94, 154], f1: [104, 176], k2: [108, 150], f2: [116, 172] },
-  rest: { head: [58, 128], sh: [76, 140], hip: [120, 146], e1: [70, 160], h1: [56, 150], e2: [94, 158], h2: [110, 154], k1: [146, 130], f1: [170, 152], k2: [148, 146], f2: [176, 164] }
-};
-var MG_PROPS = {
-  lift: '<g stroke="#fff" stroke-width="12" stroke-linecap="round"><path d="M28 28H172"/></g><g stroke="#0b0b0f" stroke-width="6" stroke-linecap="round"><path d="M28 28H172"/></g><g fill="#0b0b0f" stroke="#fff" stroke-width="3"><rect x="20" y="10" width="14" height="36" rx="3"/><rect x="166" y="10" width="14" height="36" rx="3"/></g>',
-  pull: '<path d="M40 22H160" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M40 22H160" stroke="#0b0b0f" stroke-width="6" stroke-linecap="round"/>',
-  punch: '<g fill="none" stroke="#0b0b0f" stroke-width="4" stroke-linecap="round" opacity=".9"><path d="M176 50l18-8M178 64h20M176 78l18 8"/></g>',
-  rest: '<text x="128" y="92" font-size="26" font-weight="900" fill="#0b0b0f" stroke="#fff" stroke-width="5" paint-order="stroke" font-family="system-ui">Z</text><text x="150" y="70" font-size="20" font-weight="900" fill="#0b0b0f" stroke="#fff" stroke-width="5" paint-order="stroke" font-family="system-ui">z</text><text x="166" y="52" font-size="15" font-weight="900" fill="#0b0b0f" stroke="#fff" stroke-width="4" paint-order="stroke" font-family="system-ui">z</text>',
-  focus: '<g fill="none" stroke="#0b0b0f" stroke-width="3" opacity=".55"><path d="M100 18c-30 30-50 60-50 100M100 18c30 30 50 60 50 100"/><path d="M100 4c-40 36-64 72-64 120M100 4c40 36 64 72 64 120" opacity=".6"/></g>'
-};
-// sfx = onomatopées japonaises courantes en manga (son de pression, de choc, d'élan…)
-var BANNERS = [
-  { k: 'force1', pose: 'punch', c: '#ef4444', sfx: 'ドン!', t: 'Dépasse tes limites !', s: 'La force naît là où tu voulais abandonner.' },
-  { k: 'force2', pose: 'lift', c: '#f59e0b', sfx: 'ゴゴゴ', t: 'Chaque répétition compte', s: 'Petit à petit, ton corps forge sa légende.' },
-  { k: 'cardio', pose: 'sprint', c: '#22d3ee', sfx: 'シュッ', t: 'Plus vite qu’hier !', s: 'Ton seul rival, c’est le toi d’hier.' },
-  { k: 'mental', pose: 'focus', c: '#a78bfa', sfx: 'ゴゴゴ', t: 'L’esprit d’abord', s: 'Respire. Concentre-toi. Le corps suivra.' },
-  { k: 'grit', pose: 'pull', c: '#f43f5e', sfx: 'グッ!', t: 'Ne lâche rien !', s: 'Encore une. Puis encore une.' },
-  { k: 'rise', pose: 'victory', c: '#22c55e', sfx: 'キラッ', t: 'Ton futur toi te dit merci', s: 'La discipline d’aujourd’hui, c’est la victoire de demain.' },
-  { k: 'start', pose: 'sprint', c: '#f97316', sfx: 'ダッ!', t: 'Le premier pas est le plus dur', s: 'Tu es déjà en route. Continue !' }
-];
-var MG_SPECIAL = {
-  rest: { pose: 'rest', c: '#60a5fa', sfx: 'スー…', t: 'Jour de récupération', s: 'Le muscle se construit pendant le repos. Recharge tes batteries.' },
-  win: { pose: 'victory', c: '#facc15', sfx: 'ドーン!', t: 'Mission accomplie !', s: 'Séance terminée. Tu as gagné ce combat.' },
-  pr: { pose: 'lift', c: '#facc15', sfx: 'ズドン!', t: 'Nouveau record !', s: 'Niveau supérieur débloqué.' },
-  go: { pose: 'punch', c: '#ef4444', sfx: 'いくぞ!', t: 'C’est parti !', s: 'Donne tout.' }
-};
 // bannière du jour sur l'accueil : change chaque jour, ou d'un geste
 var mgIdx = null;
 

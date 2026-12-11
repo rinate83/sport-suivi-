@@ -490,9 +490,3 @@ function weekMuscles(s) {
 }
 function progSessions(p) { return p.weeks ? p.weeks.flat() : Array.from({ length: p.sem }, (_, w) => p.seances.map((s, i) => ({ ...s, nom: `Sem. ${w + 1} · ${s.nom}`, key: `${w}-${i}`, week: w + 1 }))).flat().map((s, i) => ({ ...s, key: s.key || String(i) })); }
 function bodyChart() { const c = $('#bodyChart'); if (!c) return; const B = [...S.body].filter(b => b[bodyM] != null && b[bodyM] !== '').sort((a, b) => a.date.localeCompare(b.date)); drawLine(c, B.map(b => [b.date, +b[bodyM]]), '#22c55e', false, true); }
-function spark(c, v) {
-  if (!c || v.length < 2) return; const x = c.getContext('2d'), W = c.width, H = c.height, mn = Math.min(...v), mx = Math.max(...v), r = mx - mn || 1;
-  const P = v.map((y, i) => [4 + i * (W - 8) / (v.length - 1), H - 6 - (y - mn) / r * (H - 12)]);
-  x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.strokeStyle = v.at(-1) <= v[0] ? '#4ade80' : '#fbbf24'; x.lineWidth = 4; x.lineJoin = 'round'; x.stroke();
-  const [a, b] = P.at(-1); x.beginPath(); x.arc(a, b, 5, 0, 7); x.fillStyle = x.strokeStyle; x.fill();
-}

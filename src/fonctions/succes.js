@@ -1,20 +1,3 @@
-// ===================== Succès et parcours débutant =====================
-// (fonctions rangées par thème — voir src/ORDRE.txt)
-
-function startCard() {
-  if (S.profile.start || S.sessions.length >= 3) return '';
-  return `<div class="card" style="border-color:rgba(var(--acR),.45)"><b>👋 Bienvenue ! D’où partez-vous ?</b><div class="mu small" style="margin:4px 0 8px">Pour vous proposer le bon point de départ, sans vous brusquer.</div>${Object.entries(STARTS).map(([k, [e, l]]) => `<button class="li" onclick="startChoose('${k}')"><span class="em">${e}</span><span class="t"><b>${l}</b></span>${ic('right')}</button>`).join('')}</div>`;
-}
-function startChoose(k) {
-  S.profile.start = k; S.easy = k === 'debut' || k === 'peu'; save();
-  if (k === 'athlete' || k === 'regulier') { render(); return toast(k === 'athlete' ? '🏆 Faites le test de capacités : les barèmes vont jusqu’au niveau Élite.' : '💪 Faites le test de capacités pour des charges et un programme adaptés.', 4500); }
-  const f = S.profile.sexe === 'f';
-  sheet(`<h2>🌱 On démarre en douceur</h2><p class="small" style="line-height:1.5">Le <b>mode débutant</b> est activé : écrans simplifiés, explications des mots du sport, bouton « Trop dur ? » pour une version plus facile, repos plus longs. Vous pourrez le couper dans le Profil.</p>
-    <div class="tip">💡 Le plus important au début : la régularité. 3 petites séances par semaine valent mieux qu’une grosse séance qui vous dégoûte. Les courbatures des premiers jours sont normales et passent vite.</div>
-    <h3 class="sec">Choisissez votre programme</h3>${['premiers', f ? 'feminin' : null, 'courir30', f ? 'postpartum' : null].filter(Boolean).map(id => { const p = PROGRAMS.find(x => x.id === id); return `<button class="li" onclick="closeSheet();openProg('${id}')"><span class="em" style="font-size:24px">${p.ic}</span><span class="t"><b>${esc(p.nom)}</b><small>${p.sem} semaines · ${p.freq} séances / sem.</small></span>${ic('right')}</button>`; }).join('')}
-    ${f ? '' : `<button class="li" onclick="closeSheet();openProg('feminin')"><span class="em" style="font-size:24px">🌸</span><span class="t"><b>Remise en forme au féminin</b><small>8 semaines · 3 séances / sem.</small></span>${ic('right')}</button>`}
-    <p class="mu tiny" style="margin-top:10px">Reprise après une grossesse, une blessure ou avec un problème de santé : demandez d’abord l’avis de votre médecin.</p>`);
-}
 // parcours des premières semaines (mode débutant)
 function beginnerCard() {
   if (!S.easy) return ''; const n = S.sessions.length; if (n >= 12) return '';
@@ -85,8 +68,4 @@ function checkBadges(quiet) {
   S.badges = S.badges || []; const got = [];
   BADGES.forEach(([id, e, n, , f]) => { const [c, t] = f(); if (c >= t && !S.badges.includes(id)) { S.badges.push(id); got.push(e + ' ' + n); } });
   if (got.length) { save(); if (!quiet) { setTimeout(() => { toast(got.length > 1 ? `🏅 ${got.length} badges débloqués : ${got.slice(0, 2).join(', ')}${got.length > 2 ? '…' : ''}` : '🏅 Badge débloqué : ' + got[0], 3500); confetti(80); }, 900); } }
-}
-function badgesSection() {
-  S.badges = S.badges || [];
-  return `<h3 class="sec">Trophées <span class="mu tiny" style="font-weight:600">${S.badges.length}/${BADGES.length}</span></h3><div class="card">${challengeLine()}<div class="badges">${BADGES.map(([id, e, n, d, f]) => { const ok = S.badges.includes(id), [c, t] = f(); return `<div class="bdg ${ok ? 'on' : ''}" title="${esc(d)}"><span>${e}</span><b>${n}</b><small>${ok ? d : Math.min(c, t) + '/' + t}</small></div>`; }).join('')}</div></div>`;
 }

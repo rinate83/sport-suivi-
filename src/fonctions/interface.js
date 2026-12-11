@@ -1,11 +1,3 @@
-// ===================== Navigation, fenêtres, recherche, menus =====================
-// (fonctions rangées par thème — voir src/ORDRE.txt)
-
-// ---------- accès rapides (une ligne, accueil) ----------
-function quickRow() {
-  const Q = [['🛰️', 'Sortie GPS', 'gpsSheet()'], ['⏱', 'Chrono', 'quickTimer()'], ['🎧', 'Cardio guidé', 'guideSheet()'], ['📚', 'Exercices', "go('lib')"]];
-  return `<div class="tools q4" style="margin-top:14px">${Q.map(([e, n, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b></button>`).join('')}</div>`;
-}
 // ===================== v7.9 — Navigation claire, recherche, 2 séances par jour, haltères =====================
 
 // ---------- Haltères : on note le poids d’UN haltère ----------

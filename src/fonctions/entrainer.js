@@ -94,10 +94,6 @@ function redoSess(id) {
   if (s.trk && typeof gpsSheet === 'function') return gpsSheet();
   logForm(s.sport);
 }
-function redoLast() {
-  const s = lastOf(x => (x.items && x.items.length) || (x.blocks && x.blocks.length)); if (!s) return toast('Aucune séance à refaire pour l’instant');
-  redoSess(s.id);
-}
 function favToggle(k, id, ev) {
   if (ev) ev.stopPropagation(); const L = favList(), i = L.findIndex(f => f.k === k && f.id === id);
   if (i >= 0) { L.splice(i, 1); toast('Retiré des favoris'); } else { if (L.length >= 8) return toast('8 favoris au maximum : retirez-en un d’abord'); L.push({ k, id }); toast('⭐ Ajouté aux favoris (S’entraîner › Démarrer)'); }

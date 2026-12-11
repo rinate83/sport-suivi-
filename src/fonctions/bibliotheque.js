@@ -297,12 +297,6 @@ function nutritionSheet() {
     <a class="btn w" style="margin-top:14px;text-decoration:none" href="${gardeMangerUrl()}" target="_blank" rel="noopener">🛒 Envoyer mes objectifs à Mon Garde-Manger</a>
     <p class="mu tiny" style="margin-top:10px;line-height:1.5">Calcul : formule de Mifflin-St Jeor × niveau d’activité, protéines selon l’ISSN (1,4 à 2 g/kg). Ce sont des repères : ajustez de ±150 kcal selon l’évolution de votre poids sur 2 à 3 semaines. Grossesse, maladie ou trouble alimentaire : parlez-en à un professionnel de santé.</p>`);
 }
-// ---------- boîte à outils (accueil) ----------
-function toolsCard() {
-  const T = [['📚', 'Exercices', LIB.length + ' mouvements', "go('lib')"], ['🏆', 'Défis', (S.defis || []).length ? (S.defis || []).length + ' en cours' : 'entre amis', "go('defis')"], ['🧮', 'Disques', 'calculateur', 'plateCalc()'],
-    ['🍽️', 'Nutrition', nutPlan() ? nutPlan().kcal + ' kcal/j' : 'mon plan', 'nutritionSheet()'], ['📈', 'Charges', 'courbes', "go('charges')"], ['🎧', 'Cardio guidé', 'à la voix', 'guideSheet()'], ['🧬', 'Sur mesure', 'programme', 'customProgSheet()'], ['✍️', 'Créer', 'ma séance', 'createSession()'], ['📊', 'Bilan', 'semaine · mois', "bilanSheet()"], ['📲', 'Raccourcis', 'iPhone, Siri', 'shortcutsSheet()'], ['⏱', 'Chrono', 'de repos', 'quickTimer()'], ['📶', 'Hors ligne', 'photos', 'offlineSheet()']];
-  return `<h3 class="sec">Outils</h3><div class="tools">${T.map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${esc(s)}</small></button>`).join('')}</div>`;
-}
 function createSession() {
   sheet(`<h2>Créer ma séance</h2><label class="f">Nom de la séance<input class="in cs-nom" id="csNom" maxlength="40" placeholder="ex. Haut du corps · Force"></label>
     <p class="mu small">Choisissez le type, puis ajoutez vos exercices. Pour chaque exercice vous réglez tout : nombre de séries, répétitions (ou durée), charge, et le repos — identique entre chaque série ou différent série par série (bouton « ⏱ Identique / Par série »). Liez-les avec 🔗 pour faire des supersets ou des circuits.</p>

@@ -130,7 +130,6 @@ function birthRead(id) {
   if (!v || a == null || a < 10 || a > 100) { toast('Indiquez votre date de naissance'); return false; }
   S.profile.naissance = v; S.profile.age = a; return true;
 }
-function ageLine() { const P = S.profile; return P.naissance ? `${P.age} ans` : P.age ? `${P.age} ans <a onclick="editProfile()" class="tiny">(ajouter la date de naissance)</a>` : ''; }
 // date du rendez-vous en cours (ce mois-ci si le jour est passé, sinon le mois précédent)
 function mesSlot(ref) {
   const n = ref ? new Date(ref + 'T12:00') : new Date(), d = mesDay(); let y = n.getFullYear(), m = n.getMonth();
@@ -253,7 +252,6 @@ function zonesCard() {
     ${HRZ.map(([z, n, a, b, c], i) => `<div class="zrow"><i style="background:${c}"></i><b>${z}</b><span>${n}</span><em>${Math.round(m * a)}–${Math.round(m * b)}</em>${tot ? `<small>${Math.round(cnt[i] / tot * 100)} %</small>` : ''}</div>`).join('')}
     <p class="mu tiny" style="margin:8px 0 0">${tot ? 'Répartition de vos séances importées sur 28 jours, d’après la fréquence cardiaque moyenne.' : 'Importez des activités avec cardio (Garmin, Strava) pour voir votre répartition.'} Une formule d’âge peut se tromper de plusieurs battements : une FC max mesurée est plus fiable.</p></div>`;
 }
-function toggleBig() { S.big = !S.big; save(); const l = $('#live'); if (l) l.classList.toggle('bigmode', !!S.big); toast(S.big ? '🔠 Grand affichage' : 'Affichage normal'); }
 // ===================== NUTRITION : REPÈRES SIMPLES =====================
 function nutritionCard() {
   const p = +S.profile.poids; if (!p) return `<div class="card"><b>🍽️ Repères nutrition</b><p class="mu small" style="margin:6px 0 0">Indiquez votre poids dans le profil pour obtenir vos repères en protéines.</p></div>`;
