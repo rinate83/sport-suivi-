@@ -3,13 +3,24 @@
 cd "$(dirname "$0")" && python3 - <<'PY'
 import os, json, hashlib
 s=open('src/head.html').read()
-s=s.replace('/*CSS*/',open('src/style.css').read()).replace('/*DATA*/',open('src/data.js').read()+'\n'+open('src/libx.js').read()+'\n'+open('src/v5.js').read()+'\n'+open('src/v51.js').read()+'\n'+open('src/v53.js').read()+'\n'+open('src/v54.js').read()+'\n'+open('src/v56.js').read()+'\n'+open('src/v57.js').read()+'\n'+open('src/v58.js').read()+'\n'+open('src/v59.js').read()+'\n'+open('src/v60.js').read()+'\n'+open('src/v62.js').read()+'\n'+open('src/v65.js').read()+'\n'+open('src/v66.js').read()+'\n'+open('src/v67.js').read()+'\n'+open('src/v68.js').read()+'\n'+open('src/v70.js').read()+'\n'+open('src/v72.js').read()+'\n'+open('src/v73.js').read()+'\n'+open('src/v74.js').read()+'\n'+open('src/v75.js').read()+'\n'+open('src/v76.js').read()+'\n'+open('src/v77.js').read()+'\n'+open('src/v78.js').read()+'\n'+open('src/v79.js').read()+'\n'+open('src/v80.js').read()+'\n'+open('src/v81.js').read()+'\n'+open('src/v82.js').read()+'\n'+open('src/v83.js').read()+'\n'+open('src/v84.js').read()+'\n'+open('src/v85.js').read()+'\n'+open('src/v86.js').read()+'\n'+open('src/v87.js').read()+'\n'+open('src/v88.js').read()+'\n'+open('src/v89.js').read()+'\n'+open('src/v90.js').read()+'\n'+open('src/v91.js').read()+'\n'+open('src/v92.js').read()+'\n'+open('src/v93.js').read()+'\n'+open('src/v94.js').read()+'\n'+open('src/v95.js').read()).replace('/*APP*/',open('src/app.js').read())
+# ordre de chargement : src/ORDRE.txt ([donnees] = 1er <script>, [app] = 2e <script>)
+grp={}; cur=None
+for ln in open('src/ORDRE.txt').read().splitlines():
+    ln=ln.strip()
+    if not ln or ln.startswith('#'): continue
+    if ln.startswith('['): cur=ln.strip('[]'); grp[cur]=[]; continue
+    grp[cur].append('src/'+ln)
+open('/tmp/bog-files.txt','w').write('\n'.join(grp['donnees']+grp['app']))
+s=s.replace('/*CSS*/',open('src/style.css').read()).replace('/*DATA*/','\n'.join(open(f).read() for f in grp['donnees'])).replace('/*APP*/','\n'.join(open(f).read() for f in grp['app']))
 open('index.html','w').write(s)
 imgs=sorted('img/'+f for f in os.listdir('img') if not f.startswith('.') and os.path.isfile('img/'+f))
 h=hashlib.sha1((s+''.join(imgs)).encode()).hexdigest()[:10]
 open('sw.js','w').write(open('src/sw.js').read().replace('/*HASH*/',h).replace('/*IMGS*/',json.dumps(imgs)))
 PY
-python3 -c "import re;s=open('index.html').read();open('/tmp/apexfit-bundle.js','w').write('\\n'.join(re.findall(r'<script>(.*?)</script>',s,re.S)))" && node --check /tmp/apexfit-bundle.js && python3 -c "import re,collections,sys;s=open('/tmp/apexfit-bundle.js').read();d=[k for k,v in collections.Counter(re.findall(r'^\\s*(?:async\\s+)?function\\s+([A-Za-z_\$][\\w\$]*)\\s*\\(',s,re.M)).items() if v>1];d and sys.exit('Fonctions déclarées deux fois : '+', '.join(d))" && node --check src/data.js && node --check src/libx.js && node --check src/v5.js && node --check src/v51.js && node --check src/v53.js && node --check src/v54.js && node --check src/v56.js && node --check src/v57.js && node --check src/v58.js && node --check src/v59.js && node --check src/v60.js && node --check src/v62.js && node --check src/v65.js && node --check src/v66.js && node --check src/v67.js && node --check src/v68.js && node --check src/v70.js && node --check src/v72.js && node --check src/v73.js && node --check src/v74.js && node --check src/v75.js && node --check src/v76.js && node --check src/v77.js && node --check src/v78.js && node --check src/v79.js && node --check src/v80.js && node --check src/v81.js && node --check serveur/worker.js && node --check src/app.js && node --check sw.js && echo "BUILD OK"
+python3 -c "import re;s=open('index.html').read();open('/tmp/apexfit-bundle.js','w').write('\\n'.join(re.findall(r'<script>(.*?)</script>',s,re.S)))" && node --check /tmp/apexfit-bundle.js && python3 -c "import re,collections,sys;s=open('/tmp/apexfit-bundle.js').read();d=[k for k,v in collections.Counter(re.findall(r'^\\s*(?:async\\s+)?function\\s+([A-Za-z_\$][\\w\$]*)\\s*\\(',s,re.M)).items() if v>1];d and sys.exit('Fonctions déclarées deux fois : '+', '.join(d))" && for f in $(cat /tmp/bog-files.txt); do node --check "$f" || exit 1; done && node --check serveur/worker.js && node --check sw.js && echo "BUILD OK"
+# Vérificateur de code (facultatif, si ESLint est installé) : fonctions inexistantes, clés en double… → le build échoue.
+ESL="${ESLINT:-$(command -v eslint || ls /tmp/esl/node_modules/.bin/eslint 2>/dev/null)}"
+if [ -n "$ESL" ] && [ -z "$NOLINT" ]; then mkdir -p .lint && cp /tmp/apexfit-bundle.js .lint/bundle.js && "$ESL" -c eslint.config.mjs --quiet .lint/bundle.js && echo "LINT OK" || { echo "LINT : erreurs ci-dessus"; exit 1; }; fi
 # Allègement : minification (espaces + syntaxe, noms conservés car utilisés dans les onclick) du JS et du CSS de index.html.
 # Facultatif : si esbuild n’est pas disponible, index.html reste non minifié (fonctionne pareil).
 ESB="${ESBUILD:-$(command -v esbuild || ls /tmp/esb/node_modules/.bin/esbuild 2>/dev/null)}"

@@ -641,3 +641,4 @@ a.btn{color:var(--tx);text-decoration:none}
 @keyframes ffp{0%{background:rgba(var(--ffc),.12);box-shadow:inset 0 0 0 9px rgba(var(--ffc),1),inset 0 0 120px 40px rgba(var(--ffc),.7)}100%{background:rgba(var(--ffc),0);box-shadow:inset 0 0 0 5px rgba(var(--ffc),.9),inset 0 0 70px 18px rgba(var(--ffc),.45)}}
 @keyframes ffn{0%{transform:translateY(-4vh) scale(1.25);opacity:1}100%{transform:translateY(-4vh) scale(1);opacity:.75}}
 @media (prefers-reduced-motion:reduce){#ffx.pulse,#ffx.pulse b{animation:none}}
+.toast.act{display:flex;align-items:center;gap:10px;pointer-events:auto}.toast.act .btn{flex:none;white-space:nowrap}

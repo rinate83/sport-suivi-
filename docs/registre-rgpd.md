@@ -24,6 +24,6 @@ Toutes les données sont stockées **sur l’appareil de l’utilisateur** (loca
 En cas d’incident sur le serveur : notifier la CNIL sous 72 h si risque pour les personnes (art. 33). Les blocs chiffrés de bout en bout limitent fortement le risque (données illisibles).
 
 ## Points restant à traiter
-- Adresse e-mail de contact dédiée (remplacer le lien GitHub dans `confidentialite.html`, `mentions-legales.html`, `src/v84.js`).
+- Adresse e-mail de contact dédiée (remplacer le lien GitHub dans `confidentialite.html`, `mentions-legales.html`, `src/base/29-confidentialite.js` / `src/fonctions/confidentialite.js`).
 - Hébergement de données de santé (HDS) : a priori non applicable (pas d’activité de prévention, diagnostic ou soins, données chiffrées illisibles par l’hébergeur) ; à confirmer par un juriste avant une diffusion commerciale.
 - Si l’appli devient commerciale (abonnement, publicité) : revoir les bases légales, identité complète de l’éditeur, CGU/CGV.

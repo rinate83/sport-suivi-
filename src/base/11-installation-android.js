@@ -1,0 +1,36 @@
+// =====================================================================
+// Bogatyr v6.3 : Android (Chrome, Samsung Internet…) aussi bien que l’iPhone
+// - bouton « Installer l’appli » (invite d’installation Android) + mode d’emploi iPhone
+// - bouton retour d’Android : ferme la fenêtre ouverte / revient à l’accueil au lieu de quitter l’appli
+// - raccourcis sur l’icône (appui long sur Android), vibrations, écran allumé natifs
+// =====================================================================
+const ANDROID = /Android/i.test(navigator.userAgent), STANDALONE = () => matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+let INSTALL_EVT = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL_EVT = e; if (typeof render === 'function' && route && ['home', 'profil'].includes(route.v)) render(); });
+window.addEventListener('appinstalled', () => { INSTALL_EVT = null; toast('✅ Bogatyr est installée : retrouvez-la sur votre écran d’accueil'); });
+// ---------- installation dès le premier lancement (avant de créer le profil) ----------
+// iPhone : l’appli installée a ses propres données, séparées de Safari → on installe d’abord.
+const INAPP = /FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|musical_ly|LinkedInApp|Twitter|; wv\)|GSA\//i.test(navigator.userAgent);
+const SHARE_SVG = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-5px"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>`;
+const ADD_SVG = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-5px"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>`;
+let igNext = null;
+// premier lancement sur téléphone, hors appli installée : on propose l’installation avant tout
+const needInstall = () => !STANDALONE() && (IOS || ANDROID) && !S.installAsked;
+// ---------- bouton retour (Android) ----------
+const OVERLAY = '.rankup, #guide, #sheetBg, #live';
+const NAVB = { ign: 0, open: false };
+if (typeof MutationObserver !== 'undefined' && document.body) new MutationObserver(navSync).observe(document.body, { childList: true });
+window.addEventListener('popstate', () => {
+  if (NAVB.ign) { NAVB.ign--; return; }
+  const t = overlayTop();
+  if (t) {
+    const [sel, e] = t;
+    if (sel === '.rankup') e.remove();
+    else if (sel === '#sheetBg') closeSheet();
+    else if (sel === '#guide') { if (confirm('Arrêter la séance guidée ?')) guideEnd(); }
+    else if (sel === '#live') { if (TS) { if (confirm('Quitter le test ?')) endTest(); } else quitLive(); }
+    NAVB.open = false; if (document.querySelector(OVERLAY)) { history.pushState({ m: 1 }, ''); NAVB.open = true; }
+    return;
+  }
+  if (route.v !== 'home') { go(route.v === 'sport' ? 'sports' : 'home'); if (route.v !== 'home') history.pushState({ r: 1 }, ''); }
+});

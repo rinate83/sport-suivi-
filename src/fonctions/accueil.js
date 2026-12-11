@@ -1,0 +1,368 @@
+// ===================== Onglet Accueil =====================
+// (fonctions rangées par thème — voir src/ORDRE.txt)
+
+// =====================================================================
+// Bogatyr v6.6 : réorganisation de l’interface
+//  Accueil = aujourd’hui (quoi faire maintenant)   ·   S’entraîner = programmes, séances, outils
+//  Progrès = statistiques, calendrier, corps, tests, succès   ·   Profil = moi, santé, réglages
+// Pour un nouveau venu : une seule carte « Vos premiers pas » qui guide étape par étape.
+// =====================================================================
+// ---------- premiers pas ----------
+function firstSteps() {
+  const H = S.health || {};
+  return [
+    { k: 'profil', l: 'Créer mon profil (santé, antécédents)', ok: !!H.done, go: "onboardStart('sante')", b: 'Remplir' },
+    { k: 'test', l: 'Faire le test de capacités (25 min)', ok: !!S.tests.length || !!S.skipTest, go: 'startTest()', b: 'Commencer', skip: "S.skipTest=true;save();render()" },
+    { k: 'prog', l: 'Choisir un programme', ok: !!S.prog, go: "go('programmes')", b: 'Voir les programmes' },
+    { k: 'seance', l: 'Faire ma première séance', ok: S.sessions.length > 0, go: S.prog ? 'startProgSession()' : 'dayPlanSheet()', b: 'C’est parti' },
+    { k: 'install', l: 'Installer l’appli sur l’écran d’accueil', ok: STANDALONE() || !!S.installHide, go: 'installApp()', b: 'Installer', skip: 'S.installHide=1;save();render()', opt: 1 },
+  ];
+}
+function firstStepsCard() {
+  if (!isNewbie()) return '';
+  const L = firstSteps(), n = L.find(s => !s.ok), d = L.filter(s => s.ok).length;
+  return `<div class="card" style="border-color:rgba(var(--acR),.5)"><div class="row" style="justify-content:space-between"><b>🚀 Vos premiers pas</b><span class="mu tiny">${d}/${L.length}</span></div>
+    <div class="pbar" style="margin:8px 0 10px"><i style="width:${d / L.length * 100}%"></i></div>
+    ${L.map(s => `<div class="row small" style="padding:5px 0;gap:8px;${s.ok ? 'color:var(--ac2)' : s === n ? 'font-weight:800' : 'color:var(--mu)'}"><span>${s.ok ? '✅' : s === n ? '👉' : '⬜'}</span><span style="flex:1">${s.l}${s.opt ? ' <span class="mu tiny">(conseillé)</span>' : ''}</span></div>`).join('')}
+    ${n ? `<div class="grid2" style="margin-top:10px"><button class="btn pri" style="${n.skip ? '' : 'grid-column:1/-1'}" onclick="${n.go}">${n.b}</button>${n.skip ? `<button class="btn ghost" onclick="${n.skip}">Plus tard</button>` : ''}</div>` : ''}
+    <div class="mu tiny" style="text-align:right;margin-top:8px"><a onclick="S.stepsHide=1;save();render()">Masquer ce guide</a></div></div>`;
+}
+// ---------- page de présentation ----------
+function landingShow(fromProfile) {
+  let el = $('#land'); if (!el) { el = document.createElement('div'); el.id = 'land'; document.body.appendChild(el); }
+  const nEx = LIB.length, nProg = PROGRAMS.filter(p => !p.reh).length, nReh = PROGRAMS.filter(p => p.reh).length;
+  const F = [['🩺', 'Adapté à votre santé', 'Antécédents datés, opérations, douleurs : les exercices à risque sont retirés et remplacés automatiquement.'],
+    ['🧪', 'Un vrai test de départ', 'Force, gainage, souplesse, cardio : votre niveau réel, refait toutes les 6 semaines.'],
+    ['📋', `${nProg} programmes`, 'Du tout premier pas à l’élite : musculation, maison, course, vélo, natation, mobilité.'],
+    ['🩹', `${nReh} programmes de rééducation`, 'Genou, épaule, dos, cheville, césarienne… par phases, avec l’accord de votre kiné.'],
+    ['📚', `${nExFmt(nEx)} exercices animés`, 'Position de départ et d’arrivée en boucle, consignes, erreurs à éviter.'],
+    ['🏆', 'Entre amis', 'Groupes et classements qui récompensent la régularité, pas l’excès.'],
+    ['🧑‍🏫', 'Mode coach', 'Votre coach suit vos séances et vous envoie votre programme.'],
+    ['🔒', 'Privé par défaut', 'Pas de compte, pas de pub, pas de pistage. Sauvegarde en ligne chiffrée si vous le voulez.']];
+  el.innerHTML = `<div class="land">
+    <div class="land-hero"><div class="land-logo">${helmIcon(72)}</div><div class="land-brand land-wm">${WORDMARK}</div>
+      <h1>${SLOGAN}</h1><p>${SUB}</p>
+      <button class="btn pri land-cta" onclick="landStart()">Commencer gratuitement</button>
+      ${!STANDALONE() && (IOS || ANDROID) ? `<button class="btn w" style="margin-top:8px" onclick="installGate()">📲 Installer sur mon ${IOS ? 'iPhone' : 'téléphone'}</button>` : ''}
+      <button class="btn ghost w" style="margin-top:8px" onclick="landClose();syncRestoreForm()">J’ai déjà mes données (code de sauvegarde)</button>
+      <div class="land-proof"><span>✅ Gratuit</span><span>✅ Sans compte</span><span>✅ iPhone et Android</span></div></div>
+    <h2 class="land-h">Comment ça marche</h2>
+    <div class="land-steps">${[['1', 'Votre profil', 'Niveau, objectif, matériel, et vos antécédents de santé.'], ['2', 'Le test', '25 minutes pour connaître votre vrai point de départ.'], ['3', 'Votre programme', 'Des séances guidées à la voix, qui s’adaptent à votre forme du jour.']].map(([n, t, d]) => `<div class="land-step"><b>${n}</b><div><strong>${t}</strong><p>${d}</p></div></div>`).join('')}</div>
+    <h2 class="land-h">Ce qui change tout</h2><div class="land-grid">${F.map(([e, t, d]) => `<div class="land-f"><span>${e}</span><strong>${t}</strong><p>${d}</p></div>`).join('')}</div>
+    <div class="land-demo">${['squat', 'pompe', 'fentes'].map(id => mvImg(id, 'big')).join('')}</div>
+    <h2 class="land-h">L’installer sur votre téléphone</h2>
+    <div class="land-f" style="text-align:left"><p><b>iPhone</b> : dans Safari, bouton Partager › <b>Sur l’écran d’accueil</b>.<br><b>Android</b> : menu ⋮ › <b>Installer l’application</b>.<br>Elle s’ouvre ensuite comme une vraie appli, même sans réseau.</p></div>
+    <button class="btn pri land-cta" style="margin-top:18px" onclick="landStart()">Créer mon profil</button>
+    <p class="land-foot">Bogatyr donne des conseils sportifs généraux et ne remplace pas un avis médical. · <a onclick="privacySheet()">Vos données</a>${fromProfile ? ` · <a onclick="landShare()">Partager</a>` : ''}</p>
+    ${fromProfile || S.landSeen ? `<button class="btn sm ghost land-x" onclick="landClose()">${ic('x')}</button>` : ''}</div>`;
+  document.body.style.overflow = 'hidden'; el.scrollTop = 0;
+}
+function landClose() { const el = $('#land'); if (el) el.remove(); S.landSeen = 1; save(); document.body.style.overflow = ''; }
+function landStart() { landClose(); const nb = !(S.health && S.health.done); if (nb && needInstall()) return installGate('onboard'); if (nb) onboardStart(); else render(); }
+function landShare() { const url = location.origin + location.pathname, t = `Bogatyr — ${SLOGAN}`; if (navigator.share) navigator.share({ title: 'Bogatyr', text: t, url }).catch(() => {}); else copyTxt(url, 'Lien copié'); }
+function bogHelm(x, y, s, c) {
+  return `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}" fill-rule="evenodd"><path d="M0.5 -0.30 L0.565 0.03 L0.435 0.03 Z"/><circle cx="0.5" cy="-0.32" r="0.05"/><path d="M0.07 0.5 C0.07 0.2 0.28 0.05 0.5 0.01 C0.72 0.05 0.93 0.2 0.93 0.5 Z M0.485 0.06 L0.515 0.06 L0.515 0.47 L0.485 0.47 Z"/><rect x="0" y="0.47" width="1" height="0.13" rx="0.03"/><path d="M0.04 0.63 L0.96 0.63 L0.96 0.86 Q0.5 1.1 0.04 0.86 Z M0.11 0.69 Q0.27 0.64 0.43 0.72 L0.43 0.8 Q0.27 0.75 0.11 0.81 Z M0.89 0.69 Q0.73 0.64 0.57 0.72 L0.57 0.8 Q0.73 0.75 0.89 0.81 Z M0.454 0.63 L0.476 0.63 L0.476 0.99 L0.454 0.99 Z M0.524 0.63 L0.546 0.63 L0.546 0.99 L0.524 0.99 Z"/></g>`;
+}
+function bogWrap(t, n) { const L = []; let cur = ''; String(t).split(' ').forEach(w => { if ((cur + ' ' + w).trim().length > n && cur) { L.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }); if (cur) L.push(cur); return L; }
+function bogBox(svg, opt) {
+  return `<div class="bog ${opt.cls || ''}" ${opt.click ? `onclick="${opt.click}" role="button" aria-label="Bannière suivante"` : ''}><svg viewBox="0 0 680 300" role="img" aria-label="${esc(opt.aria || 'Bannière Bogatyr')}">${svg}</svg>${opt.click ? `<button class="mg-x" aria-label="Masquer les bannières" onclick="event.stopPropagation();mgHide()">✕</button>` : ''}</div>`;
+}
+function bogA(p, opt = {}) { // proverbe, affiche constructiviste
+  const L = bogWrap(p[0].toUpperCase(), 17).slice(0, 3), big = L.length < 3, lh = big ? 36 : 32, y0 = big ? 98 : 82, E = bogWrap(p[1], 36).slice(0, 2), ey = y0 + (L.length - 1) * lh + (big ? 32 : 26);
+  return bogBox(`<rect width="680" height="300" fill="${BG.c}"/><path d="M0 262 L680 146 L680 214 L0 330 Z" fill="${BG.r}"/><circle cx="586" cy="118" r="80" fill="${BG.k}"/>${bogHelm(538, 96, 96, BG.c)}<rect x="36" y="34" width="8" height="${big ? 74 : 98}" fill="${BG.k}"/>
+    <text x="56" y="52" ${RUSSO} font-size="15" letter-spacing="3" fill="${BG.k}">${esc(opt.tag || 'PROVERBE RUSSE')}</text>
+    ${L.map((l, i) => `<text x="56" y="${y0 + i * lh}" ${RUSSO} font-size="${big ? 31 : 28}" fill="${BG.k}">${esc(l)}</text>`).join('')}
+    ${E.map((l, i) => `<text x="56" y="${ey + i * 22}" ${INTER} font-size="17" font-weight="700" fill="${BG.k}">${esc(l)}</text>`).join('')}`, { ...opt, aria: p[0] });
+}
+function bogB(m, opt = {}) { // mot géant
+  const fs = Math.min(116, Math.round(420 / (m[0].length * .74)));
+  return bogBox(`<rect width="680" height="300" fill="${BG.k}"/><path d="M560 0 L680 0 L680 300 L450 300 Z" fill="${BG.r}"/><path d="M450 300 L560 0 L580 0 L470 300 Z" fill="${BG.c}"/>
+    <text x="34" y="${110 + fs * .42}" ${RUSSO} font-size="${fs}" fill="${BG.c}">${esc(m[0])}</text>
+    <text x="38" y="208" ${RUSSO} font-size="16" letter-spacing="4" fill="${BG.g}">${esc(opt.tag || 'LE MOT DU JOUR')}</text>
+    ${bogWrap(m[1], 34).slice(0, 2).map((l, i) => `<text x="38" y="${246 + i * 28}" ${INTER} font-size="21" font-weight="800" fill="${BG.c}">${esc(l)}</text>`).join('')}
+    ${bogHelm(520, 96, 110, BG.k)}`, { ...opt, aria: m[0] + ' · ' + m[1] });
+}
+function bogC(g, opt = {}) { // légende des bogatyrs
+  const t = bogWrap(g[1], 30).slice(0, 2), m = bogWrap(g[2], 44).slice(0, 2);
+  return bogBox(`<rect width="680" height="300" fill="#0b1220"/><rect x="14" y="14" width="652" height="272" fill="none" stroke="${BG.g}" stroke-width="2"/>${Array.from({ length: 23 }, (_, i) => `<path d="M${20 + i * 28} 268 l12 -12 l12 12 l-12 12 Z" fill="${BG.r}"/>`).join('')}${bogHelm(40, 82, 120, BG.g)}
+    <text x="190" y="62" ${RUSSO} font-size="15" letter-spacing="4" fill="${BG.g}">${esc(g[0])}</text>
+    ${t.map((l, i) => `<text x="190" y="${102 + i * 32}" ${INTER} font-size="25" font-weight="800" fill="${BG.c}">${esc(l)}</text>`).join('')}
+    ${m.map((l, i) => `<text x="190" y="${110 + t.length * 32 + 8 + i * 25}" ${INTER} font-size="17" fill="#a7b4c8">${esc(l)}</text>`).join('')}
+    <text x="190" y="238" ${RUSSO} font-size="12" letter-spacing="4" fill="${BG.g}">${esc(opt.tag || 'LÉGENDE DU JOUR')}</text>`, { ...opt, aria: g[0] + ' · ' + g[1] });
+}
+function bogOfDay(k, opt) { const i = BOG_ORDER[((k % BOG_ORDER.length) + BOG_ORDER.length) % BOG_ORDER.length]; return BOG_ALL[i](opt); }
+// écran plein de lancement / record : rayons rouges, casque, « AU COMBAT ! »
+function bogSplash(title, sub, ms = 1400) {
+  if (S.manga === false || S.calm) return;
+  const rays = Array.from({ length: 20 }, (_, i) => { const a = i * 18 * Math.PI / 180, b = (i * 18 + 7) * Math.PI / 180; return `<path d="M195 420 L${(195 + 900 * Math.cos(a)).toFixed(0)} ${(420 + 900 * Math.sin(a)).toFixed(0)} L${(195 + 900 * Math.cos(b)).toFixed(0)} ${(420 + 900 * Math.sin(b)).toFixed(0)} Z" fill="#1fb457"/>`; }).join('');
+  const d = document.createElement('div'); d.className = 'bog-splash';
+  d.innerHTML = `<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-400" y="-400" width="1200" height="1700" fill="${BG.r}"/>${rays}<path d="M-400 785 L800 350 L800 440 L-400 875 Z" fill="${BG.k}"/><circle cx="195" cy="318" r="142" fill="${BG.k}"/>${bogHelm(105, 250, 180, BG.r)}
+    <text x="195" y="606" text-anchor="middle" ${RUSSO} font-size="${title.length > 12 ? 34 : 44}" fill="${BG.c}">${esc(title)}</text>
+    ${bogWrap(sub || '', 28).slice(0, 2).map((l, i) => `<text x="195" y="${740 + i * 30}" text-anchor="middle" ${INTER} font-size="22" font-weight="800" fill="${BG.c}">${esc(l)}</text>`).join('')}</svg>`;
+  document.body.appendChild(d); try { haptic([20, 30, 40]); } catch (e) {}
+  setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 350); }, ms);
+}
+// ---------- Récap de la semaine à partager (image) ----------
+async function weekRecapImage(off = 0) {
+  const w = weekStats(off), L = w.L || [], a = w.a, b = new Date(a); b.setDate(b.getDate() + 6);
+  const t = THEMES[S.theme] || THEMES.vert, W_ = 1080, H_ = 1350, c = document.createElement('canvas'); c.width = W_; c.height = H_; const g = c.getContext('2d');
+  try { await document.fonts.load("40px 'Russo One'"); } catch (e) {}
+  const F = (sz, wt = 800) => `${wt} ${sz}px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif`, RU = sz => `${sz}px 'Russo One', -apple-system, sans-serif`;
+  const bg = g.createLinearGradient(0, 0, W_, H_); bg.addColorStop(0, '#0b1424'); bg.addColorStop(1, '#05070d'); g.fillStyle = bg; g.fillRect(0, 0, W_, H_);
+  g.fillStyle = t.ac; g.globalAlpha = .12; g.beginPath(); g.moveTo(0, 980); g.lineTo(W_, 760); g.lineTo(W_, 900); g.lineTo(0, 1120); g.fill(); g.globalAlpha = 1;
+  g.font = RU(34); g.fillStyle = '#eef2f9'; g.fillText('BOGA', 70, 110); g.fillStyle = t.ac; g.fillText('TYR', 70 + g.measureText('BOGA').width, 110);
+  g.textAlign = 'right'; g.fillStyle = '#94a3b8'; g.font = F(30, 600); g.fillText(`${fmtDate(ymd(a), { day: 'numeric', month: 'short' })} → ${fmtDate(ymd(b), { day: 'numeric', month: 'short' })}`, W_ - 70, 110); g.textAlign = 'left';
+  g.fillStyle = '#fff'; g.font = RU(96); g.fillText('MA SEMAINE', 70, 250); if (S.profile.prenom) { g.fillStyle = '#94a3b8'; g.font = F(34, 600); g.fillText(S.profile.prenom, 74, 305); }
+  // 7 jours
+  const days = 'LMMJVSD', bw = (W_ - 140 - 6 * 18) / 7;
+  for (let i = 0; i < 7; i++) { const d = new Date(a); d.setDate(d.getDate() + i); const n = L.filter(s => s.date === ymd(d)), m = n.reduce((x, s) => x + (+s.dur || 0), 0), hh = Math.max(14, Math.min(220, m * 2.2)), x = 70 + i * (bw + 18);
+    g.fillStyle = n.length ? t.ac : 'rgba(255,255,255,.08)'; rr(g, x, 600 - hh, bw, hh, Math.min(18, hh / 2)); g.fill(); g.fillStyle = '#94a3b8'; g.font = F(28, 700); g.textAlign = 'center'; g.fillText(days[i], x + bw / 2, 645); g.textAlign = 'left'; }
+  // chiffres
+  const vol = L.reduce((x, s) => x + (s.items ? volKg(s) : 0), 0), pr = L.reduce((x, s) => x + (s.items || []).reduce((y, it) => y + (Array.isArray(it.sets) ? it.sets.filter(z => z.pr).length : 0), 0), 0);
+  const st = [[String(w.n), w.n > 1 ? 'séances' : 'séance'], [hmin(w.min) || '0 min', 'd’entraînement']];
+  if (w.km) st.push([w.km.toFixed(1).replace('.', ',') + ' km', 'parcourus']); if (vol) st.push([vol >= 1000 ? (vol / 1000).toFixed(1).replace('.', ',') + ' t' : Math.round(vol) + ' kg', 'soulevés']); if (pr) st.push([String(pr), pr > 1 ? 'records' : 'record']);
+  const S4 = st.slice(0, 4), cw = (W_ - 120) / S4.length;
+  S4.forEach(([v, l], i) => { const x = 60 + i * cw + cw / 2; g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = RU(S4.length > 3 ? 64 : 76); g.fillText(v, x, 800); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText(l.toUpperCase(), x, 850); }); g.textAlign = 'left';
+  const sk = streak(); if (sk > 1) { g.fillStyle = t.ac2; g.font = F(40, 800); g.textAlign = 'center'; g.fillText(`🔥 ${sk} jours d’affilée`, W_ / 2, 980); g.textAlign = 'left'; }
+  g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(60, 1130, W_ - 120, 2);
+  g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText('Bogatyr', 70, 1205); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText('Le coach qui s’adapte à ton corps', 70, 1250);
+  const blob = await new Promise(res => c.toBlob(res, 'image/png')), file = new File([blob], `bogatyr-semaine-${ymd(a)}.png`, { type: 'image/png' });
+  sendShare({ file, text: `Ma semaine sur Bogatyr : ${w.n} séance${w.n > 1 ? 's' : ''}, ${hmin(w.min)}` });
+}
+/* ===================== ACCUEIL : séances faites aujourd’hui, avec leurs chiffres (touchez pour le détail) ===================== */
+function todayDone(list) {
+  const nb = n => Math.round(n).toLocaleString('fr-FR');
+  const rows = list.map(x => { const sp = SPORTS[x.sport] || SPORTS.autre || { ic: '🏅', nom: 'Séance' }, km = distKm(x), ser = (x.items || []).reduce((a, it) => a + (it.sets || []).filter(z => z.done).length, 0), v = x.items ? volKg(x) : 0, k = kc(x);
+    const st = [x.dur ? '⏱ ' + hmin(x.dur) : '', v ? '🏋️ ' + nb(v) + ' kg' : '', ser ? ser + ' série' + (ser > 1 ? 's' : '') : '', km ? '📍 ' + frDec(+km.toFixed(2)) + ' km' : '', k ? '🔥 ' + nb(k) + ' kcal' : '', x.rpe ? 'effort ' + x.rpe + '/10' : ''].filter(Boolean);
+    return `<button class="td-row" onclick="openSession('${x.id}')"><span class="td-ic" style="--c:${sp.c || 'var(--ac)'}">${sp.ic}</span><span class="td-t"><b>${esc(x.nom || sp.nom)}</b><small>${st.map(t => '<span style="white-space:nowrap">' + t + '</span>').join(' · ') || 'Voir le détail'}</small></span><span class="td-go">›</span></button>`; }).join('');
+  return `<div class="td-list">${rows}</div>${streak() > 1 ? `<div class="mu small" style="margin-top:6px;font-weight:600">🔥 ${streak()} jours d’affilée</div>` : ''}`;
+}
+function homeCal() {
+  const y = calMonth.getFullYear(), m = calMonth.getMonth(), t = monthTrack(y, m), pc = clamp(Math.round(t.days / Math.max(1, t.goal) * 100), 0, 100);
+  const late = t.cur && t.days < t.soFar, st = (v, l) => `<div style="flex:1;text-align:center"><b style="font-size:15px">${v}</b><div class="mu tiny">${l}</div></div>`;
+  const s1 = `${calendar()}
+    <div class="row" style="margin-top:6px;gap:4px">${st(t.days + '/' + t.goal, 'jours actifs')}${st(t.n, 'séance' + (t.n > 1 ? 's' : ''))}${st(hmin(t.min) || '0 min', 'au total')}${t.km ? st(t.km.toFixed(t.km < 100 ? 1 : 0).replace('.', ','), 'km') : ''}</div>
+    <div class="pbar" style="margin:6px 2px 4px"><i style="width:${pc}%"></i></div>
+    <div class="mu tiny hc-1l" style="text-align:center">${t.cur ? (t.days >= t.goal ? '🏆 Objectif du mois atteint !' : late ? `⏳ ${t.soFar - t.days} jour${t.soFar - t.days > 1 ? 's' : ''} de retard sur l’objectif` : '✅ Dans les temps pour l’objectif du mois') : `Objectif : ${+S.profile.jours || 3} jours par semaine · ${pc} % atteint`}</div>`;
+  const slides = [['📅 Calendrier', s1], ['🏅 Par sport', hcSports(y, m)], ['📆 Semaine par semaine', hcWeeks(y, m)], ['📈 Tendances', hcTrends(y, m)], ['💪 Mes progrès', progHtml(1)], ['🔋 Récupération', recovHtml(1)]];
+  return `<div class="hcar-w"><div class="hcar" id="hcar" onscroll="hcarDot(this)">${slides.map(([n, b], i) => `<div class="card hcs">${i ? `<div class="hc-t"><b>${n}</b><span class="mu tiny cap1">${i === 5 ? 'en ce moment' : i === 4 ? (PG_W === 28 ? '4' : '12') + ' dernières semaines' : new Date(y, m, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span></div>` : ''}${b}</div>`).join('')}</div>
+    <div class="hcdots">${slides.map(([n], i) => `<button aria-label="${esc(n)}" class="${i === HC_I ? 'on' : ''}" onclick="hcarGo(${i})"></button>`).join('')}</div>
+    <div class="row" style="justify-content:center;gap:18px;margin-top:8px"><a class="mu small" style="cursor:pointer" onclick="go('sports',{t:'histo'})">📜 Toutes mes séances</a><a class="mu small" style="cursor:pointer" onclick="go('sports',{t:'apercu'})">💪 Mes progrès</a></div></div>`;
+}
+function hcarInit() { const c = $('#hcar'); if (!c) return; if (HC_I) { c.style.scrollBehavior = 'auto'; c.scrollLeft = HC_I * c.clientWidth; c.style.scrollBehavior = ''; } hcarFit(); }
+function hcarFit() { /* hauteur fixe identique pour toutes les diapos (CSS) */ }
+// Le changement de hauteur n'a lieu qu'une fois le glissement terminé : le modifier en plein geste faisait sauter la page sur iPhone.
+function hcarDot(c) { const i = Math.round(c.scrollLeft / Math.max(1, c.clientWidth)); if (i !== HC_I) { HC_I = i; haptic(5); $$('.hcdots button').forEach((b, k) => b.classList.toggle('on', k === i)); } clearTimeout(HC_T); HC_T = setTimeout(hcarFit, 160); }
+function hcarGo(i) { const c = $('#hcar'); if (c) c.scrollTo({ left: i * c.clientWidth, behavior: 'smooth' }); }
+function hcSports(y, m) {
+  const [a, b] = hcRange(y, m), L = S.sessions.filter(s => s.date >= a && s.date <= b), by = {};
+  L.forEach(s => { const o = by[s.sport] = by[s.sport] || { n: 0, min: 0, km: 0 }; o.n++; o.min += +s.dur || 0; o.km += distKm(s); });
+  const E = Object.entries(by).sort((p, q) => q[1].min - p[1].min).slice(0, 4), mx = Math.max(1, ...E.map(e => e[1].min));
+  if (!E.length) return '<div class="mu small" style="padding:30px 0;text-align:center">Aucune séance ce mois-ci.</div>';
+  return E.map(([k, o]) => { const sp = SPORTS[k] || SPORTS.autre; return `<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><b>${sp.ic} ${esc(sp.nom)}</b><span class="mu small">${o.n} séance${o.n > 1 ? 's' : ''} · ${hmin(o.min)}${o.km ? ' · ' + o.km.toFixed(1).replace('.', ',') + ' km' : ''}</span></div>${hcBar(o.min, mx, sp.c)}</div>`; }).join('')
+    + `<div class="mu tiny" style="margin-top:8px">Part du temps : ${E.map(([k, o]) => `${(SPORTS[k] || SPORTS.autre).ic} ${Math.round(o.min / Math.max(1, E.reduce((x, e) => x + e[1].min, 0)) * 100)} %`).join(' · ')}</div>`;
+}
+function hcWeeks(y, m) {
+  const goal = +S.profile.jours || 3, d0 = monday(new Date(y, m, 1)), out = [];
+  for (let w = 0; w < 6; w++) { const a = new Date(d0); a.setDate(a.getDate() + 7 * w); if (a.getMonth() !== m && a > new Date(y, m, 1)) break; const days = [...Array(7)].map((_, i) => { const d = new Date(a); d.setDate(d.getDate() + i); return ymd(d); });
+    const L = S.sessions.filter(s => days.includes(s.date)), act = new Set(L.map(s => s.date)).size, min = L.reduce((x, s) => x + (+s.dur || 0), 0), fut = days[0] > today();
+    out.push(`<div style="margin:5px 0"><div class="row" style="justify-content:space-between"><b>Sem. du ${parseD(days[0]).getDate()} ${parseD(days[0]).toLocaleDateString('fr-FR', { month: 'short' })}</b><span class="mu small">${fut ? 'à venir' : `${act}/${goal} jours · ${hmin(min) || '0 min'}`}${!fut && act >= goal ? ' ✅' : ''}</span></div>
+      <div class="row" style="gap:3px;margin-top:4px">${days.map(d => { const n = S.sessions.filter(s => s.date === d), c = n.length ? (SPORTS[n[0].sport] || SPORTS.autre).c : d === today() ? 'rgba(34,197,94,.35)' : 'rgba(127,127,127,.15)'; return `<i style="flex:1;height:10px;border-radius:3px;background:${c};opacity:${parseD(d).getMonth() === m ? 1 : .35}"></i>`; }).join('')}</div></div>`); }
+  return out.join('') + `<div class="mu tiny" style="margin-top:6px">Objectif : ${goal} jours actifs par semaine (modifiable dans le profil).</div>`;
+}
+function hcTrends(y, m) {
+  // 12 semaines jusqu’à la fin du mois affiché (ou aujourd’hui)
+  const end = new Date(Math.min(Date.now(), new Date(y, m + 1, 0).getTime())), mon = monday(end), W = [];
+  for (let k = 11; k >= 0; k--) { const a = new Date(mon); a.setDate(a.getDate() - 7 * k); const b = new Date(a); b.setDate(b.getDate() + 6); const A = ymd(a), B = ymd(b), L = S.sessions.filter(s => s.date >= A && s.date <= B); W.push({ a, min: L.reduce((x, s) => x + (+s.dur || 0), 0), days: new Set(L.map(s => s.date)).size }); }
+  const [a0, b0] = hcRange(y, m), L = S.sessions.filter(s => s.date >= a0 && s.date <= b0), rpe = L.filter(s => s.rpe), long = [...L].sort((p, q) => (+q.dur || 0) - (+p.dur || 0))[0], far = [...L].sort((p, q) => distKm(q) - distKm(p))[0];
+  let prs = 0; L.forEach(s => { try { prs += sessStats(s).prs.length; } catch (e) {} });
+  const avg = a => a.length ? a.reduce((x, v) => x + v, 0) / a.length : 0, l4 = avg(W.slice(8).map(w => w.min)), p8 = avg(W.slice(0, 8).map(w => w.min));
+  return `<div class="mu tiny" style="margin:2px 0 4px">Temps d’entraînement par semaine (12 semaines)</div>
+    ${lineSvg(W.map(w => w.min), W.map((w, i) => i % 3 === 0 || i === 11 ? `${w.a.getDate()}/${w.a.getMonth() + 1}` : ''), { fmt: v => hmin(Math.round(v)) || '0', live: ymd(end) === today() && new Date().getDay() !== 0, h: 140 })}
+    <div class="hc-k3">
+      <div class="kpi"><b>${p8 ? (l4 >= p8 ? '▲ ' : '▼ ') + Math.abs(Math.round((l4 / p8 - 1) * 100)) + ' %' : '—'}</b><div class="mu tiny">4 sem. vs 8 d’avant</div></div>
+      <div class="kpi"><b>${rpe.length ? avg(rpe.map(s => +s.rpe)).toFixed(1).replace('.', ',') + '/10' : '—'}</b><div class="mu tiny">effort moyen</div></div>
+      <div class="kpi"><b>${long ? hmin(+long.dur || 0) : '—'}</b><div class="mu tiny">plus longue ${long ? (SPORTS[long.sport] || SPORTS.autre).ic : ''}</div></div>
+      </div>`;
+}
+// ===================== v12.2 — chaque onglet plus simple =====================
+// Accueil : alerte récupération dans la carte du jour · S’entraîner : démarrage en 3 questions, favoris
+// Bouton + : saisie express en 2 appuis, « refaire comme la dernière fois » · Progrès : résumé du mois, comparer depuis l’historique
+// Profil : 3 blocs + rappels d’infos à mettre à jour
+// ---------------------------------------------------------------------------------
+
+// ---------- Accueil : une ligne d’alerte utile, au plus ----------
+function todayAlert(nx) {
+  const R = muscleRecov();
+  if (nx && nx.s && nx.s.items) {
+    const Z = [...new Set(nx.s.items.filter(it => { const m = mvById(it.mv); return m && m.cat === 'force' && !(typeof isWarm === 'function' && isWarm(it)); }).flatMap(it => (mvById(it.mv) || {}).pk || []))].filter(k => R[k] < 50).sort((a, b) => R[a] - R[b]);
+    if (Z.length) return `<div class="today-al" onclick="recovSheet()">🔋 ${Z.slice(0, 2).map(k => `${ZN[k]} ${R[k]} %`).join(' · ')} : pas encore récupéré${Z.length > 1 ? 's' : ''}, allégez ou prenez « Autre séance »</div>`;
+  }
+  const tired = Object.entries(R).filter(([k, v]) => v < 40 && ['quadris', 'pecs', 'dorsaux', 'ischios', 'fessiers', 'epaules'].includes(k));
+  if (!nx && tired.length) return `<div class="today-al" onclick="recovSheet()">🔋 ${tired.slice(0, 2).map(([k, v]) => `${ZN[k]} ${v} %`).join(' · ')} : la séance du jour les épargnera</div>`;
+  return '';
+}
+function greeting() { const h = new Date().getHours(); return `${h < 18 ? 'Bonjour' : 'Bonsoir'}${S.profile.prenom ? ' ' + esc(S.profile.prenom) : ''} · ${fmtDate(today(), { weekday: 'long', day: 'numeric', month: 'long' })}`; }
+// série réelle : jours consécutifs avec au moins une séance (aujourd'hui ou hier pour ne pas casser la série du jour)
+function streak() {
+  const days = new Set(S.sessions.map(x => x.date)); let d = new Date(); if (!days.has(ymd(d))) d.setDate(d.getDate() - 1);
+  let n = 0; while (days.has(ymd(d))) { n++; d.setDate(d.getDate() - 1); } return n;
+}
+// ===================== ACCUEIL : RÉCAP + CALENDRIER =====================
+// ===================== BANNIÈRES MANGA (dessins originaux) =====================
+// silhouette « encrée » : membres épais à bouts ronds, contour blanc façon case de manga
+function mgFig(p, props = '') {
+  const L = (a, b, c) => `M${a[0]} ${a[1]}L${b[0]} ${b[1]}${c ? `L${c[0]} ${c[1]}` : ''}`;
+  const limbs = [L(p.sh, p.e1, p.h1), L(p.sh, p.e2, p.h2), L(p.hip, p.k1, p.f1), L(p.hip, p.k2, p.f2)].join('');
+  const torso = L(p.sh, p.hip);
+  const fist = (h, r = 8) => `<circle cx="${h[0]}" cy="${h[1]}" r="${r}"/>`;
+  const body = (col, w, hr) => `<g stroke="${col}" fill="${col}" stroke-linecap="round" stroke-linejoin="round"><path d="${torso}" stroke-width="${w + 10}" fill="none"/><path d="${limbs}" stroke-width="${w}" fill="none"/><circle cx="${p.head[0]}" cy="${p.head[1]}" r="${hr}"/>${fist(p.h1, w / 2 + 2)}${fist(p.h2, w / 2 + 2)}</g>`;
+  const burst = Array.from({ length: 28 }, (_, i) => { const r = i % 2 ? 62 : 96, t = i / 28 * Math.PI * 2; return `${(100 + r * Math.cos(t)).toFixed(1)},${(104 + r * Math.sin(t) * .9).toFixed(1)}`; }).join(' ');
+  return `<polygon points="${burst}" fill="var(--mc)" opacity=".28" stroke="#0b0b0f" stroke-width="2.5" stroke-linejoin="round"/>${props}${body('#fff', 22, 19)}${body('#0b0b0f', 14, 15)}`;
+}
+function mangaBanner(b, opt = {}) {
+  const sub = opt.sub || b.s, tag = opt.tag || '';
+  return `<div class="manga ${opt.cls || ''}" style="--mc:${b.c}" ${opt.click ? `onclick="${opt.click}"` : ''}>
+    <div class="mg-lines"></div><div class="mg-dots"></div>
+    <div class="mg-sfx">${b.sfx}</div>
+    <svg class="mg-fig" viewBox="0 0 200 200" aria-hidden="true">${mgFig(MG_POSE[b.pose], MG_PROPS[b.pose] || '')}</svg>
+    <div class="mg-txt">${tag ? `<span class="mg-tag">${tag}</span>` : ''}<b>${esc(b.t)}</b><small>${esc(sub)}</small></div>
+    ${opt.click ? `<button class="mg-x" aria-label="Masquer les bannières" onclick="event.stopPropagation();mgHide()">✕</button>` : ''}
+  </div>`;
+}
+function mgHide() { S.manga = false; save(); render(); toast('Bannières masquées · réactivables dans Profil › Réglages'); }
+function homeBanner() {
+  if (S.manga === false) return '';
+  const done = S.sessions.some(x => x.date === today()), planned = plannedMap().has(today());
+  const streak = (() => { let n = 0; const d = new Date(); if (!S.sessions.some(x => x.date === ymd(d))) d.setDate(d.getDate() - 1); while (S.sessions.some(x => x.date === ymd(d))) { n++; d.setDate(d.getDate() - 1); } return n; })();
+  // la grande affiche « VICTOIRE » ne s’affiche qu’un moment ; ensuite on revient à l’affiche du jour
+  if (done && mgIdx == null && S.vicSeen !== today()) { clearTimeout(window.__vic); window.__vic = setTimeout(() => { S.vicSeen = today(); save(); }, 8000); return bogB(['VICTOIRE', streak > 1 ? `${streak} jours d’affilée. Rien ne peut t’arrêter !` : 'Séance faite aujourd’hui. Bravo, bogatyr.'], { tag: 'AUJOURD’HUI ✓', click: 'nextBanner()' }); }
+  if (!planned && (S.prog || (S.remind && S.remind.days.length)) && mgIdx == null) return bogA(BOG_PROV[4], { tag: 'JOUR DE REPOS', click: 'nextBanner()' });
+  const i = mgIdx == null ? Math.floor(Date.now() / 864e5) : mgIdx;
+  return bogOfDay(i, { click: 'nextBanner()' });
+}
+function nextBanner() {
+  haptic(10); mgIdx = (mgIdx == null ? Math.floor(Date.now() / 864e5) : mgIdx) + 1;
+  const el = $('#view .bog'); if (el) { el.outerHTML = bogOfDay(mgIdx, { click: 'nextBanner()', cls: 'slam' }); }
+}
+// écran plein « coup de manga » : départ de séance, record
+function mangaSplash(kind, sub, ms = 1500) {
+  if (S.manga === false || S.calm) return;
+  const d = document.createElement('div'); d.className = 'mg-splash';
+  d.innerHTML = mangaBanner(MG_SPECIAL[kind], { cls: 'slam big', sub: sub || MG_SPECIAL[kind].s });
+  document.body.appendChild(d); haptic([20, 30, 40]);
+  setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 350); }, ms);
+}
+function readyToday() { const r = (S.ready || {})[today()]; if (!r) return null; const v = READY_Q.map(([k]) => r[k] || 3), avg = v.reduce((a, b) => a + b, 0) / v.length; return { ...r, avg, mode: avg >= 3.5 ? 'go' : avg >= 2.5 ? 'light' : 'rest' }; }
+function readyForm(after) {
+  const r = (S.ready || {})[today()] || {};
+  sheet(`<h2>Comment vous sentez-vous ?</h2><p class="mu small">30 secondes pour adapter la séance du jour à votre forme.</p>
+    ${READY_Q.map(([k, e, l, lab]) => `<label class="f">${e} ${l}</label><div class="rq" data-k="${k}">${[1, 2, 3, 4, 5].map(v => `<button class="${(r[k] || 0) === v ? 'on' : ''}" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on');haptic(5)" title="${lab[v - 1]}"><b>${v}</b><small>${lab[v - 1]}</small></button>`).join('')}</div>`).join('')}
+    <button class="btn pri w" style="margin-top:16px" onclick="saveReady(${after ? 1 : 0})">Valider</button>`);
+}
+function challengeLine() { const c = monthChallenge(), p = clamp(c.cur / c.target, 0, 1); return `<div class="chal"><span>${c.ic} Défi de ${c.month} : ${Math.min(c.cur, c.target)}/${c.target} ${c.lab}${p >= 1 ? ' ✅' : ''}</span><div class="pbar"><i style="width:${Math.round(p * 100)}%"></i></div></div>`; }
+function vHome() {
+  const w = weekStats(), goal = +S.profile.jours || 3, p = clamp(Math.round(w.days / goal * 100), 0, 100), prev = weekStats(-1);
+  const delta = w.min - prev.min, nx = nextProgSession(), lastTest = S.tests.at(-1), r = readyToday(), tp = plannedMap().get(today());
+  const doneToday = S.sessions.filter(x => x.date === today()), ph = phase();
+  const nb = isNewbie(); let tc = ''; let h = privCard() + penCard(penMissed().filter(g => !penDone(g))) + backupCard() + aiWeekCard() + coachMsgCard() + syncNewerCard() + healthHomeCard() + firstStepsCard();
+  // ---- carte unique « Aujourd'hui » : séance, forme du jour, douleurs, phase
+  {
+    const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'} aujourd’hui` : nx ? (tp && tp.express ? '⏱ Aujourd’hui (journée chargée)' : tp ? '🔔 Séance prévue aujourd’hui' : 'Prochaine séance') : 'Aujourd’hui';
+    const sub = doneToday.length ? todayDone(doneToday) : nx ? `${SPORTS[nx.s.sport].ic} ${esc(nx.s.nom)} · ${esc(sessDesc(nx.s))}` : 'Choisissez une séance ou un programme.';
+    tc = `<div class="card today"><div class="mu tiny" style="text-transform:uppercase;letter-spacing:.08em;font-weight:800">${title}</div><div style="font-size:16px;font-weight:700;margin-top:6px;line-height:1.35">${sub}</div>
+      ${nx && !doneToday.length ? `<div class="pbar" style="margin:10px 0 4px"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><div class="mu tiny">${esc(nx.p.nom)} · ${nx.done}/${nx.total} séances${ph ? ' · ' + PH[ph.k][0] + ' ' + PH[ph.k][1] : ''}</div>` : ''}
+      <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="chipb ${r ? 'ok' : ''}" onclick="readyForm()">${r ? MODE[r.mode][0] + ' ' + MODE[r.mode][1] : '📝 Forme du jour'}</button>${diffChip()}${activePain().length ? `<button class="chipb bad" onclick="painForm()">🩹 ${activePain().map(z => ZONES[z]).join(', ')}</button>` : ''}<button class="chipb" onclick="openCoach()">🤖 Coach</button></div>
+      ${doneToday.length ? secondSession(doneToday, nx) : `${todayAlert(nx)}<button class="btn pri w today-go" onclick="${nx ? 'startAdapted()' : 'dayPlanSheet()'}">${nx ? `${ic('play')}${r && r.mode !== 'go' ? 'Lancer la séance adaptée' : 'Lancer ma séance'}` : '⚡ Ma séance d’aujourd’hui'}</button><div class="grid3" style="margin-top:8px">${nx ? `<button class="btn sm" onclick="dayPlanSheet()">⚡ Autre séance</button><button class="btn sm" onclick="startProgSession(1)">⏱ Express</button>` : `<button class="btn sm" onclick="go('programmes')">📋 Programmes</button><button class="btn sm" onclick="go('programmes',{t:'go'})">🔥 WOD & guidées</button>`}<button class="btn sm" onclick="expressLog()">✍️ Déjà faite</button></div>`}</div>`;
+  }
+  h = homeBanner() + tc + homeCal() + h + rehCard() + (nb ? '' : beginnerCard());
+  // ---- semaine + défi du mois
+  h += `<div class="card hero"><div class="row" style="position:relative;gap:16px">
+    <div class="ring" style="--p:${p}"><div><b>${w.days}/${goal}</b><small>jours</small></div></div>
+    <div style="flex:1"><div class="mu small">Cette semaine</div><div style="font-size:22px;font-weight:800;margin:2px 0">${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min)}</div>
+    <div class="mu small">${w.km ? w.km.toFixed(1) + ' km · ' : ''}${w.kcal ? '🔥 ' + kcTxt(w.kcal) + ' · ' : ''}${prev.min || w.min ? (delta >= 0 ? '▲ ' : '▼ ') + hmin(Math.abs(delta)) + ' vs sem. dernière' : 'Commencez votre semaine !'}</div></div></div>
+    <canvas class="ch" id="weekChart" height="110" style="margin-top:12px;position:relative"></canvas>${challengeLine()}${w.n ? `<button class="btn sm ghost w" style="margin-top:10px" onclick="weekRecapImage(0)">📤 Partager ma semaine</button>` : ''}</div>`;
+  if (!nb) h += `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`; h += overloadCard() + stuckCard() + ((S.objectifs || []).length ? goalsCard() : '');
+  // ---- rappels utiles uniquement (au plus 2)
+  const alerts = [];
+  if (S.event && ph) alerts.push(eventCard());
+  const pp = planPrompt(); if (pp) alerts.push(pp);
+  const bb = bilanBanner(); if (bb) alerts.unshift(bb);
+  const mc = mesCard(); if (mc) alerts.unshift(mc);
+  if (!mc && photoDue()) alerts.push(`<div class="card" style="cursor:pointer" onclick="photoMonthSheet()"><b>📸 C’est l’heure de la photo du mois</b><div class="mu small">Face et profil, mêmes conditions que la dernière fois : 1 minute.</div></div>`);
+  if (installCard()) alerts.push(installCard());
+  if (nb) {} else if (!lastTest && !S.skipTest) alerts.push(`<div class="card" style="border-color:rgba(245,158,11,.4)"><div class="row"><div class="em" style="font-size:28px">🧪</div><div style="flex:1"><b>Faites le test de capacités</b><div class="mu small">15–25 min pour un programme et des exercices adaptés à votre niveau.</div></div></div>
+    <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="startTest()">${ic('test')}Commencer</button><button class="btn ghost" onclick="S.skipTest=true;save();render()">Plus tard</button></div><button class="btn w" style="margin-top:8px" onclick="knownStats()">✍️ Je connais déjà mes chiffres (FTP, VMA, 1RM…)</button></div>`);
+  else if (retestDue()) alerts.push(`<div class="card row" onclick="startTest()" style="cursor:pointer"><div class="em" style="font-size:26px">🧪</div><div style="flex:1"><b>C’est l’heure du retest</b><div class="mu small">6 semaines depuis votre dernier test : mesurez vos progrès.</div></div>${ic('right')}</div>`);
+  if (!nb && lastTest && tmodDueCard()) alerts.push(tmodDueCard());
+  if (!S.profile.naissance && S.health && S.health.done && !S.birthHide) alerts.push(`<div class="card row" style="gap:12px"><span style="font-size:26px">🎂</span><div style="flex:1"><b>Votre date de naissance</b><div class="mu small">Pour que l’âge (FC max, barèmes, calories) se mette à jour tout seul.</div></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm pri" onclick="editProfile()">Ajouter</button><button class="btn sm ghost" onclick="S.birthHide=1;save();render()">Non</button></div></div>`);
+  if (needBackup()) alerts.push(`<div class="card row" onclick="exportData()" style="cursor:pointer;border-color:rgba(56,189,248,.4)"><div class="em" style="font-size:26px">💾</div><div style="flex:1"><b>Pensez à sauvegarder</b><div class="mu small">${S.lastBackup ? 'Dernière sauvegarde il y a ' + daysSince(S.lastBackup) + ' jours.' : 'Aucune sauvegarde : un geste suffit (Fichiers, iCloud, AirDrop).'}</div></div>${ic('right')}</div>`);
+  h += alerts.slice(0, 2).join('');
+  h += S.sessions.length ? '' : `<div class="card empty"><div class="e">🏁</div>Enregistrez une première séance avec le bouton <b>+</b>.</div>`;
+  $('#view').innerHTML = h;
+  weekChart(); hcarInit();
+}
+function weekChart(k = 1) {
+  const c = $('#weekChart'); if (!c) return; const W = c.width = c.clientWidth * 2, H = c.height = 240, x = c.getContext('2d'), a = monday(new Date());
+  const days = [...Array(7)].map((_, i) => { const d = new Date(a); d.setDate(d.getDate() + i); return ymd(d); });
+  const per = days.map(d => S.sessions.filter(s => s.date === d)), mx = Math.max(30, ...per.map(L => L.reduce((s, z) => s + (+z.dur || 0), 0)));
+  const bw = W / 7, lab = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+  per.forEach((L, i) => {
+    let y = H - 40; const x0 = i * bw + bw * .22, w = bw * .56;
+    x.fillStyle = 'rgba(255,255,255,.06)'; roundRect(x, x0, 16, w, H - 56, 12); x.fill();
+    L.forEach(s => { const h = (+s.dur || 0) / mx * (H - 60) * k; x.fillStyle = SPORTS[s.sport].c; roundRect(x, x0, y - h, w, Math.max(h, 6), 10); x.fill(); y -= h; });
+    x.fillStyle = days[i] === today() ? '#4ade80' : '#64708a'; x.font = '700 22px -apple-system,system-ui'; x.textAlign = 'center'; x.fillText(lab[i], x0 + w / 2, H - 8);
+  });
+}
+function calendar() {
+  const y = calMonth.getFullYear(), m = calMonth.getMonth(), first = new Date(y, m, 1), start = monday(first), plan = plannedDays();
+  let h = `<div class="cal-h"><button aria-label="Mois précédent" onclick="calMonth=new Date(${y},${m - 1},1);render()">${ic('left')}</button><b class="cap1">${first.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</b><button aria-label="Mois suivant" onclick="calMonth=new Date(${y},${m + 1},1);render()">${ic('right')}</button></div><div class="cal">`;
+  h += ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(d => `<div class="dn">${d}</div>`).join('');
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(d.getDate() + i); const k = ymd(d), L = S.sessions.filter(s => s.date === k);
+    if (i >= 35 && d.getMonth() !== m) break;
+    h += `<div class="d${d.getMonth() !== m ? ' out' : ''}${k === today() ? ' today' : ''}${L.length ? ' act' : ''}${plan.has(k) && !L.length ? ' plan' : ''}${S.avail[k] ? ' av-' + S.avail[k] : ''}" onclick="openDay('${k}')"><span>${d.getDate()}</span><span class="dots">${[...new Set(L.map(s => s.sport))].map(s => `<i style="background:${SPORTS[s].c}"></i>`).join('')}</span></div>`;
+  }
+  const used = [...new Set(S.sessions.map(s => s.sport))];
+  return h + `</div><div class="legend">${used.map(s => `<span><i style="background:${SPORTS[s].c}"></i>${SPORTS[s].nom}</span>`).join('')}${plan.size ? '<span><i style="border:1.5px solid var(--warn)"></i>Séance prévue</span>' : ''}${Object.keys(S.avail || {}).length ? '<span><i style="background:#475569"></i>Indisponible</span><span>⏱ Peu de temps</span>' : ''}</div>`;
+}
+function enhance() {
+  const key = route.v + (route.sp || '') + (route.v === 'sport' ? spTab : '') + (route.v === 'programmes' ? progF : '');
+  const fresh = key !== lastKey; lastKey = key;
+  if (fresh && !reduced()) {
+    [...$('#view').children].forEach((el, i) => { el.style.setProperty('--i', Math.min(i, 12)); el.classList.add('rise'); });
+    countUp(); fillBars(); ringFill();
+    if ($('#weekChart')) { const t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / 700); weekChart(1 - Math.pow(1 - k, 3)); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); }
+  }
+  const cal = $('#view .cal'); if (cal) swipeCal(cal.parentElement);
+  $$('#view .li[onclick^="openSession"]').forEach(swipeDelete);
+}
+// chiffres qui défilent jusqu'à leur valeur
+function countUp() {
+  $$('#view .kpi .v, #view .ring b, #view .hero [data-count]').forEach(el => {
+    const tn = [...el.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent)); if (!tn) return;
+    const m = tn.textContent.match(/(\d+(?:[.,]\d+)?)/); if (!m) return;
+    const target = parseFloat(m[1].replace(',', '.')), dec = (m[1].split(/[.,]/)[1] || '').length, pre = tn.textContent.slice(0, m.index), post = tn.textContent.slice(m.index + m[1].length);
+    if (!target) return; const t0 = performance.now(), D = 800;
+    const st = t => { const k = Math.min(1, (t - t0) / D), v = target * (1 - Math.pow(1 - k, 3)); tn.textContent = pre + v.toFixed(dec) + post; if (k < 1) requestAnimationFrame(st); };
+    requestAnimationFrame(st);
+  });
+}
+function fillBars() { $$('#view .pbar i').forEach(i => { const w = i.style.width; i.style.width = '0'; requestAnimationFrame(() => requestAnimationFrame(() => { i.style.width = w; })); }); }
+function ringFill() { const r = $('#view .ring'); if (!r) return; const p = +getComputedStyle(r).getPropertyValue('--p') || 0, t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / 900); r.style.setProperty('--p', (p * (1 - Math.pow(1 - k, 3))).toFixed(1)); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); }
+// calendrier : balayer pour changer de mois
+function swipeCal(box) {
+  if (box.dataset.sw || box.closest('.hcar')) return; box.dataset.sw = 1; let x0 = null, y0 = 0;
+  box.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  box.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + (dx < 0 ? 1 : -1), 1); haptic(8); render(); const c = $('#view .cal'); if (c) c.classList.add(dx < 0 ? 'slideL' : 'slideR'); } });
+}
+// confettis
+function confetti(n = 100) {
+  if (reduced()) return; const c = document.createElement('canvas'), W = c.width = innerWidth * 2, H = c.height = innerHeight * 2, x = c.getContext('2d');
+  c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:300'; document.body.appendChild(c);
+  const col = ['#22c55e', '#4ade80', '#14b8a6', '#facc15', '#818cf8', '#f472b6', '#fb923c'];
+  const P = Array.from({ length: n }, () => ({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .55, vx: (Math.random() - .5) * 34, vy: -Math.random() * 46 - 18, r: Math.random() * 10 + 6, a: Math.random() * 6, va: (Math.random() - .5) * .4, c: col[Math.random() * col.length | 0] }));
+  const t0 = performance.now(); const st = t => { x.clearRect(0, 0, W, H); P.forEach(p => { p.vy += 1.4; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); });
+    if (t - t0 < 2200) requestAnimationFrame(st); else c.remove(); }; requestAnimationFrame(st);
+}

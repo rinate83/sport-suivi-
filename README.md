@@ -21,7 +21,12 @@ Le dossier `marque/` contient le logo en vectoriel (SVG, PDF) et en PNG : versio
 
 ## Développement
 
-- Le code est dans `src/` ; `./build.sh` assemble `index.html`, vérifie la syntaxe et les doublons de noms, et génère `sw.js` (cache hors connexion).
+- Le code est dans `src/`, rangé par thème :
+  - `src/fonctions/` : toutes les fonctions, un fichier par thème (`accueil.js`, `entrainer.js`, `progres.js`, `profil.js`, `seance.js`, `chronos.js`, `programmes.js`, `gps.js`, `wod.js`, `sante.js`…) ;
+  - `src/base/` : les données et déclarations (tableaux d’exercices, programmes, WOD, réglages), dans leur ordre de chargement ;
+  - `src/ORDRE.txt` : l’ordre d’assemblage, lu par `build.sh` et par les tests.
+- `./build.sh` assemble `index.html`, vérifie la syntaxe, les doublons de noms et (si ESLint est installé) les fonctions inexistantes, puis génère `sw.js` (cache hors connexion).
+- Avant/après un ménage du code : `python3 tests/snapshot.py save` puis `check` compare chaque écran (texte + structure) ; `python3 tests/perf.py` mesure la vitesse.
 - Tests des calculs (sans navigateur) : `node tests/unit.mjs`.
 - Partager une séance ou un parcours : le lien contient les données, aucun serveur n’est nécessaire.
 

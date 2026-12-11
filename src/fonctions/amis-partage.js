@@ -1,0 +1,652 @@
+// ===================== Amis, partage, coach, synchronisation =====================
+// (fonctions rangées par thème — voir src/ORDRE.txt)
+
+// ---------- supersets / circuits ----------
+// it.ss = true : l’exercice est enchaîné avec le suivant, sans repos ; le repos vient après le dernier du groupe
+function grpOf(i) { let a = i, b = i; while (a > 0 && L.items[a - 1].ss) a--; while (L.items[b].ss && b + 1 < L.items.length) b++; return [a, b]; }
+function svDb() {
+  if (SV.db) return SV.db;
+  return SV.db = new Promise((r, j) => { const q = indexedDB.open('apexfit-save', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); }).catch(e => { SV.db = null; throw e; });
+}
+async function svPut(k, v) { const d = await svDb(); return new Promise((r, j) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = r; t.onerror = () => j(t.error); }); }
+async function svGet(k) { const d = await svDb(); return new Promise(r => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); }
+async function svKeys() { const d = await svDb(); return new Promise(r => { const q = d.transaction('kv').objectStore('kv').getAllKeys(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); }); }
+async function svDel(k) { const d = await svDb(); return new Promise(r => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = r; t.onerror = r; }); }
+async function svMirror() {
+  try {
+    const txt = JSON.stringify(S); await svPut('state', txt); SV.mirror = Date.now();
+    const k = 'snap-' + today(); await svPut(k, txt); // une copie par jour, on garde les 10 dernières
+    const snaps = (await svKeys()).filter(x => /^snap-/.test(x)).sort(); for (const old of snaps.slice(0, -10)) await svDel(old);
+  } catch (e) { SV.err = SV.err || 'secours'; }
+}
+// ---------- le coach : analyse des 3 dernières séances du programme ----------
+function coachDiff(pid) {
+  const L0 = S.sessions.filter(s => s.prog === pid && s.items).slice(-3), d = diffOf(pid), why = [];
+  if (!L0.length) return { dir: 0, n: 0, why: ['Faites 2 ou 3 séances : le coach pourra alors juger si le niveau vous convient.'] };
+  const plan = L0.reduce((a, s) => a + s.items.reduce((b, it) => b + it.sets.length, 0), 0), done = L0.reduce((a, s) => a + s.items.reduce((b, it) => b + it.sets.filter(z => z.done).length, 0), 0), comp = plan ? done / plan : 1;
+  const rpe = L0.filter(s => s.rpe).map(s => +s.rpe), avgR = rpe.length ? rpe.reduce((a, b) => a + b, 0) / rpe.length : null;
+  const feels = L0.flatMap(s => s.items.flatMap(it => it.sets.map(z => z.feel).filter(Boolean))), easy = feels.filter(x => x === 'f').length, hard = feels.filter(x => x === 'd').length;
+  const pain = L0.filter(s => s.pain != null).map(s => s.pain), maxPain = pain.length ? Math.max(...pain) : null, R = readiness();
+  let score = 0;
+  if (comp < .75) { score -= 2; why.push(`Seulement ${Math.round(comp * 100)} % des séries réussies sur les ${L0.length} dernières séances.`); } else if (comp >= .95) { score += 1; why.push(`${Math.round(comp * 100)} % des séries réussies : vous terminez tout.`); }
+  if (avgR != null) { if (avgR >= 9) { score -= 2; why.push(`Ressenti moyen ${avgR.toFixed(1).replace('.', ',')}/10 : c’est très dur à chaque fois.`); } else if (avgR <= 5.5) { score += 1; why.push(`Ressenti moyen ${avgR.toFixed(1).replace('.', ',')}/10 : il reste de la marge.`); } else why.push(`Ressenti moyen ${avgR.toFixed(1).replace('.', ',')}/10 : zone idéale (6 à 8).`); }
+  if (feels.length >= 3) { if (easy / feels.length >= .5) { score += 1; why.push(`Séries notées « facile » ${easy} fois sur ${feels.length}.`); } if (hard / feels.length >= .4) { score -= 1; why.push(`Séries notées « à fond » ${hard} fois sur ${feels.length}.`); } }
+  if (maxPain != null && maxPain > 5) { score -= 3; why.push(`Douleur jusqu’à ${maxPain}/10 : on protège la blessure.`); } else if (maxPain != null && maxPain <= 2 && pain.length >= 2) { score += 1; why.push('Aucune douleur notable : la zone tolère bien la charge.'); }
+  if (R.score < 45) { score -= 1; why.push(`Forme du jour basse (${R.score}/100) : récupération à privilégier.`); }
+  const dir = L0.length < 2 && Math.abs(score) < 3 ? 0 : score >= 3 ? 1 : score <= -2 ? -1 : 0;
+  const ok = (dir > 0 && d >= 2) || (dir < 0 && d <= -2) ? 0 : dir;
+  return { dir: ok, n: L0.length, comp, avgR, why, score };
+}
+function coachLine(pid) {
+  const c = coachDiff(pid), d = diffOf(pid);
+  return c.dir > 0 ? `🤖 Le coach conseille de <b>monter d’un cran</b> (vers « ${DIFF[d + 1][1]} ») : le programme semble trop facile.` : c.dir < 0 ? `🤖 Le coach conseille de <b>baisser d’un cran</b> (vers « ${DIFF[d - 1][1]} ») : le programme semble trop dur en ce moment.` : c.n < 2 ? '🤖 Le coach observe vos premières séances.' : '🤖 Le niveau vous convient : gardez ce réglage.';
+}
+function pushPlan() {
+  const P = S.profile, R = S.remind, p = S.prog && PROGRAMS.find(x => x.id === S.prog.id);
+  let st = null; if (R && R.days && R.days.length) { const m = (+R.time.split(':')[0]) * 60 + (+R.time.split(':')[1] || 0) - (+R.alert || 0); st = `${pad(Math.floor(((m + 1440) % 1440) / 60))}:${pad((m + 1440) % 60)}`; }
+  return { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, md: S.mesOff ? 0 : mesDay(), mt: '07:30', sd: R && R.days ? R.days : null, st }; // rien de personnel : ni nom, ni programme, ni santé
+}
+async function pushOn() {
+  if (!SRV()) return toast('Indiquez d’abord l’adresse du serveur');
+  if (!consentOk('push')) return;
+  if (!pushOk()) return toast(IOS ? 'Sur iPhone, installez d’abord l’appli sur l’écran d’accueil (Partager › Sur l’écran d’accueil), puis ouvrez-la depuis l’icône.' : 'Ce navigateur ne gère pas les notifications', 6000);
+  try {
+    if (await Notification.requestPermission() !== 'granted') return toast('Notifications refusées : autorisez-les dans les réglages du téléphone', 5000);
+    const reg = await navigator.serviceWorker.ready, { key } = await (await srv('/vapid')).json();
+    let sub = await reg.pushManager.getSubscription(); if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(key) });
+    S.pushId = S.pushId || rid(24); await pushSend(sub); S.pushOn = 1; save(); render();
+    await srv('/test/' + S.pushId, { method: 'POST' }); toast('🔔 Notifications activées : une notification de test arrive', 4000);
+  } catch (e) { toast('⚠️ ' + e.message, 5000); }
+}
+async function pushSend(sub) {
+  sub = sub || await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (!sub) throw new Error('Abonnement perdu : réactivez les notifications');
+  await srv('/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: S.pushId, sub: sub.toJSON(), plan: pushPlan() }) });
+  try { const c = await caches.open('apexfit-cfg'); await c.put('cfg', new Response(JSON.stringify({ srv: SRV() + '/api', id: S.pushId }))); } catch (e) {}
+  S.pushPlan = JSON.stringify(pushPlan());
+}
+async function pushOff() {
+  try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (sub) await sub.unsubscribe(); if (S.pushId) await srv('/sub/' + S.pushId, { method: 'DELETE' }); } catch (e) {}
+  S.pushOn = 0; save(); render(); toast('Notifications désactivées');
+}
+// renvoie le planning au serveur quand les rappels changent (jour de pesée, jours de séance…)
+function pushRefresh() { if (S.pushOn && SRV() && S.pushPlan !== JSON.stringify(pushPlan())) pushSend().catch(() => {}); }
+async function syncKeys(code) {
+  const c = normCode(code), enc = new TextEncoder(), h = await crypto.subtle.digest('SHA-256', enc.encode('apexfit-id:' + c));
+  const base = await crypto.subtle.importKey('raw', enc.encode(c), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode('apexfit-sync-v1'), iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  return { sid: [...new Uint8Array(h)].slice(0, 20).map(b => b.toString(16).padStart(2, '0')).join(''), key };
+}
+async function syncTracks() {
+  const out = []; for (const x of [...(S.sessions || [])].filter(x => x.trk).sort((a, b) => (b.ts || 0) - (a.ts || 0))) { try { const P = await idbGet('trk_' + x.id); if (P && P.length) out.push(['trk_' + x.id, trkSlim(P)]); } catch (e) {} }
+  return out;
+}
+async function syncKey() { if (!SYNC.k || SYNC.k.code !== S.syncCode) SYNC.k = Object.assign(await syncKeys(S.syncCode), { code: S.syncCode }); return SYNC.k; }
+async function syncUp(manual) {
+  if (!S.syncCode || !SRV() || SYNC.busy) return; SYNC.busy = true;
+  try {
+    const { sid, key } = await syncKey(), o = JSON.parse(JSON.stringify(S)); delete o.syncCode; // le code ne voyage jamais
+    let body = null, trk = await syncTracks(); /* tracés GPS inclus (les plus récents d'abord) ; s'il y en a trop, on garde ce qui tient */
+    for (let n = trk.length; ; n = Math.floor(n / 2)) { o._trk = Object.fromEntries(trk.slice(0, n)); body = await seal(o, key); if (body.byteLength <= SYNC_MAX || !n) break; }
+    SYNC.nTrk = Object.keys(o._trk).length; SYNC.allTrk = trk.length;
+    const r = await srv('/sync/' + sid, { method: 'PUT', headers: { 'X-Stamp': String(S._ts || Date.now()), 'X-Dev': devId() }, body });
+    if (r.status === 429) { if (manual) toast('Patientez 30 secondes entre deux envois'); return; }
+    S.syncAt = Date.now(); S.syncT = S._ts; localStorage.setItem(KEY, JSON.stringify(S)); if (manual) { toast('☁️ Sauvegarde en ligne à jour'); render(); }
+  } catch (e) { if (manual) toast('⚠️ ' + e.message, 5000); } finally { SYNC.busy = false; }
+}
+// envoi automatique, regroupé : au plus une fois toutes les 10 minutes, et après chaque séance enregistrée
+function syncSoon(now) { if (!S.syncCode || !SRV()) return; clearTimeout(SYNC.t); SYNC.t = setTimeout(syncUp, now ? 2000 : Math.max(5000, 6e5 - (Date.now() - (S.syncAt || 0)))); }
+async function syncCheck() {
+  if (!S.syncCode || !SRV() || !navigator.onLine) return;
+  try { const { sid } = await syncKey(), m = await (await srv('/sync/' + sid + '?meta')).json();
+    if (m.t && m.dev && m.dev !== devId() && m.t > (S.syncT || 0) && m.t > (S._ts || 0) - 1000) { SYNC.newer = m; if (route.v === 'home') render(); }
+  } catch (e) {}
+}
+async function syncDown(code) {
+  code = code || S.syncCode; if (!normCode(code) || normCode(code).length < 20) return toast('Code incomplet (20 caractères)');
+  try {
+    const { sid, key } = await syncKeys(code), r = await srv('/sync/' + sid); if (r.status === 404) return toast('Aucune sauvegarde pour ce code (vérifiez l’adresse du serveur et le code)', 5000);
+    let o; try { o = await unseal(await r.arrayBuffer(), key); } catch (e) { return toast('Code incorrect : impossible de déchiffrer'); }
+    if (!o || o.v !== 3) return toast('Sauvegarde illisible');
+    if (S.sessions.length && !confirm(`Remplacer les données de ce téléphone (${S.sessions.length} séances) par la sauvegarde en ligne (${(o.sessions || []).length} séances, ${fmtDate(new Date(+r.headers.get('X-Stamp') || Date.now()).toISOString().slice(0, 10), { day: 'numeric', month: 'long' })}) ?`)) return;
+    try { await svPut('avant-restauration', JSON.stringify(S)); } catch (e) {}
+    const keep = { server: S.server, devId: devId(), pushId: S.pushId, pushOn: S.pushOn };
+    const trk = o._trk || {}; delete o._trk; for (const [k, v] of Object.entries(trk)) { try { await idbPut(k, v); } catch (e) {} }
+    S = migrate(Object.assign(blank(), o, keep, { syncCode: normCode(code).match(/.{5}/g).join('-'), syncT: +r.headers.get('X-Stamp') || Date.now() })); SYNC.newer = null; saveNow(); try { myExoSync(); } catch (e) {} closeSheet(); render();
+    toast(`☁️ Données récupérées ✅ · ${Object.keys(trk).length} tracés GPS (les photos restent sur l’ancien téléphone)`, 5000);
+  } catch (e) { toast('⚠️ ' + e.message, 5000); }
+}
+function syncNewerCard() {
+  const m = SYNC.newer; if (!m) return '';
+  return `<div class="card" style="border-color:rgba(56,189,248,.55)"><b>☁️ Version plus récente sur un autre appareil</b><div class="mu small">Enregistrée le ${new Date(m.t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</div>
+    <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="syncDown()">Récupérer</button><button class="btn ghost" onclick="SYNC.newer=null;S.syncT=${m.t};save();render()">Garder ce téléphone</button></div></div>`;
+}
+function syncCreate() {
+  if (!SRV()) return toast('Indiquez d’abord l’adresse du serveur');
+  if (!consentOk('sync')) return;
+  const c = newCode(); S.syncCode = c; save();
+  sheet(`<h2>🔐 Votre code secret</h2><p class="small" style="line-height:1.5">Ce code chiffre vos données <b>sur le téléphone</b> avant l’envoi : le serveur ne reçoit que des données illisibles. <b>Notez-le</b> (gestionnaire de mots de passe, papier) : sans lui, personne, pas même vous, ne pourra les récupérer.</p>
+    <div class="card" style="text-align:center;font:800 20px ui-monospace,monospace;letter-spacing:.06em;user-select:all">${c}</div>
+    <div class="grid2"><button class="btn" onclick="navigator.clipboard&&navigator.clipboard.writeText('${c}').then(()=>toast('Code copié'))">📋 Copier</button><button class="btn pri" onclick="closeSheet();syncUp(true)">C’est noté, envoyer</button></div>`);
+}
+function syncRestoreForm() { sheet(`<h2>⬇️ Récupérer mes données</h2><p class="mu small">Entrez le code secret affiché sur votre ancien téléphone.</p><label class="f">Code<input class="in" id="syC" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocapitalize="characters" autocorrect="off" spellcheck="false" style="font-family:ui-monospace,monospace"></label><button class="btn pri w" style="margin-top:10px" onclick="syncDown($('#syC').value)">Récupérer</button>`); }
+function isoWeek(d = new Date()) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(), w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); return `${y}-W${String(w).padStart(2, '0')}`; }
+function socStats() {
+  const m0 = ymd(monday(new Date())), W = S.sessions.filter(s => s.date >= m0 && !(s.ext && s.ext.src === 'strava')); // règles Strava : ses données ne sont pas montrées aux autres
+  return { w: isoWeek(), s: W.length, m: Math.round(W.reduce((a, s) => a + Math.min(+s.dur || 0, 180), 0)), xp: xpTotal(), rk: rankOf().i, str: streak(), b: (S.badges || []).length, ...(typeof monthStats === 'function' ? monthStats() : {}) };
+}
+async function api(path, body, method = 'POST') {
+  const r = await srv(path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const o = await r.json().catch(() => ({})); if (!r.ok || o.ok === false) throw new Error(o.err || 'Erreur ' + r.status); return o;
+}
+async function socEnsure(pseudo, quiet) {
+  if (!SRV()) throw new Error('Aucun serveur configuré (Profil › Notifications et sauvegarde en ligne)');
+  S.social = S.social || {}; const O = S.social; if (!O.uid) { O.uid = rid(24); O.key = rid(40); }
+  O.pseudo = pseudo || O.pseudo || (S.profile.prenom || 'Sportif'); O.av = O.av || '💪';
+  const r = await api('/me', { ...auth(), pseudo: O.pseudo, av: O.av, pub: !!O.pub, st: socStats() }); O.groupsSrv = r.groups; O.pushedAt = Date.now(); O.pushedSt = JSON.stringify(socStats()); save(); if (!quiet) render(); return O;
+}
+function socSoon(now) { if (!SO().uid || !SRV()) return; clearTimeout(SOC_T); SOC_T = setTimeout(() => { if (JSON.stringify(socStats()) !== SO().pushedSt) socEnsure(null, true).catch(() => {}); }, now ? 1500 : 60000); }
+function amisHtml() {
+  const O = SO();
+  if (!SRV()) return `<div class="card"><b>🏆 Classements entre amis</b><p class="mu small">Ils passent par le serveur Bogatyr. Indiquez son adresse dans Profil › Notifications et sauvegarde en ligne.</p></div>`;
+  if (!O.uid) return `<div class="card"><b>🏆 Rejoignez vos amis</b><p class="mu small" style="line-height:1.5">Créez des groupes, comparez votre <b>régularité</b> de la semaine et votre progression. Seuls un pseudo et des chiffres d’entraînement sont partagés : jamais votre santé, votre poids ou votre nom.</p>${socForm()}</div>`;
+  let h = `<div class="card row" style="gap:12px"><span style="font-size:30px">${O.av}</span><div style="flex:1"><b>${esc(O.pseudo)}</b><div class="mu tiny">${O.pub ? 'Visible dans le classement général' : 'Visible seulement dans vos groupes'}</div></div><button class="btn sm" onclick="socEdit()">Modifier</button></div>
+    <div class="seg" style="margin-top:6px"><button class="${SOCT === 'grp' ? 'on' : ''}" onclick="SOCT='grp';render()">Mes groupes</button><button class="${SOCT === 'top' ? 'on' : ''}" onclick="SOCT='top';render()">Général</button></div>`;
+  if (SOCT === 'grp') {
+    const G = O.groups || [];
+    h += G.map(g => { const v = GVIEW[g.code], tb = GTAB[g.code] || 'mois'; return `<div class="card"><div class="row" style="justify-content:space-between"><b>👥 ${esc(g.n)}</b><span class="mu tiny">code <b style="font-family:ui-monospace,monospace;letter-spacing:.08em">${g.code}</b></span></div>
+      <div class="seg" style="margin:8px 0"><button class="${tb === 'mois' ? 'on' : ''}" onclick="GTAB['${g.code}']='mois';render()">🏆 Défi du mois</button><button class="${tb === 'sem' ? 'on' : ''}" onclick="GTAB['${g.code}']='sem';render()">📅 Semaine</button></div>
+      ${tb === 'mois' ? defiHead() : ''}${v ? (tb === 'mois' ? defiBoard(v.rows) : boardHtml(v.rows, 'week')) : `<div class="mu small" style="padding:10px 0">Chargement…</div>`}
+      <div class="grid2" style="margin-top:8px"><button class="btn sm" onclick="grpInvite('${g.code}')">📨 Inviter</button><button class="btn sm ghost" onclick="grpLeave('${g.code}')">Quitter</button></div></div>`; }).join('');
+    h += `<div class="card"><b>${G.length ? 'Un autre groupe' : 'Créez votre premier groupe'}</b><div class="row" style="gap:8px;margin-top:8px"><input class="in" id="gN" placeholder="Nom du groupe (ex. Les potes)" maxlength="20" style="flex:1"><button class="btn pri" onclick="grpCreate()">Créer</button></div>
+      <div class="row" style="gap:8px;margin-top:8px"><input class="in" id="gC" placeholder="Code reçu (6 caractères)" maxlength="6" autocapitalize="characters" style="flex:1;font-family:ui-monospace,monospace;letter-spacing:.1em"><button class="btn" onclick="grpJoin($('#gC').value)">Rejoindre</button></div></div>`;
+    setTimeout(() => G.forEach(g => grpLoad(g.code)), 0);
+  } else {
+    h += `<p class="mu tiny" style="line-height:1.5;margin:6px 2px">Cette semaine : la <b>régularité</b> compte (au-delà de 6 séances ou 6 h, plus de points : on ne récompense pas le surentraînement). Mis à jour toutes les 15 minutes.</p>`;
+    if (!O.pub) h += `<div class="card small">Vous n’apparaissez pas dans le classement général. <a onclick="socEdit()">Y participer</a></div>`;
+    h += TOP ? `${TOP.month ? `<div class="card">${defiHead()}${defiBoard(TOP.month, O.pseudo)}</div>` : ''}<div class="card"><b>📅 Cette semaine</b>${boardHtml(TOP.week, 'week', O.pseudo)}</div><div class="card"><b>⭐ Expérience totale</b>${boardHtml(TOP.xp, 'xp', O.pseudo)}</div><div class="mu tiny" style="text-align:center">${TOP.n || 0} participants</div>` : '<div class="mu small" style="padding:12px">Chargement…</div>';
+    if (!TOP) setTimeout(topLoad, 0);
+  }
+  return h + `<div class="mu tiny" style="text-align:center;margin:14px 0"><a onclick="socDelete()">Supprimer mon profil de classement</a></div>`;
+}
+function boardHtml(rows, mode, mePseudo) {
+  rows = [...(rows || [])]; if (!rows.length) return '<div class="mu small" style="padding:8px 0">Personne pour l’instant : invitez vos amis !</div>';
+  if (mode === 'week') rows.sort((a, b) => (Math.min(b.s, 6) * 100 + Math.min(b.m, 360) / 3) - (Math.min(a.s, 6) * 100 + Math.min(a.m, 360) / 3)); else rows.sort((a, b) => b.xp - a.xp);
+  return rows.map((r, i) => { const me = r.me || (mePseudo && r.p === mePseudo && mode !== 'grp'); return `<div class="lb ${me ? 'me' : ''}"><span class="lb-n">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="lb-a">${r.a || '💪'}</span><span class="lb-p"><b>${esc(r.p)}${r.id && !me && r.id !== SO().uid ? `<button class="lb-rep" onclick="event.stopPropagation();socReport('${esc(r.id)}','${esc(r.p).replace(/'/g, '')}')" aria-label="Signaler ce pseudo" title="Signaler ce pseudo">⚑</button>` : ''}</b><small>${RANKS[r.rk] ? RANKS[r.rk].ic + ' ' + RANKS[r.rk].n : ''}${r.str > 1 ? ' · 🔥 ' + r.str + ' j' : ''}</small></span>
+    <span class="lb-v">${mode === 'week' ? `<b>${r.s}</b> séance${r.s > 1 ? 's' : ''}<small>${Math.round(r.m / 60 * 10) / 10} h</small>` : `<b>${r.xp.toLocaleString('fr-FR')}</b> XP<small>${r.b || 0} succès</small>`}</span></div>`; }).join('');
+}
+function socForm() {
+  const O = SO();
+  return `<label class="f" style="margin-top:8px">Pseudo (2 à 20 caractères, évitez votre nom complet)<input class="in" id="soP" maxlength="20" value="${esc(O.pseudo || '')}"></label>
+    <label class="f">Avatar</label><div class="chips" style="flex-wrap:wrap">${AVATARS.map(a => `<button class="chip ${O.av === a || (!O.av && a === '💪') ? 'on' : ''}" style="font-size:20px" onclick="$$('[data-av]').forEach(b=>b.classList.remove('on'));this.classList.add('on')" data-av="${a}">${a}</button>`).join('')}</div>
+    <label class="row tgl" style="margin-top:8px"><span style="flex:1">Apparaître aussi dans le classement général</span><input type="checkbox" id="soPub" ${O.pub ? 'checked' : ''}></label>
+    <button class="btn pri w" style="margin-top:10px" onclick="socSave()">Enregistrer</button>`;
+}
+function socEdit() { sheet(`<h2>🏆 Mon profil de classement</h2>${socForm()}`); }
+async function socSave() {
+  const p = ($('#soP') || {}).value || ''; if (p.trim().length < 2) return toast('Pseudo trop court');
+  if (!consentOk('social')) return;
+  S.social = S.social || {}; S.social.av = ($('[data-av].on') || {}).dataset?.av || '💪'; S.social.pub = !!($('#soPub') || {}).checked;
+  try { await socEnsure(p.trim()); closeSheet(); TOP = null; toast('✅ Profil enregistré'); render(); } catch (e) { toast('⚠️ ' + e.message, 4000); }
+}
+async function grpLoad(code) { try { const v = await api(`/grp/${code}/view`, auth()); GVIEW[code] = v; const g = (SO().groups || []).find(x => x.code === code); if (g) g.n = v.n; if (route.v === 'sports') render(); } catch (e) { GVIEW[code] = { rows: [] }; if (/introuvable|partie/.test(e.message)) { S.social.groups = SO().groups.filter(g => g.code !== code); save(); } } }
+async function topLoad() { try { TOP = await api('/top', null, 'GET'); } catch (e) { TOP = { week: [], xp: [], n: 0 }; } if (route.v === 'sports') render(); }
+async function grpCreate() {
+  const n = ($('#gN') || {}).value || ''; try { const o = SO().uid ? SO() : await socEnsure();
+    const r = await api('/grp', { ...auth(), name: n.trim() || 'Mes amis' }); o.groups = [...(o.groups || []), { code: r.code, n: n.trim() || 'Mes amis' }]; save(); render(); grpInvite(r.code); } catch (e) { toast('⚠️ ' + e.message, 4000); }
+}
+async function grpJoin(code) {
+  code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 6) return toast('Le code fait 6 caractères');
+  try { if (!SO().uid) { if (!consentOk('social')) return; await socEnsure(null, true); }
+    const r = await api(`/grp/${code}/join`, auth()); S.social.groups = [...(SO().groups || []).filter(g => g.code !== code), { code, n: r.n }]; save(); progT = 'amis'; SOCT = 'grp'; go('sports'); toast(`👥 Bienvenue dans « ${r.n} »`); } catch (e) { toast('⚠️ ' + e.message, 4000); }
+}
+async function grpLeave(code) { if (!confirm('Quitter ce groupe ?')) return; try { await api(`/grp/${code}/leave`, auth()); } catch (e) {} S.social.groups = SO().groups.filter(g => g.code !== code); delete GVIEW[code]; save(); render(); }
+function grpInvite(code) {
+  const url = `${location.origin}${location.pathname}?g=${code}`, t = `Rejoins mon groupe Bogatyr ! Code : ${code}`;
+  if (navigator.share) navigator.share({ title: 'Bogatyr', text: t, url }).catch(() => {}); else copyTxt(t + ' ' + url, 'Invitation copiée : ' + code);
+}
+async function socDelete() {
+  if (!confirm('Supprimer votre pseudo, vos groupes et votre place au classement sur le serveur ?')) return;
+  try { if (S.myCoach) await api(`/coach/${S.myCoach.id}/leave`, auth()); await api('/me', auth(), 'DELETE'); } catch (e) {} delete S.social; delete S.myCoach; delete S.coach; save(); TOP = null; GVIEW = {}; render(); toast('Profil de classement supprimé');
+}
+async function coachKey(k) {
+  if (CK[k]) return CK[k]; const enc = new TextEncoder(), base = await crypto.subtle.importKey('raw', enc.encode(k), 'PBKDF2', false, ['deriveKey']);
+  return (CK[k] = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode('apexfit-coach-v1'), iterations: 120000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']));
+}
+async function cFetch(path, opt = {}, extra = {}) { return srv(path, { ...opt, headers: { 'X-Uid': SO().uid, 'X-Key': SO().key, ...extra, ...(opt.headers || {}) } }); }
+async function cPut(path, obj, k, extra) { const r = await cFetch(path, { method: 'PUT', body: await seal(obj, await coachKey(k)) }, extra); const o = await r.json().catch(() => ({})); if (!r.ok) throw new Error(o.err || 'Erreur ' + r.status); return o; }
+async function cGet(path, k, extra) { const r = await cFetch(path, {}, extra); if (r.status === 404) return null; if (!r.ok) throw new Error('Erreur ' + r.status); const o = await unseal(await r.arrayBuffer(), await coachKey(k)); o._t = +r.headers.get('X-Stamp') || 0; o._r = +r.headers.get('X-Read') || 0; return o; }
+function myCoachHtml() {
+  const M = S.myCoach;
+  if (!M) return `<div class="card"><b>🧑‍🏫 Vous avez un coach ?</b><p class="mu small">Entrez le code qu’il vous a donné. Vous choisirez ensuite ce que vous partagez.</p><div class="row" style="gap:8px"><input class="in" id="cJ" placeholder="XXXXXXXX-XXXXXXXXXXXXXXXXXXXX" autocapitalize="characters" style="flex:1;font-family:ui-monospace,monospace;font-size:13px"><button class="btn pri" onclick="coachJoinForm($('#cJ').value)">OK</button></div></div>`;
+  return `<div class="card"><div class="row" style="justify-content:space-between"><b>🧑‍🏫 Coach : ${esc(M.n)}</b><span class="mu tiny">partagé ${M.sent ? new Date(M.sent).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'}</span></div>
+    <div class="mu tiny" style="margin:4px 0 8px">Chiffré : seul votre coach peut lire ce que vous partagez.</div>
+    ${SHARE.map(([k, l]) => `<label class="row tgl"><span style="flex:1" class="small">${l}</span><input type="checkbox" ${M.share[k] ? 'checked' : ''} onchange="S.myCoach.share['${k}']=this.checked;save();coachShare(1)"></label>`).join('')}
+    <div class="grid2" style="margin-top:10px"><button class="btn" onclick="coachShare(1,1)">Partager maintenant</button><button class="btn ghost" onclick="coachQuit()">Quitter ce coach</button></div></div>`;
+}
+function coachJoinForm(code) {
+  code = normCoach(code); if (!CODE_RE.test(code)) return toast('Code coach incomplet (8 + 20 caractères)');
+  sheet(`<h2>🧑‍🏫 Rejoindre mon coach</h2><p class="mu small" style="line-height:1.5">Choisissez ce que votre coach pourra voir. Tout est <b>chiffré sur votre téléphone</b> : le serveur ne peut pas le lire. Vous pourrez changer d’avis ou quitter à tout moment.</p>
+    ${SHARE.map(([k, l, d]) => `<label class="row tgl"><span style="flex:1" class="small">${l}</span><input type="checkbox" data-sh="${k}" ${d ? 'checked' : ''}></label>`).join('')}
+    <label class="f" style="margin-top:8px">Nom affiché pour votre coach<input class="in" id="cNm" value="${esc(S.profile.prenom || '')}" maxlength="30"></label>
+    <button class="btn pri w" style="margin-top:10px" onclick="coachJoin('${code}')">Rejoindre et partager</button>`);
+}
+async function coachJoin(code) {
+  if (!consentOk('coach')) return; const [, id, k] = code.match(CODE_RE), share = {}; $$('[data-sh]').forEach(i => share[i.dataset.sh] = i.checked);
+  try { if (!SO().uid) await socEnsure(null, true); const r = await api(`/coach/${id}/join`, auth());
+    S.myCoach = { id, k, n: r.n, share, name: ($('#cNm') || {}).value.trim() || SO().pseudo }; save(); closeSheet(); await coachShare(1); render(); toast(`✅ Vous êtes suivi par ${r.n}`); } catch (e) { toast('⚠️ ' + e.message, 4000); }
+}
+function coachPayload() {
+  const M = S.myCoach, sh = M.share, since = ymd(new Date(Date.now() - 70 * 864e5)), p = S.prog && PROGRAMS.find(x => x.id === S.prog.id), o = { v: 1, name: M.name, t: Date.now(), week: socStats() };
+  if (sh.sessions) o.sessions = S.sessions.filter(s => s.date >= since && !(s.ext && s.ext.src === 'strava')).map(s => ({ d: s.date, sp: s.sport, n: s.nom, dur: s.dur, rpe: s.rpe, kg: Math.round(volKg(s)), feel: s.feel }));
+  if (sh.prog && p) { const nx = nextProgSession(); o.prog = { id: p.id, nom: p.nom, done: nx ? nx.done : (S.prog.done || []).length, total: nx ? nx.total : 0, diff: diffOf(p.id) }; }
+  if (sh.tests) o.tests = S.tests.slice(-3).map(t => ({ d: t.date, avg: t.avg, lvl: t.lvl, sc: t.sc }));
+  if (sh.pain) o.pain = Object.entries(S.pain || {}).map(([z, p]) => ({ z: ZONES[z] || z, lvl: p.lvl, since: p.since }));
+  if (sh.body) o.body = (S.body || []).filter(b => b.poids).slice(-8).map(b => ({ d: b.date, kg: b.poids, taille: b.taille_t }));
+  if (sh.health && S.health && S.health.done) o.health = { items: (S.health.items || []).map(h => ({ zone: H_ZONES()[h.zone], type: H_TYPES[h.type][1], date: h.date, etat: H_STATUS[h.status], niveau: ['aucune', 'vigilance', 'prudence', 'zone protégée'][hLevel(h)] })), conds: Object.keys(S.health.conds || {}).filter(k => S.health.conds[k]).map(k => H_CONDS[k][1]) };
+  return o;
+}
+async function coachShare(now, manual) {
+  const M = S.myCoach; if (!M || !SRV()) return; clearTimeout(CSH_T);
+  const go_ = async () => { try { await cPut(`/coach/${M.id}/data`, coachPayload(), M.k); M.sent = Date.now(); save(); if (manual) { toast('✅ Partagé avec votre coach'); render(); } } catch (e) { if (manual) toast('⚠️ ' + e.message, 4000); } };
+  if (now) return go_(); CSH_T = setTimeout(go_, 30000);
+}
+async function coachQuit() { if (!confirm('Ne plus être suivi par ce coach ? Vos données partagées seront effacées du serveur.')) return; try { await api(`/coach/${S.myCoach.id}/leave`, auth()); } catch (e) {} delete S.myCoach; save(); render(); }
+async function coachMsgCheck() { const M = S.myCoach; if (!M || !SRV()) return; try { const m = await cGet(`/coach/${M.id}/msg`, M.k); if (m && m._t > (M.seen || 0)) { CMSG = m; if (route.v === 'home') render(); } } catch (e) {} }
+function coachMsgCard() {
+  const m = CMSG; if (!m || !S.myCoach) return ''; const p = m.pid && PROGRAMS.find(x => x.id === m.pid);
+  return `<div class="card" style="border-color:rgba(129,140,248,.6)"><b>🧑‍🏫 ${esc(S.myCoach.n)} vous a écrit</b>${m.note ? `<p class="small" style="white-space:pre-wrap;line-height:1.5;margin:8px 0">${esc(m.note)}</p>` : ''}
+    ${p ? `<div class="li" style="cursor:default"><span class="em">${p.ic}</span><span class="t"><b>Programme proposé : ${esc(p.nom)}</b><small>${p.sem} semaines · ${p.freq} séances/semaine${m.diff ? ' · difficulté ' + m.diff : ''}</small></span></div>` : ''}
+    <div class="grid2" style="margin-top:8px">${p ? `<button class="btn pri" onclick="coachMsgSeen();${m.diff ? `S.diff=S.diff||{};S.diff['${p.id}']=${+m.diff};save();` : ''}openProg('${p.id}')">Voir le programme</button>` : ''}<button class="btn ${p ? 'ghost' : 'pri'}" style="${p ? '' : 'grid-column:1/-1'}" onclick="coachMsgSeen()">${p ? 'Plus tard' : 'Bien reçu 👍'}</button></div></div>`;
+}
+function coachMsgSeen() { if (!CMSG) return; S.myCoach.seen = CMSG._t; save(); api(`/coach/${S.myCoach.id}/msg`, auth()).catch(() => {}); CMSG = null; render(); }
+function vCoach() {
+  const C = (S.coach || {}).space;
+  let h = `<h1 class="vt">🧑‍🏫 Espace coach</h1>`;
+  if (!SRV()) h += `<div class="card">Configurez d’abord le serveur (Profil › Notifications et sauvegarde en ligne).</div>`;
+  else if (!C) h += `<div class="card"><b>Suivez vos clients dans Bogatyr</b><p class="mu small" style="line-height:1.5">Vous recevez un code à donner à vos clients. Chacun choisit ce qu’il partage (séances, tests, douleurs…), <b>chiffré de bout en bout</b> : seuls vous et lui pouvez le lire. Vous voyez qui s’entraîne, qui décroche, qui a mal, et vous leur envoyez un programme.</p>
+    <label class="f">Nom affiché à vos clients<input class="in" id="coN" maxlength="20" value="${esc(SO().pseudo || S.profile.prenom || '')}" placeholder="Coach Marc"></label><button class="btn pri w" onclick="coachCreate()">Créer mon espace coach</button></div>`;
+  else {
+    const code = C.id + '-' + C.k;
+    h += `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(C.n)}</b><button class="btn sm" onclick="coachInvite()">📨 Inviter un client</button></div><div class="mu tiny" style="margin-top:6px">Code client : <b style="font-family:ui-monospace,monospace;user-select:all;word-break:break-all">${code}</b></div><div class="mu tiny" style="margin-top:4px">⚠️ Ce code contient la clé de lecture : ne le donnez qu’à vos clients.</div></div>`;
+    if (!CLIST) { h += '<div class="mu small" style="padding:12px">Chargement des clients…</div>'; setTimeout(coachLoad, 0); }
+    else if (!CLIST.length) h += `<div class="card mu small">Aucun client pour l’instant. Donnez-leur votre code : ils l’entrent dans Progrès › Amis &amp; défis.</div>`;
+    else {
+      const rows = CLIST.map(c => ({ c, d: CDATA[c.id] })).sort((a, b) => coachAlert(b.d) - coachAlert(a.d));
+      const act = rows.filter(r => r.d && r.d.week && r.d.week.s > 0).length;
+      h += `<div class="grid3" style="margin:10px 0"><div class="card" style="text-align:center;margin:0"><b style="font-size:22px">${rows.length}</b><div class="mu tiny">clients</div></div><div class="card" style="text-align:center;margin:0"><b style="font-size:22px;color:var(--ac2)">${act}</b><div class="mu tiny">actifs cette semaine</div></div><div class="card" style="text-align:center;margin:0"><b style="font-size:22px;color:#f59e0b">${rows.filter(r => coachAlert(r.d) >= 2).length}</b><div class="mu tiny">à surveiller</div></div></div>`;
+      h += rows.map(({ c, d }) => coachRow(c, d)).join('');
+    }
+    h += `<div class="mu tiny" style="text-align:center;margin:16px 0"><a onclick="CLIST=null;CDATA={};render()">Actualiser</a> · <a onclick="if(confirm('Fermer votre espace coach sur ce téléphone ? (vos clients restent inscrits)')){delete S.coach;save();render()}">Fermer l’espace sur ce téléphone</a></div>`;
+  }
+  $('#view').innerHTML = h;
+}
+function coachAlert(d) { if (!d) return 1; const last = (d.sessions || []).map(s => s.d).sort().at(-1), ds = last ? daysSince(last) : 99; return ((d.pain || []).some(p => p.lvl >= 4) ? 3 : 0) + (ds > 10 ? 2 : ds > 5 ? 1 : 0); }
+function coachRow(c, d) {
+  if (!d) return `<div class="li" style="cursor:default"><span class="em">⏳</span><span class="t"><b>Client</b><small>${c.t ? 'données illisibles (code changé ?)' : 'n’a encore rien partagé'}</small></span><button class="btn sm ghost" onclick="coachRemove('${c.id}')">${ic('trash')}</button></div>`;
+  const S2 = d.sessions || [], last = S2.map(s => s.d).sort().at(-1), ds = last ? daysSince(last) : null, wk = d.week || {}, pain = (d.pain || []).filter(p => p.lvl >= 4);
+  const four = S2.filter(s => daysSince(s.d) < 28).length / 4, col = ds == null ? 'var(--mu)' : ds > 10 ? '#f43f5e' : ds > 5 ? '#f59e0b' : '#4ade80';
+  return `<button class="li" onclick="coachClient('${c.id}')"><span class="em" style="font-size:24px">${pain.length ? '🤕' : ds != null && ds <= 5 ? '💪' : '😴'}</span><span class="t"><b>${esc(d.name || 'Client')}</b>
+    <small><span style="color:${col}">${ds == null ? 'aucune séance partagée' : ds === 0 ? 'séance aujourd’hui' : `dernière séance il y a ${ds} j`}</span> · ${wk.s || 0} cette semaine (moy. ${four.toFixed(1)})${d.prog ? ` · ${esc(d.prog.nom)} ${d.prog.done}/${d.prog.total}` : ''}${pain.length ? ` · <span style="color:#f43f5e">douleur ${pain.map(p => esc(p.z)).join(', ')}</span>` : ''}${c.mt ? ` · message ${c.mr ? 'lu ✓' : 'non lu'}` : ''}</small></span>${ic('right')}</button>`;
+}
+async function coachCreate() {
+  const n = ($('#coN') || {}).value.trim(); if (n.length < 2) return toast('Indiquez un nom');
+  if (!consentOk('social')) return;
+  try { if (!SO().uid) await socEnsure(n, true); const r = await api('/coach', { ...auth(), name: n }); S.coach = { space: { id: r.id, k: [...crypto.getRandomValues(new Uint8Array(20))].map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join(''), n } }; save(); CLIST = []; render(); coachInvite(); } catch (e) { toast('⚠️ ' + e.message, 4000); }
+}
+function coachInvite() {
+  const C = S.coach.space, code = `${C.id}-${C.k}`, url = `${location.origin}${location.pathname}?coach=${code}`, t = `Votre coach ${C.n} vous invite sur Bogatyr. Code : ${code}`;
+  if (navigator.share) navigator.share({ title: 'Bogatyr coach', text: t, url }).catch(() => {}); else copyTxt(t + '\n' + url, 'Invitation copiée');
+}
+async function coachLoad() {
+  const C = S.coach.space;
+  try { const r = await api(`/coach/${C.id}/list`, auth()); CLIST = r.list; render();
+    await Promise.all(r.list.map(async c => { try { CDATA[c.id] = await cGet(`/coach/${C.id}/data`, C.k, { 'X-Member': c.id }); } catch (e) { CDATA[c.id] = null; } })); if (route.v === 'coach') render();
+  } catch (e) { CLIST = []; toast('⚠️ ' + e.message, 4000); render(); }
+}
+function coachClient(id) {
+  const d = CDATA[id]; if (!d) return; const T = d.tests || [], P = d.pain || [], B = d.body || [];
+  sheet(`<h2>${esc(d.name || 'Client')}</h2><p class="mu tiny">Partagé le ${new Date(d._t || d.t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>
+    ${d.prog ? `<div class="card"><b>📋 ${esc(d.prog.nom)}</b><div class="pbar" style="margin-top:8px"><i style="width:${d.prog.total ? d.prog.done / d.prog.total * 100 : 0}%"></i></div><div class="mu tiny" style="margin-top:4px">${d.prog.done}/${d.prog.total} séances${d.prog.diff ? ' · difficulté ' + d.prog.diff + '/5' : ''}</div></div>` : ''}
+    ${P.length ? `<div class="card" style="border-color:rgba(244,63,94,.5)"><b>🤕 Douleurs</b>${P.map(p => `<div class="small">${esc(p.z)} : ${p.lvl}/10 depuis le ${fmtDate(p.since, { day: 'numeric', month: 'short' })}</div>`).join('')}</div>` : ''}
+    ${d.health ? `<div class="card"><b>🩺 Santé</b>${d.health.items.map(h => `<div class="small">${esc(h.type)} · ${esc(h.zone)} · ${esc(h.date || '?')} · ${esc(h.etat)} → <b>${esc(h.niveau)}</b></div>`).join('') || '<div class="mu small">Aucun antécédent</div>'}${d.health.conds.length ? `<div class="small" style="margin-top:4px">Conditions : ${d.health.conds.map(esc).join(', ')}</div>` : ''}</div>` : ''}
+    ${d.sessions ? `<h3 class="sec">Séances (10 dernières)</h3>${d.sessions.slice(-10).reverse().map(s => `<div class="row small" style="padding:6px 0;border-bottom:1px solid var(--line);gap:8px"><span style="width:64px" class="mu">${fmtDate(s.d, { day: 'numeric', month: 'short' })}</span><span style="flex:1">${esc(s.n || s.sp)}</span><span class="mu">${s.dur || '?'} min${s.rpe ? ' · effort ' + s.rpe + '/10' : ''}${s.kg ? ' · ' + s.kg.toLocaleString('fr-FR') + ' kg' : ''}</span></div>`).join('') || '<div class="mu small">Aucune</div>'}` : ''}
+    ${T.length ? `<h3 class="sec">Tests</h3>${T.map(t => `<div class="small">${fmtDate(t.d, { day: 'numeric', month: 'short', year: 'numeric' })} : niveau ${NIV[t.lvl] || '?'}${t.avg ? ' · moyenne ' + (+t.avg).toFixed(1) + '/5' : ''}</div>`).join('')}` : ''}
+    ${B.length ? `<h3 class="sec">Poids</h3><div class="small">${B.map(b => `${fmtDate(b.d, { day: 'numeric', month: 'short' })} : <b>${String(b.kg).replace('.', ',')} kg</b>`).join(' · ')}</div>` : ''}
+    <div class="grid2" style="margin-top:14px"><button class="btn pri" onclick="coachSendForm('${id}')">📋 Programme / message</button><button class="btn ghost" onclick="coachRemove('${id}')">Retirer</button></div>`);
+}
+function coachSendForm(id) {
+  const d = CDATA[id] || {};
+  sheet(`<h2>Envoyer à ${esc(d.name || 'ce client')}</h2><label class="f">Programme (facultatif)<select class="in" id="csP"><option value="">— Aucun, juste un message —</option>${PROGRAMS.filter(p => p.seances || p.weeks).map(p => `<option value="${p.id}">${p.reh ? '🩹 ' : ''}${esc(p.nom)} (${p.sem} sem., ${NIV[p.niv] || ''})</option>`).join('')}</select></label>
+    <label class="f">Difficulté<select class="in" id="csD"><option value="">Inchangée</option>${[1, 2, 3, 4, 5].map(n => `<option value="${n}">${n} ${['', '(très facile)', '(facile)', '(normale)', '(difficile)', '(très difficile)'][n]}</option>`).join('')}</select></label>
+    <label class="f">Message<textarea class="in" id="csM" rows="4" maxlength="1000" placeholder="Ex. Super semaine ! On passe au programme force, 3 séances. Préviens-moi si le genou tire."></textarea></label>
+    <button class="btn pri w" onclick="coachSend('${id}')">Envoyer (chiffré)</button>`);
+}
+async function coachSend(id) {
+  const C = S.coach.space, o = { v: 1, pid: $('#csP').value || null, diff: +$('#csD').value || null, note: $('#csM').value.trim().slice(0, 1000), from: C.n };
+  if (!o.pid && !o.note) return toast('Choisissez un programme ou écrivez un message');
+  try { await cPut(`/coach/${C.id}/msg`, o, C.k, { 'X-Member': id }); closeSheet(); toast('✅ Envoyé'); CLIST = null; render(); } catch (e) { toast('⚠️ ' + e.message, 4000); }
+}
+async function coachRemove(id) { if (!confirm('Retirer ce client de votre espace ? Ses données partagées seront effacées.')) return; try { await api(`/coach/${S.coach.space.id}/leave`, { ...auth(), member: id }); } catch (e) {} closeSheet(); CLIST = null; render(); }
+// ---------- section Profil : amis et coach ----------
+function socialSection() {
+  const O = SO();
+  return `<div class="card row" style="gap:12px">${O.uid ? `<span style="font-size:26px">${O.av}</span><div style="flex:1"><b>${esc(O.pseudo)}</b><div class="mu tiny">${(O.groups || []).length} groupe(s)${O.pub ? ' · classement général' : ''}</div></div><button class="btn sm" onclick="progT='amis';go('sports')">Classements</button>` : `<span style="font-size:26px">🏆</span><div style="flex:1"><b>Classements entre amis</b><div class="mu tiny">Pseudo + chiffres d’entraînement, jamais votre santé</div></div><button class="btn sm pri" onclick="progT='amis';go('sports')">Rejoindre</button>`}</div>
+    ${myCoachHtml()}
+    <button class="li" onclick="go('coach')"><span class="em">🧑‍🏫</span><span class="t"><b>Je suis coach</b><small>${(S.coach || {}).space ? 'Ouvrir mon espace : ' + esc(S.coach.space.n) : 'Suivre mes clients et leur envoyer des programmes'}</small></span>${ic('right')}</button>`;
+}
+// liens d’invitation : ?g=CODE (groupe) et ?coach=CODE
+function inviteLinks() {
+  const q = new URLSearchParams(location.search), g = q.get('g'), c = q.get('coach'); if (!g && !c) return;
+  history.replaceState(null, '', location.pathname);
+  setTimeout(() => { if (g && confirm(`Rejoindre le groupe d’amis ${g.toUpperCase()} ?`)) grpJoin(g); if (c) coachJoinForm(c); }, 1200);
+}
+function copyTxt(t, ok) { try { navigator.clipboard.writeText(t).then(() => toast(ok, 3500), () => sheet(`<h2>Copiez ce texte</h2><textarea class="in" rows="4" readonly onclick="this.select()">${esc(t)}</textarea>`)); } catch (e) { sheet(`<h2>Copiez ce texte</h2><textarea class="in" rows="4" readonly>${esc(t)}</textarea>`); } }
+function shareSheet(id) {
+  const s = S.sessions.find(x => x.id === id); if (!s) return; const w = s.wod && WODS.find(x => x.id === s.wod);
+  sheet(`<h2>📤 Partager à un ami</h2><p class="mu small">« ${esc(s.nom)} » · ${fmtDate(s.date, { day: 'numeric', month: 'long' })}</p>
+    <button class="li" onclick="shareImage('${id}')"><span class="em">🖼️</span><span class="t"><b>Image de ma séance</b><small>Stats${s.trk ? ', parcours' : ''}${w ? ', résultat du WOD' : ''} : pour Messages, WhatsApp, Instagram…</small></span>${ic('right')}</button>
+    ${w ? `<button class="li" onclick="wodChallenge('${id}')"><span class="em">🔥</span><span class="t"><b>Défier un ami sur ${esc(w.n)}</b><small>Il reçoit le WOD et votre score à battre</small></span>${ic('right')}</button>` : ''}
+    ${s.trk ? `<button class="li" onclick="shareRoute('${id}')"><span class="em">🗺️</span><span class="t"><b>Envoyer mon parcours</b><small>Votre ami l’ouvre sur la carte dans Bogatyr</small></span>${ic('right')}</button>` : ''}
+    ${s.items && s.items.length ? `<button class="li" onclick="closeSheet();shareSession(S.sessions.find(x=>x.id==='${id}'))"><span class="em">🏋️</span><span class="t"><b>« Refais ma séance »</b><small>Lien avec les exercices, il la lance en un geste</small></span>${ic('right')}</button>` : ''}
+    <p class="mu tiny" style="margin-top:10px">Rien ne passe par un serveur : tout est contenu dans l’image ou le lien.</p>`);
+}
+async function sendShare(o) {
+  try { if (o.file && navigator.canShare && navigator.canShare({ files: [o.file] })) { await navigator.share({ files: [o.file], text: o.text || '' }); return; }
+    if (navigator.share && !o.file) { await navigator.share({ title: 'Bogatyr', text: o.text, url: o.url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  if (o.file) { const a = document.createElement('a'); a.href = URL.createObjectURL(o.file); a.download = o.file.name; document.body.appendChild(a); a.click(); a.remove(); toast('🖼️ Image enregistrée : envoyez-la depuis vos photos', 4000); return; }
+  copyTxt(o.text + '\n' + o.url, '🔗 Lien copié : collez-le dans un message');
+}
+// ---------- image de la séance ----------
+async function shareImage(id) {
+  const s = S.sessions.find(x => x.id === id); if (!s) return; const sp = SPORTS[s.sport] || SPORTS.autre, w = s.wod && WODS.find(x => x.id === s.wod);
+  const W_ = 1080, H_ = 1350, c = document.createElement('canvas'); c.width = W_; c.height = H_; const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, W_, H_); bg.addColorStop(0, '#0b1424'); bg.addColorStop(1, '#05070d'); g.fillStyle = bg; g.fillRect(0, 0, W_, H_);
+  const glow = g.createRadialGradient(W_ * .85, 80, 10, W_ * .85, 80, 700); glow.addColorStop(0, 'rgba(34,197,94,.35)'); glow.addColorStop(1, 'rgba(34,197,94,0)'); g.fillStyle = glow; g.fillRect(0, 0, W_, H_);
+  const F = (sz, wt = 800) => `${wt} ${sz}px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif`;
+  g.font = `34px 'Russo One', -apple-system, sans-serif`; g.fillStyle = '#eef2f9'; g.fillText('BOGA', 70, 110); g.fillStyle = (THEMES[S.theme] || THEMES.vert).ac; g.fillText('TYR', 70 + g.measureText('BOGA').width, 110);
+  g.fillStyle = '#94a3b8'; g.font = F(30, 600); g.textAlign = 'right'; g.fillText(fmtDate(s.date, { weekday: 'long', day: 'numeric', month: 'long' }), W_ - 70, 110); g.textAlign = 'left';
+  g.fillStyle = '#fff'; g.font = F(76, 900); const title = w ? `🔥 ${w.n}` : `${sp.ic} ${s.nom || sp.nom}`; let tt = title; while (g.measureText(tt).width > W_ - 140 && tt.length > 8) tt = tt.slice(0, -2); g.fillText(tt === title ? tt : tt + '…', 70, 230);
+  if (S.profile.prenom) { g.fillStyle = '#94a3b8'; g.font = F(34, 600); g.fillText(`par ${S.profile.prenom}`, 70, 285); }
+  // zone centrale : parcours, WOD ou exercices
+  const top = 330, bh = 560; g.fillStyle = 'rgba(255,255,255,.04)'; rr(g, 60, top, W_ - 120, bh, 36); g.fill();
+  const P = s.trk ? await trkGet(s.id) : null;
+  if (P && P.length > 1) {
+    const la = P.map(p => p[0]), lo = P.map(p => p[1]), a0 = Math.min(...la), a1 = Math.max(...la), o0 = Math.min(...lo), o1 = Math.max(...lo), k = Math.cos(a0 * Math.PI / 180), ww = Math.max((o1 - o0) * k, 1e-5), hh = Math.max(a1 - a0, 1e-5), sc = Math.min((W_ - 240) / ww, (bh - 120) / hh), ox = 60 + (W_ - 120 - ww * sc) / 2, oy = top + (bh - hh * sc) / 2;
+    const X = p => ox + (p[1] - o0) * k * sc, Y = p => oy + (a1 - p[0]) * sc;
+    g.lineJoin = g.lineCap = 'round'; g.strokeStyle = 'rgba(34,197,94,.25)'; g.lineWidth = 26; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(X(p), Y(p)) : g.moveTo(X(p), Y(p))); g.stroke();
+    const lg = g.createLinearGradient(X(P[0]), Y(P[0]), X(P.at(-1)), Y(P.at(-1))); lg.addColorStop(0, '#22c55e'); lg.addColorStop(1, '#38bdf8'); g.strokeStyle = lg; g.lineWidth = 10; g.stroke();
+    [[P[0], '#22c55e'], [P.at(-1), '#f43f5e']].forEach(([p, col]) => { g.beginPath(); g.arc(X(p), Y(p), 16, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke(); });
+  } else if (w) {
+    const r = ((S.wods || {})[w.id] || []).slice(-1)[0];
+    g.fillStyle = '#fb923c'; g.font = F(34, 800); g.fillText(`🔥 WOD ${w.n.toUpperCase()} · ${WOD_TYPE[w.type][1].toUpperCase()}`, 110, top + 80);
+    g.fillStyle = '#fff'; g.font = F(92, 900); g.fillText(r ? wodRes(w, r).split(' · ')[0] : '—', 110, top + 210);
+    g.fillStyle = '#cbd5e1'; g.font = F(34, 600); (s.nom.match(/\((.*)\)/) ? w[r ? r.lv : 'rx'] : w.rx).slice(0, 6).forEach((l, i) => g.fillText(l.length > 46 ? l.slice(0, 45) + '…' : l, 110, top + 300 + i * 46));
+  } else if (s.items && s.items.length) {
+    g.fillStyle = '#cbd5e1'; g.font = F(38, 700); s.items.slice(0, 8).forEach((it, i) => { const n = mvName(it), sets = Array.isArray(it.sets) ? it.sets.length : it.sets; g.fillText(`• ${n.length > 32 ? n.slice(0, 31) + '…' : n}`, 110, top + 90 + i * 60); g.fillStyle = '#94a3b8'; g.textAlign = 'right'; g.fillText(`${sets || ''} séries`, W_ - 110, top + 90 + i * 60); g.textAlign = 'left'; g.fillStyle = '#cbd5e1'; });
+    if (s.items.length > 8) { g.fillStyle = '#94a3b8'; g.fillText(`+ ${s.items.length - 8} autres exercices`, 110, top + 90 + 8 * 60); }
+  } else { g.font = F(220, 400); g.textAlign = 'center'; g.fillText(sp.ic, W_ / 2, top + bh / 2 + 80); g.textAlign = 'left'; }
+  // statistiques
+  const st = [];
+  if (s.dist) st.push([sp.dist === 'm' ? s.dist + ' m' : String(s.dist).replace('.', ',') + ' km', 'distance']);
+  if (s.dur) st.push([hmin(s.dur), 'durée']);
+  if (s.dist && s.dur && sp.dist !== 'm') st.push([pace((s.sec ? s.sec / 60 : s.dur) / s.dist), 'allure /km']);
+  if (s.deniv) st.push(['+' + s.deniv + ' m', 'dénivelé']);
+  if (s.items) st.push([Math.round(volKg(s)).toLocaleString('fr-FR') + ' kg', 'soulevés']);
+  if (s.ext && s.ext.hr) st.push([s.ext.hr + ' bpm', 'pouls moyen']);
+  if (s.rpe && st.length < 4) st.push([s.rpe + '/10', 'effort']);
+  const S4 = st.slice(0, 4), cw = (W_ - 120) / Math.max(1, S4.length);
+  S4.forEach(([v, l], i) => { const x = 60 + i * cw + cw / 2; g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = F(S4.length > 3 ? 58 : 68, 900); g.fillText(v, x, 1010); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText(l.toUpperCase(), x, 1058); });
+  g.textAlign = 'left';
+  // pied
+  g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(60, 1130, W_ - 120, 2);
+  g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText('Bogatyr', 70, 1205); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText('Le coach qui s’adapte à ton corps', 70, 1250);
+  const r = rankOf(); g.textAlign = 'right'; g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText(`${r.r.ic} ${r.r.n}`, W_ - 70, 1205); if (streak() > 1) { g.fillStyle = '#fb923c'; g.font = F(28, 700); g.fillText(`🔥 ${streak()} jours de suite`, W_ - 70, 1250); } g.textAlign = 'left';
+  const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+  const file = new File([blob], `bogatyr-${s.date}.png`, { type: 'image/png' });
+  closeSheet(); sendShare({ file, text: `${sp.ic} ${s.nom} sur Bogatyr` });
+}
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+// ---------- parcours ----------
+async function shareRoute(id) {
+  const s = S.sessions.find(x => x.id === id), P = s && await trkGet(id); if (!P) return toast('Parcours indisponible');
+  const Q = trkSimplify(P, 250).map(p => [Math.round(p[0] * 1e5), Math.round(p[1] * 1e5), p[2] != null ? Math.round(p[2]) : null, Math.round(p[3])]);
+  const url = appUrl() + '#r=' + await pack({ n: s.nom, sp: s.sport, d: s.date, f: S.profile.prenom || '', dist: s.dist, dur: s.dur, dz: s.deniv, p: Q });
+  closeSheet(); sendShare({ url, text: `🗺️ ${S.profile.prenom ? S.profile.prenom + ' te partage' : 'Voici'} son parcours « ${s.nom} »${s.dist ? ' (' + String(s.dist).replace('.', ',') + ' km)' : ''} sur Bogatyr` });
+}
+// ---------- liens reçus ----------
+async function friendHash() {
+  const m = location.hash.match(/^#([wr])=([\w-]+)/); if (!m) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  let o; try { o = await unpack(m[2]); } catch (e) { return toast('Lien de partage illisible'); }
+  if (m[1] === 'w') {
+    const w = WODS.find(x => x.id === o.i); if (!w) return;
+    const res = o.r ? wodRes(w, o.r) : null; S.wodDefis = S.wodDefis || {}; if (res) { S.wodDefis[w.id] = { f: String(o.f || 'Un ami').slice(0, 30), r: o.r, d: today() }; save(); }
+    route = { v: 'wods' }; render(); setTimeout(() => { wodSheet(w.id, o.r && o.r.lv); }, 300);
+    toast(`🔥 ${esc(o.f || 'Un ami')} vous défie sur ${w.n}${res ? ' : ' + res : ''}`, 5000);
+  } else {
+    o.dist = +o.dist || 0; o.dur = +o.dur || 0; o.dz = +o.dz || 0; o.d = /^\d{4}-\d{2}-\d{2}$/.test(o.d || '') ? o.d : ''; o.sp = SPORTS[o.sp] ? o.sp : 'course'; o.n = String(o.n || '').slice(0, 60); o.f = String(o.f || '').slice(0, 30);
+    const P = (o.p || []).filter(p => Array.isArray(p)).map(p => [+p[0] / 1e5, +p[1] / 1e5, p[2] == null ? null : +p[2], +p[3] || 0]).filter(p => isFinite(p[0]) && isFinite(p[1])); if (P.length < 2) return;
+    const sp = SPORTS[o.sp] || SPORTS.autre;
+    sheet(`<h2>🗺️ ${esc(o.n || 'Parcours')}</h2><p class="mu small">${o.f ? 'Partagé par ' + esc(o.f) + ' · ' : ''}${sp.ic} ${sp.nom}${o.d ? ' · ' + fmtDate(o.d, { day: 'numeric', month: 'long' }) : ''}</p>
+      <div class="grid3" style="margin:10px 0"><div class="kpi"><div class="l">Distance</div><div class="v">${o.dist ? String(o.dist).replace('.', ',') + '<small> km</small>' : '—'}</div></div><div class="kpi"><div class="l">Durée</div><div class="v">${o.dur ? hmin(o.dur) : '—'}</div></div><div class="kpi"><div class="l">D+</div><div class="v">${o.dz != null ? o.dz + '<small> m</small>' : '—'}</div></div></div>
+      <div class="trkmap" id="trkMap"></div><canvas id="trkAlt" class="trkalt" height="110"></canvas><div id="trkSplits"></div>
+      <button class="btn pri w" style="margin-top:12px" onclick="rtUseShared()">🛰️ Faire ce parcours${P.at(-1)[3] > 0 ? ' contre son fantôme' : ' moi aussi'}</button>`);
+    window.__sharedRoute = o; const fake = { id: '_shared_', trk: P.length }; window.__sharedTrk = P; setTimeout(() => trkDraw(fake), 80);
+  }
+}
+function shareAppCard() {
+  return `<div class="card" style="border-color:rgba(var(--acR),.55);background:linear-gradient(135deg,rgba(var(--acR),.14),rgba(56,189,248,.08))"><div class="row" style="gap:12px"><span style="font-size:30px">📣</span><div style="flex:1"><b>Partager Bogatyr à mes proches</b><div class="mu tiny">WhatsApp, Messages, Messenger, mail… ou un QR code à scanner.</div></div></div>
+    <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="shareAppNow()">📤 Envoyer le lien</button><button class="btn" onclick="shareAppQr()">🔳 QR code</button></div></div>`;
+}
+function shareAppNow() { sendShare({ url: APP_LINK, text: APP_PITCH }); }
+async function shareAppQr() {
+  try { await loadVendor('vendor/qrgen.min.js'); } catch (e) { return shareAppNow(); }
+  const q = qrcode(0, 'M'); q.addData(APP_LINK); q.make();
+  sheet(`<h2>🔳 Scannez pour installer Bogatyr</h2><p class="mu small">Votre proche ouvre l’appareil photo de son téléphone et vise ce code.</p>
+    <div style="background:#fff;border-radius:18px;padding:16px;margin:12px auto;max-width:300px">${q.createSvgTag({ cellSize: 6, margin: 1, scalable: true })}</div>
+    <div class="mu small" style="text-align:center;word-break:break-all">${APP_LINK}</div>
+    <div class="card small" style="margin-top:12px;line-height:1.6"><b>Ensuite, pour l’avoir comme une vraie appli :</b><br>• <b>iPhone</b> : dans Safari, Partager › <b>Sur l’écran d’accueil</b><br>• <b>Android</b> : menu ⋮ › <b>Installer l’application</b></div>
+    <button class="btn pri w" style="margin-top:10px" onclick="shareAppNow()">📤 Envoyer plutôt le lien</button>`);
+}
+/* ===================== COACH IA : bilans automatiques, progression des charges, test de clé ===================== */
+/* historique des 3 dernières performances par exercice, pour proposer des charges réalistes */
+function aiPerfHist(ids) {
+  const out = {}, ss = [...S.sessions].sort((a, b) => b.date.localeCompare(a.date));
+  for (const id of [...new Set(ids)].slice(0, 12)) { const h = [];
+    for (const s of ss) { const it = (s.items || []).find(i => i.mv === id && (i.sets || []).some(z => z.done)); if (!it) continue;
+      h.push({ date: s.date, series: it.sets.filter(z => z.done).map(z => (z.sec ? z.sec + 's' : z.reps) + (+z.kg ? '×' + z.kg + 'kg' : '')).join(', '), effort: s.rpe || undefined }); if (h.length >= 3) break; }
+    out[id] = h; }
+  return out;
+}
+/* charge proposée par l’IA bornée : jamais plus de +10 % sur le meilleur récent, arrondie à 0,5 kg */
+function aiKg(id, kg) {
+  if (!(kg > 0)) return 0; const lp = lastPerf(id), best = lp ? Math.max(0, ...lp.sets.map(z => +z.kg || 0)) : 0;
+  const cap = best ? best * 1.1 : Math.max(20, (+S.profile.poids || 70) * 1.2);
+  return Math.round(Math.min(kg, cap, 300) * 2) / 2;
+}
+async function aiTest() {
+  const c = { prov: $('#aiProv').value, key: $('#aiKey').value.trim(), base: ($('#aiBase') || {}).value || '', model: ($('#aiModel') || {}).value || '' };
+  if (!c.key) return toast('Collez d’abord une clé');
+  try { localStorage.setItem(AIK, JSON.stringify(c)); } catch (e) {}
+  toast('🔌 Test en cours…');
+  try { const t = await aiCall('Réponds uniquement par le mot OK.', 'Test de connexion'); toast(`✅ Clé valide · modèle ${AI_USED}${/ok/i.test(t) ? '' : ' (réponse inattendue)'}`, 4000); }
+  catch (e) { toast('❌ ' + (/key|API_KEY|401|403/i.test(e.message) ? 'Clé refusée : vérifiez-la ou recréez-en une' : /quota|429|exhausted/i.test(e.message) ? 'Clé valide mais limite gratuite atteinte pour aujourd’hui' : e.message), 5000); }
+}
+/* bilan de 2-3 lignes juste après une séance, comparé à la précédente du même type */
+function aiDebriefSoon(s) { if (!aiAutoOn() || !s || s.date !== today() || s.ai) return; setTimeout(() => aiDebrief(s.id).catch(() => {}), 1500); }
+async function aiDebrief(id, force) {
+  const s = S.sessions.find(x => x.id === id); if (!s || (s.ai && !force)) return;
+  const prev = [...S.sessions].filter(x => x.id !== id && x.sport === s.sport && x.date <= s.date && (!s.nom || x.nom === s.nom || !x.nom)).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const d = x => x && { date: x.date, nom: x.nom, min: x.dur, effort: x.rpe, km: distKm(x) ? +distKm(x).toFixed(2) : undefined, exos: (x.items || []).map(it => `${it.n || mvName(it)}: ${it.sets.filter(z => z.done).map(z => (z.sec ? z.sec + 's' : z.reps) + (+z.kg ? '×' + z.kg + 'kg' : '')).join(', ')}`).slice(0, 10), note: x.note || undefined };
+  const txt = await aiCall(AI_SYS, `Contexte (JSON) :\n${aiContext()}\n\nSéance qui vient d’être faite : ${JSON.stringify(d(s))}\nSéance précédente comparable : ${JSON.stringify(d(prev) || null)}\n\nFais un bilan très court (3 lignes maximum, sans titre) : 1 point fort concret, 1 point à surveiller, et quoi faire la prochaine fois (charges ou répétitions précises si c’est de la musculation).`);
+  const x = S.sessions.find(y => y.id === id); if (!x) return;
+  x.ai = txt.trim().slice(0, 700); save();
+  toast('🤖 Le bilan du coach est prêt : ouvrez la séance', 3500);
+  if ($('#aiDeb_' + id)) $('#aiDeb_' + id).outerHTML = aiSessBox(x);
+}
+function aiSessBox(s) {
+  if (s.ai) return `<div class="aibox" id="aiDeb_${s.id}" style="margin-top:10px"><div class="mu tiny" style="margin-bottom:4px">🤖 Le mot du coach</div>${mdLite(s.ai)}</div>`;
+  if (!aiOn() || !s.sport) return '';
+  return `<div id="aiDeb_${s.id}" style="margin-top:10px"><button class="btn sm" onclick="this.disabled=true;this.textContent='🤖 Analyse…';aiDebrief('${s.id}',1).catch(e=>{toast('⚠️ '+e.message,4000);this.disabled=false;this.textContent='🤖 Bilan du coach'})">🤖 Bilan du coach</button></div>`;
+}
+function aiWeekKey() { const n = new Date(), m = monday(n); if (n.getDay() === 0 && n.getHours() >= 18) return ymd(m); if (n.getDay() >= 1 && n.getDay() <= 2) { m.setDate(m.getDate() - 7); return ymd(m); } return null; }
+function aiWeekCheck() {
+  const k = aiWeekKey(); if (!k || AI_WK_BUSY || !aiAutoOn() || (S.aiWeek && S.aiWeek.k === k)) return;
+  const e = new Date(k + 'T12:00:00'); e.setDate(e.getDate() + 6); const ke = ymd(e), W = S.sessions.filter(x => x.date >= k && x.date <= ke);
+  if (!W.length) return; AI_WK_BUSY = true;
+  aiCall(AI_SYS, `Données (JSON) :\n${aiContext()}\n\nFais le récap de ma semaine du ${k} au ${ke} (${W.length} séance${W.length > 1 ? 's' : ''}) en 5 lignes maximum : bilan chiffré (séances, temps, records éventuels), 1 point fort, 1 point à améliorer, et l’objectif concret pour la semaine qui vient. Ton motivant, sans titre.`)
+    .then(t => { S.aiWeek = { k, t: t.trim().slice(0, 1200), d: today() }; save(); if (route.v === 'home') render(); }).catch(() => {}).finally(() => { AI_WK_BUSY = false; });
+}
+function aiWeekCard() {
+  try { aiWeekCheck(); } catch (e) {}
+  const w = S.aiWeek; if (!w || w.hide || (Date.now() - new Date(w.d + 'T12:00:00')) / 864e5 > 4) return '';
+  return `<div class="card aibox" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><b>🤖 Récap de la semaine</b><button class="btn sm ghost" onclick="S.aiWeek.hide=1;save();render()" aria-label="Masquer">✕</button></div>${mdLite(w.t)}<button class="btn sm" style="margin-top:8px" onclick="openCoach()">💬 En parler au coach</button></div>`;
+}
+/* modération : signaler un pseudo insultant ou inapproprié (3 signalements = pseudo remplacé automatiquement) */
+async function socReport(id, p) {
+  if (!SO().uid) return toast('Créez votre profil de classement pour pouvoir signaler');
+  if (!confirm(`Signaler « ${p} » comme insultant ou inapproprié ?\nÀ partir de 3 signalements, le pseudo est remplacé automatiquement.`)) return;
+  try { await api('/report', { ...auth(), t: id }); toast('Merci, signalement envoyé'); } catch (e) { toast('⚠️ ' + e.message); }
+}
+// ---- conseils automatiques (règles simples, sans IA)
+function coachTips() {
+  const T = [], L = loadStats(), r = readyToday(), last = S.sessions.slice(-3), t = S.tests.at(-1);
+  if (r) T.push([MODE[r.mode][0], MODE[r.mode][2]]);
+  else T.push(['📝', 'Indiquez votre forme du jour : la séance sera ajustée automatiquement.']);
+  if (L.ratio != null && L.hist) {
+    if (L.ratio > 1.5) T.push(['⚠️', `Charge de la semaine bien plus haute que d’habitude (×${L.ratio.toFixed(1)}). Allégez les prochains jours pour limiter le risque de blessure.`]);
+    else if (L.ratio < 0.8) T.push(['📉', 'Charge en baisse par rapport à vos 4 dernières semaines : reprenez progressivement votre rythme.']);
+    else T.push(['✅', 'Charge d’entraînement équilibrée par rapport à vos 4 dernières semaines.']);
+  }
+  if (last.length >= 2 && last.slice(-2).every(x => +x.rpe >= 9)) T.push(['😮‍💨', 'Vos 2 dernières séances étaient très dures (effort 9–10/10). Prévoyez une séance légère ou un jour de repos.']);
+  // mouvements qui stagnent : 3 séances sans progrès de charge → décharge de 10 %
+  const stall = []; const byMv = {};
+  S.sessions.slice(-30).forEach(s => (s.items || []).forEach(it => { const b = Math.max(0, ...it.sets.filter(z => z.done && z.kg).map(z => +z.kg)); if (b) (byMv[it.mv] = byMv[it.mv] || []).push(b); }));
+  Object.entries(byMv).forEach(([mv, v]) => { if (v.length >= 4 && Math.max(...v.slice(-3)) <= v[v.length - 4]) stall.push(mv); });
+  if (stall.length) T.push(['🔁', `Stagnation sur ${stall.slice(0, 3).map(m => mvName({ mv: m })).join(', ')} : baissez la charge de 10 % pendant une semaine puis repartez (décharge).`]);
+  if (t) { const days = Math.round((Date.now() - parseD(t.date)) / 864e5); if (days > 42) T.push(['🧪', `Votre dernier test date de ${days} jours : refaites-le pour mettre à jour niveaux et exercices.`]); }
+  else T.push(['🧪', 'Faites le test de capacités : niveaux, exercices et conseils seront personnalisés.']);
+  const imp = S.sessions.filter(x => x.ext).length; if (!imp) T.push(['⌚', 'Importez vos activités Garmin ou Strava pour que le coach tienne compte de tout votre entraînement.']);
+  return T;
+}
+function aiSaveCfg() {
+  const c = { prov: $('#aiProv').value, key: $('#aiKey').value.trim(), base: ($('#aiBase') || {}).value || '', model: ($('#aiModel') || {}).value || '' };
+  try { localStorage.setItem(AIK, JSON.stringify(c)); } catch (e) {}
+  toast(c.key ? '🤖 Clé enregistrée sur cet appareil' : 'Clé supprimée'); openCoach();
+}
+async function aiCall(system, user, json, hist) {
+  const c = aiCfg(); if (!c.key) throw new Error('Aucune clé IA'); if (!consentOk('ai')) throw new Error('Accord nécessaire pour utiliser le coach IA');
+  const H = (hist || []).slice(-12);
+  if ((c.prov || 'gemini') === 'gemini') {
+    const models = c.model ? [c.model] : ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']; /* « latest » = toujours le dernier modèle Flash de Google */
+    let err;
+    for (const m of models) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.key },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [...H.map(x => ({ role: x.r === 'm' ? 'model' : 'user', parts: [{ text: x.t }] })), { role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: .6, maxOutputTokens: 2048, ...(json ? { responseMimeType: 'application/json' } : {}) } }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) { const t = (((d.candidates || [])[0] || {}).content || {}).parts; if (t) { AI_USED = m; return t.map(p => p.text || '').join(''); } err = new Error('Réponse vide'); continue; }
+      err = new Error((d.error && d.error.message) || 'Erreur ' + r.status); if (r.status === 401 || r.status === 403 || (r.status === 400 && /key|API_KEY/i.test(err.message))) break;
+    }
+    throw err;
+  }
+  const base = (c.base || 'https://api.groq.com/openai/v1').replace(/\/$/, '');
+  const r = await fetch(base + '/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + c.key },
+    body: JSON.stringify({ model: c.model || 'llama-3.3-70b-versatile', temperature: .6, messages: [{ role: 'system', content: system }, ...H.map(x => ({ role: x.r === 'm' ? 'assistant' : 'user', content: x.t })), { role: 'user', content: user }], ...(json ? { response_format: { type: 'json_object' } } : {}) }) });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error((d.error && (d.error.message || d.error)) || 'Erreur ' + r.status);
+  AI_USED = c.model || 'llama-3.3-70b-versatile'; return d.choices[0].message.content;
+}
+// contexte envoyé à l'IA : résumé, sans nom ni données superflues
+function aiContext() {
+  const P = S.profile, t = S.tests.at(-1), L = loadStats(), r = readyToday(), nx = nextProgSession(), d28 = (() => { const d = new Date(); d.setDate(d.getDate() - 28); return ymd(d); })();
+  const ses = S.sessions.filter(x => x.date > d28).slice(-40).map(x => ({ date: x.date, sport: x.sport, nom: x.nom || '', min: x.dur, effort: x.rpe, km: distKm(x) ? +distKm(x).toFixed(1) : undefined, kcal: kc(x) || undefined, fc: x.ext && x.ext.hr || undefined,
+    exos: x.items ? x.items.map(it => `${it.n || mvName(it)}: ${it.sets.filter(z => z.done).map(z => (z.sec ? z.sec + 's' : z.reps) + (z.kg ? '×' + z.kg + 'kg' : '')).join(', ')}`).slice(0, 8) : undefined }));
+  return JSON.stringify({ sante: S.aiHealth && S.health && S.health.done ? { antecedents: (S.health.items || []).map(h => ({ zone: h.zone, type: h.type, date: h.date, etat: h.status, protection: ['aucune', 'vigilance', 'prudence', 'stricte'][hLevel(h)] })), conditions: Object.keys(S.health.conds || {}).filter(k => S.health.conds[k]) } : null, profil: { age: P.age, sexe: P.sexe, poids: P.poids, taille: P.taille, objectif: OBJ[P.obj], seances_semaine_voulues: P.jours, materiel: P.mat, sports_pratiques: (P.pratique || []).map(k => SPEC[k] && SPEC[k].nom) },
+    test: t ? { date: t.date, niveau: t.levelTxt, scores_sur_5: Object.fromEntries(Object.entries(t.scores).map(([k, v]) => [QUAL[k], v])), mesures: t.res } : null,
+    forme_du_jour: r ? { sommeil: r.sleep, energie: r.energy, courbatures: r.sore, stress: r.stress, note_sur_5: +r.avg.toFixed(1) } : null,
+    charge: { semaine: L.acute, moyenne_4_semaines: L.chronic, ratio: L.ratio && +L.ratio.toFixed(2) },
+    programme: S.prog ? { nom: (PROGRAMS.find(p => p.id === S.prog.id) || {}).nom, faites: S.prog.done.length } : null,
+    prochaine_seance: nx ? { nom: nx.s.nom, sport: nx.s.sport, exercices: (nx.s.items || []).map(it => ({ id: it.mv, nom: mvName(it), series: it.sets, reps: it.reps, sec: it.sec, repos: it.rest })), blocs: nx.s.blocks } : null,
+    seances_28_jours: ses });
+}
+function aiThread() {
+  const C = S.aiChat || []; if (!C.length) return '';
+  return `<div class="aichat">${C.map(x => x.r === 'u' ? `<div class="aim u">${esc(x.t)}</div>` : `<div class="aim m aibox">${mdLite(x.t)}</div>`).join('')}</div><button class="btn sm ghost" style="margin-top:6px" onclick="aiReset()">🗑 Nouvelle conversation</button>`;
+}
+function aiReset() { S.aiChat = []; save(); const o = $('#aiOut'); if (o) o.innerHTML = ''; }
+async function aiAsk(kind) {
+  const out = $('#aiOut'); if (!out) return;
+  const q = kind === 'chat' ? ($('#aiQ').value || '').trim() : '';
+  if (kind === 'chat' && !q) return;
+  const prompt = { week: 'Analyse mes 4 dernières semaines : points positifs, points à corriger, et 3 actions précises pour la semaine prochaine (fréquence, intensité, récupération, exercices).',
+    plan: 'Propose ma semaine idéale (jours, type de séance, durée, intensité) en tenant compte de mon objectif, de ma forme, de ma charge et de mes sports pratiqués.', chat: q }[kind];
+  const C = S.aiChat = (S.aiChat || []).slice(-16), hist = C.map(x => ({ r: x.r, t: x.t }));
+  C.push({ r: 'u', t: AI_LBL[kind] || q, d: today() }); if ($('#aiQ')) $('#aiQ').value = '';
+  out.innerHTML = aiThread() + '<div class="aiload"><i></i><i></i><i></i> Le coach réfléchit…</div>'; haptic(8); out.lastElementChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  try {
+    const txt = await aiCall(AI_SYS + ' Tu peux rebondir sur les échanges précédents de la conversation.', `Données de l’utilisateur à jour (JSON) :\n${aiContext()}\n\nDemande : ${prompt}`, false, hist);
+    C.push({ r: 'm', t: txt.slice(0, 4000), d: today() }); S.aiLast = { date: today(), kind, txt: txt.slice(0, 4000) }; save();
+    out.innerHTML = aiThread(); const lm = [...out.querySelectorAll('.aim')].pop(); if (lm) lm.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  } catch (e) { C.pop(); save(); out.innerHTML = aiThread() + `<div class="tip" style="border-color:rgba(244,63,94,.4);color:#fda4af">⚠️ ${esc(e.message)}${/quota|429|rate|exhausted/i.test(e.message) ? '<br>Limite gratuite atteinte : réessayez plus tard.' : /key|API_KEY|401|403/i.test(e.message) ? '<br>Vérifiez votre clé dans les réglages ci-dessous.' : ''}</div>`; }
+}
+// l'IA ajuste la prochaine séance : uniquement des exercices de la bibliothèque, valeurs bornées
+async function aiAdapt() {
+  const nx = nextProgSession(), out = $('#aiOut'); if (!out) return;
+  if (!nx || !nx.s.items) { out.innerHTML = '<div class="tip">Aucune séance de musculation à adapter : lancez un programme ou une préparation sportive.</div>'; return; }
+  out.innerHTML = '<div class="aiload"><i></i><i></i><i></i> Adaptation de la séance…</div>';
+  const ids = LIB.filter(m => SPORTS[m.s].kind === 'force').map(m => m.id);
+  const hx = aiPerfHist((nx.s.items || []).map(it => it.mv));
+  const prompt = `Adapte la prochaine séance à ma forme du jour, à ma charge et à mon test. Garde la même logique. Pour chaque exercice, propose la CHARGE (kg) d’après mon historique ci-dessous (progression douce : +2,5 à 5 % si toutes les séries ont été réussies, maintien sinon, −10 % si forme basse ou douleur ; 0 si poids du corps ou inconnu). Historique par exercice (du plus récent au plus ancien) : ${JSON.stringify(hx)}. Réponds UNIQUEMENT en JSON : {"resume":"une phrase","items":[{"id":"identifiant","series":3,"reps":10,"sec":0,"kg":40,"repos":60,"note":"conseil court"}]}. Utilise "reps" OU "sec" (l’autre à 0). Identifiants autorisés : ${ids.join(',')}.`;
+  try {
+    const raw = await aiCall(AI_SYS, `Données (JSON) :\n${aiContext()}\n\n${prompt}`, true);
+    const j = JSON.parse(raw.replace(/^```json|```$/g, '').trim());
+    const items = (j.items || []).filter(x => ids.includes(x.id)).slice(0, 10).map(x => { const sec = clamp(Math.round(+x.sec || 0), 0, 600), it = { mv: x.id, sets: clamp(Math.round(+x.series || 3), 1, 8), rest: clamp(Math.round(+x.repos || 60), 0, 300), note: String(x.note || '').slice(0, 140) }; if (sec >= 5) it.sec = sec; else it.reps = clamp(Math.round(+x.reps || 10), 1, 50); it.kg = aiKg(x.id, +x.kg); return it; });
+    if (!items.length) throw new Error('Proposition inutilisable, réessayez.');
+    window.AI_SESS = { nom: nx.s.nom + ' · adaptée IA', sport: nx.s.sport, items: items.map(it => ({ mv: it.mv, rest: it.rest, note: it.note, sets: Array.from({ length: it.sets }, () => it.sec ? { sec: it.sec, ...(it.kg ? { kg: it.kg } : {}) } : { reps: it.reps, kg: it.kg || '' }) })), key: nx.s.key };
+    out.innerHTML = `<div class="aibox"><b>🤖 ${esc(String(j.resume || 'Séance adaptée'))}</b><div class="spl">${items.map(it => `<div class="spi">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${it.sets} × ${it.sec ? it.sec + ' s' : it.reps}${it.kg ? ' à <b>' + frDec(it.kg) + ' kg</b>' : ''} · repos ${it.rest} s${it.note ? ' · ' + esc(it.note) : ''}</small></span></div>`).join('')}</div>
+      <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="closeSheet();startLive(AI_SESS,{src:{type:'prog',key:AI_SESS.key}})">${ic('play')}Lancer</button><button class="btn" onclick="aiAdapt()">↻ Autre</button></div></div>`;
+  } catch (e) { out.innerHTML = `<div class="tip" style="border-color:rgba(244,63,94,.4);color:#fda4af">⚠️ ${esc(e.message)}</div>`; }
+}
+function openCoach() {
+  const r = readyToday(), L = loadStats(), c = aiCfg(), tips = coachTips();
+  const g = L.ratio == null ? 0 : clamp(L.ratio / 2, 0, 1);
+  let h = `<h2>🤖 Coach</h2><p class="mu small">Adapte vos séances à votre forme, votre charge et votre test.</p>
+    <div class="card" style="margin-top:10px"><div class="row"><div style="font-size:30px">${r ? MODE[r.mode][0] : '📝'}</div><div style="flex:1"><b>Forme du jour</b><div class="mu small">${r ? `${MODE[r.mode][1]} · ${r.avg.toFixed(1)}/5` : 'Pas encore renseignée'}</div></div><button class="btn sm" onclick="readyForm()">${r ? 'Modifier' : 'Renseigner'}</button></div>
+    <button class="btn pri w" style="margin-top:12px" onclick="closeSheet();startAdapted()">${ic('play')}Séance adaptée à ma forme</button></div>
+    <div class="card"><b>Charge d’entraînement</b><div class="mu tiny" style="margin-top:2px">Effort ressenti × durée · 7 jours comparés à la moyenne de 4 semaines</div>
+      <div class="gauge"><i style="left:${g * 100}%"></i></div><div class="row mu tiny" style="justify-content:space-between"><span>Sous-charge</span><span>Équilibrée</span><span>Risque</span></div>
+      <div class="grid3" style="margin-top:10px"><div class="kpi"><div class="l">7 jours</div><div class="v" style="font-size:18px">${L.acute}</div></div><div class="kpi"><div class="l">Moy. 4 sem.</div><div class="v" style="font-size:18px">${L.chronic}</div></div><div class="kpi"><div class="l">Ratio</div><div class="v" style="font-size:18px">${L.ratio == null ? '—' : L.ratio.toFixed(2)}</div></div></div></div>
+    <div class="grid2"><button class="btn" onclick="painForm()">🩹 Douleurs${activePain().length ? ' (' + activePain().length + ')' : ''}</button><button class="btn" onclick="eventForm()">🎯 Objectif${S.event ? ' ✓' : ''}</button></div>${eventCard()}${zonesCard()}
+    <h3 class="sec">Conseils du coach</h3><div class="card">${tips.map(([e, t]) => `<div class="tipline"><span>${e}</span><p>${esc(t)}</p></div>`).join('')}</div>
+    <h3 class="sec">Coach IA ${aiOn() ? '<span class="mu tiny" style="font-weight:600">· connecté</span>' : ''}</h3>`;
+  if (aiOn()) h += `<div class="card"><div class="grid2"><button class="btn" onclick="aiAsk('week')">📊 Analyser mes 4 semaines</button><button class="btn" onclick="aiAdapt()">🎯 Adapter ma séance</button></div>
+      <button class="btn w" style="margin-top:8px" onclick="aiAsk('plan')">🗓️ Ma semaine idéale</button>
+      <div id="aiOut" style="margin-top:12px">${(S.aiChat || []).length ? aiThread() : S.aiLast ? `<div class="aibox"><div class="mu tiny">Dernière réponse (${fmtDate(S.aiLast.date, { day: 'numeric', month: 'short' })})</div>${mdLite(S.aiLast.txt)}</div>` : ''}</div>
+      <div class="row" style="margin-top:10px;gap:8px"><input class="in" id="aiQ" placeholder="${(S.aiChat || []).length ? 'Répondez ou posez une autre question…' : 'Posez une question au coach…'}" onkeydown="if(event.key==='Enter')aiAsk('chat')"><button class="btn pri sm" onclick="aiAsk('chat')">${ic('right')}</button></div>
+      <p class="mu tiny" style="margin-top:10px">Un résumé de vos séances, de votre test et de votre forme est envoyé au fournisseur d’IA (sans votre prénom). Les conseils de l’IA peuvent se tromper : en cas de douleur, consultez.</p></div>`;
+  else h += `<div class="card"><b>Activer l’IA gratuite (2 minutes)</b><ol class="small" style="padding-left:18px;line-height:1.6;margin:8px 0">
+      <li>Ouvrez <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--ac2)">Google AI Studio</a> avec un compte Google.</li><li>Touchez « Create API key » et copiez la clé.</li><li>Collez-la ci-dessous : elle reste sur cet appareil.</li></ol>
+      <p class="mu tiny">Gratuit avec des limites d’utilisation. Sur l’offre gratuite, Google peut utiliser les échanges pour améliorer ses produits. Sans clé, le coach ci-dessus fonctionne quand même.</p></div>`;
+  h += `<details class="card"${aiOn() ? '' : ' open'}><summary><b>⚙️ Réglages de l’IA</b></summary>
+    <label class="f">Fournisseur</label><select class="in" id="aiProv" onchange="$('#aiAdv').style.display=this.value==='openai'?'':'none'"><option value="gemini" ${(c.prov || 'gemini') === 'gemini' ? 'selected' : ''}>Google Gemini (gratuit)</option><option value="openai" ${c.prov === 'openai' ? 'selected' : ''}>Compatible OpenAI (Groq, OpenRouter, Mistral…)</option></select>
+    <label class="f">Clé API</label><input class="in" id="aiKey" type="password" autocomplete="off" value="${esc(c.key || '')}" placeholder="Collez votre clé">
+    <div id="aiAdv" style="${c.prov === 'openai' ? '' : 'display:none'}"><label class="f">Adresse de l’API</label><input class="in" id="aiBase" value="${esc(c.base || 'https://api.groq.com/openai/v1')}"></div>
+    <label class="f">Modèle (facultatif)</label><input class="in" id="aiModel" value="${esc(c.model || '')}" placeholder="${c.prov === 'openai' ? 'llama-3.3-70b-versatile' : 'automatique'}">
+    <label class="row" style="gap:10px;margin:12px 0 4px;align-items:flex-start"><input type="checkbox" id="aiAuto" ${S.aiAuto !== false ? 'checked' : ''} onchange="S.aiAuto=this.checked;save()" style="margin-top:3px"><span class="small">Bilan automatique après chaque séance et récap le dimanche soir</span></label>
+    <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="aiSaveCfg()">Enregistrer</button><button class="btn" onclick="aiTest()">🔌 Tester ma clé</button></div><button class="btn ghost w" style="margin-top:8px" onclick="$('#aiKey').value='';aiSaveCfg()">Supprimer la clé</button></details>`;
+  const sh = $('#sheetBg .sheet'); if (sh && sh.querySelector('#aiProv')) { sh.innerHTML = '<div class="grab"></div>' + h; } else sheet(h);
+}
+async function shareSession(s) {
+  const o = { v: 1, from: S.profile.prenom || '', nom: s.nom, sport: s.sport, items: s.items ? normItems(s.items) : null, blocks: s.blocks || null };
+  const url = appUrl() + '#s=' + await pack(o), text = `💪 ${o.from ? o.from + ' te partage' : 'Séance partagée'} : « ${s.nom} » sur Bogatyr`;
+  if (navigator.share) { try { await navigator.share({ title: 'Séance Bogatyr', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); toast('🔗 Lien copié : envoyez-le à vos amis'); } catch (e) { prompt('Copiez ce lien :', url); }
+}
+function shareApp() { return shareAppNow(); }
+function syncScrollLock() {
+  const need = !!document.querySelector('#sheetBg, #live, .mg-splash');
+  if (need === SCROLL_LOCK.on) return;
+  const b = document.body;
+  if (need) { SCROLL_LOCK.y = window.scrollY; Object.assign(b.style, { position: 'fixed', top: -SCROLL_LOCK.y + 'px', left: '0', right: '0', width: '100%' }); }
+  else { Object.assign(b.style, { position: '', top: '', left: '', right: '', width: '', overflow: '' }); window.scrollTo(0, SCROLL_LOCK.y); }
+  SCROLL_LOCK.on = need;
+}
