@@ -76,7 +76,7 @@ const IVP = {
   v8: { n: '3 × 8 min — vélo seuil', sp: 'velo', wu: 900, reps: 3, on: { s: 480 }, off: 180, cd: 600 }
 };
 let IVSEL = 'r400';
-const ivPaceTxt = (sec, sp) => !sec ? 'libre' : sp === 'velo' ? (3600 / sec).toFixed(1).replace('.', ',') + ' km/h' : pace(sec / 60) + '/km';
+const ivPaceTxt = (sec, sp) => !sec ? 'libre' : sp === 'velo' ? fr(3600 / sec, 1) + ' km/h' : pace(sec / 60) + '/km';
 const IVLAB = { wu: 'Échauffement', on: 'Effort', off: 'Récupération', cd: 'Retour au calme' };
 
 // ===================== v7.4 — Rameur & SkiErg =====================

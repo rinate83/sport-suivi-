@@ -49,7 +49,7 @@ let route = { v: 'home' }, calMonth = (() => { const d = new Date(); return new 
 const RUN_MPH = [[4, 6.5], [5, 8.5], [5.5, 9], [6, 9.3], [6.7, 10.5], [7, 11], [7.5, 11.8], [8, 12], [9, 13], [10, 14.8], [11, 16.8], [12, 18.5]];
 const usesKg = s => (s.items || []).some(it => it.sets.some(z => z.done && +z.kg));
 const kc = s => (kcalOf(s) || {}).k || 0;
-const kcTxt = k => '≈ ' + (k >= 1000 ? (k / 1000).toFixed(1).replace('.', ',') + ' k' : k) + ' kcal';
+const kcTxt = k => '≈ ' + (k >= 1000 ? fr(k / 1000, 1) + ' k' : k) + ' kcal';
 
 // bannière du jour sur l'accueil : change chaque jour, ou d'un geste
 var mgIdx = null;
@@ -126,7 +126,6 @@ var QCOL = ['#818cf8', '#22c55e', '#f59e0b', '#c084fc', '#38bdf8'];
 const retestDue = () => { const t = S.tests.at(-1); return t && daysSince(t.date) >= 42; };
 
 // ===================== SAISIE RAPIDE : DICTÉE OU TEXTE =====================
-const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 var ALIAS = { 'pompe': 'pompe', 'pompes diamant': 'pompediam', 'traction': 'tractions', 'traction lestee': 'tracleste', 'muscle up': 'muscleup', 'squat': 'squat', 'squat goblet': 'goblet', 'goblet': 'goblet', 'squat avant': 'squatfront', 'front squat': 'squatfront', 'squat bulgare': 'bulgare', 'fente bulgare': 'bulgare',
   'gainage': 'gainage', 'planche': 'gainage', 'gainage lateral': 'gainlat', 'dips': 'dips', 'developpe couche': 'dc', 'developpe couche haltere': 'dch', 'developpe incline': 'dcincl', 'developpe militaire': 'dm', 'developpe epaules': 'dmh', 'souleve de terre': 'sdt', 'souleve de terre roumain': 'sdtr', 'terre roumain': 'sdtr',
   'fente': 'fentes', 'fentes marchees': 'fentesmarchees', 'abdo': 'releve', 'crunch': 'releve', 'releve de jambes': 'relevesusp', 'burpee': 'burpee', 'corde a sauter': 'corde', 'corde': 'corde', 'curl': 'curl', 'curl marteau': 'marteau', 'hip thrust': 'hipthrust', 'rowing': 'rowh', 'rowing barre': 'rowb', 'rowing haltere': 'rowh', 'tirage vertical': 'tirage', 'tirage poulie': 'tirage',

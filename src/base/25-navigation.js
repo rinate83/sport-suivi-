@@ -1,7 +1,7 @@
 const MUSC_N = { quadris: 'cuisses', ischios: 'ischios', fessiers: 'fessiers', mollets: 'mollets', pecs: 'pectoraux', dorsaux: 'dos', milieudos: 'dos', lombaires: 'lombaires', epaules: 'épaules', biceps: 'biceps', triceps: 'triceps', abdos: 'abdos' };
 
 // ---------- Recherche dans toute l’appli ----------
-const srchNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, ' ');
+const srchNorm = t => norm(t).replace(/[’']/g, ' ');
 const FEAT = [
   ['✍️', 'Entrer mes chiffres connus', 'ftp vma vo2max 1rm fc max repos chrono statistiques saisir test sportif', 'knownStats()'], ['🚴', 'Créer une séance vélo', 'velo intervalles zwift watts ftp seance structuree', 'bkBuilder()'], ['🏊', 'Préparer un triathlon', 'triathlon ironman 70.3 olympique sprint preparation plan', 'triPlanForm()'],
   ['🎨', 'Couleur de l’appli', 'theme couleur rouge bleu vert violet orange rose personnaliser apparence', "go('profil');setTimeout(()=>{try{goFold('reg')}catch(e){}},50)"], ['🛰️', 'Sortie GPS', 'course velo marche ski trace carte vitesse allure', 'gpsSheet()'], ['🧭', 'Suivre un parcours', 'gpx itineraire trace fantome refaire', 'rtPick()'], ['👻', 'Courir contre mon fantôme', 'record parcours ghost', 'rtPick()'],

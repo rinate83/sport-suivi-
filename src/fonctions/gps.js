@@ -58,13 +58,13 @@ async function trkDraw(s) {
   // temps au kilomètre
   const best = Math.min(...st.splits.filter(x => !x.part).map(x => x.sec));
   $('#trkSplits').innerHTML = st.splits.length ? `<h3 class="sec">⏱️ Temps au kilomètre</h3>${st.splits.map(x => { const per = x.part ? x.sec / x.frac : x.sec, w = Math.max(8, Math.min(100, best / per * 100));
-    return `<div class="split"><span>${x.part ? x.km.toFixed(2).replace('.', ',') : x.km}</span><div class="split-b"><i style="width:${w}%;${!x.part && x.sec === best ? 'background:var(--ac)' : ''}"></i></div><b>${pace(per / 60)}</b><small>${x.dz ? 'D+ ' + x.dz + ' m' : ''}</small></div>`; }).join('')}` : '';
+    return `<div class="split"><span>${x.part ? fr(x.km, 2) : x.km}</span><div class="split-b"><i style="width:${w}%;${!x.part && x.sec === best ? 'background:var(--ac)' : ''}"></i></div><b>${pace(per / 60)}</b><small>${x.dz ? 'D+ ' + x.dz + ' m' : ''}</small></div>`; }).join('')}` : '';
   // profil d’altitude
   const cv = $('#trkAlt'); if (cv && st.alt.some(v => v != null)) { const W = cv.width = cv.clientWidth * 2, H = cv.height = 220, c = cv.getContext('2d'), A = st.alt.map((v, i) => [st.d[i], v]).filter(x => x[1] != null), mn = Math.min(...A.map(x => x[1])), mx = Math.max(...A.map(x => x[1])), rg = Math.max(10, mx - mn), D = st.dist || 1;
     const X = x => x / D * W, Y = y => H - 18 - (y - mn) / rg * (H - 44);
     c.beginPath(); c.moveTo(0, H); A.forEach(([x, y]) => c.lineTo(X(x), Y(y))); c.lineTo(W, H); c.closePath(); const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(34,197,94,.55)'); g.addColorStop(1, 'rgba(34,197,94,.03)'); c.fillStyle = g; c.fill();
     c.beginPath(); A.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.strokeStyle = '#4ade80'; c.lineWidth = 3; c.stroke();
-    c.fillStyle = '#94a3b8'; c.font = '22px -apple-system,system-ui'; c.fillText(`${Math.round(mx)} m`, 8, 26); c.fillText(`${Math.round(mn)} m`, 8, H - 26); c.textAlign = 'right'; c.fillText(`D+ ${st.dplus} m · ${(D / 1000).toFixed(2).replace('.', ',')} km`, W - 8, 26); } else if (cv) cv.remove();
+    c.fillStyle = '#94a3b8'; c.font = '22px -apple-system,system-ui'; c.fillText(`${Math.round(mx)} m`, 8, 26); c.fillText(`${Math.round(mn)} m`, 8, H - 26); c.textAlign = 'right'; c.fillText(`D+ ${st.dplus} m · ${fr(D / 1000, 2)} km`, W - 8, 26); } else if (cv) cv.remove();
   // carte colorée selon la vitesse
   try { await loadMap(); } catch (e) { el.innerHTML = trkSvg(P); return; }
   if (!$('#trkMap')) return; el.innerHTML = '';
@@ -185,7 +185,7 @@ function gpsStop() {
   if (G.dist < 50 && !confirm('Moins de 50 m enregistrés. Arrêter sans enregistrer ?')) return; gpsEnd();
   if (G.dist < 50) { gpsClear(); return; }
   gpsPause(); const sp = G.sp === 'marche' ? 'marche' : G.sp;
-  sheet(`<h2>🏁 Bravo !</h2><div class="grid3" style="margin:10px 0"><div class="kpi"><div class="l">Distance</div><div class="v">${(G.dist / 1000).toFixed(2).replace('.', ',')}<small> km</small></div></div><div class="kpi"><div class="l">Temps</div><div class="v">${fmtClock(t)}</div></div><div class="kpi"><div class="l">${['velo', 'ski'].includes(G.sp) ? 'Vitesse moy.' : 'Allure'}</div><div class="v">${['velo', 'ski'].includes(G.sp) ? kmh(G.dist / Math.max(1, t)) + '<small> km/h</small>' : fmtPace(t, G.dist)}</div></div></div>
+  sheet(`<h2>🏁 Bravo !</h2><div class="grid3" style="margin:10px 0"><div class="kpi"><div class="l">Distance</div><div class="v">${fr(G.dist / 1000, 2)}<small> km</small></div></div><div class="kpi"><div class="l">Temps</div><div class="v">${fmtClock(t)}</div></div><div class="kpi"><div class="l">${['velo', 'ski'].includes(G.sp) ? 'Vitesse moy.' : 'Allure'}</div><div class="v">${['velo', 'ski'].includes(G.sp) ? kmh(G.dist / Math.max(1, t)) + '<small> km/h</small>' : fmtPace(t, G.dist)}</div></div></div>
     <label class="f">Nom<input class="in" id="gN" value="${G.iv ? esc(G.iv.n) : GSP[G.sp].n + ' ' + (new Date().getHours() < 12 ? 'du matin' : new Date().getHours() < 18 ? 'de l’après-midi' : 'du soir')}"></label>
     <label class="f">Effort ressenti (1 = très facile, 10 = maximal)<input type="range" min="1" max="10" value="6" id="gR" oninput="$('#gRv').textContent=this.value" style="width:100%"><b id="gRv">6</b>/10</label>
     <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="if(confirm('Supprimer cette sortie ?')){gpsClear();closeSheet()}">Supprimer</button><button class="btn pri" onclick="gpsSave('${sp}')">Enregistrer</button></div>`);
@@ -206,7 +206,7 @@ async function gpsSave(sp) {
 function gpsResumeCheck() {
   let o; try { o = JSON.parse(localStorage.getItem(GPS_KEY) || 'null'); } catch (e) {} if (!o || !o.pts || !o.pts.length) return;
   if (Date.now() - o.at > 6 * 36e5) { localStorage.removeItem(GPS_KEY); return; }
-  setTimeout(() => sheet(`<h2>🛰️ Sortie en cours</h2><p class="small">Une sortie GPS de <b>${(o.dist / 1000).toFixed(2).replace('.', ',')} km</b> (${fmtClock(o.run)}) a été interrompue.</p>
+  setTimeout(() => sheet(`<h2>🛰️ Sortie en cours</h2><p class="small">Une sortie GPS de <b>${fr(o.dist / 1000, 2)} km</b> (${fmtClock(o.run)}) a été interrompue.</p>
     <div class="grid2"><button class="btn" onclick="localStorage.removeItem('${GPS_KEY}');closeSheet()">Abandonner</button><button class="btn pri" onclick="closeSheet();gpsRestore()">Reprendre</button></div>`), 900);
 }
 function gpsRestore() {
@@ -264,7 +264,7 @@ function stravaBoot() {
 }
 function trkSpeedLine(s) {
   if (!s.dist || !s.dur) return ''; const v = s.dist / ((s.sec ? s.sec / 60 : s.dur || 1) / 60);
-  return `<div class="mu small" style="margin:-4px 0 8px">🚀 Vitesse moy. <b>${v.toFixed(1).replace('.', ',')} km/h</b>${s.vmax ? ` · max <b>${String(s.vmax).replace('.', ',')} km/h</b>` : ''}${s.deniv != null ? ` · D+ <b>${s.deniv} m</b>` : ''}${s.dminus ? ` · D− <b>${s.dminus} m</b>` : ''}</div>`;
+  return `<div class="mu small" style="margin:-4px 0 8px">🚀 Vitesse moy. <b>${fr(v, 1)} km/h</b>${s.vmax ? ` · max <b>${String(s.vmax).replace('.', ',')} km/h</b>` : ''}${s.deniv != null ? ` · D+ <b>${s.deniv} m</b>` : ''}${s.dminus ? ` · D− <b>${s.dminus} m</b>` : ''}</div>`;
 }
 function ivTarget(k) { const p = IVP[k]; if (!p.pct) return 0; const v = typeof perf === 'function' ? perf().vma : 0; return v ? Math.round(3600 / (v * p.pct)) : 0; }
 function ivSheet(k) {
@@ -472,7 +472,7 @@ function rtGpx(inp) {
       if (P.length < 2) return toast('Aucun tracé trouvé dans ce fichier');
       const Q = trkSimplify(P, 900), nm = ((x.getElementsByTagName('name')[0] || {}).textContent || f.name.replace(/\.gpx$/i, '')).slice(0, 40), timed = Q.at(-1)[3] > 60;
       RSEL = rtMake(nm, Q, 'course', timed ? { P: Q, who: 'la trace du fichier' } : null); closeSheet(); setTimeout(gpsSheet, 250);
-      toast(`🧭 ${nm} : ${(RSEL.tot / 1000).toFixed(1).replace('.', ',')} km chargés`);
+      toast(`🧭 ${nm} : ${fr(RSEL.tot / 1000, 1)} km chargés`);
     } catch (e) { toast('Fichier GPX illisible'); }
   }; rd.readAsText(f);
 }
@@ -485,7 +485,7 @@ async function rtPick() {
 }
 function rtBanner() {
   if (!RSEL) return `<button class="btn w" style="margin-top:8px" onclick="rtPick()">🧭 Suivre un parcours / courir contre mon fantôme</button>`;
-  return `<div class="card" style="padding:10px 12px;margin:10px 0 0;border-color:rgba(251,146,60,.6)"><div class="row" style="gap:10px"><span style="font-size:24px">🧭</span><div style="flex:1"><b>${esc(RSEL.n)}</b><div class="mu tiny">${(RSEL.tot / 1000).toFixed(1).replace('.', ',')} km${RSEL.gh ? ` · 👻 fantôme : ${esc(RSEL.gh.who)} (${fmtClock(RSEL.gh.sec)})` : ''}</div></div><button class="btn sm ghost" onclick="rtPick()">Changer</button></div></div>`;
+  return `<div class="card" style="padding:10px 12px;margin:10px 0 0;border-color:rgba(251,146,60,.6)"><div class="row" style="gap:10px"><span style="font-size:24px">🧭</span><div style="flex:1"><b>${esc(RSEL.n)}</b><div class="mu tiny">${fr(RSEL.tot / 1000, 1)} km${RSEL.gh ? ` · 👻 fantôme : ${esc(RSEL.gh.who)} (${fmtClock(RSEL.gh.sec)})` : ''}</div></div><button class="btn sm ghost" onclick="rtPick()">Changer</button></div></div>`;
 }
 function rtLive() { const r = RSEL; RSEL = null; if (!r) return null; return Object.assign({}, r, { idx: 0, prog: 0, dOff: 0, off: false, offN: 0, done: false }); }
 // projection de la position sur le parcours (mètres, repère local)
@@ -588,7 +588,7 @@ async function offDownload(bb, n) {
   S.offMaps = (S.offMaps || []).concat({ id: uid(), n, bb, date: today(), tiles: L.tiles.length, kb: Math.round(OFFDL.bytes / 1024) }); save(); OFFDL = null;
   haptic([40, 60, 40]); toast(`✅ Carte « ${n} » disponible hors ligne`); offSheet();
 }
-function offProgress() { const e = $('#offP'); if (!e || !OFFDL) return; e.innerHTML = `<div class="pbar" style="height:8px"><i style="width:${Math.round(OFFDL.ok / OFFDL.n * 100)}%"></i></div><div class="mu small" style="margin-top:6px">${OFFDL.ok} / ${OFFDL.n} éléments · ${(OFFDL.bytes / 1048576).toFixed(1).replace('.', ',')} Mo</div><button class="btn sm ghost" style="margin-top:6px" onclick="OFFDL.stop=true">Arrêter</button>`; }
+function offProgress() { const e = $('#offP'); if (!e || !OFFDL) return; e.innerHTML = `<div class="pbar" style="height:8px"><i style="width:${Math.round(OFFDL.ok / OFFDL.n * 100)}%"></i></div><div class="mu small" style="margin-top:6px">${OFFDL.ok} / ${OFFDL.n} éléments · ${fr(OFFDL.bytes / 1048576, 1)} Mo</div><button class="btn sm ghost" style="margin-top:6px" onclick="OFFDL.stop=true">Arrêter</button>`; }
 async function offDelete(id) {
   const Z = (S.offMaps || []).find(z => z.id === id); if (!Z || !confirm(`Supprimer la carte « ${Z.n} » ?`)) return;
   try { const keep = new Set(); for (const o of S.offMaps) if (o.id !== id) (await offUrls(o.bb)).tiles.forEach(u => keep.add(u)); const c = await caches.open(MAPC), L = await offUrls(Z.bb); await Promise.all(L.tiles.filter(u => !keep.has(u)).map(u => c.delete(u))); } catch (e) {}
@@ -601,7 +601,7 @@ async function offSheet() {
     <div id="offP"></div>
     <h3 class="sec">Autour de ma position</h3><div class="grid3">${[5, 10, 20].map(k => `<button class="btn" onclick="offHere(${k})">${k} km</button>`).join('')}</div><p class="mu tiny">≈ ${[5, 10, 20].map(k => `${k} km : ${offEst(k)} Mo`).join(' · ')}</p>
     ${RSEL ? `<button class="btn w" style="margin-top:8px" onclick="offRoute()">🧭 Autour du parcours « ${esc(RSEL.n)} »</button>` : ''}
-    <h3 class="sec">Mes zones</h3>${Z.length ? Z.map(z => `<div class="li"><span class="em">🗺️</span><span class="t"><b>${esc(z.n)}</b><small>${fmtDate(z.date, { day: 'numeric', month: 'short' })} · ${(z.kb / 1024).toFixed(1).replace('.', ',')} Mo</small></span><button class="btn sm ghost" onclick="offDelete('${z.id}')">Supprimer</button></div>`).join('') : '<p class="mu small">Aucune zone téléchargée.</p>'}
+    <h3 class="sec">Mes zones</h3>${Z.length ? Z.map(z => `<div class="li"><span class="em">🗺️</span><span class="t"><b>${esc(z.n)}</b><small>${fmtDate(z.date, { day: 'numeric', month: 'short' })} · ${fr(z.kb / 1024, 1)} Mo</small></span><button class="btn sm ghost" onclick="offDelete('${z.id}')">Supprimer</button></div>`).join('') : '<p class="mu small">Aucune zone téléchargée.</p>'}
     <p class="mu tiny" style="margin-top:10px">${est}${est ? ' · ' : ''}Sur iPhone, ouvrez l’appli de temps en temps : iOS peut effacer les données d’un site inutilisé pendant plusieurs semaines.</p>`);
   if (OFFDL) offProgress();
 }
@@ -648,7 +648,7 @@ async function pdfMake(mo) {
   K.forEach(([l, v, dv], i) => { const x = M + i * (bw + 3); doc.setFillColor(241, 245, 249); doc.roundedRect(x, y, bw, 22, 2, 2, 'F'); T(String(v).replace('.', ','), x + bw / 2, y + 10, { b: 1, s: 16, al: 'center', c: [15, 23, 42] }); T(l, x + bw / 2, y + 15.5, { s: 8, al: 'center', c: [100, 116, 139] }); if (LP.length) T(`${dv >= 0 ? '+' : ''}${String(dv).replace('.', ',')} vs mois préc.`, x + bw / 2, y + 19.5, { s: 7, al: 'center', c: dv >= 0 ? [5, 150, 105] : [220, 38, 38] }); });
   y += 30;
   const weeks = Math.max(1, (new Date(dEnd) - new Date(d0)) / 864e5 / 7 + 1 / 7), per = ms.ms / weeks, want = wantPerWeek();
-  T(`Régularité : ${per.toFixed(1).replace('.', ',')} séance(s) par semaine en moyenne (objectif : ${want}). ${per >= want * .9 ? 'Objectif tenu, bravo.' : per >= want * .6 ? 'Presque : visez une séance de plus par semaine.' : 'À renforcer : des séances courtes mais régulières valent mieux que rien.'}`, M, y, { s: 9.5 }); y += 4;
+  T(`Régularité : ${fr(per, 1)} séance(s) par semaine en moyenne (objectif : ${want}). ${per >= want * .9 ? 'Objectif tenu, bravo.' : per >= want * .6 ? 'Presque : visez une séance de plus par semaine.' : 'À renforcer : des séances courtes mais régulières valent mieux que rien.'}`, M, y, { s: 9.5 }); y += 4;
   // histogramme par semaine (lundi → dimanche, heure locale)
   function addD(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
   H2('Activité semaine par semaine');
@@ -658,13 +658,13 @@ async function pdfMake(mo) {
   doc.setDrawColor(203, 213, 225); doc.line(M, y + ch, W - M, y + ch); y += ch + 12;
   // par sport
   H2('Par sport'); const by = {}; L.forEach(s => { const b = by[s.sport] = by[s.sport] || { n: 0, m: 0, d: 0, z: 0 }; b.n++; b.m += +s.dur || 0; b.d += distKm(s); b.z += +s.deniv || 0; });
-  const cols = [M, M + 62, M + 88, M + 118, M + 150]; [['Sport', 'Séances', 'Durée', 'Distance', 'D+']].concat(Object.entries(by).sort((a, b) => b[1].m - a[1].m).map(([k, b]) => [(SPORTS[k] || SPORTS.autre).nom, b.n, hmin(b.m), b.d ? b.d.toFixed(1).replace('.', ',') + ' km' : '-', b.z ? Math.round(b.z) + ' m' : '-'])).forEach((r, i) => { need(7); if (i === 0) { doc.setFillColor(241, 245, 249); doc.rect(M, y - 4.5, W - 2 * M, 6.5, 'F'); } r.forEach((c, j) => T(c, cols[j] + 1, y, { s: 9, b: i === 0 })); y += 6.5; });
+  const cols = [M, M + 62, M + 88, M + 118, M + 150]; [['Sport', 'Séances', 'Durée', 'Distance', 'D+']].concat(Object.entries(by).sort((a, b) => b[1].m - a[1].m).map(([k, b]) => [(SPORTS[k] || SPORTS.autre).nom, b.n, hmin(b.m), b.d ? fr(b.d, 1) + ' km' : '-', b.z ? Math.round(b.z) + ' m' : '-'])).forEach((r, i) => { need(7); if (i === 0) { doc.setFillColor(241, 245, 249); doc.rect(M, y - 4.5, W - 2 * M, 6.5, 'F'); } r.forEach((c, j) => T(c, cols[j] + 1, y, { s: 9, b: i === 0 })); y += 6.5; });
   if (!L.length) { T('Aucune séance ce mois-ci.', M, y, { s: 9.5 }); y += 6; }
   // records
   H2('Records et progrès du mois'); const rec = [];
   const before = S.sessions.filter(s => s.date < d0), bestE = (A, mv) => { let b = 0; A.forEach(s => (s.items || []).forEach(it => it.mv === mv && it.sets.forEach(z => { if (z.done && z.w !== 'E' && +z.kg && +z.reps && +z.reps <= 12) b = Math.max(b, e1rm(+z.kg, +z.reps)); }))); return b; };
   const mvs = [...new Set(L.flatMap(s => (s.items || []).map(it => it.mv)))]; mvs.forEach(mv => { const a = bestE(L, mv), b = bestE(before, mv); if (a && a > b * 1.005) rec.push([`${mvName({ mv })} : 1RM estimé ${Math.round(a)} kg`, b ? `+${Math.round(a - b)} kg` : 'premier record']); });
-  const runs = L.filter(s => ['course', 'velo', 'marche', 'ski', 'ergo', 'natation'].includes(s.sport) && s.dist && s.dur); const far = runs.slice().sort((a, b) => distKm(b) - distKm(a))[0]; if (far) rec.push([`Plus longue sortie : ${(SPORTS[far.sport] || {}).nom} ${distKm(far).toFixed(1).replace('.', ',')} km en ${hmin(far.dur)}`, fmtDate(far.date, { day: 'numeric', month: 'short' })]);
+  const runs = L.filter(s => ['course', 'velo', 'marche', 'ski', 'ergo', 'natation'].includes(s.sport) && s.dist && s.dur); const far = runs.slice().sort((a, b) => distKm(b) - distKm(a))[0]; if (far) rec.push([`Plus longue sortie : ${(SPORTS[far.sport] || {}).nom} ${fr(distKm(far), 1)} km en ${hmin(far.dur)}`, fmtDate(far.date, { day: 'numeric', month: 'short' })]);
   const r5 = L.filter(s => s.sport === 'course' && s.dist >= 5 && s.dur).sort((a, b) => a.dur / a.dist - b.dur / b.dist)[0]; if (r5) rec.push([`Meilleure allure course (5 km et +) : ${pace(r5.dur / r5.dist)}/km`, fmtDate(r5.date, { day: 'numeric', month: 'short' })]);
   const lg = L.slice().sort((a, b) => (+b.dur || 0) - (+a.dur || 0))[0]; if (lg && lg.dur) rec.push([`Séance la plus longue : ${lg.nom || (SPORTS[lg.sport] || {}).nom} (${hmin(lg.dur)})`, fmtDate(lg.date, { day: 'numeric', month: 'short' })]);
   (rec.length ? rec.slice(0, 10) : [['Pas de nouveau record ce mois-ci : la régularité prépare les prochains.', '']]).forEach(([a, b]) => { need(6); T('•  ' + a, M + 1, y, { s: 9.5 }); if (b) T(b, W - M, y, { s: 8.5, al: 'right', c: [5, 150, 105] }); y += 6; });
@@ -684,8 +684,8 @@ async function pdfMake(mo) {
   }
   // forme & ressenti
   const RD = Object.entries(S.ready || {}).filter(([d]) => d >= d0 && d <= dEnd).map(([, r]) => r), rpe = L.filter(s => +s.rpe).map(s => +s.rpe);
-  if (RD.length || rpe.length) { H2('Forme et ressenti'); if (rpe.length) { T(`Effort moyen ressenti (RPE) : ${(rpe.reduce((a, b) => a + b, 0) / rpe.length).toFixed(1).replace('.', ',')} / 10`, M + 1, y, { s: 9.5 }); y += 6; }
-    if (RD.length) { const av = k => (RD.reduce((a, r) => a + (+r[k] || 3), 0) / RD.length).toFixed(1).replace('.', ','); T(`Bilans de forme : ${RD.length} · sommeil ${av('sleep')}/5 · énergie ${av('energy')}/5 · courbatures ${av('sore')}/5 · stress ${av('stress')}/5`, M + 1, y, { s: 9.5 }); y += 6; } }
+  if (RD.length || rpe.length) { H2('Forme et ressenti'); if (rpe.length) { T(`Effort moyen ressenti (RPE) : ${fr(rpe.reduce((a, b) => a + b, 0) / rpe.length, 1)} / 10`, M + 1, y, { s: 9.5 }); y += 6; }
+    if (RD.length) { const av = k => fr(RD.reduce((a, r) => a + (+r[k] || 3), 0) / RD.length, 1); T(`Bilans de forme : ${RD.length} · sommeil ${av('sleep')}/5 · énergie ${av('energy')}/5 · courbatures ${av('sore')}/5 · stress ${av('stress')}/5`, M + 1, y, { s: 9.5 }); y += 6; } }
   if (S.prog) { const p = PROGRAMS.find(x => x.id === S.prog.id); if (p) { H2('Programme suivi'); T(`${p.nom} : ${S.prog.done.length} séance(s) faites au total`, M + 1, y, { s: 9.5 }); y += 6; } }
   if (withH && typeof healthZones === 'function') { const z = healthZones(); if (z.length) { H2('Santé'); T(`Zones à protéger déclarées : ${z.map(k => (H_ZONES()[k] || k)).join(', ')}`, M + 1, y, { s: 9.5 }); y += 6; } }
   // pied de page

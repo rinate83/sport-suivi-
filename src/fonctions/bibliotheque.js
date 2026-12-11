@@ -308,8 +308,8 @@ function libQueries(q) {
   const base = lxN(q).split(' ').filter(Boolean).map(x => SYN[x] || x).join(' ').split(' ').filter(x => x && !STOP.includes(x));
   let t = ' ' + lxN(q).replace(/-/g, ' ') + ' ';
   EN_PHR.forEach(([en, fr]) => { t = t.replace(new RegExp(' ' + en.replace(/ /g, ' ?') + 's? ', 'g'), ' ' + fr + ' '); });
-  const fr = t.trim().split(' ').filter(Boolean).map(x => EN_W[x] || SYN[x] || x).join(' ').split(' ').filter(x => x && !STOP.includes(x));
-  return fr.join(' ') !== base.join(' ') ? [base, fr] : [base];
+  const frQ = t.trim().split(' ').filter(Boolean).map(x => EN_W[x] || SYN[x] || x).join(' ').split(' ').filter(x => x && !STOP.includes(x));
+  return frQ.join(' ') !== base.join(' ') ? [base, frQ] : [base];
 }
 function libSearch(q, base) {
   const QS = libQueries(q), all = QS[0];

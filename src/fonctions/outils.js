@@ -2,6 +2,11 @@
 // (fonctions rangées par thème — voir src/ORDRE.txt)
 
 function showErr(m) { try { const d = document.createElement('div'); d.className = 'toast'; d.style.background = '#7f1d1d'; d.textContent = '⚠️ Erreur : ' + m + ' — envoyez une capture'; document.body.appendChild(d); setTimeout(() => d.remove(), 7000); } catch (e) {} }
+// ---- outils communs : texte et nombres ----
+// minuscules sans accents (recherche, comparaisons)
+function norm(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+// nombre à la française : fr(8, 1) → « 8,0 »
+function fr(v, d = 1) { return (+v || 0).toFixed(d).replace('.', ','); }
 function frDec(v) { return v == null || v === '' ? '' : String(v).replace('.', ','); }
 function blank() { return { v: 3, profile: { prenom: '', age: 30, sexe: 'h', poids: '', taille: '', obj: 'forme', jours: 3, mat: ['aucun'], sports: [] }, sessions: [], templates: [], tests: [], prog: null, goals: [], skipTest: false, body: [], remind: null, avail: {}, weekOk: {} }; }
 function load() {

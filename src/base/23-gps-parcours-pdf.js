@@ -8,7 +8,7 @@ let STYLE_P = null; const STYLE_META = new WeakMap(); // infos hors style (MapLi
 let RSEL = null; // parcours choisi pour la prochaine sortie
 const FAM = sp => ['course', 'marche'].includes(sp) ? 'pied' : sp;
 const gapTxt = g => g == null ? '—' : (g <= 0 ? '▲ ' : '▼ ') + fmtClock(Math.abs(Math.round(g)));
-GM.rest = { n: 'Reste (parcours)', u: 'km', v: () => G.route ? (Math.max(0, G.route.tot - G.route.prog) / 1000).toFixed(2).replace('.', ',') : '—' };
+GM.rest = { n: 'Reste (parcours)', u: 'km', v: () => G.route ? fr(Math.max(0, G.route.tot - G.route.prog) / 1000, 2) : '—' };
 GM.ghost = { n: 'Fantôme', u: '▲ avance', v: () => gapTxt(rtGhostGap()) };
 
 // ---------- 3. Annonces vocales au choix ----------
@@ -18,7 +18,7 @@ const VOC_DEF = { course: { f: 'km', it: ['dist', 'time', 'split', 'pace', 'ghos
 const vocCfg = sp => Object.assign({}, VOC_DEF[sp] || VOC_DEF.course, (S.voc || {})[sp] || {});
 const vDur = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h} heure${h > 1 ? 's' : ''} ${m} minute${m > 1 ? 's' : ''}` : m ? `${m} minute${m > 1 ? 's' : ''}${x ? ' ' + x : ''}` : `${x} secondes`; };
 const sayPace = sk => `${Math.floor(sk / 60)} minutes ${Math.round(sk % 60) || ''} au kilomètre`.replace('  ', ' ');
-const sayKm = m => m % 1000 === 0 ? `${m / 1000} kilomètre${m >= 2000 ? 's' : ''}` : `${(m / 1000).toFixed(1).replace('.', ',')} kilomètres`;
+const sayKm = m => m % 1000 === 0 ? `${m / 1000} kilomètre${m >= 2000 ? 's' : ''}` : `${fr(m / 1000, 1)} kilomètres`;
 let VOCSEL = null;
 
 // ---------- 4. Cartes hors ligne ----------

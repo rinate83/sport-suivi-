@@ -192,7 +192,7 @@ function cmpPick(id) {
   const a = S.sessions.find(x => x.id === id); if (!a) return; const C = cmpCands(a);
   if (!C.length) return toast('Aucune autre séance de ce sport à comparer');
   sheet(`<h2>⚖️ Comparer avec…</h2><p class="mu small">${esc(a.nom || SPORTS[a.sport].nom)} du ${fmtDate(a.date)}. Les séances les plus proches sont en tête.</p>
-    ${C.map(b => `<button class="li" onclick="cmpSheet('${a.id}','${b.id}')"><span class="em">${SPORTS[b.sport].ic}</span><span class="t"><b>${esc(b.nom || SPORTS[b.sport].nom)}</b><small class="cap1">${fmtDate(b.date)} · ${hmin(+b.dur || 0) || '—'}${b.dist ? ' · ' + (+b.dist).toFixed(1).replace('.', ',') + ' ' + (SPORTS[b.sport].dist || 'km') : ''}</small></span>${ic('right')}</button>`).join('')}
+    ${C.map(b => `<button class="li" onclick="cmpSheet('${a.id}','${b.id}')"><span class="em">${SPORTS[b.sport].ic}</span><span class="t"><b>${esc(b.nom || SPORTS[b.sport].nom)}</b><small class="cap1">${fmtDate(b.date)} · ${hmin(+b.dur || 0) || '—'}${b.dist ? ' · ' + fr(+b.dist, 1) + ' ' + (SPORTS[b.sport].dist || 'km') : ''}</small></span>${ic('right')}</button>`).join('')}
     <button class="btn ghost w" style="margin-top:8px" onclick="openSession('${a.id}')">← Retour à la séance</button>`);
 }
 // meilleure série (force estimée) d’un exercice dans une séance
@@ -209,8 +209,8 @@ function cmpSheet(ida, idb) {
   const pc = s => s.dist && s.dur ? (s.sec ? s.sec / 60 : s.dur) / s.dist : null, K = s => (kcalOf(s) || {}).k || null, hr = s => s.hrd && s.hrd.avg || null;
   let rows = row('Date', `<span class="cap1">${fmtDate(a.date)}</span>`, `<span class="cap1">${fmtDate(b.date)}</span>`, null)
     + row('Durée', hmin(+a.dur || 0) || '—', hmin(+b.dur || 0) || '—', null);
-  if (a.dist || b.dist) rows += row('Distance', a.dist ? (+a.dist).toFixed(2).replace('.', ',') + ' ' + (sp.dist || 'km') : '—', b.dist ? (+b.dist).toFixed(2).replace('.', ',') + ' ' + (sp.dist || 'km') : '—', sg(+a.dist, +b.dist));
-  if (pc(a) && pc(b) && (sp.dist || 'km') === 'km') rows += a.sport === 'velo' ? row('Vitesse moy.', (60 / pc(a)).toFixed(1).replace('.', ',') + ' km/h', (60 / pc(b)).toFixed(1).replace('.', ',') + ' km/h', sg(pc(b), pc(a))) : row('Allure moy.', pace(pc(a)) + '/km', pace(pc(b)) + '/km', sg(pc(b), pc(a)));
+  if (a.dist || b.dist) rows += row('Distance', a.dist ? fr(+a.dist, 2) + ' ' + (sp.dist || 'km') : '—', b.dist ? fr(+b.dist, 2) + ' ' + (sp.dist || 'km') : '—', sg(+a.dist, +b.dist));
+  if (pc(a) && pc(b) && (sp.dist || 'km') === 'km') rows += a.sport === 'velo' ? row('Vitesse moy.', fr(60 / pc(a), 1) + ' km/h', fr(60 / pc(b), 1) + ' km/h', sg(pc(b), pc(a))) : row('Allure moy.', pace(pc(a)) + '/km', pace(pc(b)) + '/km', sg(pc(b), pc(a)));
   if (a.deniv || b.deniv) rows += row('Dénivelé +', (a.deniv || 0) + ' m', (b.deniv || 0) + ' m', null);
   if (hr(a) || hr(b)) rows += row('FC moyenne', hr(a) ? hr(a) + ' bpm' : '—', hr(b) ? hr(b) + ' bpm' : '—', pc(a) && pc(b) && hr(a) && hr(b) ? sg(hr(b) / pc(a), hr(a) / pc(b)) : null);
   if (a.items || b.items) rows += row('Volume', Math.round(volKg(a)).toLocaleString('fr-FR') + ' kg', Math.round(volKg(b)).toLocaleString('fr-FR') + ' kg', sg(volKg(a), volKg(b)));
@@ -330,12 +330,12 @@ function drawTestEvo() {
 }
 function spCard(k) {
   const L = sessionsOf(k), m = new Date().getMonth(), y = new Date().getFullYear(), mo = L.filter(x => { const d = parseD(x.date); return d.getMonth() === m && d.getFullYear() === y; });
-  const sp = SPORTS[k], extra = sp.dist ? `${mo.reduce((a, x) => a + distKm(x), 0).toFixed(1).replace('.', ',')} km` : hmin(mo.reduce((a, x) => a + (+x.dur || 0), 0));
+  const sp = SPORTS[k], extra = sp.dist ? `${fr(mo.reduce((a, x) => a + distKm(x), 0), 1)} km` : hmin(mo.reduce((a, x) => a + (+x.dur || 0), 0));
   return `<button class="sp" style="--c:${sp.c}" onclick="go('sport',{sp:'${k}'})"><span class="e">${sp.ic}</span><span><b>${sp.nom}</b><br><small>${mo.length} ce mois · ${extra}</small></span></button>`;
 }
 function sessDesc(s) { return s.items ? s.items.slice(0, 4).map(mvName).join(' · ') + (s.items.length > 4 ? ' …' : '') : (s.blocks || []).map(b => b.d).join(' · ').slice(0, 90); }
 function sessRow(s) {
-  const sp = SPORTS[s.sport], info = [s.dur ? hmin(s.dur) : '', s.dist ? (sp.dist === 'm' ? s.dist + ' m' : (+s.dist).toFixed(2).replace('.', ',') + ' km') : '', s.items ? s.items.length + ' exos' : '', s.rpe ? 'RPE ' + s.rpe : '', kc(s) ? '🔥 ' + kc(s) : ''].filter(Boolean).join(' · ');
+  const sp = SPORTS[s.sport], info = [s.dur ? hmin(s.dur) : '', s.dist ? (sp.dist === 'm' ? s.dist + ' m' : fr(+s.dist, 2) + ' km') : '', s.items ? s.items.length + ' exos' : '', s.rpe ? 'RPE ' + s.rpe : '', kc(s) ? '🔥 ' + kc(s) : ''].filter(Boolean).join(' · ');
   return `<button class="li" onclick="openSession('${s.id}')"><span class="em" style="background:${sp.c}22">${sp.ic}</span><span class="t"><b>${esc(s.nom || sp.nom)}</b><small>${fmtDate(s.date, { weekday: 'short', day: 'numeric', month: 'short' })} · ${info}</small></span><span class="chev">${ic('right')}</span></button>`;
 }
 function openSession(id) {
@@ -395,7 +395,7 @@ function records(k, L) {
   const sp = SPORTS[k]; if (!L.length) return '';
   const R = [];
   if (sp.dist) {
-    const lg = L.reduce((a, x) => distKm(x) > distKm(a) ? x : a, L[0]); R.push(['Plus longue', sp.dist === 'm' ? lg.dist + ' m' : distKm(lg).toFixed(2).replace('.', ',') + ' km', lg.date]);
+    const lg = L.reduce((a, x) => distKm(x) > distKm(a) ? x : a, L[0]); R.push(['Plus longue', sp.dist === 'm' ? lg.dist + ' m' : fr(distKm(lg), 2) + ' km', lg.date]);
     if (k === 'course') { const r = L.filter(x => x.dist >= 3 && x.dur); if (r.length) { const b = r.reduce((a, x) => x.dur / x.dist < a.dur / a.dist ? x : a); R.push(['Meilleure allure (≥ 3 km)', pace(b.dur / b.dist) + '/km', b.date]); } }
     const dp = L.reduce((a, x) => (+x.deniv || 0) > (+a.deniv || 0) ? x : a, L[0]); if (dp.deniv) R.push(['Plus gros D+', dp.deniv + ' m', dp.date]);
     if (k === 'ergo') ergoRecords(L).forEach(r => R.push(r));

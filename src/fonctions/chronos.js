@@ -70,7 +70,9 @@ function guideDraw() {
     <div class="gnext">${nx ? 'Ensuite : ' + esc(nx[0]) + ' · ' + restTxt(nx[1]) : 'Dernière étape'}</div>
     <div class="grid2" style="padding:0 24px"><button class="btn" onclick="guidePause()">${GD.pause ? ic('play') + 'Reprendre' : '⏸ Pause'}</button><button class="btn" onclick="guideNext()">⏭ Passer</button></div>`;
 }
-function guidePause() { if (!GD) return; if (GD.pause) { GD.end = Date.now() + GD.left; GD.pause = false; } else { GD.left = GD.end - Date.now(); GD.pause = true; } guideDraw(); }
+// pause / reprise commune à tous les chronos à étapes (rameur, abdos 8 min, cardio guidé) : on garde le temps restant
+function tmToggle(o) { if (o.pause) { o.end = Date.now() + o.left; o.pause = false; } else { o.left = o.end - Date.now(); o.pause = true; } }
+function guidePause() { if (!GD) return; tmToggle(GD); guideDraw(); }
 function guideEnd(done) {
   if (!GD) return; clearInterval(GD.iv); const g = GD.g, prof = GD.ph.map(p => [p[2], p[1]]), min = Math.max(1, Math.round((Date.now() - GD.t0) / 60000)); GD = null; awakeOff(); const el = $('#guide'); if (el) el.remove();
   if (min >= 3) { addSession({ id: uid(), date: today(), ts: Date.now(), sport: SPORTS[g.sp] ? g.sp : 'hiit', nom: `${g.n} (guidé)`, dur: min, rpe: done ? 8 : 6, notes: done ? '' : 'Arrêtée avant la fin', prof, blocks: [{ t: g.n, d: `${g.k} × ${g.w} s / ${g.r} s`, done: !!done }] }); if (done) confetti(120); }
@@ -175,7 +177,7 @@ function ctInner() {
     <div class="bigclock" id="ctT" style="color:${t === 'w' ? '#2dd4bf' : '#a3e635'}">${mmss(Math.ceil(r))}</div><div class="pbar"><i id="ctP" style="width:${100 - r / d * 100}%"></i></div><div style="margin-top:8px" id="ctProf">${profSvg(CT.ph.map(p => [p[0], p[1]]), CT.ph.slice(0, CT.i).reduce((a, p) => a + p[1], 0) + (d - r), { legend: false })}</div>
     <div class="grid3" style="margin-top:10px"><button class="btn" onclick="ctPause()">${CT.pause ? ic('play') + 'Reprendre' : '⏸ Pause'}</button><button class="btn" onclick="ctNext()">⏭ Passer</button><button class="btn ghost" onclick="if(confirm('Arrêter le minuteur ?'))ctStop()">⏹ Stop</button></div>`;
 }
-function ctPause() { if (!CT) return; if (CT.pause) { CT.end = Date.now() + CT.left; CT.pause = false; } else { CT.left = CT.end - Date.now(); CT.pause = true; } renderLive(); }
+function ctPause() { if (!CT) return; tmToggle(CT); renderLive(); }
 function ctStop(done) {
   if (!CT) return; clearInterval(CT.iv); cadOff(); const c = CT, workDone = c.ph.slice(0, done ? c.ph.length : c.i).filter(p => p[0] === 'w').reduce((a, p) => a + p[1], 0) + (!done && c.ph[c.i] && c.ph[c.i][0] === 'w' ? c.ph[c.i][1] - Math.max(0, (c.end - Date.now()) / 1000) : 0);
   CT = null; if (L && workDone >= 20) { L.cardio = L.cardio || []; L.cardio.push({ k: c.k, w: c.w, r: c.r, spm: c.spm || null, spmR: c.spmR || null, cnt: c.spm ? Math.round(c.spm * workDone / 60) : null, sec: Math.round(workDone), full: !!done }); }
@@ -230,7 +232,7 @@ function abs8Draw() {
     <div class="row" style="justify-content:center;gap:6px">${ABS8.map((_, k) => `<span style="width:22px;height:6px;border-radius:3px;background:${k < q || (k === q && AB.done[k] != null) ? '#22c55e' : k === q ? '#f59e0b' : 'rgba(255,255,255,.18)'}"></span>`).join('')}</div>
     <div class="grid2" style="padding:0 24px"><button class="btn" onclick="abs8Pause()">${AB.pause ? ic('play') + 'Reprendre' : '⏸ Pause'}</button><button class="btn" onclick="abs8Next()">⏭ Passer</button></div>`;
 }
-function abs8Pause() { if (!AB) return; if (AB.pause) { AB.end = Date.now() + AB.left; AB.pause = false; } else { AB.left = AB.end - Date.now(); AB.pause = true; } abs8Draw(); }
+function abs8Pause() { if (!AB) return; tmToggle(AB); abs8Draw(); }
 function abs8End(full) {
   if (!AB) return; clearInterval(AB.iv); const a = AB, min = Math.max(1, Math.round((Date.now() - a.t0) / 60000)), cur = a.ph[a.i];
   if (cur && cur[0] === 'w' && a.done[cur[2]] == null) a.done[cur[2]] = Math.min(30, a.rep || 0);

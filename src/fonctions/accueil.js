@@ -120,7 +120,7 @@ async function weekRecapImage(off = 0) {
   // chiffres
   const vol = L.reduce((x, s) => x + (s.items ? volKg(s) : 0), 0), pr = L.reduce((x, s) => x + (s.items || []).reduce((y, it) => y + (Array.isArray(it.sets) ? it.sets.filter(z => z.pr).length : 0), 0), 0);
   const st = [[String(w.n), w.n > 1 ? 'séances' : 'séance'], [hmin(w.min) || '0 min', 'd’entraînement']];
-  if (w.km) st.push([w.km.toFixed(1).replace('.', ',') + ' km', 'parcourus']); if (vol) st.push([vol >= 1000 ? (vol / 1000).toFixed(1).replace('.', ',') + ' t' : Math.round(vol) + ' kg', 'soulevés']); if (pr) st.push([String(pr), pr > 1 ? 'records' : 'record']);
+  if (w.km) st.push([fr(w.km, 1) + ' km', 'parcourus']); if (vol) st.push([vol >= 1000 ? fr(vol / 1000, 1) + ' t' : Math.round(vol) + ' kg', 'soulevés']); if (pr) st.push([String(pr), pr > 1 ? 'records' : 'record']);
   const S4 = st.slice(0, 4), cw = (W_ - 120) / S4.length;
   S4.forEach(([v, l], i) => { const x = 60 + i * cw + cw / 2; g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = RU(S4.length > 3 ? 64 : 76); g.fillText(v, x, 800); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText(l.toUpperCase(), x, 850); }); g.textAlign = 'left';
   const sk = streak(); if (sk > 1) { g.fillStyle = t.ac2; g.font = F(40, 800); g.textAlign = 'center'; g.fillText(`🔥 ${sk} jours d’affilée`, W_ / 2, 980); g.textAlign = 'left'; }
@@ -159,7 +159,7 @@ function hcSports(y, m) {
   L.forEach(s => { const o = by[s.sport] = by[s.sport] || { n: 0, min: 0, km: 0 }; o.n++; o.min += +s.dur || 0; o.km += distKm(s); });
   const E = Object.entries(by).sort((p, q) => q[1].min - p[1].min).slice(0, 4), mx = Math.max(1, ...E.map(e => e[1].min));
   if (!E.length) return '<div class="mu small" style="padding:30px 0;text-align:center">Aucune séance ce mois-ci.</div>';
-  return E.map(([k, o]) => { const sp = SPORTS[k] || SPORTS.autre; return `<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><b>${sp.ic} ${esc(sp.nom)}</b><span class="mu small">${o.n} séance${o.n > 1 ? 's' : ''} · ${hmin(o.min)}${o.km ? ' · ' + o.km.toFixed(1).replace('.', ',') + ' km' : ''}</span></div>${hcBar(o.min, mx, sp.c)}</div>`; }).join('')
+  return E.map(([k, o]) => { const sp = SPORTS[k] || SPORTS.autre; return `<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><b>${sp.ic} ${esc(sp.nom)}</b><span class="mu small">${o.n} séance${o.n > 1 ? 's' : ''} · ${hmin(o.min)}${o.km ? ' · ' + fr(o.km, 1) + ' km' : ''}</span></div>${hcBar(o.min, mx, sp.c)}</div>`; }).join('')
     + `<div class="mu tiny" style="margin-top:8px">Part du temps : ${E.map(([k, o]) => `${(SPORTS[k] || SPORTS.autre).ic} ${Math.round(o.min / Math.max(1, E.reduce((x, e) => x + e[1].min, 0)) * 100)} %`).join(' · ')}</div>`;
 }
 function hcWeeks(y, m) {
@@ -181,7 +181,7 @@ function hcTrends(y, m) {
     ${lineSvg(W.map(w => w.min), W.map((w, i) => i % 3 === 0 || i === 11 ? `${w.a.getDate()}/${w.a.getMonth() + 1}` : ''), { fmt: v => hmin(Math.round(v)) || '0', live: ymd(end) === today() && new Date().getDay() !== 0, h: 140 })}
     <div class="hc-k3">
       <div class="kpi"><b>${p8 ? (l4 >= p8 ? '▲ ' : '▼ ') + Math.abs(Math.round((l4 / p8 - 1) * 100)) + ' %' : '—'}</b><div class="mu tiny">4 sem. vs 8 d’avant</div></div>
-      <div class="kpi"><b>${rpe.length ? avg(rpe.map(s => +s.rpe)).toFixed(1).replace('.', ',') + '/10' : '—'}</b><div class="mu tiny">effort moyen</div></div>
+      <div class="kpi"><b>${rpe.length ? fr(avg(rpe.map(s => +s.rpe)), 1) + '/10' : '—'}</b><div class="mu tiny">effort moyen</div></div>
       <div class="kpi"><b>${long ? hmin(+long.dur || 0) : '—'}</b><div class="mu tiny">plus longue ${long ? (SPORTS[long.sport] || SPORTS.autre).ic : ''}</div></div>
       </div>`;
 }

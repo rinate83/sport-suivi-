@@ -19,8 +19,8 @@ function parseLog(txt, depth = 0) {
     const ca = parseLog(t.slice(card.index, e2), 1), rest = parseLog(t.slice(0, card.index) + ' ' + t.slice(e2), 1);
     if (ca && rest && ca.sport !== rest.sport) { rest.also = ca; rest.notes = ca.notes = txt.slice(0, 200); return rest; }
   }
-  const fr = !withSets && FREE_SP.find(([re]) => re.test(t)), fdur = hh ? +hh[1] * 60 + (+hh[2] || 0) : mn ? +mn[1] : 0;
-  if (fr && fdur && !(card && (km || mm))) { const w = t.match(fr[0])[1]; return { id: uid(), date: today(), sport: fr[1], nom: w.charAt(0).toUpperCase() + w.slice(1), dur: fdur, rpe: 6, notes: txt.slice(0, 200) }; }
+  const frS = !withSets && FREE_SP.find(([re]) => re.test(t)), fdur = hh ? +hh[1] * 60 + (+hh[2] || 0) : mn ? +mn[1] : 0;
+  if (frS && fdur && !(card && (km || mm))) { const w = t.match(frS[0])[1]; return { id: uid(), date: today(), sport: frS[1], nom: w.charAt(0).toUpperCase() + w.slice(1), dur: fdur, rpe: 6, notes: txt.slice(0, 200) }; }
   if (card && (km || hh || mn || (mm && /rameur|ski|ergo|nat|nag/.test(card[1]))) && !withSets) {
     const sp = /velo|vtt|roule/.test(card[1]) ? 'velo' : /nat|nag/.test(card[1]) ? 'natation' : /marche|rando/.test(card[1]) ? 'marche' : /rameur|ski|ergo/.test(card[1]) ? 'ergo' : 'course';
     const dur = hh ? +hh[1] * 60 + (+hh[2] || 0) : mn ? +mn[1] : 0;

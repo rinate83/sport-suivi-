@@ -110,7 +110,7 @@ function bkPart(t, def) {
 }
 function bkParse(txt) {
   const out = [];
-  String(txt || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/×/g, 'x').replace(/’/g, "'").split(/[,;\n+]|\bpuis\b/).map(x => x.trim()).filter(Boolean).forEach(seg => {
+  norm(txt).replace(/×/g, 'x').replace(/’/g, "'").split(/[,;\n+]|\bpuis\b/).map(x => x.trim()).filter(Boolean).forEach(seg => {
     const m = seg.match(/^(\d{1,2})\s*x\s*\(?(.+?)\)?$/);
     if (m) {
       const [on, off] = m[2].split(/\s(?:r|rec|recup|recuperation)\s*(?=\d)|\s*\/\s*|\brecup(?:eration)?\b|\br(?=\d)/);
@@ -332,7 +332,7 @@ function pwBox(s) {
   if (p && p.avg) {
     const IF = f ? (p.np || p.avg) / f : 0;
     h += `<div class="grid3" style="margin-top:10px"><div class="kpi"><div class="l">Puiss. moy.</div><div class="v">${p.avg}<small> W</small></div></div><div class="kpi"><div class="l">Normalisée</div><div class="v">${p.np || p.avg}<small> W</small></div></div><div class="kpi"><div class="l">TSS${T.est ? ' (estimé)' : ''}</div><div class="v">${T.tss}</div></div>
-      ${IF ? `<div class="kpi"><div class="l">IF</div><div class="v">${IF.toFixed(2).replace('.', ',')}</div></div>` : ''}${w ? `<div class="kpi"><div class="l">W/kg (NP)</div><div class="v">${((p.np || p.avg) / w).toFixed(2).replace('.', ',')}</div></div>` : ''}<div class="kpi"><div class="l">Travail</div><div class="v">${Math.round(p.avg * (s.dur || 0) * 60 / 1000)}<small> kJ</small></div></div>
+      ${IF ? `<div class="kpi"><div class="l">IF</div><div class="v">${fr(IF, 2)}</div></div>` : ''}${w ? `<div class="kpi"><div class="l">W/kg (NP)</div><div class="v">${fr((p.np || p.avg) / w, 2)}</div></div>` : ''}<div class="kpi"><div class="l">Travail</div><div class="v">${Math.round(p.avg * (s.dur || 0) * 60 / 1000)}<small> kJ</small></div></div>
       ${p.max ? `<div class="kpi"><div class="l">Max</div><div class="v">${p.max}<small> W</small></div></div>` : ''}${p.cad ? `<div class="kpi"><div class="l">Cadence</div><div class="v">${p.cad}<small> rpm</small></div></div>` : ''}${p.hr ? `<div class="kpi"><div class="l">FC moy.</div><div class="v">${p.hr}</div></div>` : ''}</div>
       ${p.best && Object.keys(p.best).length ? `<div class="bk-zt" style="margin-top:8px">${PB_K.filter(([k]) => p.best[k]).map(([k, l]) => `<span><b>${l}</b> ${p.best[k]} W</span>`).join('')}</div>` : ''}`;
   } else if (s.sport === 'velo') h += `<div class="mu small" style="margin-top:10px">Charge estimée : <b>${T.tss} TSS</b> (d’après la durée et le ressenti)</div>`;
@@ -379,7 +379,7 @@ function pwCurve(days) {
 function pwCurveCard() {
   const A = pwCurve(), R = pwCurve(90), w = bodyKg(); if (!Object.keys(A).length) return `<h3 class="sec">Courbe de puissance</h3><div class="card small mu">Importez des sorties avec capteur de puissance (fichier .fit ou Strava) ou saisissez la puissance d’une sortie (⚡ dans la séance) pour voir vos records sur 5 s, 1, 5, 20 et 60 min.</div>`;
   const mx = Math.max(...Object.values(A).map(x => x.w)), r20 = R[1200] ? Math.round(R[1200].w * .95) : 0, f = ftpW();
-  return `<h3 class="sec">Courbe de puissance</h3><div class="card"><div class="pwc">${PB_K.map(([k, l]) => { const a = A[k], r = R[k]; return `<div class="pwc-c"><div class="pwc-b"><i style="height:${a ? a.w / mx * 100 : 0}%" class="all"></i><i style="height:${r ? r.w / mx * 100 : 0}%"></i></div><b>${r ? r.w : '—'}</b><small>${l}${w && r ? '<br>' + (r.w / w).toFixed(1).replace('.', ',') + ' W/kg' : ''}</small></div>`; }).join('')}</div>
+  return `<h3 class="sec">Courbe de puissance</h3><div class="card"><div class="pwc">${PB_K.map(([k, l]) => { const a = A[k], r = R[k]; return `<div class="pwc-c"><div class="pwc-b"><i style="height:${a ? a.w / mx * 100 : 0}%" class="all"></i><i style="height:${r ? r.w / mx * 100 : 0}%"></i></div><b>${r ? r.w : '—'}</b><small>${l}${w && r ? '<br>' + fr(r.w / w, 1) + ' W/kg' : ''}</small></div>`; }).join('')}</div>
     <div class="mu tiny" style="margin-top:6px">Barre pleine : 90 derniers jours · barre claire : record absolu</div>
     ${r20 && (!f || r20 > f * 1.03) ? `<div class="tip" style="margin-top:8px">📈 Votre meilleur 20 min récent suggère une FTP d’environ <b>${r20} W</b>${f ? ` (actuelle : ${f} W)` : ''}. <a style="text-decoration:underline" onclick="S.perf=S.perf||{};S.perf.ftp=${r20};save();render();toast('FTP mise à jour : ${r20} W')">Mettre à jour</a></div>` : ''}</div>`;
 }
@@ -518,7 +518,7 @@ function buildTriPlan(c) {
     const wk = pick.map(([key, fn], i) => { const s = fn(); let nm = `Sem. ${k + 1} · ${s.nom}${taper && !race ? ' (affûtage)' : rec ? ' (allégée)' : ''}`; while (used[nm]) nm += ' ·'; used[nm] = 1;
       tot += s.bike ? bkStats(s.bike).sec / 60 : s.sport === 'natation' ? s.dist / 100 * (css + 12) / 60 + 10 : s.sport === 'muscu' ? 50 : (key === 'lr' ? lr : key === 'rk' ? 55 : 40);
       return { ...s, nom: nm, key: `${k}-${i}`, week: k + 1, ph: taper || rec ? 'D' : 'V' }; });
-    if (race) wk.push({ nom: `Sem. ${k + 1} · 🏁 Jour de course : ${T[0]}`, sport: 'course', key: `${k}-race`, week: k + 1, ph: 'D', blocks: [{ t: 'Natation', d: `${T[1]} m vers ${tPace(css + (d === 'S' || d === 'M' ? 0 : 5))}/100 m` }, { t: 'Vélo', d: `${T[2]} km à ${Wb(Math.round(lerp(...TRI_IF[d], .6) * 100))} (IF ${lerp(...TRI_IF[d], .6).toFixed(2).replace('.', ',')})` }, { t: 'Course', d: `${String(T[3]).replace('.', ',')} km vers ${sp(rp.M)}` }] });
+    if (race) wk.push({ nom: `Sem. ${k + 1} · 🏁 Jour de course : ${T[0]}`, sport: 'course', key: `${k}-race`, week: k + 1, ph: 'D', blocks: [{ t: 'Natation', d: `${T[1]} m vers ${tPace(css + (d === 'S' || d === 'M' ? 0 : 5))}/100 m` }, { t: 'Vélo', d: `${T[2]} km à ${Wb(Math.round(lerp(...TRI_IF[d], .6) * 100))} (IF ${fr(lerp(...TRI_IF[d], .6), 2)})` }, { t: 'Course', d: `${String(T[3]).replace('.', ',')} km vers ${sp(rp.M)}` }] });
     curve.push({ h: +(tot / 60).toFixed(1), ph: race ? 'race' : ph }); weeks.push(wk);
   }
   const IFm = lerp(...TRI_IF[d], .6), lim = { swim: 'natation', bike: 'vélo', run: 'course à pied' }[lv.lim];
@@ -526,7 +526,7 @@ function buildTriPlan(c) {
     desc: `${c.id ? 'Version type : touchez « Modifier mes temps » pour l’adapter à vos chronos. ' : ''}${N} semaines, ${n} séances par semaine (natation, vélo, course, enchaînements). Niveau ${PLV[l].toLowerCase()}${c.id ? '' : ' d’après vos temps'}${lim ? `, avec une séance de plus en ${lim} (votre point faible)` : ''}. Volume de ${TRI_H[d][l - 1][0]} à ${TRI_H[d][l - 1][1]} h par semaine.`,
     prog: `Fondations (endurance, technique, force) → développement (seuil, VMA) → spécifique (allures de course, enchaînements) → affûtage de ${tap} semaine${tap > 1 ? 's' : ''}. 3 semaines de charge croissante puis 1 semaine allégée.`,
     sci: 'Environ 80 % du temps en endurance facile (Cejuela et al. : ~82 % en zone 1 chez des triathlètes ; Seiler ; méta-analyse Oliveira et al. 2024) ; enchaînements vélo-course en phase spécifique ; affûtage avec volume −41 à −60 % et intensité maintenue (Bosquet et al. 2007 ; méta-analyse sur l’endurance 2023)',
-    race: `natation vers ${tPace(css + (d === 'S' || d === 'M' ? 0 : 5))}/100 m · vélo à ${Wb(Math.round(IFm * 100))} (IF ${IFm.toFixed(2).replace('.', ',')}) · course vers ${sp(rp.M)}`, weeks };
+    race: `natation vers ${tPace(css + (d === 'S' || d === 'M' ? 0 : 5))}/100 m · vélo à ${Wb(Math.round(IFm * 100))} (IF ${fr(IFm, 2)}) · course vers ${sp(rp.M)}`, weeks };
 }
 function tpCfg() { return { dist: window.__td || 'M', s400: triSec($('#tpS').value), r10: triSec($('#tpR').value), ftp: +$('#tpF').value || 0, v40: +String($('#tpV').value).replace(',', '.') || 0, weeks: clamp(+$('#tpW').value || 12, 6, 30), sess: +$('#tpN').value, lvl: +$('#tpL').value || 0 }; }
 function tpPv() {

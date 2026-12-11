@@ -8,11 +8,11 @@ const reliefBtn = () => `<button class="relief-btn ${reliefOn() ? 'on' : ''}" on
 // ---------- Altitude précise : lue sur le modèle de terrain plutôt que sur le GPS du téléphone (±10-20 m) ----------
 const DEM_Z = 13, DEMT = new Map();
 
-const kmh = ms => (ms * 3.6).toFixed(1).replace('.', ',');
+const kmh = ms => fr(ms * 3.6, 1);
 
 // ---------- Indicateurs en direct (choisis par l’utilisateur) ----------
 const GM = {
-  dist: { n: 'Distance', u: 'km', v: () => (G.dist / 1000).toFixed(2).replace('.', ',') },
+  dist: { n: 'Distance', u: 'km', v: () => fr(G.dist / 1000, 2) },
   spd: { n: 'Vitesse', u: 'km/h', v: () => { const s = gpsSpeed(); return s > .3 ? kmh(s) : '—'; } },
   pace: { n: 'Allure', u: '/km', v: () => { const cp = G.paused ? 0 : gpsCurPace(); return cp ? pace(cp / 60) : '—'; } },
   avgspd: { n: 'Vitesse moy.', u: 'km/h', v: () => { const t = gpsElapsed(); return G.dist > 50 && t ? kmh(G.dist / t) : '—'; } },
