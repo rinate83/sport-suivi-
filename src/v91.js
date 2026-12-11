@@ -2,7 +2,7 @@
 // Images : exercices de rééducation illustrés par le mouvement le plus proche
 Object.entries({ quadset: 'legext1', slr: 'releve', heelslide: 'talons', tke: 'legext1', minisquat: 'squatchaise', alphabet: 'xanklecircles', ankleband: 'chevilles',
   molletiso: 'molletisoL', pendule: 'rowh', isoepaule: 'isorotext', rotint: 'xcableinternalrotation', curlup: 'crunch', charniere: 'goodmorning',
-  transverse: 'xstomachvacuum', grip: 'poignet', poignetmob: 'etirpoignet', wristecc: 'poignetpro' })
+  transverse: 'xstomachvacuum', pompegenoux: 'pompe', demipompe: 'pompe', pompe1demi: 'pompe', grip: 'poignet', poignetmob: 'etirpoignet', wristecc: 'poignetpro' })
   .forEach(([id, src]) => { const m = IMG[src]; if (m && !IMG[id]) IMG[id] = [m[0], m[1], m[2] || '', m[3] || src]; });
 // Muscles ciblés des exercices de force / puissance qui n’en avaient pas
 Object.entries({ jj: ['quadris', 'mollets'], boxjump: ['quadris', 'fessiers', 'mollets'], rameur: ['dorsaux', 'quadris', 'ischios'], '9090': ['fessiers', 'adducteurs'],

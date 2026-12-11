@@ -77,7 +77,7 @@ await t('calories : MET × kg × h (Compendium 2024) et montre prioritaire', () 
 });
 await t('poids du corps : 3 séries au plafond -> variante plus dure proposée', () => {
   S().sessions = [{ id: 'a', date: today(), sport: 'muscu', rpe: 7, items: [{ mv: 'pompe', target: 15, sets: [15, 16, 15].map(r => ({ reps: r, done: true })) }] }];
-  const sg = suggest('pompe', 15, false); assert.equal(sg.next, 'pompediam');
+  const sg = suggest('pompe', 15, false); assert.equal(sg.next, 'pompe1demi');
   S().sessions[0].items[0].sets[2].reps = 12; assert.equal(suggest('pompe', 15, false).next, undefined);
   S().sessions = [];
   ['pdc1', 'pdc2', 'pdc3', 'pdcx'].forEach(id => assert.ok(PROGRAMS.find(p => p.id === id && p.mat === 'aucun')));
@@ -181,7 +181,7 @@ await t('v5.7 : course (zones, prédictions, plan), vélo (plan en watts), nivea
 await t('v5.8 : 70 succès sans erreur, rangs, débutant, programmes féminins, cycle', () => {
   addBadges(); assert.ok(BADGES.length >= 70, BADGES.length); BADGES.forEach(b => { const [c, t] = b[4](); assert.ok(Number.isFinite(c) && t > 0, b[0]); assert.ok(BADGE_OF[b[0]], 'famille ' + b[0]); });
   assert.equal(RANKS.length, 10); assert.equal(rankOf(0).r.n, 'Recrue'); assert.equal(rankOf(1300).r.n, 'Combattant'); assert.equal(rankOf(99999).r.n, 'Légende');
-  assert.equal(easierOf('pompe'), 'pompeincl'); ['premiers', 'courir30', 'feminin', 'postpartum'].forEach(id => { const p = PROGRAMS.find(x => x.id === id); assert.ok(p && p.weeks.length === p.sem, id); });
+  assert.equal(easierOf('pompe'), 'demipompe'); ['premiers', 'courir30', 'feminin', 'postpartum'].forEach(id => { const p = PROGRAMS.find(x => x.id === id); assert.ok(p && p.weeks.length === p.sem, id); });
   assert.ok(!PROGRAMS.find(x => x.id === 'postpartum').weeks.flat().some(s => (s.items || []).some(it => /crunch|saut|jump|burpee/i.test(it.mv))), 'pas de crunch ni de saut après bébé');
   const d = new Date(); d.setDate(d.getDate() - 2); S().cycle = { start: ymd(d), len: 28 }; assert.equal(cyclePhase().n, 'Règles'); delete S().cycle;
   S().easy = true; Object.assign(S().profile, { obj: 'muscle' }); const sv = S().sessions; S().sessions = []; assert.ok(prescribe('squatchaise').sets <= 2 && prescribe('squatchaise').rest >= 75); S().sessions = sv; S().easy = false;
@@ -200,8 +200,8 @@ await t('v6.0 : audit des programmes (durée, niveau des exercices) et réglage 
       if (!/^obj/.test(p.id)) x.items.forEach(it => { const m = mvById(it.mv); assert.ok((m.niv || 1) <= p.niv + 1, `${p.id} : ${it.mv} niveau ${m.niv} trop dur`); }); }); });
   const base = { items: [{ mv: 'pompe', sets: 3, reps: 10, rest: 60 }, { mv: 'gainage', sets: 3, sec: 40, rest: 30 }] };
   const e = applyDiff(JSON.parse(JSON.stringify(base)), -2), h = applyDiff(JSON.parse(JSON.stringify(base)), 2);
-  assert.equal(e.items[0].mv, 'pompeincl'); assert.equal(e.items[0].sets, 2); assert.equal(e.items[0].reps, 7); assert.equal(e.items[0].rest, 90);
-  assert.equal(h.items[0].mv, 'pompediam'); assert.equal(h.items[0].sets, 4); assert.equal(h.items[0].reps, 12); assert.equal(h.items[1].mv, 'hollow');
+  assert.equal(e.items[0].mv, 'demipompe'); assert.equal(e.items[0].sets, 2); assert.equal(e.items[0].reps, 7); assert.equal(e.items[0].rest, 90);
+  assert.equal(h.items[0].mv, 'pompe1demi'); assert.equal(h.items[0].sets, 4); assert.equal(h.items[0].reps, 12); assert.equal(h.items[1].mv, 'hollow');
   const sv = S().sessions, d = k => { const x = new Date(); x.setDate(x.getDate() - k); return ymd(x); };
   S().sessions = [5, 3, 1].map((k, i) => ({ id: 'c' + i, date: d(k), prog: 'premiers', rpe: 4, items: [{ mv: 'pompe', sets: [{ reps: 10, done: true, feel: 'f' }, { reps: 10, done: true, feel: 'f' }] }] }));
   assert.equal(coachDiff('premiers').dir, 1, 'trop facile → monter');

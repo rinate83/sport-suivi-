@@ -1034,6 +1034,15 @@ M('muscu', 'pompedecl', 'Pompes pieds surélevés', 'Poids du corps', 'Banc', 2,
 M('muscu', 'pompediam', 'Pompes mains serrées', 'Poids du corps', 'Aucun', 2, 'Triceps, pectoraux',
   ['Mains rapprochées sous la poitrine.', 'Coudes le long du corps, descendez lentement.', 'Poussez jusqu’à bras tendus.'],
   ['Coudes qui s’écartent'], 'Utile pour la puissance des directs.', '3 × 8–15');
+M('muscu', 'pompegenoux', 'Pompes sur les genoux (demi-pompes)', 'Poids du corps', 'Aucun', 1, 'Pectoraux, triceps, épaules',
+  ['Genoux au sol (sur un tapis), mains un peu plus larges que les épaules.', 'Corps droit des genoux à la tête, fessiers et abdos serrés.', 'Descendez la poitrine jusqu’à frôler le sol, coudes à 45°.', 'Poussez jusqu’à bras tendus.'],
+  ['Fesses en l’air (on doit voir une ligne genoux-épaules)', 'Tête qui plonge vers le sol'], 'Pompe complète mais allégée : idéale pour apprendre ou finir une série quand les pompes classiques ne passent plus.', '3 × 8–20');
+M('muscu', 'demipompe', 'Demi-pompes (mi-amplitude)', 'Poids du corps', 'Aucun', 1, 'Pectoraux, triceps, épaules',
+  ['Position de pompe classique, sur les pieds, corps gainé.', 'Descendez seulement à mi-hauteur : coudes à 90°.', 'Marquez un court arrêt, puis poussez jusqu’à bras tendus.'],
+  ['Corps qui se casse au niveau des hanches', 'Descendre de plus en plus haut avec la fatigue'], 'Étape classique entre pompes inclinées et pompes complètes (« half push-ups ») : quand 2 × 25 passent, descendez plus bas. Aussi utile en fin de série pour finir le muscle.', '3 × 10–25');
+M('muscu', 'pompe1demi', 'Pompes une et demie', 'Poids du corps', 'Aucun', 2, 'Pectoraux, triceps',
+  ['Descendez en bas de la pompe.', 'Remontez à mi-hauteur seulement, puis redescendez en bas.', 'Poussez enfin jusqu’à bras tendus : cela compte pour 1 répétition.'],
+  ['Remonter trop haut sur la demi-répétition', 'Aller trop vite'], 'Double le temps passé dans la partie la plus dure : progresse sans matériel quand les pompes deviennent faciles.', '3 × 6–12');
 M('muscu', 'pompeexp', 'Pompes explosives', 'Puissance', 'Aucun', 3, 'Pectoraux, triceps, puissance',
   ['Position de pompe.', 'Descendez puis poussez si fort que les mains décollent.', 'Réceptionnez-vous bras légèrement fléchis.'],
   ['Atterrir bras tendus', 'Dos creusé'], 'Peu de répétitions, qualité maximale.', '4 × 4–6');
@@ -1226,7 +1235,7 @@ Object.entries(SPEC).forEach(([k, s]) => {
 // ===================== ÉCHELLES DE PROGRESSION (poids du corps) =====================
 // Du plus facile au plus dur. Quand toutes les séries atteignent le plafond, l'appli propose la variante suivante.
 const LADDERS = [
-  ['pompemur', 'pompeincl', 'pompe', 'pompediam', 'pompedecl', 'pompearch', 'pompeexp'],
+  ['pompemur', 'pompeincl', 'pompegenoux', 'demipompe', 'pompe', 'pompe1demi', 'pompediam', 'pompedecl', 'pompearch', 'pompeexp'],
   ['rowinv', 'negtraction', 'tractions'],
   ['squatchaise', 'fentes', 'bulgare', 'pistol'],
   ['dipschaise', 'dips'],
