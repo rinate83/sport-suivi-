@@ -88,17 +88,19 @@ function obFinish() { const first = !OB.edit; S.health.done = today(); S.health.
 // ---------- découpage des sections du profil (réutilisées dans Progrès) ----------
 function profilSegs() { const parts = profilRaw().split(/<!--§(\w+)-->/), o = { head: parts[0] }; for (let i = 1; i < parts.length; i += 2) o[parts[i]] = parts[i + 1]; return o; }
 function vProfil() {
-  const P = profilSegs();
+  const P = profilSegs(); if (!(S.health && S.health.done) && OPEN.sante == null) OPEN.sante = true;
   $('#view').innerHTML = P.head + staleCard()
-    + profBlock('👤 Moi', 'Santé, blessures, corps et sports pratiqués') + P.sante + P.moi
-    + profBlock('🏋️ Mon entraînement', 'Objectif, matériel, jours et rappels') + matLine() + P.entr + fold('rap', '🔔 Rappels et partenaire', 'Jours et heure de séance, s’entraîner à deux', P.rappels + P.duo)
+    // liste façon « Réglages » : chaque rubrique est une ligne repliée, on n’ouvre que ce qu’on cherche
+    + profBlock('👤 Moi', '') + fold('sante', '🩺 Santé et blessures', S.health && S.health.done ? ((S.health.items || []).length ? (S.health.items || []).length + ' antécédent(s) pris en compte' : 'Aucun antécédent déclaré') : 'À remplir pour des séances sans risque', P.sante)
+    + fold('moi', '🏃 Mes sports et ma semaine', 'Sports pratiqués, jours indisponibles', P.moi)
+    + profBlock('🏋️ Mon entraînement', '') + matLine() + fold('entr', '🎯 Objectif, douleurs, zones, nutrition', 'Course ciblée, gênes du moment, repères', P.entr) + fold('rap', '🔔 Rappels et partenaire', 'Jours et heure de séance, s’entraîner à deux', P.rappels + P.duo)
     + profBlock('⚙️ Réglages et données', '')
     + `<button class="li" onclick="whereSheet()"><span class="em">🧭</span><span class="t"><b>Où trouver quoi ?</b><small>Le plan de l’appli, en un écran</small></span>${ic('right')}</button>`
     + fold('reg', '⚙️ Affichage et séance', 'Couleur de l’appli, voix, grand affichage, RIR, séances par jour', (P.theme || '') + P.affich + ffSetting() + P.motiv + perDaySetting() + `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="shortcutsSheet()">📲 Raccourcis iPhone</button><button class="btn" onclick="offlineSheet()">📶 Photos hors ligne</button></div>`)
     + fold('con', '⌚ Montre, Strava et zones cardio', 'Garmin, Strava, import de fichiers, assistant', P.connex)
     + fold('srv', '☁️ Notifications et sauvegarde en ligne', 'Facultatif · rappels sur le téléphone, données chiffrées', serverSection())
     + fold('dat', '💾 Sauvegarde et données', 'Exporter, transférer, restaurer', P.data)
-    + shareAppCard();
+    + `<button class="li" onclick="shareAppNow()"><span class="em">📣</span><span class="t"><b>Partager Bogatyr à mes proches</b><small>Lien ou QR code</small></span>${ic('right')}</button>`;
   loadThumbs(); foldScroll();
 }
 // ouvre un menu replié du profil et y descend (utilisé par la recherche)
@@ -274,7 +276,8 @@ function profilRaw() {
   const prt = S.profile.pratique || [];
   h += '<!--§moi-->' + `<h3 class="sec">Mes sports pratiqués <a onclick="sportsPicker()">Modifier</a></h3><div class="card">${prt.length ? `<div class="chips" style="flex-wrap:wrap">${prt.map(k => `<button class="chip on" onclick="openSpec('${k}')">${SPEC[k].ic} ${SPEC[k].nom}</button>`).join('')}</div>` : '<p class="mu small" style="margin:0">Ajoutez votre sport pour recevoir une préparation spécifique.</p>'}</div>
     <h3 class="sec">Ma semaine</h3><div class="card"><p class="mu small" style="margin-top:0">Indiquez vos jours indisponibles ou chargés : les séances sont réparties automatiquement.</p><div class="grid2"><button class="btn" onclick="openPlanner(0)">📅 Cette semaine</button><button class="btn" onclick="openPlanner(1)">📅 Semaine prochaine</button></div></div>`;
-  h += '<!--§theme-->' + themeCard() + '<!--§motiv-->' + `<h3 class="sec">Motivation</h3><div class="card"><label class="row" style="gap:12px;cursor:pointer"><span class="em" style="font-size:26px">🛡️</span><span style="flex:1"><b>Bannières Bogatyr</b><span class="mu small" style="display:block">Proverbes, mots et légendes du jour ; écran « Au combat ! » au départ de séance, records et victoire</span></span><input type="checkbox" style="width:24px;height:24px;accent-color:var(--ac)" ${S.manga === false ? '' : 'checked'} onchange="S.manga=this.checked;save();toast(this.checked?'💥 Bannières activées':'Bannières désactivées')"></label></div>`;
+  h += '<!--§theme-->' + themeCard() + '<!--§motiv-->' + `<h3 class="sec">Motivation</h3><div class="card"><label class="row" style="gap:12px;cursor:pointer"><span class="em" style="font-size:26px">🛡️</span><span style="flex:1"><b>Bannières Bogatyr</b><span class="mu small" style="display:block">Proverbes, mots et légendes du jour ; écran « Au combat ! » au départ de séance, records et victoire</span></span><input type="checkbox" style="width:24px;height:24px;accent-color:var(--ac)" ${S.manga === false ? '' : 'checked'} onchange="S.manga=this.checked;save();toast(this.checked?'💥 Bannières activées':'Bannières désactivées')"></label>
+    <label class="row" style="gap:12px;cursor:pointer;margin-top:12px"><span class="em" style="font-size:26px">🖼️</span><span style="flex:1"><b>Grande affiche sur l’accueil</b><span class="mu small" style="display:block">Sinon, une fine bande avec le proverbe du jour (plus sobre)</span></span><input type="checkbox" style="width:24px;height:24px;accent-color:var(--ac)" ${S.posterBig ? 'checked' : ''} onchange="S.posterBig=this.checked;save()"></label></div>`;
   h += '<!--§succes-->' + badgesSectionV2() + `<div class="grid2" style="margin-top:10px"><button class="btn" onclick="monthReport()">📸 Bilan du mois</button><button class="btn" onclick="shareApp()">📤 Partager l’appli</button></div>`;
   h += '<!--§entr-->' + `<h3 class="sec">Entraînement</h3><div class="grid3"><button class="btn" onclick="eventForm()">🎯 Objectif</button><button class="btn" onclick="painForm()">🩹 Douleurs</button><button class="btn" onclick="openCoach()">❤️ Zones</button></div>${eventCard()}${painNote()}` + nutritionCard();
   h += '<!--§affich-->' + `<h3 class="sec">Affichage & séance</h3><div class="card">${[['voice', '🔊 Annonces vocales pendant la séance (repos, départ)'], ['big', '🔠 Grand affichage en séance (mode salle)'], ['calm', '🌿 Réduire les animations'], ['imgOrig', '🖼️ Photos d’exercices en couleurs d’origine'], ['rirMode', '🎯 Noter l’effort en RIR / RPE (confirmés)']].map(([k, l]) => `<label class="row tgl"><span style="flex:1">${l}</span><input type="checkbox" ${S[k] ? 'checked' : ''} onchange="S.${k}=this.checked;save();render()"></label>`).join('')}

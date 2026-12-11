@@ -68,13 +68,18 @@ function vProgres() {
   const T = [['apercu', 'Aperçu'], ['histo', 'Historique'], ['corps', 'Corps & tests'], ['amis', 'Amis']];
   let h = `<h1 class="vt">Progrès</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
   const P = progT === 'histo' || progT === 'amis' ? null : profilSegs();
-  if (progT === 'apercu') h += monthLine() + rankCard() + `<div class="grid2" style="margin:12px 0"><button class="btn" onclick="go('charges')">📈 Mes charges</button><button class="btn" onclick="bilansSheet()">📊 Bilans & PDF</button></div>`
-    + goalsCard() + P.goals + recovCard() + muscleMapCard() + `<div class="grid2" style="margin-top:10px"><button class="btn ghost" onclick="heatSheet()">🔥 Carte de chaleur</button><button class="btn ghost" onclick="go('sports',{t:'histo'})">⚖️ Comparer des séances</button></div>` + `<h3 class="sec">💪 Mes progrès</h3><div class="card">${progHtml()}</div>` + fold('succes', '🏅 Succès, badges et rangs', 'Ce que vous avez débloqué', P.succes);
+  // Aperçu : l’essentiel visible (carrousel du mois, phrase du mois, forme, objectifs), le détail replié
+  if (progT === 'apercu') h += homeCal() + monthLine() + (isNewbie() ? '' : `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`) + overloadCard() + stuckCard()
+    + goalsCard() + P.goals
+    + `<div class="grid2 tools2" style="margin:14px 0 4px"><button class="btn" onclick="go('charges')">📈 Mes charges</button><button class="btn" onclick="bilansSheet()">📊 Bilans & PDF</button><button class="btn" onclick="heatSheet()">🔥 Carte de chaleur</button><button class="btn" onclick="go('sports',{t:'histo'})">⚖️ Comparer</button></div>`
+    + fold('recup', '🔋 Récupération par muscle', 'Qui est prêt, qui doit souffler', recovHtml()) + fold('mmap', '🫀 Muscles travaillés', 'Cette semaine, sur la silhouette', muscleMapCard())
+    + fold('prog', '💪 Mes progrès', 'Ce qui monte, stagne ou baisse', progHtml()) + fold('succes', '🏅 Succès, badges et rangs', 'Ce que vous avez débloqué', rankCard() + P.succes)
+    + `<button class="btn ghost w" style="margin-top:12px" onclick="weekRecapImage(0)">📤 Partager ma semaine</button>`;
   else if (progT === 'histo') h += histHtml();
   else if (progT === 'corps') h += `<div class="grid2" style="margin:12px 0"><button class="btn" onclick="startTest()">🧪 Test de capacités</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button></div>` + P.tests + P.corps;
   else h += amisHtml() + `<h3 class="sec">Mon profil, mon coach</h3>` + socialSection() + `<button class="li" style="margin-top:8px" onclick="go('defis')"><span class="em">🔗</span><span class="t"><b>Défis par lien</b><small>Sans compte : un lien qui circule entre amis</small></span>${ic('right')}</button>`;
   $('#view').innerHTML = h;
-  if (progT === 'corps') { bodyChart(); drawTestEvo(); } loadThumbs();
+  if (progT === 'corps') { bodyChart(); drawTestEvo(); } if (progT === 'apercu') hcarInit(); loadThumbs();
 }
 function bilansSheet() {
   sheet(`<h2>📊 Bilans</h2>

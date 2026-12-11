@@ -232,45 +232,53 @@ function readyForm(after) {
 }
 function challengeLine() { const c = monthChallenge(), p = clamp(c.cur / c.target, 0, 1); return `<div class="chal"><span>${c.ic} Défi de ${c.month} : ${Math.min(c.cur, c.target)}/${c.target} ${c.lab}${p >= 1 ? ' ✅' : ''}</span><div class="pbar"><i style="width:${Math.round(p * 100)}%"></i></div></div>`; }
 function vHome() {
-  const w = weekStats(), goal = +S.profile.jours || 3, p = clamp(Math.round(w.days / goal * 100), 0, 100), prev = weekStats(-1);
-  const delta = w.min - prev.min, nx = nextProgSession(), lastTest = S.tests.at(-1), r = readyToday(), tp = plannedMap().get(today());
-  const doneToday = S.sessions.filter(x => x.date === today()), ph = phase();
-  const nb = isNewbie(); let tc = ''; let h = privCard() + penCard(penMissed().filter(g => !penDone(g))) + backupCard() + aiWeekCard() + coachMsgCard() + syncNewerCard() + healthHomeCard() + firstStepsCard();
-  // ---- carte unique « Aujourd'hui » : séance, forme du jour, douleurs, phase
-  {
-    const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'} aujourd’hui` : nx ? (tp && tp.express ? '⏱ Aujourd’hui (journée chargée)' : tp ? '🔔 Séance prévue aujourd’hui' : 'Prochaine séance') : 'Aujourd’hui';
-    const sub = doneToday.length ? todayDone(doneToday) : nx ? `${SPORTS[nx.s.sport].ic} ${esc(nx.s.nom)} · ${esc(sessDesc(nx.s))}` : 'Choisissez une séance ou un programme.';
-    tc = `<div class="card today"><div class="mu tiny" style="text-transform:uppercase;letter-spacing:.08em;font-weight:800">${title}</div><div style="font-size:16px;font-weight:700;margin-top:6px;line-height:1.35">${sub}</div>
-      ${nx && !doneToday.length ? `<div class="pbar" style="margin:10px 0 4px"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><div class="mu tiny">${esc(nx.p.nom)} · ${nx.done}/${nx.total} séances${ph ? ' · ' + PH[ph.k][0] + ' ' + PH[ph.k][1] : ''}</div>` : ''}
-      <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="chipb ${r ? 'ok' : ''}" onclick="readyForm()">${r ? MODE[r.mode][0] + ' ' + MODE[r.mode][1] : '📝 Forme du jour'}</button>${diffChip()}${activePain().length ? `<button class="chipb bad" onclick="painForm()">🩹 ${activePain().map(z => ZONES[z]).join(', ')}</button>` : ''}<button class="chipb" onclick="openCoach()">🤖 Coach</button></div>
-      ${doneToday.length ? secondSession(doneToday, nx) : `${todayAlert(nx)}<button class="btn pri w today-go" onclick="${nx ? 'startAdapted()' : 'dayPlanSheet()'}">${nx ? `${ic('play')}${r && r.mode !== 'go' ? 'Lancer la séance adaptée' : 'Lancer ma séance'}` : '⚡ Ma séance d’aujourd’hui'}</button><div class="grid3" style="margin-top:8px">${nx ? `<button class="btn sm" onclick="dayPlanSheet()">⚡ Autre séance</button><button class="btn sm" onclick="startProgSession(1)">⏱ Express</button>` : `<button class="btn sm" onclick="go('programmes')">📋 Programmes</button><button class="btn sm" onclick="go('programmes',{t:'go'})">🔥 WOD & guidées</button>`}<button class="btn sm" onclick="expressLog()">✍️ Déjà faite</button></div>`}</div>`;
-  }
-  h = homeBanner() + tc + homeCal() + h + rehCard() + (nb ? '' : beginnerCard());
-  // ---- semaine + défi du mois
-  h += `<div class="card hero"><div class="row" style="position:relative;gap:16px">
-    <div class="ring" style="--p:${p}"><div><b>${w.days}/${goal}</b><small>jours</small></div></div>
-    <div style="flex:1"><div class="mu small">Cette semaine</div><div style="font-size:22px;font-weight:800;margin:2px 0">${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min)}</div>
-    <div class="mu small">${w.km ? w.km.toFixed(1) + ' km · ' : ''}${w.kcal ? '🔥 ' + kcTxt(w.kcal) + ' · ' : ''}${prev.min || w.min ? (delta >= 0 ? '▲ ' : '▼ ') + hmin(Math.abs(delta)) + ' vs sem. dernière' : 'Commencez votre semaine !'}</div></div></div>
-    <canvas class="ch" id="weekChart" height="110" style="margin-top:12px;position:relative"></canvas>${challengeLine()}${w.n ? `<button class="btn sm ghost w" style="margin-top:10px" onclick="weekRecapImage(0)">📤 Partager ma semaine</button>` : ''}</div>`;
-  if (!nb) h += `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`; h += overloadCard() + stuckCard() + ((S.objectifs || []).length ? goalsCard() : '');
-  // ---- rappels utiles uniquement (au plus 2)
-  const alerts = [];
-  if (S.event && ph) alerts.push(eventCard());
-  const pp = planPrompt(); if (pp) alerts.push(pp);
-  const bb = bilanBanner(); if (bb) alerts.unshift(bb);
-  const mc = mesCard(); if (mc) alerts.unshift(mc);
-  if (!mc && photoDue()) alerts.push(`<div class="card" style="cursor:pointer" onclick="photoMonthSheet()"><b>📸 C’est l’heure de la photo du mois</b><div class="mu small">Face et profil, mêmes conditions que la dernière fois : 1 minute.</div></div>`);
-  if (installCard()) alerts.push(installCard());
-  if (nb) {} else if (!lastTest && !S.skipTest) alerts.push(`<div class="card" style="border-color:rgba(245,158,11,.4)"><div class="row"><div class="em" style="font-size:28px">🧪</div><div style="flex:1"><b>Faites le test de capacités</b><div class="mu small">15–25 min pour un programme et des exercices adaptés à votre niveau.</div></div></div>
-    <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="startTest()">${ic('test')}Commencer</button><button class="btn ghost" onclick="S.skipTest=true;save();render()">Plus tard</button></div><button class="btn w" style="margin-top:8px" onclick="knownStats()">✍️ Je connais déjà mes chiffres (FTP, VMA, 1RM…)</button></div>`);
-  else if (retestDue()) alerts.push(`<div class="card row" onclick="startTest()" style="cursor:pointer"><div class="em" style="font-size:26px">🧪</div><div style="flex:1"><b>C’est l’heure du retest</b><div class="mu small">6 semaines depuis votre dernier test : mesurez vos progrès.</div></div>${ic('right')}</div>`);
-  if (!nb && lastTest && tmodDueCard()) alerts.push(tmodDueCard());
-  if (!S.profile.naissance && S.health && S.health.done && !S.birthHide) alerts.push(`<div class="card row" style="gap:12px"><span style="font-size:26px">🎂</span><div style="flex:1"><b>Votre date de naissance</b><div class="mu small">Pour que l’âge (FC max, barèmes, calories) se mette à jour tout seul.</div></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm pri" onclick="editProfile()">Ajouter</button><button class="btn sm ghost" onclick="S.birthHide=1;save();render()">Non</button></div></div>`);
-  if (needBackup()) alerts.push(`<div class="card row" onclick="exportData()" style="cursor:pointer;border-color:rgba(56,189,248,.4)"><div class="em" style="font-size:26px">💾</div><div style="flex:1"><b>Pensez à sauvegarder</b><div class="mu small">${S.lastBackup ? 'Dernière sauvegarde il y a ' + daysSince(S.lastBackup) + ' jours.' : 'Aucune sauvegarde : un geste suffit (Fichiers, iCloud, AirDrop).'}</div></div>${ic('right')}</div>`);
-  h += alerts.slice(0, 2).join('');
-  h += S.sessions.length ? '' : `<div class="card empty"><div class="e">🏁</div>Enregistrez une première séance avec le bouton <b>+</b>.</div>`;
+  // Accueil minimaliste (façon Hevy / Apple Forme) : 1. la bande du jour, 2. la séance du jour + Démarrer, 3. la semaine en une ligne,
+  // 4. un seul rappel à la fois (les autres derrière « N rappels »). Le carrousel, la forme, les plateaux… sont dans Progrès.
+  const w = weekStats(), goal = +S.profile.jours || 3, p = clamp(Math.round(w.days / goal * 100), 0, 100);
+  const nx = nextProgSession(), r = readyToday(), tp = plannedMap().get(today()), doneToday = S.sessions.filter(x => x.date === today()), ph = phase();
+  let h = homeStrip();
+  // ---- la séance du jour
+  const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'}` : tp && tp.express ? 'Aujourd’hui · journée chargée' : tp ? 'Prévue aujourd’hui' : nx ? 'Prochaine séance' : 'Aujourd’hui';
+  const sub = doneToday.length ? todayDone(doneToday) : nx ? `${esc(nx.s.nom)}` : 'Une séance adaptée à votre temps et votre matériel';
+  const meta = !doneToday.length && nx ? `${SPORTS[nx.s.sport].ic} ${esc(sessDesc(nx.s))}` : '';
+  h += `<div class="card today min"><div class="t-k">${title}</div><div class="t-n">${sub}</div>${meta ? `<div class="t-m">${meta}</div>` : ''}
+    ${nx && !doneToday.length ? `<div class="t-p"><div class="pbar"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><span>${esc(nx.p.nom)} · ${nx.done}/${nx.total}${ph ? ' · ' + PH[ph.k][1] : ''}</span></div>` : ''}
+    ${doneToday.length ? secondSession(doneToday, nx) : `${todayAlert(nx)}<button class="btn pri w today-go" onclick="${nx ? 'startAdapted()' : 'dayPlanSheet()'}">${ic('play')}${nx ? (r && r.mode !== 'go' ? 'Démarrer (adaptée)' : 'Démarrer') : 'Ma séance du jour'}</button>
+    <div class="t-l">${nx ? `<button onclick="dayPlanSheet()">Autre</button><button onclick="startProgSession(1)">Express</button>` : `<button onclick="go('programmes')">Programmes</button>`}<button onclick="expressLog()">Déjà faite</button><button onclick="readyForm()">${r ? MODE[r.mode][0] + ' Forme' : 'Ma forme'}</button></div>`}</div>`;
+  // ---- la semaine en une ligne
+  h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}"><div><b>${w.days}/${goal}</b></div></div>
+    <div class="t"><b>Cette semaine</b><small>${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min) || '0 min'}${w.km ? ' · ' + fr(w.km, 1) + ' km' : ''}${streak() > 1 ? ` · 🔥 ${streak()} j` : ''}</small></div>${ic('right')}</button>`;
+  // ---- un seul rappel affiché, les autres regroupés
+  const N = homeNotices();
+  if (N.length) h += N[0] + (N.length > 1 ? `<button class="notice-more" onclick="noticesSheet()">🔔 ${N.length - 1} autre${N.length > 2 ? 's' : ''} rappel${N.length > 2 ? 's' : ''} ›</button>` : '');
+  if (!S.sessions.length) h += `<div class="mu small" style="text-align:center;margin-top:14px">Première fois ? Touchez <b>Ma séance du jour</b>, ou <b>+</b> pour noter une séance.</div>`;
   $('#view').innerHTML = h;
-  weekChart(); hcarInit();
+}
+// tous les rappels possibles, du plus important au moins important (affichés un par un sur l’accueil)
+function homeNotices() {
+  const nb = isNewbie(), lastTest = S.tests.at(-1), ph = phase(), L = [];
+  const push = x => { if (x && String(x).trim()) L.push(x); };
+  push(privCard()); push(syncNewerCard()); if (nb) push(firstStepsCard()); push(rehCard()); push(healthHomeCard()); push(penCard(penMissed().filter(g => !penDone(g))));
+  push(mesCard()); push(bilanBanner()); if (S.event && ph) push(eventCard()); push(planPrompt());
+  if (!nb && !lastTest && !S.skipTest) push(`<div class="card row notice" onclick="startTest()" style="cursor:pointer"><span class="em">🧪</span><div style="flex:1"><b>Faites le test de capacités</b><div class="mu small">15–25 min pour des charges et un programme à votre niveau.</div></div>${ic('right')}</div>`);
+  else if (retestDue()) push(`<div class="card row notice" onclick="startTest()" style="cursor:pointer"><span class="em">🧪</span><div style="flex:1"><b>C’est l’heure du retest</b><div class="mu small">6 semaines depuis le dernier : mesurez vos progrès.</div></div>${ic('right')}</div>`);
+  if (!nb && lastTest) push(tmodDueCard());
+  if (!S.profile.naissance && S.health && S.health.done && !S.birthHide) push(`<div class="card row notice" onclick="go('profil')" style="cursor:pointer"><span class="em">🎂</span><div style="flex:1"><b>Votre date de naissance</b><div class="mu small">Pour que l’âge (FC max, calories) se mette à jour tout seul.</div></div>${ic('right')}</div>`);
+  if (needBackup()) push(`<div class="card row notice" onclick="exportData()" style="cursor:pointer"><span class="em">💾</span><div style="flex:1"><b>Pensez à sauvegarder</b><div class="mu small">${S.lastBackup ? 'Dernière sauvegarde il y a ' + daysSince(S.lastBackup) + ' jours.' : 'Aucune sauvegarde pour l’instant.'}</div></div>${ic('right')}</div>`);
+  push(backupCard()); push(installCard());
+  if (photoDue()) push(`<div class="card row notice" onclick="photoMonthSheet()" style="cursor:pointer"><span class="em">📸</span><div style="flex:1"><b>Photo du mois</b><div class="mu small">Face et profil, 1 minute.</div></div>${ic('right')}</div>`);
+  push(aiWeekCard()); push(coachMsgCard()); if (!nb) push(beginnerCard());
+  return L;
+}
+function noticesSheet() { sheet(`<h2>🔔 Rappels</h2><div class="notices">${homeNotices().join('')}</div>`); }
+// bande du jour (remplace la grande affiche, toujours activable dans Profil › Affichage)
+function homeStrip() {
+  if (S.manga === false) return '';
+  if (S.posterBig) return homeBanner();
+  const k = Math.floor(Date.now() / 864e5), done = S.sessions.some(x => x.date === today()), st = streak();
+  if (done) return `<div class="strip ok"><b>Victoire</b><span>${st > 1 ? `${st} jours d’affilée. Rien ne peut t’arrêter.` : 'Séance faite. Bravo, bogatyr.'}</span></div>`;
+  const P = BOG_PROV[k % BOG_PROV.length];
+  return `<div class="strip" onclick="this.querySelector('span').textContent=BOG_PROV[(++window.__pv||(window.__pv=${k}+1))%BOG_PROV.length][0]"><b>Proverbe</b><span>${esc(P[0])}</span></div>`;
 }
 function weekChart(k = 1) {
   const c = $('#weekChart'); if (!c) return; const W = c.width = c.clientWidth * 2, H = c.height = 240, x = c.getContext('2d'), a = monday(new Date());

@@ -40,9 +40,10 @@ function dayPlanSheet(min, alt) {
     <button class="btn ghost w" style="margin-top:6px" onclick="dayPlanSheet(0, 1)">🔄 Proposer autre chose</button>${DAY.alt ? `<button class="btn ghost w sm" style="margin-top:6px" onclick="DAY.alt=0;dayPlanSheet(0, 0)">↩︎ Revenir à la première proposition</button>` : ''}`);
 }
 function startGrid() {
-  const nx = nextProgSession(), A = [nx ? ['📋', 'Séance du programme', esc(nx.s.nom), 'startProgSession()'] : ['⚡', 'Séance du jour', '20, 40 ou 60 min', 'dayPlanSheet()'],
+  const A = [['⚡', 'Séance du jour', '20, 40 ou 60 min, adaptée à vous', 'dayPlanSheet()'], // la séance du programme a sa carte « En cours » juste en dessous
     ['🛰️', 'Sortie GPS', 'course, vélo, marche', 'gpsSheet()'], ['▶️', 'Séance libre', 'chrono, séries, repos', 'startPicker()'], ['🔥', 'WOD', WODS.length + ' classiques', "go('wods')"]];
-  return `<div class="start4">${A.map(([e, n, d, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div>`;
+  // liste sobre (une ligne par action) plutôt que 4 grosses tuiles
+  return `<div class="list-min">${A.map(([e, n, d, a]) => `<button class="li" onclick="${a}"><span class="em">${e}</span><span class="t"><b>${n}</b><small>${d}</small></span>${ic('right')}</button>`).join('')}</div>`;
 }
 function trainTools() {
   const T = [['📚', 'Exercices', LIB.length + ' mouvements', "go('lib')"], ['✍️', 'Créer', 'ma séance', 'createSession()'], ['🎧', 'Cardio guidé', 'à la voix', 'guideSheet()'], ['⚡', 'Fractionné', 'guidé au GPS', 'ivSheet()'],
@@ -108,7 +109,7 @@ function favInfo(f) {
 }
 function favHtml() {
   const F = favList().map(f => [f, favInfo(f)]).filter(x => x[1]);
-  if (!F.length) return `<div class="mu tiny" style="margin:10px 4px 0">⭐ Astuce : touchez l’étoile d’un WOD, d’un programme ou d’une séance passée pour l’épingler ici.</div>`;
+  if (!F.length) return '';
   return `<h3 class="sec">⭐ Mes favoris</h3><div class="fav-g">${F.map(([f, x]) => `<button onclick="${x.a}"><span>${x.e}</span><b>${esc(x.n)}</b><small>${x.d}</small></button>`).join('')}</div>`;
 }
 function qsSheet() {
