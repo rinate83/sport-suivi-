@@ -707,5 +707,9 @@ await t('v11.8 : kettlebell seule et Hero WODs', () => {
   const H = WODS.filter(w => w.cat === 'hero'); assert.ok(H.length >= 50); assert.equal(new Set(WODS.map(w => w.id)).size, WODS.length);
   WODS.forEach(w => { assert.ok(w.rx.length && w.sc.length && w.deb.length && WOD_TYPE[w.type] && w.niv >= 1 && w.niv <= 4, w.id); w.mat.forEach(m => assert.ok(WMAT[m], w.id + ':' + m)); });
 });
+await t('v11.12 : « Proposer autre chose » change vraiment la séance du jour', () => {
+  const sv = S.prog; delete S.prog; DAY.alt = 0; const a = dayPlan(40).s.items.map(i => i.mv).join(); DAY.alt = 1; const b = dayPlan(40).s.items.map(i => i.mv).join(); DAY.alt = 0;
+  assert.notEqual(a, b); dayPlan(40).s.items.forEach(i => assert.equal(mvById(i.mv).cat, 'force')); if (sv) S.prog = sv;
+});
 console.log(`\n${ok} tests réussis`);
 

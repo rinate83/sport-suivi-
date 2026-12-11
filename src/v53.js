@@ -17,15 +17,16 @@ function matOk(m) {
 }
 
 // ---------- 1. séance du jour ----------
-var DAY = { min: 40 };
+var DAY = { min: 40, alt: 0 };
 function dayPlan(min) {
   const P = S.profile, R = readiness(), nx = nextProgSession(), Z = weekZones(), O = RX_OBJ[P.obj] || RX_OBJ.forme;
   const T = min || DAY.min, out = { why: [] };
-  if (R.score < 45) {
+  const A = DAY.alt || 0;
+  if (R.score < 45 && !A) {
     out.s = { sport: 'mobilite', nom: 'Récupération active', items: ['chatvache', 'worlds', 'papillonmob', 'ischios'].filter(mvById).slice(0, T >= 40 ? 4 : 3).map(id => ({ mv: id, rest: 15, sets: [{ sec: 45 }, { sec: 45 }] })) };
     out.why.push(`Forme du jour ${R.score}/100 : on récupère aujourd’hui (mobilité douce) pour revenir plus fort demain.`); return out;
   }
-  if (nx) {
+  if (nx && !A) {
     const s = JSON.parse(JSON.stringify(nx.s)); out.s = T <= 25 ? express(s) : s; out.prog = 1;
     out.why.push(`Suite de votre programme « ${nx.p.nom} » (${nx.done + 1}/${nx.total})${T <= 25 ? ', en version express' : ''}.`);
     if (R.score < 60) out.why.push(`Forme ${R.score}/100 : faites une série de moins par exercice si c’est dur.`);
@@ -33,26 +34,27 @@ function dayPlan(min) {
   }
   // séance générée : muscles les moins travaillés cette semaine, avec votre matériel
   const groups = [['quadris', 'fessiers'], ['pecs', 'triceps'], ['dorsaux', 'milieudos', 'biceps'], ['ischios', 'fessiers'], ['epaules'], ['abdos']];
-  const need = groups.map(g => [g, g.reduce((a, k) => a + (Z[k] || 0), 0) / g.length]).sort((a, b) => a[1] - b[1]);
+  const need0 = groups.map(g => [g, g.reduce((a, k) => a + (Z[k] || 0), 0) / g.length]).sort((a, b) => a[1] - b[1]), need = need0.slice(A % need0.length).concat(need0.slice(0, A % need0.length));
   const nEx = T <= 20 ? 3 : T <= 40 ? 5 : 7, used = new Set(), items = [];
-  const cand = k => ESSENTIELS.concat(LIB.filter(m => !m.ext).map(m => m.id)).map(mvById).filter(m => m && (m.pk || []).includes(k) && matOk(m) && !used.has(m.id) && !(typeof mvZones === 'function' && mvZones(m.id).some(z => activePain().includes(z))) && !(S.health && S.health.done && mvRisk(m.id)));
-  for (const [g] of need.concat(need)) { if (items.length >= nEx) break; const m = cand(g[0])[0] || cand(g[1] || g[0])[0]; if (!m) continue; used.add(m.id); items.push(m.id); }
+  const cand = k => ESSENTIELS.concat(LIB.filter(m => !m.ext).map(m => m.id)).map(mvById).filter(m => m && m.cat === 'force' && !m.reh && m.s !== 'mobilite' && (m.pk || []).includes(k) && matOk(m) && !used.has(m.id) && !(typeof mvZones === 'function' && mvZones(m.id).some(z => activePain().includes(z))) && !(S.health && S.health.done && mvRisk(m.id)));
+  for (const [g] of need.concat(need)) { if (items.length >= nEx) break; const pk = L => L.length ? L[(A * 2 + (A ? items.length : 0)) % Math.min(L.length, 6)] : null, m = pk(cand(g[0])) || pk(cand(g[1] || g[0])); if (!m) continue; used.add(m.id); items.push(m.id); }
   // gros exercices d’abord
   items.sort((a, b) => isPoly(mvById(b)) - isPoly(mvById(a)));
   out.s = { sport: 'muscu', nom: `Séance du jour · ${T} min`, items: items.map(id => { const it = newItem0(id); if (T <= 20) it.sets = it.sets.slice(0, 2); if (R.score < 60) it.sets = it.sets.slice(0, Math.max(2, it.sets.length - 1)); return it; }) };
-  out.why.push(`Muscles les moins travaillés cette semaine : ${need.slice(0, 3).map(([g]) => ZN[g[0]]).join(', ')}.`);
+  if (A) out.why.push(`Proposition n° ${A + 1}${nx ? ` (hors programme « ${nx.p.nom} »)` : ''} : autres exercices, accent sur ${need.slice(0, 3).map(([g]) => ZN[g[0]]).join(', ')}.`);
+  else out.why.push(`Muscles les moins travaillés cette semaine : ${need.slice(0, 3).map(([g]) => ZN[g[0]]).join(', ')}.`);
   out.why.push(`Objectif ${O.n} · ${T} min · matériel : ${(P.mat || ['aucun']).join(', ').replace('aucun', 'sans matériel').replace('halteres', 'haltères').replace(/\bkb\b/, 'kettlebell').replace('barre', 'barre de traction')}.`);
   if (R.score < 60) out.why.push(`Forme ${R.score}/100 : une série de moins par exercice.`);
   return out;
 }
-function dayPlanSheet(min) {
-  if (min) DAY.min = min; const D = dayPlan(), s = D.s;
+function dayPlanSheet(min, alt) {
+  if (alt === undefined && !min) DAY.alt = 0; if (alt) DAY.alt = (DAY.alt || 0) + 1; if (min) DAY.min = min; const D = dayPlan(), s = D.s;
   window.__day = D;
   sheet(`<h2>⚡ Séance du jour</h2><p class="mu small">Combien de temps avez-vous ?</p><div class="seg" style="margin:8px 0 12px">${[20, 40, 60].map(m => `<button class="${DAY.min === m ? 'on' : ''}" onclick="dayPlanSheet(${m})">${m} min</button>`).join('')}</div>
     <div class="card"><b>${SPORTS[s.sport].ic} ${esc(s.nom)}</b><div class="mu small" style="margin-top:6px;line-height:1.5">${D.why.map(esc).join('<br>')}</div></div>
     ${(s.items || []).map(it => { const m = mvById(it.mv); return `<div class="li" style="cursor:default">${mvImg(it.mv, 'thumb') || '<span class="em">🏋️</span>'}<span class="t"><b>${esc(m ? m.n : mvName(it))}</b><small>${esc(itPlan(it))}${it.rest ? ' · repos ' + restTxt(it.rest) : ''}</small></span></div>`; }).join('')}
     <button class="btn pri w" style="margin-top:12px" onclick="dayGo()">${ic('play')}C’est parti</button>
-    <button class="btn ghost w" style="margin-top:6px" onclick="dayPlanSheet()">🔄 Proposer autre chose</button>`);
+    <button class="btn ghost w" style="margin-top:6px" onclick="dayPlanSheet(0, 1)">🔄 Proposer autre chose</button>${DAY.alt ? `<button class="btn ghost w sm" style="margin-top:6px" onclick="DAY.alt=0;dayPlanSheet(0, 0)">↩︎ Revenir à la première proposition</button>` : ''}`);
 }
 function dayGo() { const D = window.__day; if (!D) return; closeSheet(); if (D.prog) startProgSession(DAY.min <= 25 ? 1 : 0); else startLive(JSON.parse(JSON.stringify(D.s)), { skipPrep: false }); }
 
