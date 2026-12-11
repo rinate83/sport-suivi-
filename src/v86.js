@@ -203,8 +203,10 @@ function homeCal() {
     <div class="row" style="justify-content:center;gap:18px;margin-top:8px"><a class="mu small" style="cursor:pointer" onclick="go('sports',{t:'histo'})">📜 Toutes mes séances</a><a class="mu small" style="cursor:pointer" onclick="go('sports',{t:'apercu'})">💪 Mes progrès</a></div></div>`;
 }
 function hcarInit() { const c = $('#hcar'); if (!c) return; if (HC_I) { c.style.scrollBehavior = 'auto'; c.scrollLeft = HC_I * c.clientWidth; c.style.scrollBehavior = ''; } hcarFit(); }
-function hcarFit() { const c = $('#hcar'); if (!c) return; const s = c.children[HC_I]; if (s) c.style.height = s.offsetHeight + 'px'; }
-function hcarDot(c) { const i = Math.round(c.scrollLeft / Math.max(1, c.clientWidth)); if (i === HC_I) return; HC_I = i; haptic(5); $$('.hcdots button').forEach((b, k) => b.classList.toggle('on', k === i)); hcarFit(); }
+function hcarFit() { const c = $('#hcar'); if (!c) return; const s = c.children[HC_I]; if (!s) return; const h = s.offsetHeight; if (Math.abs((parseFloat(c.style.height) || 0) - h) > 1) c.style.height = h + 'px'; }
+let HC_T = 0;
+// Le changement de hauteur n'a lieu qu'une fois le glissement terminé : le modifier en plein geste faisait sauter la page sur iPhone.
+function hcarDot(c) { const i = Math.round(c.scrollLeft / Math.max(1, c.clientWidth)); if (i !== HC_I) { HC_I = i; haptic(5); $$('.hcdots button').forEach((b, k) => b.classList.toggle('on', k === i)); } clearTimeout(HC_T); HC_T = setTimeout(hcarFit, 160); }
 function hcarGo(i) { const c = $('#hcar'); if (c) c.scrollTo({ left: i * c.clientWidth, behavior: 'smooth' }); }
 const hcRange = (y, m) => [ymd(new Date(y, m, 1)), ymd(new Date(y, m + 1, 0))];
 const hcBar = (v, mx, c) => `<div style="height:8px;border-radius:4px;background:rgba(127,127,127,.15);overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:${mx ? Math.max(3, v / mx * 100) : 0}%;background:${c}"></i></div>`;
@@ -235,7 +237,7 @@ function lineSvg(vals, labs, opt = {}) {
   const avg = vals.reduce((a, v) => a + v, 0) / n, c = opt.c || 'var(--ac)', id = 'g' + Math.random().toString(36).slice(2, 7), last = P[n - 1];
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;color:var(--tx);overflow:visible"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
     <path d="${d} L${last[0].toFixed(1)},${H - bot} L${P[0][0].toFixed(1)},${H - bot} Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>
-    <line x1="8" x2="${W - 8}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/><text x="${W - 8}" y="${(Y(avg) - 4).toFixed(1)}" font-size="9" text-anchor="end" fill="currentColor" opacity=".6">moyenne ${opt.fmt ? opt.fmt(avg) : Math.round(avg)}</text>
+    <line x1="8" x2="${W - 8}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/><text x="10" y="${(Y(avg) + 12).toFixed(1)}" font-size="9" text-anchor="start" fill="currentColor" opacity=".6">moyenne ${opt.fmt ? opt.fmt(avg) : Math.round(avg)}</text>
     <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4" fill="${c}"/><text x="${last[0].toFixed(1)}" y="${(last[1] - 8).toFixed(1)}" font-size="10" font-weight="700" text-anchor="end" fill="currentColor">${opt.fmt ? opt.fmt(vals[n - 1]) : vals[n - 1]}${opt.live ? ' (en cours)' : ''}</text>
     ${labs.map((l, i) => l ? `<text x="${X(i).toFixed(1)}" y="${H - 3}" font-size="9" text-anchor="middle" fill="currentColor" opacity=".55">${l}</text>` : '').join('')}</svg>`;
 }
@@ -297,3 +299,5 @@ function progHtml() {
     + g(`📈 Progresse (${up.length})`, up) + g(`➖ Stable (${flat.length}) : pensez à augmenter`, flat) + g(`📉 En baisse (${down.length}) : fatigue, pause ou technique ?`, down)
     + `<button class="btn sm ghost w" style="margin-top:8px" onclick="go('charges')">📈 Voir les courbes de charges</button>`;
 }
+// Rotation / redimensionnement : on recale le carrousel sur la bonne diapo
+addEventListener('resize', () => { const c = $('#hcar'); if (!c) return; c.style.scrollBehavior = 'auto'; c.scrollLeft = HC_I * c.clientWidth; c.style.scrollBehavior = ''; clearTimeout(HC_T); HC_T = setTimeout(hcarFit, 160); });
