@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '12.3', APP_DATE = '2026-12-05';
+const APP_VERSION = '12.4', APP_DATE = '2026-12-11';
 const CHANGELOG = [
+  ['12.4', '11/12/2026', 'Grand ménage du code, sans rien changer à l’écran : appli 25 % plus légère (consignes anglaises chargées à la demande), accueil et Progrès 2 à 3 fois plus rapides sur un gros historique, code rangé par thème, vérificateur automatique. Corrigé au passage : « garder pour tout le programme » après un remplacement d’exercice provoquait une erreur.'],
   ['12.3', '11/12/2026', 'Fin de chrono visible : pendant les 5 dernières secondes, les bords de l’écran pulsent en rouge en fin d’effort (vert en fin de récup) avec un grand compte à rebours et une vibration. Une pulsation douce par seconde, sous le seuil de sécurité des 3 flashs/s (épilepsie). Partout : rameur, abdos 8 min, cardio guidé, WOD (EMOM, Tabata, AMRAP), gainages chronométrés, repos, fractionné GPS. Désactivable dans Profil › Affichage.'],
   ['12.2', '11/12/2026', 'Plus simple partout : gros bouton « Lancer ma séance » en haut de l’accueil avec alerte de récupération ; « Je m’entraîne maintenant » en 3 questions ; ⭐ favoris (WOD, programmes, séances) ; « Refaire comme la dernière fois » ; séance déjà faite en 2 appuis ; le mois résumé en une phrase dans Progrès ; comparer 2 séances en les cochant dans l’historique ; profil en 3 blocs avec rappels (poids, test) et réglage « Mon matériel » ; chrono des séances guidées repris après une fermeture ; recherche d’exercices en anglais (push up, bench press, deadlift…).'],
   ['12.1', '11/12/2026', 'Nouveaux exercices : pompes sur les genoux (demi-pompes), demi-pompes à mi-amplitude et pompes une et demie. Ils s’insèrent dans la progression des pompes (mur → inclinées → genoux → mi-amplitude → complètes → une et demie → serrées…) pour avancer par plus petites marches.'],

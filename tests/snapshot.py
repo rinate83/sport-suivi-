@@ -48,7 +48,9 @@ async def main():
       a, c = ref.get(k), out.get(k); print('≠', k)
       if isinstance(a, dict) and isinstance(c, dict):
         for kk in a:
-          if a[kk] != c.get(kk): print('    ', kk, ':', str(a[kk])[:220], '\n   →', str(c.get(kk))[:220])
+          if a[kk] != c.get(kk):
+            x, y = str(a[kk]), str(c.get(kk)); i = next((j for j in range(min(len(x), len(y))) if x[j] != y[j]), min(len(x), len(y)))
+            print('    ', kk, ': …' + x[max(0, i - 60):i + 120], '\n   → …' + y[max(0, i - 60):i + 120])
     print('IDENTIQUE' if not diff else f'{len(diff)} écran(s) différent(s) sur {len(ref)}')
 SNAP = """(()=>{const s=document.querySelector('@SEL@');if(!s)return null;
   const cls=[...s.querySelectorAll('*')].map(e=>e.tagName+'.'+(typeof e.className==='string'?e.className:'')).join('|');
