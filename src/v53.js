@@ -155,7 +155,7 @@ function shortcutsSheet() {
 function quickTimer(sec) {
   sheet(`<h2>⏱ Chrono de repos</h2><div class="bigclock" id="qtC">${mmss(sec || 90)}</div><div class="grid3">${[60, 90, 120, 180, 240, 300].map(s => `<button class="btn" onclick="quickTimerGo(${s})">${restTxt(s)}</button>`).join('')}</div><p class="mu tiny" style="text-align:center;margin-top:10px">Bip à 3 s de la fin, l’écran reste allumé.</p>`);
 }
-function quickTimerGo(sec) { clearInterval(window.__qt); awakeOn(); let r = sec; beep(880, 120); window.__qt = setInterval(() => { r--; const c = $('#qtC'); if (!c) { clearInterval(window.__qt); return awakeOff(); } c.textContent = mmss(Math.max(0, r)); if (r <= 3 && r > 0) beep(660, 100); if (r <= 0) { clearInterval(window.__qt); beep(990, 500); haptic([40, 60, 40]); say('Repos terminé'); awakeOff(); } }, 1000); }
+function quickTimerGo(sec) { clearInterval(window.__qt); awakeOn(); let r = sec; window.__qtEnd = Date.now() + sec * 1000; beep(880, 120); window.__qt = setInterval(() => { r--; const c = $('#qtC'); if (!c) { clearInterval(window.__qt); return awakeOff(); } c.textContent = mmss(Math.max(0, r)); if (r <= 3 && r > 0) beep(660, 100); if (r <= 0) { clearInterval(window.__qt); beep(990, 500); haptic([40, 60, 40]); say('Repos terminé'); awakeOff(); } }, 1000); }
 function urlAction() {
   const a = new URLSearchParams(location.search).get('a'); if (!a) return;
   try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}

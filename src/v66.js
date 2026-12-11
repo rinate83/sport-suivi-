@@ -41,7 +41,7 @@ function vProfil() {
     + profBlock('🏋️ Mon entraînement', 'Objectif, matériel, jours et rappels') + matLine() + P.entr + fold('rap', '🔔 Rappels et partenaire', 'Jours et heure de séance, s’entraîner à deux', P.rappels + P.duo)
     + profBlock('⚙️ Réglages et données', '')
     + `<button class="li" onclick="whereSheet()"><span class="em">🧭</span><span class="t"><b>Où trouver quoi ?</b><small>Le plan de l’appli, en un écran</small></span>${ic('right')}</button>`
-    + fold('reg', '⚙️ Affichage et séance', 'Couleur de l’appli, voix, grand affichage, RIR, séances par jour', (P.theme || '') + P.affich + P.motiv + perDaySetting() + `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="shortcutsSheet()">📲 Raccourcis iPhone</button><button class="btn" onclick="offlineSheet()">📶 Photos hors ligne</button></div>`)
+    + fold('reg', '⚙️ Affichage et séance', 'Couleur de l’appli, voix, grand affichage, RIR, séances par jour', (P.theme || '') + P.affich + ffSetting() + P.motiv + perDaySetting() + `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="shortcutsSheet()">📲 Raccourcis iPhone</button><button class="btn" onclick="offlineSheet()">📶 Photos hors ligne</button></div>`)
     + fold('con', '⌚ Montre, Strava et zones cardio', 'Garmin, Strava, import de fichiers, assistant', P.connex)
     + fold('srv', '☁️ Notifications et sauvegarde en ligne', 'Facultatif · rappels sur le téléphone, données chiffrées', serverSection())
     + fold('dat', '💾 Sauvegarde et données', 'Exporter, transférer, restaurer', P.data)
