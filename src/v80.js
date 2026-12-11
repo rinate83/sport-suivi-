@@ -67,7 +67,7 @@ function searchHits(q) {
   Object.entries(SPORTS).forEach(([k, sp]) => { if (ok(sp.nom + ' ' + (sp.sub || []).join(' '))) R.push({ e: sp.ic, n: sp.nom, d: 'Mes séances de ce sport', a: `go('sport',{sp:'${k}'})` }); });
   PROGRAMS.filter(p => ok(p.nom + ' ' + (p.desc || ''))).slice(0, 6).forEach(p => R.push({ e: p.ic || '📋', n: p.nom, d: 'Programme · ' + (NIV[p.niv] || ''), a: `openProg('${p.id}')` }));
   (typeof WODS !== 'undefined' ? WODS : []).filter(x => ok(x.n)).slice(0, 4).forEach(x => R.push({ e: '🔥', n: x.n, d: 'WOD', a: `wodSheet('${x.id}')` }));
-  LIB.filter(m => !m.dup && ok(m.n + ' ' + (m.g || ''))).slice(0, 6).forEach(m => R.push({ e: '💪', n: m.n, d: 'Exercice · ' + (m.g || ''), a: `openMv('${m.id}',1)` }));
+  libSearch(q, LIB.filter(m => !m.dup)).slice(0, 6).forEach(m => R.push({ e: '💪', n: m.n, d: 'Exercice · ' + (m.g || ''), a: `openMv('${m.id}',1)` }));
   return R;
 }
 function searchRun() {

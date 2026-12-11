@@ -617,3 +617,17 @@ a.btn{color:var(--tx);text-decoration:none}
 /* v12.0 — récupération, carte de chaleur, comparateur */
 .bodyp.recov-mini{max-width:200px;margin:2px auto 0}.recov-sw{border:1px solid var(--line2)}
 .cmp-t{width:100%;border-collapse:collapse;font-size:13.5px}.cmp-t th{font-size:11.5px;color:var(--mu);font-weight:700;text-align:left;padding:4px 6px}.cmp-t td{padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}.cmp-t td:first-child{white-space:nowrap}
+/* v12.2 — onglets simplifiés */
+.today-go{margin-top:12px;padding:15px 14px;font-size:16.5px;font-weight:800}
+.today-al{margin-top:10px;padding:8px 10px;border-radius:12px;background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.35);font-size:13px;line-height:1.35;cursor:pointer}
+.qs-go{padding:14px;font-size:16px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:2px}.qs-go small{font-size:11.5px;font-weight:600;opacity:.8}
+.fav-g{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.fav-g button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-align:left;color:inherit;min-height:64px}
+.fav-g button span{font-size:20px}.fav-g button b{font-size:13.5px;line-height:1.2}.fav-g button small{color:var(--mu);font-size:11.5px}
+.fav-h{display:flex;align-items:center;gap:8px}.fav-b{margin-left:auto;flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--mu);font-size:20px;line-height:1}.fav-b.on{color:#fbbf24;border-color:rgba(251,191,36,.5)}
+.exl-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.exl-g button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:11.5px;font-weight:700;min-height:68px}
+.exl-g button span{font-size:22px}.exl-g button.on{border-color:var(--ac);background:rgba(34,197,94,.14)}
+.exl-d{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.exl-d button{padding:14px 4px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:inherit;font-weight:800;font-size:15px}
+.exl-d button:active{background:var(--ac);color:#000}
+.month-l{font-size:14px;line-height:1.45;margin-top:12px}
+.li.sel{border-color:var(--ac);background:rgba(34,197,94,.12)}.cmp-hint{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:13.5px;margin-top:10px}
+.prof-bl{margin:22px 2px 6px}.prof-bl h2{font-size:19px;margin:0}.card.stale{border-color:rgba(245,158,11,.45);margin-top:12px}

@@ -94,7 +94,7 @@ let WLVL = {};
 function wodSheet(id, lv) {
   const w = WODS.find(x => x.id === id); if (!w) return; lv = lv || WLVL[id] || (S.easy ? 'deb' : 'sc'); WLVL[id] = lv;
   const r = wodRisk(w, lv), H = ((S.wods || {})[id] || []).slice().reverse(), b = wodBest(id);
-  sheet(`<div class="mu tiny">${WOD_CAT[w.cat][0]} ${WOD_CAT[w.cat][1].toUpperCase()}</div><h2 style="margin-top:2px">${w.n}</h2>
+  sheet(`<div class="mu tiny">${WOD_CAT[w.cat][0]} ${WOD_CAT[w.cat][1].toUpperCase()}</div><h2 style="margin-top:2px" class="fav-h">${w.n}${favBtn('wod', w.id)}</h2>
     <div class="mu small">${WOD_TYPE[w.type][0]} ${WOD_TYPE[w.type][1]}${w.dur ? ' · ' + w.dur + ' min' : ''}${w.cap ? ' · limite ' + w.cap + ' min' : ''} · difficulté ${'●'.repeat(w.niv)}${'○'.repeat(4 - w.niv)}</div>
     <div class="seg" style="margin:12px 0">${Object.entries(WLV).map(([k, l]) => `<button class="${lv === k ? 'on' : ''}" onclick="wodSheet('${id}','${k}')">${l}</button>`).join('')}</div>
     <div class="card" style="font-size:16px;line-height:1.7">${w[lv].map((x, i) => i === 0 && /:$/.test(x) ? `<b>${esc(x)}</b>` : `<div>• ${esc(x)}</div>`).join('')}</div>

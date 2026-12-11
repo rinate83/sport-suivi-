@@ -77,6 +77,7 @@ async function liveResumeCheck() {
   if (t && !TS && Date.now() - (t.at || 0) < 18 * 36e5 && t.step > 1) {
     sheet(`<h2>🧪 Test en cours retrouvé</h2><p class="mu small">Vous étiez à l’étape ${t.step + 1}. Vos résultats déjà notés sont gardés.</p><button class="btn pri w" onclick="testResume()">${ic('play')}Reprendre le test</button><button class="btn ghost w" style="margin-top:8px" onclick="testClear();closeSheet()">Recommencer plus tard</button>`);
   } else if (t) testClear();
+  else if (!o) setTimeout(timerCheck, 400);
 }
 function liveResume(finish) {
   let o = null; try { o = JSON.parse(localStorage.getItem(LIVEKEY)); } catch (e) {} if (!o) return closeSheet();
@@ -84,7 +85,7 @@ function liveResume(finish) {
   document.body.style.overflow = 'hidden'; renderLive(); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss((Date.now() - L.start) / 1000); }, 1000); awakeOn();
   if (finish) return finishLive();
   if (restEnd > Date.now() + 3000) { const ns = (() => { for (let i = 0; i < L.items.length; i++) for (let j = L.items[i].sets.length - 1; j >= 0; j--) if (L.items[i].sets[j].done) return [i, j]; return null; })(); if (ns) { restStart(Math.round((restEnd - Date.now()) / 1000), ns[0], ns[1]); } }
-  toast('⏯ Séance reprise');
+  toast('⏯ Séance reprise'); setTimeout(timerCheck, 600);
 }
 function testPersist() { if (!TS) return; try { localStorage.setItem(TESTKEY, JSON.stringify({ step: TS.step, res: TS.res, cardio: TS.cardio, cardioSet: TS.cardioSet, at: Date.now() })); } catch (e) {} }
 function testClear() { try { localStorage.removeItem(TESTKEY); } catch (e) {} }

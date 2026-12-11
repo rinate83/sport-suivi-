@@ -18,7 +18,8 @@ function histRows() {
   let h = '', cur = '';
   L.slice(0, HIST_N).forEach(s => { const m = s.date.slice(0, 7); if (m !== cur) { cur = m; const ML = L.filter(x => x.date.startsWith(m)), min = ML.reduce((a, x) => a + (+x.dur || 0), 0);
       h += `<h3 class="sec cap1" style="margin-top:14px">${parseD(m + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })} <span class="mu tiny" style="font-weight:400;text-transform:none">${ML.length} séance${ML.length > 1 ? 's' : ''}${min ? ' · ' + hmin(min) : ''}</span></h3>`; }
-    h += sessRow(s); });
+    h += CMPSEL ? sessRow(s).replace(`onclick="openSession('${s.id}')"`, `onclick="cmpTap('${s.id}')"`).replace('<button class="li"', `<button class="li ${CMPSEL.includes(s.id) ? 'sel' : ''}"`) : sessRow(s); });
+  if (CMPSEL) h = `<div class="card cmp-hint">⚖️ Touchez ${CMPSEL.length ? '1 autre séance' : '2 séances'} du même sport à comparer <button class="btn sm ghost" onclick="cmpMode()">Annuler</button></div>` + h;
   if (L.length > HIST_N) h += `<button class="btn ghost w" style="margin-top:10px" onclick="HIST_N+=60;histRun()">Voir les séances plus anciennes (${L.length - HIST_N})</button>`;
   return h;
 }
@@ -28,7 +29,7 @@ function histHtml() {
   const cnt = {}; S.sessions.forEach(s => cnt[s.sport] = (cnt[s.sport] || 0) + 1); const sps = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
   return `<input class="in" type="search" placeholder="🔍 Rechercher : nom, sport, exercice…" value="${esc(HIST_Q)}" oninput="HIST_Q=this.value;HIST_N=40;histRun()" style="margin:12px 0 8px">
     ${sps.length > 1 ? `<div class="chips" style="flex-wrap:wrap;gap:6px"><button class="chip ${HIST_SP ? '' : 'on'}" onclick="HIST_SP='';HIST_N=40;render()">Tous (${S.sessions.length})</button>${sps.map(k => `<button class="chip ${HIST_SP === k ? 'on' : ''}" onclick="HIST_SP='${k}';HIST_N=40;render()">${(SPORTS[k] || SPORTS.autre).ic} ${esc((SPORTS[k] || SPORTS.autre).nom)} (${cnt[k]})</button>`).join('')}</div>` : ''}
-    <div class="row" style="justify-content:space-between;margin-top:8px"><span class="mu small" id="histC">${histCount()}</span><button class="btn sm" onclick="logForm()">✍️ Ajouter une séance</button></div>
+    <div class="row" style="justify-content:space-between;margin-top:8px"><span class="mu small" id="histC">${histCount()}</span><div class="row" style="gap:6px"><button class="btn sm ${CMPSEL ? 'on' : ''}" id="cmpMB" onclick="cmpMode()">⚖️ Comparer</button><button class="btn sm" onclick="expressLog()">✍️ Ajouter</button></div></div>
     ${HIST_SP ? `<button class="li" style="margin-top:8px" onclick="go('sport',{sp:'${HIST_SP}'})"><span class="em">${(SPORTS[HIST_SP] || SPORTS.autre).ic}</span><span class="t"><b>Page ${esc((SPORTS[HIST_SP] || SPORTS.autre).nom)}</b><small>Records, courbes, séances types de ce sport</small></span>${ic('right')}</button>` : ''}
     <div id="histL">${histRows()}</div>
     <h3 class="sec" style="margin-top:18px">Par sport : records et suivi détaillé</h3>${vSports()}`;
@@ -56,8 +57,10 @@ function plusMenu() {
     ${nx ? `<button class="li" style="margin-top:8px;border-color:rgba(34,197,94,.55)" onclick="closeSheet();startProgSession()"><span class="em">📋</span><span class="t"><b>Séance du programme</b><small>${esc(nx.s.nom)}</small></span>${ic('play')}</button>` : ''}
     <h3 class="sec" style="margin-top:10px">Commencer maintenant</h3>
     <div class="tools">${G('⚡', 'Séance du jour', '20, 40, 60 min', 'dayPlanSheet()')}${G('▶️', 'Séance libre', 'chrono, séries', 'startPicker()')}${G('🛰️', 'Sortie GPS', 'course, vélo', 'gpsSheet()')}${G('🔥', 'WOD', 'classiques', "go('wods')")}${G('🎧', 'Cardio guidé', 'à la voix', 'guideSheet()')}${G('💪', 'Abdos 8 min', 'guidé', 'abdosSheet()')}${G('🔋', 'Récupération', 'par muscle', 'recovSheet()')}${G('🔥', 'Carte de chaleur', 'mes parcours', 'heatSheet()')}</div>
+    ${redoLine()}
     <h3 class="sec">Enregistrer</h3>
-    <button class="li" onclick="closeSheet();logForm()"><span class="em">✍️</span><span class="t"><b>Une séance déjà faite</b><small>Course, vélo, natation, sport collectif…</small></span>${ic('right')}</button>
+    <button class="li" onclick="expressLog()"><span class="em">⚡</span><span class="t"><b>Séance déjà faite, en 2 appuis</b><small>Le sport, la durée : c’est noté</small></span>${ic('right')}</button>
+    <button class="li" onclick="closeSheet();logForm()"><span class="em">✍️</span><span class="t"><b>Avec tous les détails</b><small>Distance, dénivelé, ressenti, notes…</small></span>${ic('right')}</button>
     <button class="li" onclick="quickLog()"><span class="em">🎙️</span><span class="t"><b>En la racontant</b><small>Dictée ou texte : « squat 3 séries de 10 »</small></span>${ic('right')}</button>
     <button class="li" onclick="closeSheet();mesStart()"><span class="em">⚖️</span><span class="t"><b>Pesée et mensurations</b><small>Poids, tour de taille, photo</small></span>${ic('right')}</button>
     <button class="li" onclick="fcRestSheet()"><span class="em">💓</span><span class="t"><b>Pouls au repos</b><small>Au réveil, sur 1 minute</small></span>${ic('right')}</button>

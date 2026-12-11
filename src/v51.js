@@ -133,11 +133,34 @@ LX.qz = 'all'; LX.more = false; LX.ids = [];
 const SYN = { bench: 'developpe couche', dc: 'developpe couche', dev: 'developpe', sdt: 'souleve de terre', deadlift: 'souleve de terre', 'pull up': 'tractions', pullup: 'tractions', traction: 'tractions', row: 'rowing', abdo: 'abdos', abs: 'abdos', biceps: 'curl', press: 'developpe', planche: 'gainage', plank: 'gainage', squats: 'squat', fessier: 'fessiers', jambe: 'jambes', epaule: 'epaules', pec: 'pectoraux', pecs: 'pectoraux' };
 Object.assign(SYN, { cable: 'poulie', cables: 'poulie', pullover: 'pull over', unilateral: 'un bras', unilat: 'un bras', haltere: 'haltere', db: 'haltere', kb: 'kettlebell', rdl: 'souleve de terre roumain', ohp: 'developpe militaire', hammer: 'marteau', lat: 'tirage', pulldown: 'pull down' });
 const lxN = t => norm(t || '').replace(/[-‐–’'().,/«»]/g, ' ').replace(/\s+/g, ' ');
+// Recherche en anglais : la requête est aussi traduite en français (expressions puis mots), et l’exercice est trouvé si l’une des deux versions correspond.
+const EN_PHR = [['bench press', 'developpe couche'], ['incline press', 'developpe incline'], ['overhead press', 'developpe militaire'], ['military press', 'developpe militaire'], ['shoulder press', 'developpe epaules'],
+  ['leg press', 'presse'], ['leg extension', 'leg extension'], ['leg curl', 'leg curl'], ['hip thrust', 'hip thrust'], ['glute bridge', 'pont fessier'], ['wall sit', 'chaise au mur'], ['farmer walk', 'fermier'], ['farmers walk', 'fermier'], ['farmer carry', 'fermier'],
+  ['jump rope', 'corde a sauter'], ['skipping rope', 'corde a sauter'], ['battle rope', 'cordes ondulatoires'], ['rope climb', 'montee de corde'], ['calf raise', 'mollets'], ['lateral raise', 'elevations laterales'], ['side raise', 'elevations laterales'], ['front raise', 'elevations frontales'],
+  ['rear delt', 'oiseau'], ['reverse fly', 'oiseau'], ['chest fly', 'ecarte'], ['lat pulldown', 'tirage vertical'], ['pull down', 'tirage vertical'], ['pulldown', 'tirage vertical'], ['seated row', 'tirage horizontal'], ['cable row', 'tirage horizontal'],
+  ['chin up', 'tractions supination'], ['chinup', 'tractions supination'], ['pull up', 'tractions'], ['pullup', 'tractions'], ['push up', 'pompes'], ['pushup', 'pompes'], ['press up', 'pompes'], ['sit up', 'abdos'], ['situp', 'abdos'],
+  ['mountain climber', 'mountain climbers'], ['jumping jack', 'jumping jacks'], ['side plank', 'gainage lateral'], ['good morning', 'good morning'], ['split squat', 'fente'], ['bulgarian', 'bulgare'], ['step up', 'step up'], ['box jump', 'box jump'],
+  ['skull crusher', 'barre au front'], ['tricep extension', 'extension triceps'], ['triceps extension', 'extension triceps'], ['hammer curl', 'curl marteau'], ['romanian deadlift', 'souleve de terre roumain'], ['stiff leg', 'jambes tendues'], ['deadlift', 'souleve de terre'], ['rdl', 'souleve de terre roumain'],
+  ['half push', 'demi pompes'], ['knee push', 'pompes genoux'], ['world greatest stretch', 'meilleur etirement'], ['dead bug', 'dead bug'], ['bird dog', 'bird dog']];
+const EN_W = { push: 'pompes', pushups: 'pompes', lunge: 'fente', lunges: 'fentes', plank: 'gainage', row: 'rowing', rows: 'rowing', squat: 'squat', curl: 'curl', dip: 'dips', dips: 'dips', crunch: 'crunch', burpee: 'burpees', swing: 'swing', shrug: 'shrug', shrugs: 'shrug',
+  stretch: 'etirement', stretching: 'etirement', hamstring: 'ischios', hamstrings: 'ischios', quad: 'quadriceps', quads: 'quadriceps', glute: 'fessier', glutes: 'fessiers', calf: 'mollets', calves: 'mollets', chest: 'pectoraux', back: 'dos', shoulder: 'epaules', shoulders: 'epaules',
+  arm: 'bras', arms: 'bras', leg: 'jambe', legs: 'jambes', abs: 'abdos', core: 'gainage', neck: 'cou', wrist: 'poignet', hip: 'hanche', knee: 'genoux', knees: 'genoux', ankle: 'cheville', half: 'demi', partial: 'partielles', single: 'un', one: 'un', side: 'lateral', lateral: 'lateral',
+  front: 'avant', reverse: 'inverse', incline: 'incline', decline: 'decline', close: 'serree', wide: 'large', narrow: 'serree', grip: 'prise', seated: 'assis', standing: 'debout', lying: 'allonge', weighted: 'leste', assisted: 'assistees', negative: 'negatives',
+  dumbbell: 'haltere', dumbbells: 'halteres', barbell: 'barre', cable: 'poulie', machine: 'machine', band: 'elastique', kettlebell: 'kettlebell', bodyweight: 'poids du corps', bench: 'banc', box: 'box', rope: 'corde', wall: 'mur', floor: 'sol',
+  jump: 'saut', jumps: 'sauts', walk: 'marche', walking: 'marchees', run: 'course', sprint: 'sprint', hold: 'isometrique', isometric: 'isometrique', raise: 'elevation', raises: 'elevations', extension: 'extension', press: 'developpe', fly: 'ecarte', flyes: 'ecarte', pull: 'tirage', carry: 'portage', climb: 'montee', bridge: 'pont', thrust: 'thrust', clean: 'epaule', snatch: 'arrache', jerk: 'jete' };
+function libQueries(q) {
+  const STOP = ['a', 'au', 'aux', 'la', 'le', 'les', 'de', 'du', 'des', 'l', 'd', 'avec', 'en', 'sur', 'the', 'with', 'on', 'of', 'and', 'to'];
+  const base = lxN(q).split(' ').filter(Boolean).map(x => SYN[x] || x).join(' ').split(' ').filter(x => x && !STOP.includes(x));
+  let t = ' ' + lxN(q).replace(/-/g, ' ') + ' ';
+  EN_PHR.forEach(([en, fr]) => { t = t.replace(new RegExp(' ' + en.replace(/ /g, ' ?') + 's? ', 'g'), ' ' + fr + ' '); });
+  const fr = t.trim().split(' ').filter(Boolean).map(x => EN_W[x] || SYN[x] || x).join(' ').split(' ').filter(x => x && !STOP.includes(x));
+  return fr.join(' ') !== base.join(' ') ? [base, fr] : [base];
+}
 function libSearch(q, base) {
-  const w = lxN(q).split(' ').filter(Boolean).map(x => SYN[x] || x), all = w.join(' ').split(' ').filter(x => !['a', 'au', 'aux', 'la', 'le', 'les', 'de', 'du', 'des', 'l', 'd', 'avec', 'en', 'sur'].includes(x));
+  const QS = libQueries(q), all = QS[0];
   const has = (t, x) => t.includes(x) || (x.length > 4 && /[sx]$/.test(x) && t.includes(x.slice(0, -1)));
-  return base.map(m => { const n = lxN(m.n), o = lxN((m.en || '') + ' ' + (m.al || '') + ' ' + m.mu + ' ' + m.mat + ' ' + m.g); if (!all.every(x => has(n, x) || has(o, x))) return null;
-    const sc = (n.startsWith(all[0]) ? 4 : 0) + (all.every(x => n.includes(x)) ? 3 : 0) + (m.ext ? 0 : 2) + (ESSENTIELS.includes(m.id) ? 2 : 0) + (lastPerf(m.id) ? 2 : 0); return [sc, m]; })
+  return base.map(m => { const n = lxN(m.n), o = lxN((m.en || '') + ' ' + (m.al || '') + ' ' + m.mu + ' ' + m.mat + ' ' + m.g); const W = QS.find(L => L.every(x => has(n, x) || has(o, x))); if (!W) return null;
+    const sc = (n.startsWith(W[0]) ? 4 : 0) + (W.every(x => n.includes(x)) ? 3 : 0) + (m.ext ? 0 : 2) + (ESSENTIELS.includes(m.id) ? 2 : 0) + (lastPerf(m.id) ? 2 : 0); return [sc, m]; })
     .filter(Boolean).sort((a, b) => b[0] - a[0] || a[1].n.length - b[1].n.length).map(x => x[1]);
 }
 function recentMv() { const seen = []; [...S.sessions].sort((a, b) => b.date.localeCompare(a.date)).forEach(s => (s.items || []).forEach(it => { if (!seen.includes(it.mv) && mvById(it.mv)) seen.push(it.mv); })); return seen.slice(0, 10); }

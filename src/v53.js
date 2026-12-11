@@ -12,7 +12,7 @@ function matOk(m) {
   if (M.includes('halteres') && /haltère|bouteille/.test(t) && !/poulie|machine|barre \+|rack/.test(t)) return true;
   if (M.includes('kb') && /kettlebell/.test(t) && !/poulie|machine|barre \+|rack/.test(t)) return true;
   if (M.includes('barre') && /barre fixe|barres parallèles/.test(t)) return true;
-  if (/élastique|mini-bande/.test(t) && (M.includes('halteres') || M.includes('kb')) && (!/barre fixe/.test(t) || M.includes('barre'))) return true;
+  if (/élastique|mini-bande/.test(t) && (M.includes('halteres') || M.includes('kb') || M.includes('elastique')) && (!/barre fixe/.test(t) || M.includes('barre'))) return true;
   return false;
 }
 

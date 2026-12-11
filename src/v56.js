@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '12.1', APP_DATE = '2026-12-05';
+const APP_VERSION = '12.2', APP_DATE = '2026-12-05';
 const CHANGELOG = [
+  ['12.2', '11/12/2026', 'Plus simple partout : gros bouton « Lancer ma séance » en haut de l’accueil avec alerte de récupération ; « Je m’entraîne maintenant » en 3 questions ; ⭐ favoris (WOD, programmes, séances) ; « Refaire comme la dernière fois » ; séance déjà faite en 2 appuis ; le mois résumé en une phrase dans Progrès ; comparer 2 séances en les cochant dans l’historique ; profil en 3 blocs avec rappels (poids, test) et réglage « Mon matériel » ; chrono des séances guidées repris après une fermeture ; recherche d’exercices en anglais (push up, bench press, deadlift…).'],
   ['12.1', '11/12/2026', 'Nouveaux exercices : pompes sur les genoux (demi-pompes), demi-pompes à mi-amplitude et pompes une et demie. Ils s’insèrent dans la progression des pompes (mur → inclinées → genoux → mi-amplitude → complètes → une et demie → serrées…) pour avancer par plus petites marches.'],
   ['12.0', '11/12/2026', 'Fonctions premium, gratuites : 🔋 Récupération par muscle (silhouette colorée en temps réel, aussi en 6e diapo de l’accueil), 🔥 Carte de chaleur de toutes vos sorties GPS (filtres sport et période) et ⚖️ Comparateur de séances (durée, allure, volume, meilleure série par exercice, kilomètre par kilomètre).'],
   ['11.12', '11/12/2026', 'Séance du jour : « Proposer autre chose » propose enfin une autre séance à chaque appui (autres exercices, autre accent musculaire, même hors programme), avec un bouton pour revenir à la première proposition. Plus d’étirements glissés dans une séance de renfo.'],

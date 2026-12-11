@@ -36,11 +36,12 @@ let OPEN = {};
 const fold = (k, title, sub, body) => `<details class="fold" ${OPEN[k] ? 'open' : ''} ontoggle="OPEN['${k}']=this.open"><summary><span style="flex:1"><b>${title}</b><small class="mu">${sub}</small></span>${ic('right')}</summary><div class="fold-b">${body}</div></details>`;
 function vProfil() {
   const P = profilSegs();
-  $('#view').innerHTML = P.head + P.sante + P.moi + P.entr
-    + `<button class="li" style="margin-top:12px" onclick="whereSheet()"><span class="em">🧭</span><span class="t"><b>Où trouver quoi ?</b><small>Le plan de l’appli, en un écran</small></span>${ic('right')}</button>`
-    + `<h3 class="sec">Réglages</h3>`
+  $('#view').innerHTML = P.head + staleCard()
+    + profBlock('👤 Moi', 'Santé, blessures, corps et sports pratiqués') + P.sante + P.moi
+    + profBlock('🏋️ Mon entraînement', 'Objectif, matériel, jours et rappels') + matLine() + P.entr + fold('rap', '🔔 Rappels et partenaire', 'Jours et heure de séance, s’entraîner à deux', P.rappels + P.duo)
+    + profBlock('⚙️ Réglages et données', '')
+    + `<button class="li" onclick="whereSheet()"><span class="em">🧭</span><span class="t"><b>Où trouver quoi ?</b><small>Le plan de l’appli, en un écran</small></span>${ic('right')}</button>`
     + fold('reg', '⚙️ Affichage et séance', 'Couleur de l’appli, voix, grand affichage, RIR, séances par jour', (P.theme || '') + P.affich + P.motiv + perDaySetting() + `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="shortcutsSheet()">📲 Raccourcis iPhone</button><button class="btn" onclick="offlineSheet()">📶 Photos hors ligne</button></div>`)
-    + fold('rap', '🔔 Rappels et partenaire', 'Jours et heure de séance, s’entraîner à deux', P.rappels + P.duo)
     + fold('con', '⌚ Montre, Strava et zones cardio', 'Garmin, Strava, import de fichiers, assistant', P.connex)
     + fold('srv', '☁️ Notifications et sauvegarde en ligne', 'Facultatif · rappels sur le téléphone, données chiffrées', serverSection())
     + fold('dat', '💾 Sauvegarde et données', 'Exporter, transférer, restaurer', P.data)
@@ -58,7 +59,7 @@ function vProgres() {
   const T = [['apercu', 'Aperçu'], ['histo', 'Historique'], ['corps', 'Corps & tests'], ['amis', 'Amis']];
   let h = `<h1 class="vt">Progrès</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
   const P = progT === 'histo' || progT === 'amis' ? null : profilSegs();
-  if (progT === 'apercu') h += rankCard() + `<div class="grid2" style="margin:12px 0"><button class="btn" onclick="go('charges')">📈 Mes charges</button><button class="btn" onclick="bilansSheet()">📊 Bilans & PDF</button></div>`
+  if (progT === 'apercu') h += monthLine() + rankCard() + `<div class="grid2" style="margin:12px 0"><button class="btn" onclick="go('charges')">📈 Mes charges</button><button class="btn" onclick="bilansSheet()">📊 Bilans & PDF</button></div>`
     + goalsCard() + P.goals + recovCard() + muscleMapCard() + `<div class="grid2" style="margin-top:10px"><button class="btn ghost" onclick="heatSheet()">🔥 Carte de chaleur</button><button class="btn ghost" onclick="go('sports',{t:'histo'})">⚖️ Comparer des séances</button></div>` + `<h3 class="sec">💪 Mes progrès</h3><div class="card">${progHtml()}</div>` + fold('succes', '🏅 Succès, badges et rangs', 'Ce que vous avez débloqué', P.succes);
   else if (progT === 'histo') h += histHtml();
   else if (progT === 'corps') h += `<div class="grid2" style="margin:12px 0"><button class="btn" onclick="startTest()">🧪 Test de capacités</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button></div>` + P.tests + P.corps;
@@ -98,7 +99,7 @@ function vProgrammes() {
   const T = [['go', '▶️ Démarrer'], ['prog', '📋 Programmes'], ['tools', '🧰 Outils']];
   let h = `<h1 class="vt">S’entraîner</h1>${trainSearch()}<div class="seg">${T.map(([k, l]) => `<button class="${trT === k ? 'on' : ''}" onclick="trT='${k}';render();window.scrollTo(0,0)">${l}</button>`).join('')}</div>`;
   if (trT === 'go') {
-    h += startGrid() + (S.prog ? P.encours : (S.tests.length ? '' : P.test) + P.rec);
+    h += `<button class="btn pri w qs-go" style="margin:12px 0 4px" onclick="qsSheet()">▶️ Je m’entraîne maintenant <small>3 questions, 10 secondes</small></button>` + favHtml() + redoLine() + startGrid() + (S.prog ? P.encours : (S.tests.length ? '' : P.test) + P.rec);
     h += S.prog ? '' : `<button class="li" style="margin-top:10px" onclick="trT='prog';render()"><span class="em">📋</span><span class="t"><b>Choisir ou créer un programme</b><small>Plus de 60 programmes, ou le vôtre en 10 questions</small></span>${ic('right')}</button>`;
     const tp = (S.templates || []).slice(-4).reverse();
     if (tp.length) h += `<h3 class="sec">Mes séances types</h3>` + tp.map(t => `<button class="li" onclick="startLive(JSON.parse(JSON.stringify(S.templates.find(x=>x.id==='${t.id}'))))"><span class="em">${(SPORTS[t.sport] || SPORTS.autre).ic}</span><span class="t"><b>${esc(t.nom)}</b><small>${(t.items || []).length} exercices</small></span>${ic('play')}</button>`).join('');
