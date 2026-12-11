@@ -197,8 +197,8 @@ function homeCal() {
     <div class="row" style="margin-top:6px;gap:4px">${st(t.days + '/' + t.goal, 'jours actifs')}${st(t.n, 'séance' + (t.n > 1 ? 's' : ''))}${st(hmin(t.min) || '0 min', 'au total')}${t.km ? st(t.km.toFixed(t.km < 100 ? 1 : 0).replace('.', ','), 'km') : ''}</div>
     <div class="pbar" style="margin:6px 2px 4px"><i style="width:${pc}%"></i></div>
     <div class="mu tiny hc-1l" style="text-align:center">${t.cur ? (t.days >= t.goal ? '🏆 Objectif du mois atteint !' : late ? `⏳ ${t.soFar - t.days} jour${t.soFar - t.days > 1 ? 's' : ''} de retard sur l’objectif` : '✅ Dans les temps pour l’objectif du mois') : `Objectif : ${+S.profile.jours || 3} jours par semaine · ${pc} % atteint`}</div>`;
-  const slides = [['📅 Calendrier', s1], ['🏅 Par sport', hcSports(y, m)], ['📆 Semaine par semaine', hcWeeks(y, m)], ['📈 Tendances', hcTrends(y, m)], ['💪 Mes progrès', progHtml(1)]];
-  return `<div class="hcar-w"><div class="hcar" id="hcar" onscroll="hcarDot(this)">${slides.map(([n, b], i) => `<div class="card hcs">${i ? `<div class="hc-t"><b>${n}</b><span class="mu tiny cap1">${i === 4 ? (PG_W === 28 ? '4' : '12') + ' dernières semaines' : new Date(y, m, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span></div>` : ''}${b}</div>`).join('')}</div>
+  const slides = [['📅 Calendrier', s1], ['🏅 Par sport', hcSports(y, m)], ['📆 Semaine par semaine', hcWeeks(y, m)], ['📈 Tendances', hcTrends(y, m)], ['💪 Mes progrès', progHtml(1)], ['🔋 Récupération', recovHtml(1)]];
+  return `<div class="hcar-w"><div class="hcar" id="hcar" onscroll="hcarDot(this)">${slides.map(([n, b], i) => `<div class="card hcs">${i ? `<div class="hc-t"><b>${n}</b><span class="mu tiny cap1">${i === 5 ? 'en ce moment' : i === 4 ? (PG_W === 28 ? '4' : '12') + ' dernières semaines' : new Date(y, m, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span></div>` : ''}${b}</div>`).join('')}</div>
     <div class="hcdots">${slides.map(([n], i) => `<button aria-label="${esc(n)}" class="${i === HC_I ? 'on' : ''}" onclick="hcarGo(${i})"></button>`).join('')}</div>
     <div class="row" style="justify-content:center;gap:18px;margin-top:8px"><a class="mu small" style="cursor:pointer" onclick="go('sports',{t:'histo'})">📜 Toutes mes séances</a><a class="mu small" style="cursor:pointer" onclick="go('sports',{t:'apercu'})">💪 Mes progrès</a></div></div>`;
 }
@@ -301,4 +301,4 @@ function progHtml(mini) {
     + `<button class="btn sm ghost w" style="margin-top:8px" onclick="go('charges')">📈 Voir les courbes de charges</button>`;
 }
 // Rotation / redimensionnement : on recale le carrousel sur la bonne diapo
-addEventListener('resize', () => { const c = $('#hcar'); if (!c) return; c.style.scrollBehavior = 'auto'; c.scrollLeft = HC_I * c.clientWidth; c.style.scrollBehavior = ''; clearTimeout(HC_T); HC_T = setTimeout(hcarFit, 160); });
+addEventListener('resize', () => { const c = document.getElementById('hcar'); if (!c) return; c.style.scrollBehavior = 'auto'; c.scrollLeft = HC_I * c.clientWidth; c.style.scrollBehavior = ''; clearTimeout(HC_T); HC_T = setTimeout(hcarFit, 160); });

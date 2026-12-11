@@ -55,7 +55,7 @@ function plusMenu() {
     <div id="plusBody">
     ${nx ? `<button class="li" style="margin-top:8px;border-color:rgba(34,197,94,.55)" onclick="closeSheet();startProgSession()"><span class="em">📋</span><span class="t"><b>Séance du programme</b><small>${esc(nx.s.nom)}</small></span>${ic('play')}</button>` : ''}
     <h3 class="sec" style="margin-top:10px">Commencer maintenant</h3>
-    <div class="tools">${G('⚡', 'Séance du jour', '20, 40, 60 min', 'dayPlanSheet()')}${G('▶️', 'Séance libre', 'chrono, séries', 'startPicker()')}${G('🛰️', 'Sortie GPS', 'course, vélo', 'gpsSheet()')}${G('🔥', 'WOD', 'classiques', "go('wods')")}${G('🎧', 'Cardio guidé', 'à la voix', 'guideSheet()')}${G('💪', 'Abdos 8 min', 'guidé', 'abdosSheet()')}</div>
+    <div class="tools">${G('⚡', 'Séance du jour', '20, 40, 60 min', 'dayPlanSheet()')}${G('▶️', 'Séance libre', 'chrono, séries', 'startPicker()')}${G('🛰️', 'Sortie GPS', 'course, vélo', 'gpsSheet()')}${G('🔥', 'WOD', 'classiques', "go('wods')")}${G('🎧', 'Cardio guidé', 'à la voix', 'guideSheet()')}${G('💪', 'Abdos 8 min', 'guidé', 'abdosSheet()')}${G('🔋', 'Récupération', 'par muscle', 'recovSheet()')}${G('🔥', 'Carte de chaleur', 'mes parcours', 'heatSheet()')}</div>
     <h3 class="sec">Enregistrer</h3>
     <button class="li" onclick="closeSheet();logForm()"><span class="em">✍️</span><span class="t"><b>Une séance déjà faite</b><small>Course, vélo, natation, sport collectif…</small></span>${ic('right')}</button>
     <button class="li" onclick="quickLog()"><span class="em">🎙️</span><span class="t"><b>En la racontant</b><small>Dictée ou texte : « squat 3 séries de 10 »</small></span>${ic('right')}</button>

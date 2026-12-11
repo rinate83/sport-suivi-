@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '11.12', APP_DATE = '2026-12-05';
+const APP_VERSION = '12.0', APP_DATE = '2026-12-05';
 const CHANGELOG = [
+  ['12.0', '11/12/2026', 'Fonctions premium, gratuites : 🔋 Récupération par muscle (silhouette colorée en temps réel, aussi en 6e diapo de l’accueil), 🔥 Carte de chaleur de toutes vos sorties GPS (filtres sport et période) et ⚖️ Comparateur de séances (durée, allure, volume, meilleure série par exercice, kilomètre par kilomètre).'],
   ['11.12', '11/12/2026', 'Séance du jour : « Proposer autre chose » propose enfin une autre séance à chaque appui (autres exercices, autre accent musculaire, même hors programme), avec un bouton pour revenir à la première proposition. Plus d’étirements glissés dans une séance de renfo.'],
   ['11.11', '11/12/2026', 'Accueil : le carrousel retrouve une hauteur fixe, identique pour chaque diapo, avec un calendrier plus compact et des diapos resserrées (tendances, progrès) pour que tout tienne sans espace perdu.'],
   ['11.10', '11/12/2026', 'Accueil : le carrousel ne fait plus sauter la page quand on glisse (la hauteur s’ajuste une fois le geste terminé, plus de défilement vertical piégé dedans) et la barre du bas reste bien fixée sur iPhone.'],

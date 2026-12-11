@@ -1108,7 +1108,7 @@ function openSession(id) {
   if (s.notes) h += `<p class="small" style="margin-top:10px">📝 ${esc(s.notes)}</p>`;
   h += `<button class="btn pri w" style="margin-top:14px" onclick="editSession('${s.id}')">✏️ Modifier (séries, charges, date, durée)</button><div class="grid2" style="margin-top:8px"><button class="btn" onclick="saveAsTemplate('${s.id}')">${ic('save')}Séance type</button><button class="btn" onclick="replay('${s.id}')">${ic('play')}Refaire</button></div>
     <button class="btn dan w" style="margin-top:8px" onclick="if(confirm('Supprimer cette séance ?')){S.sessions=S.sessions.filter(x=>x.id!=='${s.id}');save();closeSheet();render();toast('Séance supprimée')}">${ic('trash')}Supprimer</button>`;
-  h += `<button class="btn w" style="margin-top:8px" onclick="shareSheet('${s.id}')">📤 Partager à un ami</button>`;
+  h += `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="cmpPick('${s.id}')">⚖️ Comparer</button><button class="btn" onclick="shareSheet('${s.id}')">📤 Partager</button></div>`;
   sheet(h); setTimeout(() => { hrDraw(s); if (s.trk) trkDraw(s); }, 60);
 }
 const pace = minPerKm => { const s = Math.round(minPerKm * 60); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };

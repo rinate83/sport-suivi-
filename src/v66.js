@@ -59,7 +59,7 @@ function vProgres() {
   let h = `<h1 class="vt">Progrès</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
   const P = progT === 'histo' || progT === 'amis' ? null : profilSegs();
   if (progT === 'apercu') h += rankCard() + `<div class="grid2" style="margin:12px 0"><button class="btn" onclick="go('charges')">📈 Mes charges</button><button class="btn" onclick="bilansSheet()">📊 Bilans & PDF</button></div>`
-    + goalsCard() + P.goals + muscleMapCard() + `<h3 class="sec">💪 Mes progrès</h3><div class="card">${progHtml()}</div>` + fold('succes', '🏅 Succès, badges et rangs', 'Ce que vous avez débloqué', P.succes);
+    + goalsCard() + P.goals + recovCard() + muscleMapCard() + `<div class="grid2" style="margin-top:10px"><button class="btn ghost" onclick="heatSheet()">🔥 Carte de chaleur</button><button class="btn ghost" onclick="go('sports',{t:'histo'})">⚖️ Comparer des séances</button></div>` + `<h3 class="sec">💪 Mes progrès</h3><div class="card">${progHtml()}</div>` + fold('succes', '🏅 Succès, badges et rangs', 'Ce que vous avez débloqué', P.succes);
   else if (progT === 'histo') h += histHtml();
   else if (progT === 'corps') h += `<div class="grid2" style="margin:12px 0"><button class="btn" onclick="startTest()">🧪 Test de capacités</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button></div>` + P.tests + P.corps;
   else h += amisHtml() + `<h3 class="sec">Mon profil, mon coach</h3>` + socialSection() + `<button class="li" style="margin-top:8px" onclick="go('defis')"><span class="em">🔗</span><span class="t"><b>Défis par lien</b><small>Sans compte : un lien qui circule entre amis</small></span>${ic('right')}</button>`;
