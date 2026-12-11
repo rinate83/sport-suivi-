@@ -9,3 +9,5 @@ wrangler.jsonc
 .assetsignore
 *.md
 .nojekyll
+.lint
+eslint.config.mjs

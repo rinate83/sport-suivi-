@@ -13,6 +13,7 @@ for ln in open('src/ORDRE.txt').read().splitlines():
 open('/tmp/bog-files.txt','w').write('\n'.join(grp['donnees']+grp['app']))
 s=s.replace('/*CSS*/',open('src/style.css').read()).replace('/*DATA*/','\n'.join(open(f).read() for f in grp['donnees'])).replace('/*APP*/','\n'.join(open(f).read() for f in grp['app']))
 open('index.html','w').write(s)
+import shutil; shutil.copy('src/donnees/libx-consignes.json','libx-consignes.json')  # consignes de la grande bibliothèque, chargées à la demande
 imgs=sorted('img/'+f for f in os.listdir('img') if not f.startswith('.') and os.path.isfile('img/'+f))
 h=hashlib.sha1((s+''.join(imgs)).encode()).hexdigest()[:10]
 open('sw.js','w').write(open('src/sw.js').read().replace('/*HASH*/',h).replace('/*IMGS*/',json.dumps(imgs)))

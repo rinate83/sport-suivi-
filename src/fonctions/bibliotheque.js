@@ -384,15 +384,19 @@ function libView(k) {
   if (SPORTS[k].kind === 'cardio' && !LX.q) { LX.mode = 'tree'; LX.path = ['type', 'c_sport']; }
   return libExplorer('view');
 }
+// consignes de la grande bibliothèque : fichier séparé (440 Ko), chargé une fois puis gardé (hors ligne via le cache)
+let LXHOW = null;
+function libxHow() { return LXHOW || (LXHOW = fetch('libx-consignes.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(H => { LIB.forEach(m => { if (m.ext && H[m.id]) m.how = H[m.id]; }); return H; }).catch(e => { LXHOW = null; throw e; })); }
 function openMv(id, fromLive) {
   const m = mvById(id); if (!m) return;
+  if (m.ext && !m.how.length) { libxHow().then(() => { if (document.querySelector(`.sheet [data-mvid="${id}"]`)) openMv(id, fromLive); }).catch(() => { const o = document.getElementById('howL'); if (o) o.textContent = 'Consignes indisponibles hors connexion pour l’instant.'; }); }
   const zc = k => (m.pk || []).includes(k) ? '#818cf8' : (m.sk || []).includes(k) ? 'rgba(129,140,248,.4)' : null, hasZ = (m.pk || []).length;
-  sheet(`${mvImg(m.id, 'big')}${IMG[m.id] && IMG[m.id][1] > 1 ? '<div class="mu tiny" style="text-align:center;margin:-4px 0 8px">Position de départ ↔ position d’arrivée</div>' : ''}
+  sheet(`<i hidden data-mvid="${m.id}"></i>${mvImg(m.id, 'big')}${IMG[m.id] && IMG[m.id][1] > 1 ? '<div class="mu tiny" style="text-align:center;margin:-4px 0 8px">Position de départ ↔ position d’arrivée</div>' : ''}
     <div class="mu tiny" style="text-transform:uppercase;letter-spacing:.08em;font-weight:800">${m.cat ? CATN[m.cat] : SPORTS[m.s].nom} · ${esc(m.g)}</div><h2>${esc(m.n)}</h2>${m.en ? `<div class="mu tiny" style="margin-top:-6px">En anglais : ${esc(m.en)}</div>` : ''}${m.own ? `<div class="row" style="gap:8px;margin:6px 0"><span class="pill ok">✍️ Mon exercice</span><button class="btn sm" onclick="myExoForm('${m.id}')">✏️ Modifier</button><button class="btn sm ghost" onclick="myExoDel('${m.id}')">🗑 Supprimer</button></div>` : ''}
     <div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0"><span class="pill">🧰 ${esc(m.mat)}</span><span class="pill">Niveau ${lvl(m.niv)}</span>${m.dose ? `<span class="pill ok">⏱ ${esc(m.dose)}</span>` : ''}</div>
     ${hasZ ? `<div class="mzbox">${bodyPair(zc)}</div><div class="mu small" style="text-align:center;margin-top:-4px"><b style="color:#a5b4fc">■</b> ${(m.pk || []).map(k => ZN[k]).join(', ')}${(m.sk || []).length ? ` &nbsp;<b style="color:rgba(129,140,248,.5)">■</b> ${m.sk.map(k => ZN[k]).join(', ')}` : ''}</div>` : `<div class="pill" style="margin-bottom:6px">💪 ${esc(m.mu)}</div>`}
-    <h3 class="sec" style="margin-top:14px">Exécution${m.ext ? ' <span class="mu tiny" style="text-transform:none;letter-spacing:0">(consignes d’origine en anglais)</span>' : ''}</h3><ol class="how">${m.how.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
-    ${m.ext ? `<a class="btn sm w" style="text-decoration:none" target="_blank" rel="noopener" href="${trUrl(m.how.join(' '))}">🌐 Traduire les consignes en français</a>` : ''}
+    <h3 class="sec" style="margin-top:14px">Exécution${m.ext ? ' <span class="mu tiny" style="text-transform:none;letter-spacing:0">(consignes d’origine en anglais)</span>' : ''}</h3>${m.how.length ? `<ol class="how">${m.how.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : `<p class="mu small" id="howL">Chargement des consignes…</p>`}
+    ${m.ext && m.how.length ? `<a class="btn sm w" style="text-decoration:none" target="_blank" rel="noopener" href="${trUrl(m.how.join(' '))}">🌐 Traduire les consignes en français</a>` : ''}
     ${(() => { const r = S.health && S.health.done && mvRisk(m.id); return r ? `<div class="tip" style="border-color:rgba(244,63,94,.5);margin-top:10px">🛡️ ${r.lvl >= 3 ? 'À éviter' : 'Prudence'} : ${esc(r.why)}.</div>` : ''; })()}
     ${m.err && m.err.length ? `<h3 class="sec">Erreurs fréquentes</h3><ul class="err">${m.err.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
     ${m.tip ? `<div class="tip">💡 ${esc(m.tip)}</div>` : ''}
