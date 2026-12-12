@@ -812,3 +812,52 @@ body.verre .tq{box-shadow:var(--glsh)}
 .st-E .st-ic{color:#B45309;background:rgba(245,158,11,.15);border:1.5px solid rgba(245,158,11,.5)}.st-D .st-ic{color:#6D28D9;background:rgba(139,92,246,.14);border:1.5px solid rgba(139,92,246,.45)}.st-F .st-ic{color:#BE123C;background:rgba(244,63,94,.13);border:1.5px solid rgba(244,63,94,.45)}
 .st-t{display:flex;flex-direction:column;gap:3px;flex:1}.st-t b{font-size:15.5px}.st-t small{font-size:13px;color:var(--mu);line-height:1.35}.st-t em{font-style:normal;font-size:12px;font-weight:650;color:var(--ac2)}
 .st-ok{flex:none;width:26px;height:26px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;font-weight:800}
+/* ===== v14.4 — objets 3D réalistes animés ===== */
+img.obj{display:block;pointer-events:none;-webkit-user-select:none;user-select:none;filter:drop-shadow(0 16px 16px rgba(60,40,24,.26));will-change:transform}
+.t-art.obj,.qs-art.obj,.obj-spot,.land-objs,.land-cq{display:none}
+body.verre .t-art.obj{display:block;transform:none;animation:none}
+body.verre .qs-art.obj{display:block}
+body.verre .obj-spot{display:block;position:relative;height:0;z-index:4}
+.obj-spot img.obj{position:absolute;width:112px;right:-4px;top:-14px}
+.obj-spot.os-pf img.obj{width:78px;top:-30px;right:6px}
+body.verre .card.today.min .t-art.obj{width:44%;max-width:190px;top:-46px;right:-12px}
+body.verre .card.today.min .t-art.obj.r{width:34%;max-width:140px;top:-50px;right:-2px}
+body.verre .qs-art.obj{width:88px;top:-52px;right:6px;transform:none}
+.empty .e .empty-obj{width:120px;margin:0 auto 6px}
+.fin-obj{width:116px;margin:-64px auto 4px}
+/* entrée : petit rebond quand l'objet arrive à l'écran, puis son mouvement propre */
+img.obj{opacity:0;transform:translateY(14px) scale(.86)}
+img.obj.ovis{opacity:1;transform:none;transition:opacity .35s ease,transform .6s cubic-bezier(.34,1.56,.64,1)}
+img.obj.ovis.m-swing{transform-origin:50% 6%;animation:o-swing 2.8s ease-in-out .6s infinite}
+img.obj.ovis.m-float{animation:o-float 5s ease-in-out .6s infinite}
+img.obj.ovis.m-bounce{transform-origin:50% 100%;animation:o-bounce 1.9s cubic-bezier(.45,0,.55,1) .6s infinite}
+img.obj.ovis.m-roll{animation:o-roll 1.3s cubic-bezier(.2,.8,.25,1) both,o-wob 6s ease-in-out 1.3s infinite}
+img.obj.ovis.m-tick{animation:o-tick 1s steps(1) .6s infinite}
+img.obj.ovis.m-pop{animation:o-pop .9s cubic-bezier(.34,1.56,.64,1) both,o-float 4s ease-in-out .9s infinite}
+@keyframes o-swing{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes o-float{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+@keyframes o-bounce{0%,100%{transform:translateY(-16px) scale(1)}46%{transform:translateY(0) scale(1)}52%{transform:translateY(0) scale(1.08,.9)}60%{transform:translateY(-4px) scale(.97,1.03)}}
+@keyframes o-roll{0%{opacity:0;transform:translateX(140px) rotate(320deg)}60%{opacity:1}100%{opacity:1;transform:translateX(0) rotate(0)}}
+@keyframes o-wob{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg) translateY(-3px)}}
+@keyframes o-tick{0%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes o-pop{0%{opacity:0;transform:translateY(30px) scale(.4) rotate(-20deg)}100%{opacity:1;transform:none}}
+/* accueil (première ouverture) : casque en vedette, objets qui flottent autour */
+body.verre .land-cq{display:block;position:absolute;width:120px;left:50%;top:50%;transform:translate(-50%,-55%)}
+body.verre .land-logo{position:relative}body.verre .land-logo>svg{opacity:0}
+body.verre .land-objs{display:block;position:absolute;inset:0;pointer-events:none;overflow:visible}
+body.verre .land-hero{position:relative}
+.land-objs .obj{position:absolute}.land-objs .lo1{width:110px;left:-18px;top:30px}.land-objs .lo2{width:70px;right:4px;top:8px}.land-objs .lo3{width:84px;right:-10px;top:190px}
+@media (prefers-reduced-motion:reduce){img.obj,img.obj.ovis{animation:none!important;transition:none!important;opacity:1;transform:none}}
+body.verre .land h1{background:linear-gradient(135deg,#1E2B2A 35%,#1F8770);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.verre .land-cq{width:78px;top:46%}
+body.verre .land-logo{height:84px;align-items:center}
+.land-objs .lo1{width:96px;left:-26px;top:-6px}.land-objs .lo2{width:58px;right:-6px;top:-10px}.land-objs .lo3{display:none}
+body.verre .card.today.min .t-art.obj.r{width:28%;max-width:112px;top:-52px;right:0}
+.obj-spot.os-pf img.obj{width:58px;top:-44px;right:14px}
+.obj-spot.os-t img.obj{width:66px;top:-6px;right:8px}
+.obj-spot.os-t.os-pf img.obj{width:40px;top:-10px;right:18px}
+body.verre .land-cq{position:static;transform:none;width:84px;margin:0 auto}
+body.verre .land-logo>svg{display:none}
+.obj-spot.os-t img.obj{width:54px;top:-14px;right:14px}
+.obj-spot.os-t.os-pf img.obj{width:32px;top:-16px;right:22px}
+body.verre .obj-spot{overflow-x:clip;overflow-y:visible;height:80px;margin-bottom:-80px;pointer-events:none}.obj-spot img.obj{top:0!important}.obj-spot.os-t img.obj{top:4px!important}.obj-spot.os-t.os-pf img.obj{top:2px!important}

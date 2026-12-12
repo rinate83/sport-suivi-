@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '14.3', APP_DATE = '2026-12-12';
+const APP_VERSION = '14.4', APP_DATE = '2026-12-12';
 const CHANGELOG = [
+  ['14.4', '12/12/2026', 'Objets en 3D réalistes (kettlebells, haltères, disque, ballon, gourde, chrono, rouleau, casque Bogatyr) rendus spécialement pour l’appli, et qui bougent : le kettlebell se balance, le ballon rebondit, le disque arrive en roulant, le chrono tremble, le casque flotte. Ils entrent en scène avec un petit rebond. Tout reste immobile si votre téléphone demande moins d’animations.'],
   ['14.3', '12/12/2026', 'Types de série enfin visibles : une puce « ▾ » devant chaque série ouvre le choix Normale · Échauffement · Dégressive · Échec avec leur explication, boutons « 🔥 Ajouter l’échauffement » (calculé sur votre charge) et « ↘️ Dégressive » (−25 %), et « 💀 Échec » dans « Comment c’était ? ». Et c’est compté juste : échauffement hors volume, records, fatigue et progression ; dégressive = ½ série dure, sans faire baisser la charge proposée ; échec = +40 % de fatigue musculaire et charge de travail plus élevée.'],
   ['14.2', '12/12/2026', 'Calendrier refait : pastilles rondes à la couleur du sport (plus foncé = plus long), jours d’affilée reliés, séances prévues en pointillés, anneau par semaine et bouton « Aujourd’hui ». Photo de profil à la place du bonhomme (elle reste sur le téléphone). Poids : glissez le doigt sur une charge pour la régler au bon pas, ou appui long pour la molette avec les disques à mettre de chaque côté.'],
   ['14.1', '12/12/2026', 'Style Verre : le fond reprend le dégradé menthe → crème → pêche de gauche à droite, sans les sphères décoratives.'],

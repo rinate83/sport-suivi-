@@ -66,7 +66,7 @@ function rankUp(i) {
 function vProgres() {
   if (route.t) { progT = route.t; delete route.t; } if (progT === 'succes') { progT = 'apercu'; OPEN.succes = true; } if (progT === 'sports') progT = 'histo';
   const T = [['apercu', 'Aperçu'], ['histo', 'Historique'], ['corps', 'Corps & tests'], ['amis', 'Amis']];
-  let h = `<h1 class="vt">Progrès</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
+  let h = `${objSpot('disque', 'os-t')}<h1 class="vt">Progrès</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
   const P = progT === 'histo' || progT === 'amis' ? null : profilSegs();
   // Aperçu : l’essentiel visible (carrousel du mois, phrase du mois, forme, objectifs), le détail replié
   if (progT === 'apercu') h += homeCal() + monthLine() + (isNewbie() ? '' : `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`) + overloadCard() + stuckCard()
@@ -144,7 +144,7 @@ function histList() {
     .sort((a, b) => b.date.localeCompare(a.date) || (+b.ts || 0) - (+a.ts || 0));
 }
 function histRows() {
-  const L = histList(); if (!L.length) return `<div class="card empty"><div class="e">📜</div>${S.sessions.length ? 'Aucune séance ne correspond.' : 'Aucune séance pour l’instant.'}<br><button class="btn pri" style="margin-top:10px" onclick="logForm()">✍️ Ajouter une séance déjà faite</button></div>`;
+  const L = histList(); if (!L.length) return `<div class="card empty"><div class="e">${objArt('rouleau', 'empty-obj')}</div>${S.sessions.length ? 'Aucune séance ne correspond.' : 'Aucune séance pour l’instant.'}<br><button class="btn pri" style="margin-top:10px" onclick="logForm()">✍️ Ajouter une séance déjà faite</button></div>`;
   let h = '', cur = '';
   L.slice(0, HIST_N).forEach(s => { const m = s.date.slice(0, 7); if (m !== cur) { cur = m; const ML = L.filter(x => x.date.startsWith(m)), min = ML.reduce((a, x) => a + (+x.dur || 0), 0);
       h += `<h3 class="sec cap1" style="margin-top:14px">${parseD(m + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })} <span class="mu tiny" style="font-weight:400;text-transform:none">${ML.length} séance${ML.length > 1 ? 's' : ''}${min ? ' · ' + hmin(min) : ''}</span></h3>`; }

@@ -64,6 +64,7 @@ fonctions/seance.js
 fonctions/serveur.js
 fonctions/molette.js
 fonctions/series.js
+fonctions/objets.js
 fonctions/succes.js
 fonctions/tests.js
 fonctions/wod.js

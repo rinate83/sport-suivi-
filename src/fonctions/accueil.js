@@ -40,7 +40,7 @@ function landingShow(fromProfile) {
     ['🧑‍🏫', 'Mode coach', 'Votre coach suit vos séances et vous envoie votre programme.'],
     ['🔒', 'Privé par défaut', 'Pas de compte, pas de pub, pas de pistage. Sauvegarde en ligne chiffrée si vous le voulez.']];
   el.innerHTML = `<div class="land">
-    <div class="land-hero"><div class="land-logo">${helmIcon(72)}</div><div class="land-brand land-wm">${WORDMARK}</div>
+    <div class="land-hero"><div class="land-objs" aria-hidden="true">${objArt('haltere-menthe', 'lo1')}${objArt('ballon', 'lo2')}${objArt('kettlebell-peche', 'lo3')}</div><div class="land-logo">${helmIcon(72)}${objArt('casque', 'land-cq')}</div><div class="land-brand land-wm">${WORDMARK}</div>
       <h1>${SLOGAN}</h1><p>${SUB}</p>
       <button class="btn pri land-cta" onclick="landStart()">Commencer gratuitement</button>
       ${!STANDALONE() && (IOS || ANDROID) ? `<button class="btn w" style="margin-top:8px" onclick="installGate()">📲 Installer sur mon ${IOS ? 'iPhone' : 'téléphone'}</button>` : ''}
@@ -258,8 +258,8 @@ function vHome() {
 // image décorative de la carte du jour (style verre) : choisie selon le sport de la séance. Fichiers img/deco-*.
 function decoArt(sess) {
   const sp = sess ? sess.sport : null, k = SPORTS[sp] ? SPORTS[sp].kind : null, txt = sess ? JSON.stringify(sess.items || '').toLowerCase() : '';
-  const f = !sess ? 'casque' : /kettle|swing|goblet/.test(txt) || sp === 'hiit' || sp === 'combat' ? 'kettlebell-peche' : sp === 'muscu' ? 'haltere' : sp === 'mobilite' ? 'ballons' : k === 'cardio' || ['course', 'velo', 'natation', 'marche', 'ergo'].includes(sp) ? 'chrono' : 'casque';
-  return `<img class="t-art${/haltere/.test(f) ? '' : ' r'}" src="img/deco-${f}.svg" alt="" width="200" height="100" decoding="async">`;
+  const f = !sess ? 'casque' : /kettle|swing|goblet/.test(txt) || sp === 'hiit' || sp === 'combat' ? 'kettlebell' : sp === 'muscu' ? 'haltere' : sp === 'mobilite' ? 'rouleau' : k === 'cardio' || ['course', 'velo', 'natation', 'marche', 'ergo'].includes(sp) ? 'chrono' : 'ballon';
+  return objArt(f, 't-art' + (/haltere|rouleau/.test(f) ? '' : ' r'));
 }
 // tous les rappels possibles, du plus important au moins important (affichés un par un sur l’accueil)
 function homeNotices() {
