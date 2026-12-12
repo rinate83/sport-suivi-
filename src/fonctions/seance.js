@@ -372,7 +372,7 @@ function lookOf() { return S.look || 'verre'; }
 function lightApply() {
   try {
     const lk = lookOf(), b = document.body; b.classList.toggle('light', lk !== 'sombre'); b.classList.toggle('verre', lk === 'verre'); b.classList.toggle('noblur', !!S.noBlur);
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', lk === 'verre' ? '#D3E8DF' : lk === 'clair' ? '#f4f6fa' : '#070b14');
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', lk === 'verre' ? '#E2E6DA' : lk === 'clair' ? '#f4f6fa' : '#070b14');
   } catch (e) {}
 }
 function lookSet(k) { S.look = k; S.light = k !== 'sombre'; save(); lightApply(); haptic(10); render(); toast(k === 'verre' ? '🫧 Style verre' : k === 'clair' ? '☀️ Mode clair' : '🌙 Mode sombre'); }
