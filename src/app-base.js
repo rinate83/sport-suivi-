@@ -39,7 +39,7 @@ try { themeApply(S.theme); lightApply(); } catch (e) {}
 const sessionsOf = sp => S.sessions.filter(x => !sp || x.sport === sp);
 const practiced = () => { const set = new Set([...(S.profile.sports || []), ...S.sessions.map(x => x.sport)]); return Object.keys(SPORTS).filter(k => set.has(k)); };
 const distKm = x => !x.dist ? 0 : (SPORTS[x.sport] && SPORTS[x.sport].dist === 'm' ? x.dist / 1000 : x.dist);
-const volKg = x => (x.items || []).reduce((a, it) => a + it.sets.filter(s => s.done).reduce((b, s) => b + (+s.reps || 0) * (+s.kg || 0), 0), 0);
+const volKg = x => (x.items || []).reduce((a, it) => a + it.sets.filter(s => s.done && s.w !== 'E').reduce((b, s) => b + (+s.reps || 0) * (+s.kg || 0), 0), 0);
 const e1rm = (kg, r) => kg * (1 + r / 30);
 
 // ===================== NAVIGATION =====================
@@ -60,7 +60,7 @@ var READY_Q = [['sleep', '😴', 'Sommeil', ['Très mauvais', 'Mauvais', 'Moyen'
   ['sore', '🦵', 'Courbatures', ['Très fortes', 'Fortes', 'Légères', 'Quasi rien', 'Aucune']], ['stress', '🧠', 'Stress', ['Très élevé', 'Élevé', 'Moyen', 'Faible', 'Zen']]];
 var MODE = { go: ['🟢', 'En forme', 'Séance normale : vous pouvez viser les progressions proposées.'], light: ['🟠', 'Forme moyenne', 'Séance allégée conseillée : version express, une série de moins, sans chercher de record.'], rest: ['🔴', 'Fatigue', 'Récupération conseillée : mobilité douce ou marche, et reportez la séance intense.'] };
 // ---- charge d'entraînement : effort ressenti × durée (méthode « session-RPE »)
-const sLoad = x => (+x.dur || 0) * (+x.rpe || 5);
+const sLoad = x => (+x.dur || 0) * (+x.rpe || 5) * intensF(x); // séries à l'échec et dégressives : charge un peu plus lourde
 // ---- IA : Google Gemini (clé gratuite) ou fournisseur compatible OpenAI (Groq, OpenRouter, Mistral…)
 const AIK = 'apexfit_ai';
 const aiCfg = () => { try { return JSON.parse(localStorage.getItem(AIK)) || {}; } catch (e) { return {}; } };
@@ -173,7 +173,7 @@ const kgTxt = v => String(v).replace('.', ',');
 let PREP = null;
 const restTxt = s => s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ' ' + pad(s % 60) : ''}` : s + ' s';
 const nS = it => typeof it.sets === 'number' ? it.sets : (it.sets || []).length, rS = it => typeof it.sets === 'number' ? it.reps : ((it.sets || [])[0] || {}).reps || 10, sS = it => typeof it.sets === 'number' ? it.sec : ((it.sets || [])[0] || {}).sec;
-const SET_TYPES = { '': ['', 'Série de travail'], E: ['É', 'Échauffement (non comptée dans les stats)'], D: ['D', 'Dégressive (drop set)'], F: ['É!', 'Jusqu’à l’échec'] };
+const SET_TYPES = { '': ['', 'Série de travail'], E: ['É', 'Échauffement (non comptée dans les stats)'], D: ['D', 'Dégressive (drop set)'], F: ['✕', 'Jusqu’à l’échec'] };
 
 // ===================== STATISTIQUES DE FIN DE SÉANCE =====================
 const MUSC = [['Pectoraux', /pector/i], ['Dos', /dorsal|dos\b|du dos|rhombo|grand rond|épaisseur|milieu du dos/i], ['Trapèzes', /trapèze/i], ['Épaules', /épaule|deltoï/i], ['Biceps', /biceps|brachial/i], ['Triceps', /triceps/i], ['Avant-bras', /avant-bras|fléchisseurs|extenseurs|prise/i],

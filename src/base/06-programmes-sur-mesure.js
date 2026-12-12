@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '14.2', APP_DATE = '2026-12-12';
+const APP_VERSION = '14.3', APP_DATE = '2026-12-12';
 const CHANGELOG = [
+  ['14.3', '12/12/2026', 'Types de série enfin visibles : une puce « ▾ » devant chaque série ouvre le choix Normale · Échauffement · Dégressive · Échec avec leur explication, boutons « 🔥 Ajouter l’échauffement » (calculé sur votre charge) et « ↘️ Dégressive » (−25 %), et « 💀 Échec » dans « Comment c’était ? ». Et c’est compté juste : échauffement hors volume, records, fatigue et progression ; dégressive = ½ série dure, sans faire baisser la charge proposée ; échec = +40 % de fatigue musculaire et charge de travail plus élevée.'],
   ['14.2', '12/12/2026', 'Calendrier refait : pastilles rondes à la couleur du sport (plus foncé = plus long), jours d’affilée reliés, séances prévues en pointillés, anneau par semaine et bouton « Aujourd’hui ». Photo de profil à la place du bonhomme (elle reste sur le téléphone). Poids : glissez le doigt sur une charge pour la régler au bon pas, ou appui long pour la molette avec les disques à mettre de chaque côté.'],
   ['14.1', '12/12/2026', 'Style Verre : le fond reprend le dégradé menthe → crème → pêche de gauche à droite, sans les sphères décoratives.'],
   ['14.0', '12/12/2026', 'Nouveau style « Verre » : fond dégradé menthe et pêche, cartes en verre dépoli, boutons en relief, et des objets en 3D qui dépassent de la carte du jour. Les modes Clair et Sombre restent au choix dans Profil › Apparence, avec un réglage pour couper le flou sur les vieux téléphones.'],

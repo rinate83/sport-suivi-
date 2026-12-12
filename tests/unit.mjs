@@ -745,5 +745,14 @@ await t('ménage : calculs mémorisés mis à jour après un enregistrement, for
   assert.equal(fr(8, 1), '8,0'); assert.equal(fr(2.345, 2), '2,35'); assert.equal(norm('Élévation'), 'elevation');
   st.sessions = sv; save();
 });
+await t('types de série : échauffement hors volume, dégressive ½ série sans fausser la progression, échec plus chargé', () => {
+  const x = { date: today(), dur: 60, rpe: 8, sport: 'muscu', items: [{ mv: 'dc', sets: [{ reps: 8, kg: 40, w: 'E', done: 1 }, { reps: 5, kg: 80, done: 1 }, { reps: 5, kg: 80, done: 1, w: 'F' }, { reps: 8, kg: 60, done: 1, w: 'D' }] }] };
+  assert.equal(volKg(x), 5 * 80 * 2 + 8 * 60, 'échauffement hors volume');
+  assert.equal(workSets(x.items[0].sets).length, 2, 'ni échauffement ni dégressive pour décider de la charge');
+  assert.equal(x.items[0].sets.reduce((a, z) => a + setCount(z), 0), 2.5);
+  assert.ok(sLoad(x) > 60 * 8, 'échec + dégressive : charge de travail plus élevée');
+  assert.ok(setFatigue({ done: 1, w: 'F' }) > setFatigue({ done: 1 }) && setFatigue({ done: 1, w: 'E' }) === 0);
+  assert.ok(success({ s: { rpe: 8 }, it: { target: 5, sets: x.items[0].sets } }), 'la dégressive à 8 reps plus légère ne fait pas échouer la séance');
+});
 console.log(`\n${ok} tests réussis`);
 

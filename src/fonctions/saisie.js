@@ -127,9 +127,10 @@ function addSession(s) {
   save(); syncSoon(true); socSoon(true); coachShare(); render(); aiDebriefSoon(s); toast(`✅ Séance enregistrée${streak() > 1 ? ` · série de ${streak()} jours 🔥` : ''}`); checkBadges(); checkRank();
 }
 function success(h) {
-  const it = h.it, tg = it.target || Math.max(...it.sets.map(z => +z.reps || 0));
+  const it = h.it, tg = it.target || Math.max(...it.sets.filter(z => z.w !== 'E' && z.w !== 'D').map(z => +z.reps || 0), 0) || Math.max(...it.sets.map(z => +z.reps || 0));
   if (it.sets.some(z => z.sec != null)) return it.sets.every(z => z.done);
-  return it.sets.every(z => z.done && (+z.reps || 0) >= tg) && !(h.s.rpe >= 10);
+  const W = it.sets.filter(z => z.w !== 'E' && z.w !== 'D'); // l'échauffement et les dégressives ne disent rien de la réussite
+  return (W.length ? W : it.sets).every(z => z.done && (+z.reps || 0) >= tg) && !(h.s.rpe >= 10);
 }
 // séance : balayer vers la gauche pour supprimer (avec annulation)
 function swipeDelete(el) {

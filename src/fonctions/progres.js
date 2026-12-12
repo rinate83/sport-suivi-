@@ -170,7 +170,7 @@ function muscleRecov(now = Date.now()) {
   const from = now - 5 * 864e5, rf = s => clamp((+s.rpe || 7) / 7, .6, 1.4);
   S.sessions.forEach(s => {
     const t = sessTime(s); if (t < from || t > now + 36e5) return; const h = Math.max(0, (now - t) / 36e5), add = {};
-    (s.items || []).forEach(it => { const m = mvById(it.mv); if (!m) return; const n = (it.sets || []).filter(z => z.done && z.w !== 'E').length; if (!n) return;
+    (s.items || []).forEach(it => { const m = mvById(it.mv); if (!m) return; const n = (it.sets || []).reduce((t, z) => t + setFatigue(z), 0); if (!n) return;
       (m.pk || []).forEach(k => add[k] = (add[k] || 0) + n); (m.sk || []).forEach(k => add[k] = (add[k] || 0) + n / 2); });
     const C = !s.items && RECOV_CARDIO[s.sport]; if (C) Object.entries(C).forEach(([k, w]) => add[k] = (add[k] || 0) + w * Math.min(8, (+s.dur || 30) / 10));
     Object.entries(add).forEach(([k, n]) => { if (!(k in F)) return; const T = (RECOV_H[k] || 48) * clamp(.55 + n / 12, .55, 1.35), f = Math.min(100, n * 14 * rf(s)); F[k] += f * Math.max(0, 1 - h / T); });
@@ -490,7 +490,7 @@ function sessStats0(s) {
 }
 function weekMuscles0(s) {
   const a = monday(parseD(s.date || today())), out = {};
-  S.sessions.concat(S.sessions.includes(s) ? [] : [s]).forEach(x => { if (!x.items || parseD(x.date || today()) < a) return; x.items.forEach(it => it.sets.forEach(z => { if (z.done && z.w !== 'E') musclesOf(it.mv).forEach(([g, w]) => out[g] = (out[g] || 0) + w); })); });
+  S.sessions.concat(S.sessions.includes(s) ? [] : [s]).forEach(x => { if (!x.items || parseD(x.date || today()) < a) return; x.items.forEach(it => it.sets.forEach(z => { const k = setCount(z); if (k) musclesOf(it.mv).forEach(([g, w]) => out[g] = (out[g] || 0) + w * k); })); });
   return out;
 }
 function progSessions(p) { return p.weeks ? p.weeks.flat() : Array.from({ length: p.sem }, (_, w) => p.seances.map((s, i) => ({ ...s, nom: `Sem. ${w + 1} · ${s.nom}`, key: `${w}-${i}`, week: w + 1 }))).flat().map((s, i) => ({ ...s, key: s.key || String(i) })); }
