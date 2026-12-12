@@ -300,16 +300,35 @@ function weekChart(k = 1) {
   });
 }
 function calendar() {
-  const y = calMonth.getFullYear(), m = calMonth.getMonth(), first = new Date(y, m, 1), start = monday(first), plan = plannedDays();
-  let h = `<div class="cal-h"><button aria-label="Mois précédent" onclick="calMonth=new Date(${y},${m - 1},1);render()">${ic('left')}</button><b class="cap1">${first.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</b><button aria-label="Mois suivant" onclick="calMonth=new Date(${y},${m + 1},1);render()">${ic('right')}</button></div><div class="cal">`;
-  h += ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(d => `<div class="dn">${d}</div>`).join('');
-  for (let i = 0; i < 42; i++) {
-    const d = new Date(start); d.setDate(d.getDate() + i); const k = ymd(d), L = S.sessions.filter(s => s.date === k);
-    if (i >= 35 && d.getMonth() !== m) break;
-    h += `<div class="d${d.getMonth() !== m ? ' out' : ''}${k === today() ? ' today' : ''}${L.length ? ' act' : ''}${plan.has(k) && !L.length ? ' plan' : ''}${S.avail[k] ? ' av-' + S.avail[k] : ''}" onclick="openDay('${k}')"><span>${d.getDate()}</span><span class="dots">${[...new Set(L.map(s => s.sport))].map(s => `<i style="background:${SPORTS[s].c}"></i>`).join('')}</span></div>`;
+  // Calendrier v14.2 : pastilles rondes teintées par le sport principal (plus foncées = plus longue séance), jours d'affilée reliés,
+  // séance prévue en pointillés, colonne « semaine » avec un mini-anneau jours actifs / objectif, bouton « Aujourd'hui ».
+  const y = calMonth.getFullYear(), m = calMonth.getMonth(), first = new Date(y, m, 1), start = monday(first), plan = plannedDays(), td = today();
+  const goal = Math.max(1, +S.profile.jours || 3), byDay = {};
+  S.sessions.forEach(s => { (byDay[s.date] = byDay[s.date] || []).push(s); });
+  const cur = new Date(); const isCur = cur.getFullYear() === y && cur.getMonth() === m;
+  let h = `<div class="cal-h cal2-h"><div><b class="cap1 cal2-m">${first.toLocaleDateString('fr-FR', { month: 'long' })}</b> <span class="mu cal2-y">${y}</span></div>
+    <div class="row" style="gap:6px">${isCur ? '' : `<button class="cal2-today" onclick="calMonth=new Date(${cur.getFullYear()},${cur.getMonth()},1);haptic(6);render()">Aujourd’hui</button>`}<button aria-label="Mois précédent" onclick="calMonth=new Date(${y},${m - 1},1);render()">${ic('left')}</button><button aria-label="Mois suivant" onclick="calMonth=new Date(${y},${m + 1},1);render()">${ic('right')}</button></div></div>
+    <div class="cal cal2">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => `<div class="dn${i > 4 ? ' we' : ''}">${d}</div>`).join('')}<div class="dn wk" title="Jours actifs de la semaine">sem.</div>`;
+  for (let w = 0; w < 6; w++) {
+    const d0 = new Date(start); d0.setDate(d0.getDate() + w * 7);
+    if (w >= 4 && d0.getMonth() !== m && d0 > first) break;
+    let act = 0, past = 0;
+    const days = [...Array(7)].map((_, i) => { const d = new Date(d0); d.setDate(d.getDate() + i); const k = ymd(d); return { d, k, L: byDay[k] || [] }; });
+    days.forEach((o, i) => {
+      const { d, k, L } = o; if (L.length) act++; if (k <= td) past++;
+      const min = L.reduce((a, s) => a + (+s.dur || 0), 0), lvl = !L.length ? 0 : min >= 75 ? 4 : min >= 45 ? 3 : min >= 25 ? 2 : 1;
+      const main = L.length ? [...L].sort((p, q) => (+q.dur || 0) - (+p.dur || 0))[0].sport : null, col = main && SPORTS[main] ? SPORTS[main].c : 'var(--ac)';
+      const prevA = i > 0 && days[i - 1].L.length, nextA = i < 6 && days[i + 1].L.length, others = [...new Set(L.map(s => s.sport))].filter(x => x !== main).slice(0, 2);
+      const cls = ['d', d.getMonth() !== m ? 'out' : '', k === td ? 'today' : '', L.length ? 'act l' + lvl : '', L.length && prevA ? 'jl' : '', L.length && nextA ? 'jr' : '', plan.has(k) && !L.length && k >= td ? 'plan' : '', S.avail[k] ? 'av-' + S.avail[k] : '', k > td ? 'fut' : ''].filter(Boolean).join(' ');
+      const lab = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + (L.length ? ` : ${L.length} séance${L.length > 1 ? 's' : ''}, ${hmin(min) || ''}` : plan.has(k) ? ' : séance prévue' : '');
+      h += `<button class="${cls}" style="--c:${col}" onclick="openDay('${k}')" aria-label="${esc(lab)}"><span class="n">${d.getDate()}</span>${L.length > 1 ? `<span class="x">${L.length}</span>` : ''}${others.length ? `<span class="dots">${others.map(x => `<i style="background:${SPORTS[x] ? SPORTS[x].c : '#999'}"></i>`).join('')}</span>` : ''}</button>`;
+    });
+    const p = Math.min(1, act / goal), C = 2 * Math.PI * 11, ok = act >= goal;
+    const fut = !past;
+    h += `<div class="wk${ok ? ' ok' : ''}${fut ? ' fut' : ''}" aria-label="Semaine : ${act} jour${act > 1 ? 's' : ''} actif${act > 1 ? 's' : ''} sur ${goal}"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="11" fill="none" stroke="currentColor" stroke-opacity=".16" stroke-width="3.5"/><circle cx="15" cy="15" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 15 15)"${p ? '' : ' opacity="0"'}/></svg><b>${ok ? '✓' : fut ? '' : act}</b></div>`;
   }
-  const used = [...new Set(S.sessions.map(s => s.sport))];
-  return h + `</div><div class="legend">${used.map(s => `<span><i style="background:${SPORTS[s].c}"></i>${SPORTS[s].nom}</span>`).join('')}${plan.size ? '<span><i style="border:1.5px solid var(--warn)"></i>Séance prévue</span>' : ''}${Object.keys(S.avail || {}).length ? '<span><i style="background:#475569"></i>Indisponible</span><span>⏱ Peu de temps</span>' : ''}</div>`;
+  const used = [...new Set(S.sessions.filter(s => s.date.slice(0, 7) === ymd(first).slice(0, 7)).map(s => s.sport))].filter(s => SPORTS[s]).slice(0, 5);
+  return h + `</div><div class="legend cal2-leg">${used.map(s => `<span><i style="background:${SPORTS[s].c}"></i>${SPORTS[s].nom}</span>`).join('')}${plan.size ? '<span><i class="pl"></i>Prévue</span>' : ''}<span><i class="int"></i>plus foncé = plus long</span>${Object.keys(S.avail || {}).length ? '<span><i style="background:#94a3b8"></i>Indispo</span>' : ''}</div>`;
 }
 function enhance() {
   const key = route.v + (route.sp || '') + (route.v === 'sport' ? spTab : '') + (route.v === 'programmes' ? progF : '');

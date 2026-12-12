@@ -270,7 +270,7 @@ function goalProgress(g, off = 0) {
 function profilRaw() {
   const first = S.sessions.length ? monday(parseD(S.sessions.map(x => x.date).sort()[0])) : new Date(), P = S.profile, rate = (() => { let ok = 0, n = 0; for (let w = 1; w <= 8; w++) { if (weekStats(-w).a < first) break; S.goals.forEach(g => { n++; if (goalProgress(g, -w).p >= 1) ok++; }); } return n ? Math.round(ok / n * 100) + '<small>%</small>' : '—'; })();
   const missed = penMissed();
-  let h = `<h1 class="vt">Profil</h1><div class="card"><div class="row"><div class="em" style="font-size:30px">👤</div><div style="flex:1"><b style="font-size:17px">${esc(P.prenom || 'Sportif')}</b><div class="mu small">${P.age ? P.age + ' ans · ' : ''}${OBJ[P.obj]} · ${P.jours} séances/sem.</div></div><button class="btn sm" onclick="editProfile()">${ic('edit')}</button></div>
+  let h = `<h1 class="vt">Profil</h1><div class="card"><div class="row"><button class="pf-av" onclick="photoSheet()" aria-label="${P.photo ? 'Changer ma photo' : 'Ajouter ma photo'}">${avatarHtml(64)}<span class="pf-cam">${P.photo ? ic('edit') : '+'}</span></button><div style="flex:1"><b style="font-size:17px">${esc(P.prenom || 'Sportif')}</b><div class="mu small">${P.age ? P.age + ' ans · ' : ''}${OBJ[P.obj]} · ${P.jours} séances/sem.</div></div><button class="btn sm" onclick="editProfile()">${ic('edit')}</button></div>
     <div class="grid3" style="margin-top:12px"><div class="kpi"><div class="l">Séances</div><div class="v">${S.sessions.length}</div></div><div class="kpi"><div class="l">Temps total</div><div class="v" style="font-size:19px">${hmin(S.sessions.reduce((a, x) => a + (+x.dur || 0), 0))}</div></div><div class="kpi"><div class="l">Objectifs tenus</div><div class="v">${rate}</div></div></div>
     <p class="mu small" style="margin:10px 0 0" onclick="kcalInfo()">🔥 Dépense totale estimée : <b style="color:var(--tx)">${kcTxt(S.sessions.reduce((a, x) => a + kc(x), 0))}</b> · ce mois-ci ${kcTxt(S.sessions.filter(x => x.date.startsWith(today().slice(0, 7))).reduce((a, x) => a + kc(x), 0))} <span style="color:var(--ac2)">ⓘ</span></p></div>`;
   const prt = S.profile.pratique || [];
@@ -411,3 +411,34 @@ function remindSave() {
   a.href = URL.createObjectURL(blob); a.download = 'bogatyr-rappels.ics'; document.body.appendChild(a); a.click(); a.remove();
   closeSheet(); lastKey = ''; render(); toast('📅 Fichier calendrier créé : ouvrez-le pour ajouter les rappels', 4500);
 }
+
+/* ---------- photo de profil : recadrée en carré 320 px, compressée en JPEG, gardée sur le téléphone (jamais envoyée au serveur des amis) ---------- */
+function avatarHtml(px) {
+  const ph = S.profile && S.profile.photo;
+  return ph ? `<img class="av-img" src="${ph}" alt="Ma photo" width="${px}" height="${px}" style="width:${px}px;height:${px}px">` : `<span class="av-emo" style="width:${px}px;height:${px}px;font-size:${Math.round(px * .5)}px">👤</span>`;
+}
+function photoSheet() {
+  const has = !!S.profile.photo;
+  sheet(`<h2>📸 Ma photo</h2><p class="mu small" style="margin-top:-4px">Elle reste sur ce téléphone et dans vos sauvegardes chiffrées. Elle n’est jamais montrée à vos amis.</p>
+    <div style="display:flex;justify-content:center;margin:14px 0">${avatarHtml(132)}</div>
+    <input type="file" id="phIn" accept="image/*" hidden onchange="photoPick(this)">
+    <button class="btn pri w" onclick="$('#phIn').click()">🖼️ ${has ? 'Choisir une autre photo' : 'Choisir une photo'}</button>
+    ${has ? '<button class="btn w dan" style="margin-top:8px" onclick="photoDel()">Retirer ma photo</button>' : ''}`);
+}
+function photoPick(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  if (!/^image\//.test(f.type) && !/\.(jpe?g|png|heic|webp)$/i.test(f.name)) { toast('Ce fichier n’est pas une image'); return; }
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    try {
+      const N = 320, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+      const side = Math.min(im.naturalWidth, im.naturalHeight), sx = (im.naturalWidth - side) / 2, sy = Math.max(0, (im.naturalHeight - side) * .35); // un peu plus haut que le centre : le visage
+      x.drawImage(im, sx, sy, side, side, 0, 0, N, N);
+      S.profile.photo = c.toDataURL('image/jpeg', .82); save(); haptic(12); toast('📸 Photo ajoutée'); closeSheet(); render();
+    } catch (e) { toast('Impossible de lire cette photo'); }
+    URL.revokeObjectURL(url);
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); toast('Format de photo non pris en charge : essayez une capture d’écran ou un JPEG'); };
+  im.src = url;
+}
+function photoDel() { delete S.profile.photo; save(); closeSheet(); render(); toast('Photo retirée'); }

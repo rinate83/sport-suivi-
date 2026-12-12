@@ -62,6 +62,7 @@ fonctions/sante.js
 fonctions/sauvegarde.js
 fonctions/seance.js
 fonctions/serveur.js
+fonctions/molette.js
 fonctions/succes.js
 fonctions/tests.js
 fonctions/wod.js

@@ -723,3 +723,70 @@ body.verre .qs-art{display:block;position:absolute;right:4px;top:-46px;width:92p
 body.verre.noblur *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 body.verre.noblur .card,body.verre.noblur .li,body.verre.noblur .nav,body.verre.noblur .sheet{background:rgba(255,255,255,.9)}
 @media (prefers-reduced-transparency:reduce){body.verre *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}body.verre .card,body.verre .li,body.verre .nav{background:#fff}}
+/* ===== v14.2 — calendrier refait ===== */
+.cal2-h{margin-bottom:6px}.cal2-m{font-size:19px;font-weight:800;letter-spacing:-.01em}.cal2-y{font-weight:600;font-size:15px}
+.cal2-h button{width:34px;height:34px;border-radius:50%}
+.cal2-h .cal2-today{width:auto;padding:0 12px;border-radius:99px;font:700 12.5px inherit;color:var(--ac2)}
+.cal.cal2{grid-template-columns:repeat(7,minmax(0,1fr)) 34px;gap:4px 0;align-items:center}
+.cal2 .dn{font-size:11.5px;padding:2px 0;letter-spacing:.02em}.cal2 .dn.we{opacity:.7}.cal2 .dn.wk{font-size:10px;font-weight:600}
+.cal2 .d{all:unset;box-sizing:border-box;position:relative;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:650;font-size:13.5px;color:var(--tx);-webkit-tap-highlight-color:transparent}
+.cal2 .d .n{position:relative;z-index:2;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;transition:transform .15s}
+.cal2 .d:active .n{transform:scale(.88)}
+.cal2 .d.out{opacity:.28}.cal2 .d.fut .n{color:var(--mu)}
+.cal2 .d.act .n{color:#fff;font-weight:800;background:color-mix(in srgb,var(--c) var(--k),#fff);box-shadow:0 4px 10px -4px color-mix(in srgb,var(--c) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+.cal2 .d.l1{--k:45%}.cal2 .d.l2{--k:65%}.cal2 .d.l3{--k:82%}.cal2 .d.l4{--k:100%}
+.cal2 .d.l1 .n{color:var(--tx)}
+body:not(.light) .cal2 .d.act .n{background:color-mix(in srgb,var(--c) var(--k),#0b1220)}body:not(.light) .cal2 .d.l1 .n{color:#fff}
+/* jours d'affilée reliés par une bande */
+.cal2 .d.jl:before,.cal2 .d.jr:after{content:"";position:absolute;z-index:1;top:50%;height:14px;margin-top:-7px;background:color-mix(in srgb,var(--c) 28%,transparent)}
+.cal2 .d.jl:before{left:0;right:50%}.cal2 .d.jr:after{left:50%;right:0}
+.cal2 .d.today .n{box-shadow:0 0 0 2px var(--bg2,#fff),0 0 0 4px var(--ac)}
+.cal2 .d.today:not(.act) .n{color:var(--ac2);font-weight:800}
+.cal2 .d.plan .n{border:2px dashed var(--warn,#f59e0b)}
+.cal2 .d.plan:after{display:none}
+.cal2 .d[class*=av-] .n{background:repeating-linear-gradient(135deg,rgba(148,163,184,.25) 0 4px,transparent 4px 8px)}
+.cal2 .d .x{position:absolute;z-index:3;top:1px;right:calc(50% - 20px);min-width:15px;height:15px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:var(--tx);color:var(--card,#fff);font-size:9.5px;font-weight:800;display:grid;place-items:center;border:1.5px solid var(--bg,#fff)}
+.cal2 .d .dots{position:absolute;z-index:3;bottom:0;left:0;right:0;min-height:0}.cal2 .d .dots i{width:5px;height:5px}
+.cal2 .wk{position:relative;width:30px;height:30px;justify-self:end;color:var(--ac);display:grid;place-items:center}
+.cal2 .wk svg{position:absolute;inset:0}.cal2 .wk b{font-size:11px;font-weight:800;color:var(--tx)}.cal2 .wk.ok b{color:var(--ac2)}
+.cal2-leg{gap:4px 10px;margin-top:6px}.cal2-leg span{font-size:11.5px}.cal2-leg i.pl{border:1.5px dashed var(--warn,#f59e0b);background:none}
+.cal2-leg i.int{background:linear-gradient(90deg,color-mix(in srgb,var(--ac) 40%,#fff),var(--ac))}
+.hcs .cal2 .d{height:34px}.hcs .cal2 .d .n{width:29px;height:29px}.hcs .cal2-leg{display:none}
+body.verre .cal2-h button{background:var(--gl);border:1px solid var(--line);box-shadow:var(--glsh)}
+body.verre .cal2 .d.today .n{box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 0 4px var(--ac)}
+.cal.cal2 .d,.cal.cal2 .d.act,.cal.cal2 .d.today{background:none;border:0;aspect-ratio:auto;padding:0;border-radius:0}
+.cal2 .wk.fut{opacity:.35}
+.cal.cal2 .d.today{animation:none}.cal.cal2 .d.av-off{background:none}.cal.cal2 .d.av-off .n{background:repeating-linear-gradient(135deg,rgba(100,116,139,.35) 0 4px,transparent 4px 8px)}
+/* photo de profil */
+.pf-av{all:unset;position:relative;cursor:pointer;flex:none;border-radius:50%;-webkit-tap-highlight-color:transparent}
+.av-img{display:block;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 10px 20px -8px rgba(60,40,24,.4)}
+.av-emo{display:grid;place-items:center;border-radius:50%;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line)}
+body.verre .av-emo{background:linear-gradient(145deg,#fff,#E9F4EF);box-shadow:3px 5px 12px -5px rgba(110,84,60,.35),inset 0 1px 0 #fff}
+.pf-cam{position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;border:2px solid #fff}
+.pf-cam svg{width:12px;height:12px}
+/* ===== v14.2 — molette des poids ===== */
+.set input.kgi{touch-action:pan-y;cursor:ew-resize;-webkit-user-select:none;user-select:none;background-image:linear-gradient(90deg,transparent 0 6px,rgba(var(--acR),.0) 6px),repeating-linear-gradient(90deg,rgba(var(--acR),.35) 0 1px,transparent 1px 5px);background-size:100% 100%,60% 3px;background-repeat:no-repeat;background-position:0 0,50% calc(100% - 3px)}
+.set input.kgi.scrub{outline:2px solid var(--ac);transform:scale(1.06);transition:transform .12s}
+#kgBub{position:fixed;left:50%;top:22%;z-index:9999;transform:translate(-50%,-6px) scale(.92);opacity:0;pointer-events:none;transition:opacity .12s,transform .12s;
+ display:flex;align-items:baseline;gap:6px;padding:14px 24px;border-radius:26px;background:rgba(20,30,28,.86);color:#fff;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 20px 40px -14px rgba(0,0,0,.5)}
+#kgBub.on{opacity:1;transform:translate(-50%,0) scale(1)}
+#kgBub b{font-size:44px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}#kgBub span{font-size:18px;font-weight:700;opacity:.8}
+#kgBub small{margin-left:6px;font-size:15px;font-weight:800;color:#7EE2C4}
+.kw-val{display:flex;align-items:center;justify-content:center;gap:22px;margin:14px 0 6px}
+.kw-val b{font-size:60px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}.kw-val span{font-size:20px;font-weight:700;margin-left:4px;color:var(--mu)}
+.kw-pm{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--tx);font-size:28px;font-weight:600;cursor:pointer}
+body.verre .kw-pm{background:var(--gl);box-shadow:var(--glsh)}
+.kw{position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;height:76px;border-radius:20px;background:var(--card2);border:1px solid var(--line);
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);touch-action:pan-x}
+.kw::-webkit-scrollbar{display:none}
+.kw-in{position:relative;height:100%;margin:0 50%;
+ background:repeating-linear-gradient(90deg,var(--tx) 0 2px,transparent 2px 140px) 0 10px/100% 30px no-repeat,repeating-linear-gradient(90deg,var(--mu) 0 1.5px,transparent 1.5px 70px) 0 10px/100% 22px no-repeat,repeating-linear-gradient(90deg,var(--line2) 0 1px,transparent 1px 14px) 0 10px/100% 14px no-repeat}
+.kw-in span{position:absolute;bottom:8px;transform:translateX(-50%);font-size:12px;font-weight:700;color:var(--mu)}
+.kw-needle{position:relative;height:0}
+.kw-needle:before{content:"";position:absolute;left:50%;top:-80px;width:4px;height:52px;margin-left:-2px;border-radius:2px;background:var(--grad);box-shadow:0 0 0 3px rgba(var(--acR),.18)}
+.kw-pl{margin-top:14px}
+.kw-bar{position:relative;display:flex;align-items:center;justify-content:center;gap:2px;height:84px}
+.kw-bar i{display:block;width:10px;border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset -2px 0 3px rgba(0,0,0,.2)}
+.kw-bar .kw-rod{display:block;width:70px;height:7px;border-radius:3px;background:linear-gradient(180deg,#E3E7EA,#8C949B)}
+.kw-bar .kw-sl{display:block;width:16px;height:12px;border-radius:3px;background:linear-gradient(180deg,#E3E7EA,#8C949B)}
+.kw-bar i{border:1px solid rgba(0,0,0,.28)}

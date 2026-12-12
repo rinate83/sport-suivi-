@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '14.1', APP_DATE = '2026-12-12';
+const APP_VERSION = '14.2', APP_DATE = '2026-12-12';
 const CHANGELOG = [
+  ['14.2', '12/12/2026', 'Calendrier refait : pastilles rondes à la couleur du sport (plus foncé = plus long), jours d’affilée reliés, séances prévues en pointillés, anneau par semaine et bouton « Aujourd’hui ». Photo de profil à la place du bonhomme (elle reste sur le téléphone). Poids : glissez le doigt sur une charge pour la régler au bon pas, ou appui long pour la molette avec les disques à mettre de chaque côté.'],
   ['14.1', '12/12/2026', 'Style Verre : le fond reprend le dégradé menthe → crème → pêche de gauche à droite, sans les sphères décoratives.'],
   ['14.0', '12/12/2026', 'Nouveau style « Verre » : fond dégradé menthe et pêche, cartes en verre dépoli, boutons en relief, et des objets en 3D qui dépassent de la carte du jour. Les modes Clair et Sombre restent au choix dans Profil › Apparence, avec un réglage pour couper le flou sur les vieux téléphones.'],
   ['13.0', '11/12/2026', 'Nouvelle présentation, plus sobre : l’accueil tient sur un écran (bande du jour, séance du jour + Démarrer, la semaine en une ligne, un seul rappel à la fois) ; le calendrier et les statistiques sont passés dans Progrès ; S’entraîner en liste simple ; Profil rangé en rubriques repliées. La grande affiche Bogatyr reste disponible dans Profil › Affichage.'],
