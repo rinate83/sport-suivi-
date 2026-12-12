@@ -357,15 +357,26 @@ function themeApply(k) {
 }
 function themeSet(k) { S.theme = k; save(); themeApply(k); haptic(10); render(); toast('🎨 Couleur : ' + THEMES[k].nom); }
 function themeCard() {
-  const cur = S.theme || 'vert';
-  return `<div class="card"><b>🎨 Couleur de l’appli</b><span class="mu small" style="display:block;margin:2px 0 10px">Boutons, logo, graphiques et bannières</span><div class="theme-grid">${Object.entries(THEMES).map(([k, t]) => `<button class="theme-sw ${k === cur ? 'on' : ''}" onclick="themeSet('${k}')" aria-label="Couleur ${t.nom}" aria-pressed="${k === cur}"><i style="background:linear-gradient(135deg,${t.ac},${t.g2})"></i><span>${t.nom}</span></button>`).join('')}</div>
-    <div class="seg" style="margin-top:12px"><button class="${S.light ? '' : 'on'}" onclick="lightSet(false)">🌙 Sombre</button><button class="${S.light ? 'on' : ''}" onclick="lightSet(true)">☀️ Clair (soleil)</button></div></div>`;
+  const cur = S.theme || 'vert', lk = lookOf();
+  const looks = [['verre', '🫧 Verre'], ['clair', '☀️ Clair'], ['sombre', '🌙 Sombre']];
+  return `<div class="card"><b>🎨 Apparence</b><span class="mu small" style="display:block;margin:2px 0 10px">${lk === 'verre' ? 'Dégradé menthe et pêche, cartes en verre' : 'Boutons, logo, graphiques et bannières'}</span>
+    <div class="seg" style="margin:0 0 12px">${looks.map(([k, l]) => `<button class="${lk === k ? 'on' : ''}" onclick="lookSet('${k}')" aria-pressed="${lk === k}">${l}</button>`).join('')}</div>
+    ${lk === 'verre' ? `<label class="row" style="justify-content:space-between;gap:12px"><span><b>Effet de flou</b><small class="mu" style="display:block">À couper si l’appli rame sur un vieux téléphone</small></span><input type="checkbox" ${S.noBlur ? '' : 'checked'} onchange="S.noBlur=!this.checked;save();lightApply()" style="width:22px;height:22px"></label>` :
+    `<div class="theme-grid">${Object.entries(THEMES).map(([k, t]) => `<button class="theme-sw ${k === cur ? 'on' : ''}" onclick="themeSet('${k}')" aria-label="Couleur ${t.nom}" aria-pressed="${k === cur}"><i style="background:linear-gradient(135deg,${t.ac},${t.g2})"></i><span>${t.nom}</span></button>`).join('')}</div>`}</div>`;
 }
 // petit casque (en-tête, accueil) qui suit la couleur choisie
 function helmIcon(sz) { return `<svg class="helm-ic" width="${sz}" height="${sz}" viewBox="0 0 400 400" aria-hidden="true" style="color:var(--ac)"><rect width="400" height="400" rx="88" fill="#070b14"/>${bogHelm(92, 124, 216, 'currentColor')}</svg>`; }
 // ---------- Mode clair (soleil, extérieur) ----------
-function lightApply() { try { document.body.classList.toggle('light', !!S.light); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', S.light ? '#f4f6fa' : '#070b14'); } catch (e) {} }
-function lightSet(v) { S.light = !!v; save(); lightApply(); render(); toast(v ? '☀️ Mode clair' : '🌙 Mode sombre'); }
+// apparence : « verre » (par défaut depuis v14), « clair » (soleil) ou « sombre ». S.light est gardé pour les anciennes sauvegardes.
+function lookOf() { return S.look || 'verre'; }
+function lightApply() {
+  try {
+    const lk = lookOf(), b = document.body; b.classList.toggle('light', lk !== 'sombre'); b.classList.toggle('verre', lk === 'verre'); b.classList.toggle('noblur', !!S.noBlur);
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', lk === 'verre' ? '#D3E8DF' : lk === 'clair' ? '#f4f6fa' : '#070b14');
+  } catch (e) {}
+}
+function lookSet(k) { S.look = k; S.light = k !== 'sombre'; save(); lightApply(); haptic(10); render(); toast(k === 'verre' ? '🫧 Style verre' : k === 'clair' ? '☀️ Mode clair' : '🌙 Mode sombre'); }
+function lightSet(v) { lookSet(v ? 'clair' : 'sombre'); }
 // ---------- Effort de fin de séance : 10 boutons au lieu du curseur ----------
 function rpeBtns(id, v = 7) {
   return `<div class="rpe-row" role="group" aria-label="Effort de 1 à 10">${Array.from({ length: 10 }, (_, i) => `<button type="button" class="rpe-b ${i + 1 === v ? 'on' : ''}" onclick="const r=$('#${id}');r.value=${i + 1};r.dispatchEvent(new Event('input'));[...this.parentNode.children].forEach(b=>b.classList.remove('on'));this.classList.add('on')">${i + 1}</button>`).join('')}</div><div class="row mu tiny" style="justify-content:space-between;margin-top:4px"><span>très facile</span><span>maximum</span></div>`;

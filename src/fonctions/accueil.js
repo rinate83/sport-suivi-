@@ -241,7 +241,8 @@ function vHome() {
   const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'}` : tp && tp.express ? 'Aujourd’hui · journée chargée' : tp ? 'Prévue aujourd’hui' : nx ? 'Prochaine séance' : 'Aujourd’hui';
   const sub = doneToday.length ? todayDone(doneToday) : nx ? `${esc(nx.s.nom)}` : 'Une séance adaptée à votre temps et votre matériel';
   const meta = !doneToday.length && nx ? `${SPORTS[nx.s.sport].ic} ${esc(sessDesc(nx.s))}` : '';
-  h += `<div class="card today min"><div class="t-k">${title}</div><div class="t-n">${sub}</div>${meta ? `<div class="t-m">${meta}</div>` : ''}
+  const art = decoArt(doneToday.length ? null : nx ? nx.s : null);
+  h += `<div class="card today min">${art}<div class="t-k">${title}</div><div class="t-n">${sub}</div>${meta ? `<div class="t-m">${meta}</div>` : ''}
     ${nx && !doneToday.length ? `<div class="t-p"><div class="pbar"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><span>${esc(nx.p.nom)} · ${nx.done}/${nx.total}${ph ? ' · ' + PH[ph.k][1] : ''}</span></div>` : ''}
     ${doneToday.length ? secondSession(doneToday, nx) : `${todayAlert(nx)}<button class="btn pri w today-go" onclick="${nx ? 'startAdapted()' : 'dayPlanSheet()'}">${ic('play')}${nx ? (r && r.mode !== 'go' ? 'Démarrer (adaptée)' : 'Démarrer') : 'Ma séance du jour'}</button>
     <div class="t-l">${nx ? `<button onclick="dayPlanSheet()">Autre</button><button onclick="startProgSession(1)">Express</button>` : `<button onclick="go('programmes')">Programmes</button>`}<button onclick="expressLog()">Déjà faite</button><button onclick="readyForm()">${r ? MODE[r.mode][0] + ' Forme' : 'Ma forme'}</button></div>`}</div>`;
@@ -253,6 +254,12 @@ function vHome() {
   if (N.length) h += N[0] + (N.length > 1 ? `<button class="notice-more" onclick="noticesSheet()">🔔 ${N.length - 1} autre${N.length > 2 ? 's' : ''} rappel${N.length > 2 ? 's' : ''} ›</button>` : '');
   if (!S.sessions.length) h += `<div class="mu small" style="text-align:center;margin-top:14px">Première fois ? Touchez <b>Ma séance du jour</b>, ou <b>+</b> pour noter une séance.</div>`;
   $('#view').innerHTML = h;
+}
+// image décorative de la carte du jour (style verre) : choisie selon le sport de la séance. Fichiers img/deco-*.
+function decoArt(sess) {
+  const sp = sess ? sess.sport : null, k = SPORTS[sp] ? SPORTS[sp].kind : null, txt = sess ? JSON.stringify(sess.items || '').toLowerCase() : '';
+  const f = !sess ? 'casque' : /kettle|swing|goblet/.test(txt) || sp === 'hiit' || sp === 'combat' ? 'kettlebell-peche' : sp === 'muscu' ? 'haltere' : sp === 'mobilite' ? 'ballons' : k === 'cardio' || ['course', 'velo', 'natation', 'marche', 'ergo'].includes(sp) ? 'chrono' : 'casque';
+  return `<img class="t-art${/haltere/.test(f) ? '' : ' r'}" src="img/deco-${f}.svg" alt="" width="200" height="100" decoding="async">`;
 }
 // tous les rappels possibles, du plus important au moins important (affichés un par un sur l’accueil)
 function homeNotices() {

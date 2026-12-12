@@ -405,7 +405,7 @@ await t('bannières Bogatyr (proverbes, mots, légendes)', () => {
 await t('couleurs de l’appli (thèmes)', () => {
   assert.ok(Object.keys(THEMES).length >= 6); Object.values(THEMES).forEach(t => assert.match(t.ac, /^#[0-9a-f]{6}$/));
   assert.equal(rgbOf('#22c55e'), '34,197,94'); themeApply('bleu'); assert.equal(BG.r, THEMES.bleu.bg); themeApply('vert');
-  assert.ok(/Turquoise/.test(themeCard()));
+  S().look = 'sombre'; assert.ok(/Turquoise/.test(themeCard())); S().look = 'verre'; assert.ok(/Effet de flou/.test(themeCard())); delete S().look;
 });
 await t('rappel de sauvegarde, effort en boutons, badges des héros', () => {
   const st = S(), sv = [st.sessions, st.lastBackup, st.bkSnooze];
