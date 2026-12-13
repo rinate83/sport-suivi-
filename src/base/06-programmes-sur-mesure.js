@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '14.7', APP_DATE = '2026-12-13';
+const APP_VERSION = '14.8', APP_DATE = '2026-12-13';
 const CHANGELOG = [
+  ['14.8', '13/12/2026', 'Nouveau casque Bogatyr, l’image de la marque : bulbe émeraude à nervures dorées, plumet pêche, bandeau doré serti de losanges émaillés, sourcils et nasal dorés, camail en mailles d’acier, avec un halo doré.'],
   ['14.7', '13/12/2026', 'Icônes 3D refaites avec un vrai contour net façon autocollant (trait extérieur + traits intérieurs), dessiné directement au rendu : plus lisibles, même en petit. Nouvelle flamme et flèches de « Refaire » corrigées.'],
   ['14.6', '13/12/2026', 'Icônes 3D : fin contour foncé pour mieux les distinguer du fond.'],
   ['14.5', '12/12/2026', 'Style Verre : les petits logos (tuiles, boutons, titres, onglets) deviennent 60 icônes en 3D faites sur mesure pour Bogatyr : haltère, chrono, flamme, éclair, vélo, trophée, calendrier, cœur, cible, boussole… Les phrases et notifications gardent leurs émojis.'],
