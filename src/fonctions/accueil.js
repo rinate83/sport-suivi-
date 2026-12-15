@@ -40,7 +40,7 @@ function landingShow(fromProfile) {
     ['🧑‍🏫', 'Mode coach', 'Votre coach suit vos séances et vous envoie votre programme.'],
     ['🔒', 'Privé par défaut', 'Pas de compte, pas de pub, pas de pistage. Sauvegarde en ligne chiffrée si vous le voulez.']];
   el.innerHTML = `<div class="land">
-    <div class="land-hero"><div class="land-objs" aria-hidden="true">${objArt('haltere-menthe', 'lo1')}${objArt('ballon', 'lo2')}${objArt('kettlebell-peche', 'lo3')}</div><div class="land-logo">${helmIcon(72)}${objArt('casque', 'land-cq')}</div><div class="land-brand land-wm">${WORDMARK}</div>
+    <div class="land-hero"><div class="land-objs" aria-hidden="true">${objArt('haltere-menthe', 'lo1')}${objArt('ballon', 'lo2')}${objArt('kettlebell-peche', 'lo3')}</div><div class="land-logo"><img class="land-logo-img" src="icons/logo.svg" alt="Bogatyr" draggable="false"></div><div class="land-brand land-wm">${WORDMARK}</div>
       <h1>${SLOGAN}</h1><p>${SUB}</p>
       <button class="btn pri land-cta" onclick="landStart()">Commencer gratuitement</button>
       ${!STANDALONE() && (IOS || ANDROID) ? `<button class="btn w" style="margin-top:8px" onclick="installGate()">📲 Installer sur mon ${IOS ? 'iPhone' : 'téléphone'}</button>` : ''}

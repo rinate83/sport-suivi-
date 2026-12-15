@@ -915,3 +915,7 @@ body.verre .nav button{color:#4b5a56}
 .chips .chip{padding-top:9px;padding-bottom:9px}
 /* rangées défilantes : un fondu à droite indique qu'il y a d'autres choix */
 .chips:not([style*="wrap"]){-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:24px}
+
+/* v15.1 : nouveau logo (casque ornemental) sur la première page */
+.land-logo .land-logo-img{display:block;width:170px;height:auto;margin:0 auto}
+body:not(.light) .land-logo .land-logo-img{filter:invert(1)}
