@@ -13,11 +13,12 @@ function vWods() {
   const L = WODS.filter(w => (!WN || w.niv === WN) && (WF === 'all' || (WF === 'ok' ? wodMatOk(w) : w.cat === WF)) && (!WQ || (w.n + ' ' + w.rx.join(' ')).toLowerCase().includes(WQ.toLowerCase())));
   const done = Object.keys(S.wods || {}).length;
   let h = `<h1 class="vt">🔥 WOD · Cross-training</h1><p class="mu small" style="margin:-4px 0 10px">${WODS.length} entraînements célèbres, chacun en 3 versions : officielle, allégée, débutant. ${done ? `${done} déjà réalisé${done > 1 ? 's' : ''}.` : ''}</p>
-    <input class="in" placeholder="Rechercher (Fran, Murph, tractions…)" value="${esc(WQ)}" oninput="WQ=this.value;clearTimeout(window.__wq);window.__wq=setTimeout(()=>{render();const i=$('#view input');i&&(i.focus(),i.setSelectionRange(99,99))},250)">
+    <input class="in" placeholder="Rechercher (Fran, Murph, tractions…)" value="${esc(WQ)}" oninput="WQ=this.value;clearTimeout(window.__wq);window.__wq=setTimeout(()=>{render();const i=$('#view input');i&&(i.focus({preventScroll:true}),i.setSelectionRange(99,99));const n=$('#wodN');n&&n.scrollIntoView({block:'center'})},250)">
     <div class="chips" style="flex-wrap:nowrap;overflow-x:auto;margin:10px 0">${F.map(([k, l]) => `<button class="chip ${WF === k ? 'on' : ''}" onclick="WF='${k}';render()">${l}</button>`).join('')}</div>
     <div class="chips" style="flex-wrap:nowrap;overflow-x:auto;margin:-2px 0 10px">${[[0, 'Tous niveaux'], [1, '● Débutant'], [2, '●● Intermédiaire'], [3, '●●● Confirmé'], [4, '●●●● Élite']].map(([k, l]) => `<button class="chip ${WN === k ? 'on' : ''}" onclick="WN=${k};render()">${l}</button>`).join('')}</div>`;
   const today_ = typeof wodOfDay === 'function' ? wodOfDay() : WODS[Math.floor(Date.now() / 864e5) % WODS.length];
-  if (WF === 'all' && !WQ) h += `<div class="card" style="border-color:rgba(249,115,22,.55);cursor:pointer" onclick="wodSheet('${today_.id}')"><div class="mu tiny">WOD DU JOUR</div><b style="font-size:20px">${WOD_TYPE[today_.type][0]} ${today_.n}</b><div class="mu small">${esc(today_.rx.slice(0, 3).join(' · '))}</div></div>`;
+  if (WQ || WF !== 'all' || WN) h += `<div class="mu small" id="wodN" style="margin:4px 2px 8px" aria-live="polite">${L.length} résultat${L.length > 1 ? 's' : ''}${WQ ? ` pour « ${esc(WQ)} »` : ''}</div>`;
+  if (WF === 'all' && !WQ) h += `<div class="card" style="border-color:rgba(249,115,22,.55);cursor:pointer" onclick="wodSheet('${today_.id}')"><div class="mu tiny">WOD DU JOUR</div><b style="font-size:20px">${WOD_TYPE[today_.type][0]} ${today_.n}</b><div class="mu small" style="line-height:1.5">${today_.rx.map(x => esc(x)).join('<br>')}</div></div>`;
   const cats = WF === 'all' || WF === 'ok' ? Object.keys(WOD_CAT) : [WF];
   cats.forEach(c => { const G = L.filter(w => w.cat === c); if (!G.length) return; h += `<h3 class="sec">${WOD_CAT[c][0]} ${WOD_CAT[c][1]}</h3>` + G.map(w => { const b = wodBest(w.id), r = wodRisk(w, 'rx');
     return `<button class="li" onclick="wodSheet('${w.id}')"><span class="em" style="font-size:22px">${WOD_TYPE[w.type][0]}</span><span class="t"><b>${w.n}${r ? ' ⚠️' : ''}</b><small>${WOD_TYPE[w.type][1]}${w.dur ? ' ' + w.dur + ' min' : w.cap ? ' · limite ' + w.cap + ' min' : ''} · ${'●'.repeat(w.niv)}${'○'.repeat(4 - w.niv)} · ${w.mat.map(m => WMAT[m]).join(', ')}${b ? ` · 🏅 ${wodRes(w, b)}` : ''}</small></span>${ic('right')}</button>`; }).join(''); });
@@ -29,9 +30,9 @@ function wodSheet(id, lv) {
   const w = WODS.find(x => x.id === id); if (!w) return; lv = lv || WLVL[id] || (S.easy ? 'deb' : 'sc'); WLVL[id] = lv;
   const r = wodRisk(w, lv), H = ((S.wods || {})[id] || []).slice().reverse(), b = wodBest(id);
   sheet(`<div class="mu tiny">${WOD_CAT[w.cat][0]} ${WOD_CAT[w.cat][1].toUpperCase()}</div><h2 style="margin-top:2px" class="fav-h">${w.n}${favBtn('wod', w.id)}</h2>
-    <div class="mu small">${WOD_TYPE[w.type][0]} ${WOD_TYPE[w.type][1]}${w.dur ? ' · ' + w.dur + ' min' : ''}${w.cap ? ' · limite ' + w.cap + ' min' : ''} · difficulté ${'●'.repeat(w.niv)}${'○'.repeat(4 - w.niv)}</div>
+    <div class="mu small">${WOD_TYPE[w.type][0]} ${WOD_TYPE[w.type][1]}${w.dur ? ' · ' + wodDurOf(w, lv) + ' min' : ''}${w.cap ? ' · limite ' + w.cap + ' min' : ''} · difficulté ${'●'.repeat(w.niv)}${'○'.repeat(4 - w.niv)}</div>
     <div class="seg" style="margin:12px 0">${Object.entries(WLV).map(([k, l]) => `<button class="${lv === k ? 'on' : ''}" onclick="wodSheet('${id}','${k}')">${l}</button>`).join('')}</div>
-    <div class="card" style="font-size:16px;line-height:1.7">${w[lv].map((x, i) => i === 0 && /:$/.test(x) ? `<b>${esc(x)}</b>` : `<div>• ${esc(x)}</div>`).join('')}</div>
+    <div class="card" style="font-size:16px;line-height:1.7">${wodLines(w, lv).map((x, i) => /:$/.test(x) || /^✏️/.test(x) ? `<b style="display:block">${esc(x)}</b>` : `<div>• ${esc(x)}</div>`).join('')}</div>
     ${r ? `<div class="tip" style="border-color:rgba(244,63,94,.55)">🛡️ ${r.z.includes('coeur') ? 'Effort très intense : uniquement avec l’accord de votre médecin.' : `Attention à votre ${r.z.map(z => (H_ZONES()[z] || z).toLowerCase()).join(', ')} : ${r.lvl >= 3 ? 'cette version sollicite une zone protégée, choisissez la version Débutant ou un autre WOD.' : 'prenez la version Débutant et arrêtez à la moindre douleur.'}`}</div>` : ''}
     ${(S.wodDefis || {})[id] ? `<div class="card" style="border-color:rgba(249,115,22,.6)"><b>🔥 Défi de ${esc(S.wodDefis[id].f)}</b><div class="small">Son score : <b>${wodRes(w, S.wodDefis[id].r)}</b>. À vous de le battre !</div></div>` : ''}
     ${w.tip ? `<p class="small mu" style="line-height:1.5">💡 ${esc(w.tip)}</p>` : ''}
@@ -45,21 +46,27 @@ function wodStart(id, lv, go) {
   const w = WODS.find(x => x.id === id); closeSheet();
   if (!go && !(S.wodSkip || {})[w.ladder ? 'ladder' : w.type]) return wodRules(w, lv);
   awakeOn();
-  const tot = w.type === 'amrap' ? w.dur * 60 : w.type === 'emom' ? w.dur * 60 : w.type === 'tabata' ? (w.rounds || 32) * 30 : w.type === 'time' ? (w.cap || 30) * 60 : 0;
+  const tot = w.type === 'amrap' ? wodDurOf(w, lv) * 60 : w.type === 'emom' ? wodDurOf(w, lv) * 60 : w.type === 'tabata' ? wodRoundsOf(w, lv) * 30 : w.type === 'time' ? (w.cap || 30) * 60 : 0;
   WT = { w, lv, tot, t0: 0, cd: 10, rounds: 0, run: true, okM: {}, reps: 0, repI: {} };
   let el = $('#wodT'); if (!el) { el = document.createElement('div'); el.id = 'wodT'; document.body.appendChild(el); } document.body.style.overflow = 'hidden';
   el.innerHTML = `<div class="wod-top"><b>${w.n}</b><span>${WLV[lv]}</span><button class="btn sm ghost" onclick="wodQuit()">${ic('x')}</button></div>
     <div class="wod-phase" id="wPh">Prêt ?</div><div class="wod-clock" id="wCl">10</div><div class="wod-sub" id="wSub"></div>
-    <div class="wod-moves">${w[lv].map(x => `<div>${esc(x)}</div>`).join('')}</div>
+    <div class="wod-moves">${wodLines(w, lv).map(x => `<div>${esc(x)}</div>`).join('')}</div>
     <div class="wod-btns">${w.type === 'emom' ? (w.ladder ? `<button class="btn pri" id="wOk" onclick="wodMin(1)">✅ Minute réussie</button><button class="btn dan" onclick="wodMin(0)">❌ Pas fini : j’arrête</button>` : `<button class="btn pri" id="wOk" onclick="wodMin(1)">✅ Minute réussie</button><button class="btn" id="wKo" onclick="wodMin(0)">❌ Ratée</button>`)
       : w.type === 'tabata' || w.type === 'max' ? `<button class="btn pri wod-plus" onclick="wodRep(1)">+1 répétition</button><button class="btn" onclick="wodRep(-1)">−1</button>`
       : `<button class="btn" onclick="WT.rounds++;haptic(15);wodUi()">+1 tour</button>`}</div>
-    <div class="wod-btns" style="margin-top:8px"><span></span><button class="btn ${w.type === 'time' ? 'pri' : 'ghost'}" id="wEnd" onclick="wodFinish()">${w.type === 'time' ? '🏁 Terminé' : '■ Arrêter'}</button></div>`;
+    <div class="wod-btns" style="margin-top:8px"><button class="btn" id="wPause" onclick="wodPause()" aria-label="Mettre en pause">⏸ Pause</button><button class="btn ${w.type === 'time' ? 'pri' : 'ghost'}" id="wEnd" onclick="wodFinish()">${w.type === 'time' ? '🏁 Terminé' : '■ Arrêter'}</button></div>`;
   if (S.voice !== false) say(`${w.n}. Départ dans 10 secondes.`);
   WT.iv = setInterval(wodTick, 250); wodUi();
 }
+// pause : le chrono s'arrête (et le compte à rebours aussi), on repart exactement où on en était
+function wodPause() {
+  if (!WT) return; const b = $('#wPause');
+  if (!WT.paused) { WT.paused = Date.now(); if (b) b.textContent = '▶ Reprendre'; $('#wPh') && ($('#wPh').textContent = '⏸ En pause'); $('#wodT').classList.add('paused'); }
+  else { const d = Date.now() - WT.paused; if (WT.t0) WT.t0 += d; if (WT.cdT) WT.cdT += d; WT.paused = 0; if (b) b.textContent = '⏸ Pause'; $('#wodT').classList.remove('paused'); wodUi(); }
+}
 function wodTick() {
-  if (!WT) return; const now = Date.now();
+  if (!WT || WT.paused) return; const now = Date.now();
   if (WT.cd > 0) { if (!WT.cdT) WT.cdT = now; const left = 10 - Math.floor((now - WT.cdT) / 1000); if (left !== WT.cd) { WT.cd = left; if (left <= 3 && left > 0) beep(660, 120); if (left <= 0) { WT.t0 = now; beep(990, 400); if (S.voice !== false) say('Go !'); } } return wodUi(); }
   const el = (now - WT.t0) / 1000, w = WT.w, s = Math.floor(el);
   if (s !== WT.last) { WT.last = s;
@@ -76,16 +83,16 @@ function wodUi() {
   const el = (Date.now() - WT.t0) / 1000;
   if (w.type === 'time') { set('wPh', 'Pour le temps'); set('wCl', fmtClock(el)); set('wSub', `Limite ${w.cap} min${WT.rounds ? ' · ' + WT.rounds + ' tour(s)' : ''}`); }
   else if (w.type === 'amrap') { set('wPh', 'AMRAP · temps restant'); set('wCl', fmtClock(WT.tot - el)); set('wSub', `${WT.rounds} tour(s) terminés`); }
-  else if (w.type === 'emom') { const m = Math.floor(el / 60) + 1, st = WT.okM[m], nOk = Object.values(WT.okM).filter(x => x === 1).length; set('wPh', `Minute ${m} / ${w.dur}${w.ladder ? ` · ${w.id === 'hsquat' ? 2 * m : m} répétitions` : ''}`); set('wCl', fmtClock(60 - el % 60));
+  else if (w.type === 'emom') { const m = Math.floor(el / 60) + 1, st = WT.okM[m], nOk = Object.values(WT.okM).filter(x => x === 1).length; set('wPh', `Minute ${m} / ${wodDurOf(w, WT.lv)}${w.ladder ? ` · ${w.id === 'hsquat' && WT.lv === 'rx' ? 2 * m : m} répétitions` : ''}`); set('wCl', fmtClock(60 - el % 60));
     set('wSub', `${st === 1 ? '✅ Réussie : repos jusqu’au top' : st === 0 ? '❌ Ratée : repartez au prochain top' : 'Faites vos répétitions puis touchez ✅'} · ${nOk} réussie${nOk > 1 ? 's' : ''}`);
     const ok = $('#wOk'), ko = $('#wKo'); if (ok) ok.disabled = st !== undefined; if (ko) ko.disabled = st !== undefined; $('#wodT').classList.toggle('rest', st === 1); }
-  else if (w.type === 'tabata') { const i = Math.floor(el / 30), ph = el % 30, work = ph < 20; WT.curI = i; set('wPh', `${work ? '💥 EFFORT' : '😮‍💨 REPOS'} · intervalle ${i + 1} / ${w.rounds || 32} · ${WT.repI[i] || 0} rép. · total ${WT.reps}`); set('wCl', Math.ceil(work ? 20 - ph : 30 - ph)); const mv = (w[WT.lv] || []).filter(x => /^\d+ ×|^8 ×/.test(x)); set('wSub', mv.length ? esc(mv[Math.floor(i / 8) % mv.length]) : ''); $('#wodT').classList.toggle('rest', !work); }
+  else if (w.type === 'tabata') { const i = Math.floor(el / 30), ph = el % 30, work = ph < 20; WT.curI = i; set('wPh', `${work ? '💥 EFFORT' : '😮‍💨 REPOS'} · intervalle ${i + 1} / ${wodRoundsOf(w, WT.lv)} · ${WT.repI[i] || 0} rép. · total ${WT.reps}`); set('wCl', Math.ceil(work ? 20 - ph : 30 - ph)); const mv = (w[WT.lv] || []).filter(x => /^\d+ ×|^8 ×/.test(x)); set('wSub', mv.length ? esc(mv[Math.floor(i / 8) % mv.length]) : ''); $('#wodT').classList.toggle('rest', !work); }
   else { set('wPh', 'Chrono'); set('wCl', fmtClock(el)); set('wSub', `${WT.reps} répétition${WT.reps > 1 ? 's' : ''} comptée${WT.reps > 1 ? 's' : ''}`); }
 }
-function wodQuit() { if (WT && WT.t0 && !confirm('Quitter sans enregistrer ?')) return; wodClose(); }
+async function wodQuit() { if (WT && WT.t0 && !await ask('Quitter sans enregistrer ?')) return; wodClose(); }
 function wodClose() { if (WT) clearInterval(WT.iv); const e = $('#wodT'); if (e) e.remove(); document.body.style.overflow = ''; if (!S.awakeAll) awakeOff(); WT = null; }
 function wodFinish() {
-  if (!WT) return; const w = WT.w, lv = WT.lv, sec = WT.t0 ? Math.round((Date.now() - WT.t0) / 1000) : 0, capHit = w.type === 'time' && WT.done, rounds = WT.rounds, okM = WT.okM, reps = WT.reps, fail = WT.fail, done = !!WT.done; wodClose(); wodLog(w.id, lv, { sec, capHit, rounds, okM, reps, fail, done, timed: true });
+  if (!WT) return; if (WT.paused) { const d = Date.now() - WT.paused; if (WT.t0) WT.t0 += d; WT.paused = 0; } const w = WT.w, lv = WT.lv, sec = WT.t0 ? Math.round((Date.now() - WT.t0) / 1000) : 0, capHit = w.type === 'time' && WT.done, rounds = WT.rounds, okM = WT.okM, reps = WT.reps, fail = WT.fail, done = !!WT.done; wodClose(); wodLog(w.id, lv, { sec, capHit, rounds, okM, reps, fail, done, timed: true });
 }
 function wodLog(id, lv, o = {}) {
   const w = WODS.find(x => x.id === id), sec = o.sec || 0;
@@ -98,6 +105,8 @@ function wodLog(id, lv, o = {}) {
     <label class="f">Note (charges, adaptations…)<input class="in" id="wNo" maxlength="120"></label>
     <button class="btn pri w" style="margin-top:10px" onclick="wodSave('${id}','${lv}',${sec},${o.capHit ? 1 : 0})">Enregistrer</button>`);
 }
+// durée enregistrée = temps réellement passé (chrono), sinon le temps noté, sinon la durée prévue du WOD (score saisi à la main)
+function wodDur(w, r, sec) { const t = sec || (w.type === 'time' && r.sec) || (wodDurOf(w, r.lv) || w.cap || 15) * 60; return Math.max(1, Math.round(t / 60)); }
 function wodSave(id, lv, sec, cap) {
   const w = WODS.find(x => x.id === id), g = s => +(($('#' + s) || {}).value || 0), r = { date: today(), lv };
   if (w.type === 'time') { if (cap) { r.cap = 1; r.v = g('wV'); r.sec = w.cap * 60; } else { r.sec = g('wM') * 60 + g('wS'); if (!r.sec) return toast('Indiquez votre temps'); } }
@@ -105,7 +114,7 @@ function wodSave(id, lv, sec, cap) {
   else { r.v = g('wV'); if (!r.v) return toast('Indiquez votre score'); }
   const prev = wodBest(id); S.wods = S.wods || {}; (S.wods[id] = S.wods[id] || []).push(r);
   const pr = !prev || wodBest(id) === r; const note = ($('#wNo') || {}).value || '';
-  closeSheet(); addSession({ id: uid(), date: today(), sport: 'hiit', nom: `WOD ${w.n} · ${lv === 'rx' ? 'Rx' : lv === 'sc' ? 'allégé' : 'débutant'}`, dur: Math.max(5, Math.round((sec || (w.dur || w.cap || 15) * 60) / 60)), rpe: g('wE') || 8, notes: `${wodRes(w, r)}${note ? ' · ' + note : ''}`, wod: id });
+  closeSheet(); addSession({ id: uid(), date: today(), sport: 'hiit', nom: `WOD ${w.n} · ${lv === 'rx' ? 'Rx' : lv === 'sc' ? 'allégé' : 'débutant'}`, dur: wodDur(w, r, sec), ...(sec ? { sec } : w.type === 'time' && r.sec ? { sec: r.sec } : {}), rpe: g('wE') || 8, notes: `${wodRes(w, r)}${note ? ' · ' + note : ''}`, wod: id });
   if (pr && prev) setTimeout(() => toast(`🏅 Nouveau record sur ${w.n} !`, 4000), 800);
   const dF = (S.wodDefis || {})[id]; if (dF) { const won = w.type === 'time' ? (!r.cap && (dF.r.cap || r.sec < dF.r.sec)) : (r.v || 0) > (dF.r.v || 0); setTimeout(() => toast(won ? `🏆 Vous avez battu ${dF.f} sur ${w.n} !` : `${dF.f} garde l’avantage… la revanche ?`, 4500), 1600); }
 }
@@ -113,7 +122,7 @@ function wodRules(w, lv) {
   const k = w.ladder ? 'ladder' : w.type, R0 = WOD_RULES[k] || WOD_RULES.time;
   sheet(`<h2>${R0[0]}</h2><p class="mu small" style="margin-top:-4px">${esc(w.n)} · ${WLV[lv]}</p>
     <ol class="wod-rules">${R0[1].map(x => `<li>${x}</li>`).join('')}</ol>
-    <div class="card small"><b>Au programme</b>${w[lv].map(x => `<div>${esc(x)}</div>`).join('')}</div>
+    <div class="card small"><b>Au programme</b>${wodLines(w, lv).map(x => `<div>${esc(x)}</div>`).join('')}</div>
     <label class="row" style="gap:10px;margin:10px 0"><input type="checkbox" id="wRs"><span class="small">Je connais ce format, ne plus afficher</span></label>
     <button class="btn pri w" style="font-size:17px;padding:15px" onclick="if($('#wRs').checked){S.wodSkip=S.wodSkip||{};S.wodSkip['${k}']=1;save()}wodStart('${w.id}','${lv}',1)">▶ C’est parti (départ dans 10 s)</button>`);
 }
@@ -142,11 +151,18 @@ async function wodChallenge(sid, wid) {
   const s = sid && S.sessions.find(x => x.id === sid), id = wid || (s && s.wod), w = WODS.find(x => x.id === id); if (!w) return;
   const r = ((S.wods || {})[id] || []).slice(-1)[0], b = wodBest(id), best = b || r;
   const url = appUrl() + '#w=' + await pack({ i: id, f: S.profile.prenom || SO().pseudo || '', r: best ? { lv: best.lv, sec: best.sec, rounds: best.rounds, reps: best.reps, v: best.v, cap: best.cap } : null });
-  closeSheet(); sendShare({ url, text: `🔥 Défi Bogatyr : ${w.n} ! ${best ? `Mon score : ${wodRes(w, best)}. ` : ''}À toi de battre ça 💪` });
+  closeSheet(); sendShare({ url, text: `🔥 Défi Bogatyr : ${w.n} ! ${best ? `Mon score : ${wodRes(w, best)}. ` : ''}À vous de battre ça 💪` });
 }
+// ---------- lignes d'un niveau : toujours la fiche complète ----------
+// Quand un niveau n'est décrit que par ses adaptations (« Pompes genoux »), on affiche l'adaptation puis la liste complète à faire.
+function wodLines(w, lv) {
+  const L = w[lv] || w.rx; if (lv === 'rx' || L.length > 1 || w.rx.length < 2 || /·/.test(L[0])) return L;
+  return [`✏️ Version ${lv === 'sc' ? 'allégée' : 'débutant'} : ${L[0]}`, 'À faire (en appliquant cette adaptation) :', ...w.rx];
+}
+const wodDurOf = (w, lv) => (w.dl && w.dl[lv]) || w.dur, wodRoundsOf = (w, lv) => (w.rl && w.rl[lv]) || w.rounds || 32;
 // ---------- WOD du jour compatible avec le profil ----------
 function wodOfDay() {
-  const d = Math.floor(Date.now() / 864e5), L = WODS.filter(w => !wodRisk(w, 'deb') && !wodRisk(w, 'sc'));
+  const d = Math.floor(Date.now() / 864e5), L = WODS.filter(w => !wodRisk(w, 'deb') && !wodRisk(w, 'sc') && wodMatOk(w));
   const pool = L.length ? L : WODS; return pool[d % pool.length];
 }
 // ---------- Badges des héros (bogatyrs) ----------

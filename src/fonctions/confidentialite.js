@@ -42,7 +42,7 @@ async function privRevokeRaw(k) {
 }
 async function privRevoke(k) {
   const n = (PRIV_KINDS.find(x => x[0] === k) || [])[1] || k;
-  if (!confirm(`Retirer votre accord pour « ${n} » ? La fonction sera arrêtée et vos données correspondantes effacées du serveur.`)) return;
+  if (!await ask(`Retirer votre accord pour « ${n} » ? La fonction sera arrêtée et vos données correspondantes effacées du serveur.`)) return;
   toast('Effacement en cours…'); await privRevokeRaw(k); save(); closeSheet(); render(); toast('✅ Accord retiré, données effacées');
 }
 function errLog(msg, src) {

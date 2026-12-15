@@ -27,10 +27,13 @@ window.addEventListener('popstate', () => {
     const [sel, e] = t;
     if (sel === '.rankup') e.remove();
     else if (sel === '#sheetBg') closeSheet();
-    else if (sel === '#guide') { if (confirm('Arrêter la séance guidée ?')) guideEnd(); }
-    else if (sel === '#live') { if (TS) { if (confirm('Quitter le test ?')) endTest(); } else quitLive(); }
+    else if (sel === '#guide') { ask('Arrêter la séance guidée ?', { ok: 'Arrêter' }).then(o => { if (o) guideEnd(); }); }
+    else if (sel === '#live') { if (TS) { ask('Quitter le test ?', { ok: 'Quitter' }).then(o => { if (o) endTest(); }); } else quitLive(); }
     NAVB.open = false; if (document.querySelector(OVERLAY)) { history.pushState({ m: 1 }, ''); NAVB.open = true; }
     return;
   }
-  if (route.v !== 'home') { go(route.v === 'sport' ? 'sports' : 'home'); if (route.v !== 'home') history.pushState({ r: 1 }, ''); }
+  if (RSTACK.length) { const r = RSTACK.pop(); go(r.v, Object.assign({}, r, { _back: 1 })); }
+  else if (route.v !== 'home') go('home', { _back: 1 });
 });
+// Échap : ferme la feuille ouverte (au lieu de seulement vider la recherche)
+document.addEventListener('keydown', e => { if (e.key !== 'Escape' || document.getElementById('askBg')) return; if (document.getElementById('sheetBg')) { e.preventDefault(); e.stopPropagation(); closeSheet(); } }, true);

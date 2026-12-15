@@ -48,7 +48,7 @@ function pushPlan() {
 }
 async function pushOn() {
   if (!SRV()) return toast('Indiquez d’abord l’adresse du serveur');
-  if (!consentOk('push')) return;
+  if (!(await consentOk('push'))) return;
   if (!pushOk()) return toast(IOS ? 'Sur iPhone, installez d’abord l’appli sur l’écran d’accueil (Partager › Sur l’écran d’accueil), puis ouvrez-la depuis l’icône.' : 'Ce navigateur ne gère pas les notifications', 6000);
   try {
     if (await Notification.requestPermission() !== 'granted') return toast('Notifications refusées : autorisez-les dans les réglages du téléphone', 5000);
@@ -107,7 +107,7 @@ async function syncDown(code) {
     const { sid, key } = await syncKeys(code), r = await srv('/sync/' + sid); if (r.status === 404) return toast('Aucune sauvegarde pour ce code (vérifiez l’adresse du serveur et le code)', 5000);
     let o; try { o = await unseal(await r.arrayBuffer(), key); } catch (e) { return toast('Code incorrect : impossible de déchiffrer'); }
     if (!o || o.v !== 3) return toast('Sauvegarde illisible');
-    if (S.sessions.length && !confirm(`Remplacer les données de ce téléphone (${S.sessions.length} séances) par la sauvegarde en ligne (${(o.sessions || []).length} séances, ${fmtDate(new Date(+r.headers.get('X-Stamp') || Date.now()).toISOString().slice(0, 10), { day: 'numeric', month: 'long' })}) ?`)) return;
+    if (S.sessions.length && !await ask(`Remplacer les données de ce téléphone (${S.sessions.length} séances) par la sauvegarde en ligne (${(o.sessions || []).length} séances, ${fmtDate(new Date(+r.headers.get('X-Stamp') || Date.now()).toISOString().slice(0, 10), { day: 'numeric', month: 'long' })}) ?`)) return;
     try { await svPut('avant-restauration', JSON.stringify(S)); } catch (e) {}
     const keep = { server: S.server, devId: devId(), pushId: S.pushId, pushOn: S.pushOn };
     const trk = o._trk || {}; delete o._trk; for (const [k, v] of Object.entries(trk)) { try { await idbPut(k, v); } catch (e) {} }
@@ -120,9 +120,9 @@ function syncNewerCard() {
   return `<div class="card" style="border-color:rgba(56,189,248,.55)"><b>☁️ Version plus récente sur un autre appareil</b><div class="mu small">Enregistrée le ${new Date(m.t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</div>
     <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="syncDown()">Récupérer</button><button class="btn ghost" onclick="SYNC.newer=null;S.syncT=${m.t};save();render()">Garder ce téléphone</button></div></div>`;
 }
-function syncCreate() {
+async function syncCreate() {
   if (!SRV()) return toast('Indiquez d’abord l’adresse du serveur');
-  if (!consentOk('sync')) return;
+  if (!(await consentOk('sync'))) return;
   const c = newCode(); S.syncCode = c; save();
   sheet(`<h2>🔐 Votre code secret</h2><p class="small" style="line-height:1.5">Ce code chiffre vos données <b>sur le téléphone</b> avant l’envoi : le serveur ne reçoit que des données illisibles. <b>Notez-le</b> (gestionnaire de mots de passe, papier) : sans lui, personne, pas même vous, ne pourra les récupérer.</p>
     <div class="card" style="text-align:center;font:800 20px ui-monospace,monospace;letter-spacing:.06em;user-select:all">${c}</div>
@@ -184,7 +184,7 @@ function socForm() {
 function socEdit() { sheet(`<h2>🏆 Mon profil de classement</h2>${socForm()}`); }
 async function socSave() {
   const p = ($('#soP') || {}).value || ''; if (p.trim().length < 2) return toast('Pseudo trop court');
-  if (!consentOk('social')) return;
+  if (!(await consentOk('social'))) return;
   S.social = S.social || {}; S.social.av = ($('[data-av].on') || {}).dataset?.av || '💪'; S.social.pub = !!($('#soPub') || {}).checked;
   try { await socEnsure(p.trim()); closeSheet(); TOP = null; toast('✅ Profil enregistré'); render(); } catch (e) { toast('⚠️ ' + e.message, 4000); }
 }
@@ -196,16 +196,16 @@ async function grpCreate() {
 }
 async function grpJoin(code) {
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 6) return toast('Le code fait 6 caractères');
-  try { if (!SO().uid) { if (!consentOk('social')) return; await socEnsure(null, true); }
+  try { if (!SO().uid) { if (!(await consentOk('social'))) return; await socEnsure(null, true); }
     const r = await api(`/grp/${code}/join`, auth()); S.social.groups = [...(SO().groups || []).filter(g => g.code !== code), { code, n: r.n }]; save(); progT = 'amis'; SOCT = 'grp'; go('sports'); toast(`👥 Bienvenue dans « ${r.n} »`); } catch (e) { toast('⚠️ ' + e.message, 4000); }
 }
-async function grpLeave(code) { if (!confirm('Quitter ce groupe ?')) return; try { await api(`/grp/${code}/leave`, auth()); } catch (e) {} S.social.groups = SO().groups.filter(g => g.code !== code); delete GVIEW[code]; save(); render(); }
+async function grpLeave(code) { if (!await ask('Quitter ce groupe ?')) return; try { await api(`/grp/${code}/leave`, auth()); } catch (e) {} S.social.groups = SO().groups.filter(g => g.code !== code); delete GVIEW[code]; save(); render(); }
 function grpInvite(code) {
   const url = `${location.origin}${location.pathname}?g=${code}`, t = `Rejoins mon groupe Bogatyr ! Code : ${code}`;
   if (navigator.share) navigator.share({ title: 'Bogatyr', text: t, url }).catch(() => {}); else copyTxt(t + ' ' + url, 'Invitation copiée : ' + code);
 }
 async function socDelete() {
-  if (!confirm('Supprimer votre pseudo, vos groupes et votre place au classement sur le serveur ?')) return;
+  if (!await ask('Supprimer votre pseudo, vos groupes et votre place au classement sur le serveur ?')) return;
   try { if (S.myCoach) await api(`/coach/${S.myCoach.id}/leave`, auth()); await api('/me', auth(), 'DELETE'); } catch (e) {} delete S.social; delete S.myCoach; delete S.coach; save(); TOP = null; GVIEW = {}; render(); toast('Profil de classement supprimé');
 }
 async function coachKey(k) {
@@ -231,7 +231,7 @@ function coachJoinForm(code) {
     <button class="btn pri w" style="margin-top:10px" onclick="coachJoin('${code}')">Rejoindre et partager</button>`);
 }
 async function coachJoin(code) {
-  if (!consentOk('coach')) return; const [, id, k] = code.match(CODE_RE), share = {}; $$('[data-sh]').forEach(i => share[i.dataset.sh] = i.checked);
+  if (!(await consentOk('coach'))) return; const [, id, k] = code.match(CODE_RE), share = {}; $$('[data-sh]').forEach(i => share[i.dataset.sh] = i.checked);
   try { if (!SO().uid) await socEnsure(null, true); const r = await api(`/coach/${id}/join`, auth());
     S.myCoach = { id, k, n: r.n, share, name: ($('#cNm') || {}).value.trim() || SO().pseudo }; save(); closeSheet(); await coachShare(1); render(); toast(`✅ Vous êtes suivi par ${r.n}`); } catch (e) { toast('⚠️ ' + e.message, 4000); }
 }
@@ -250,7 +250,7 @@ async function coachShare(now, manual) {
   const go_ = async () => { try { await cPut(`/coach/${M.id}/data`, coachPayload(), M.k); M.sent = Date.now(); save(); if (manual) { toast('✅ Partagé avec votre coach'); render(); } } catch (e) { if (manual) toast('⚠️ ' + e.message, 4000); } };
   if (now) return go_(); CSH_T = setTimeout(go_, 30000);
 }
-async function coachQuit() { if (!confirm('Ne plus être suivi par ce coach ? Vos données partagées seront effacées du serveur.')) return; try { await api(`/coach/${S.myCoach.id}/leave`, auth()); } catch (e) {} delete S.myCoach; save(); render(); }
+async function coachQuit() { if (!await ask('Ne plus être suivi par ce coach ? Vos données partagées seront effacées du serveur.')) return; try { await api(`/coach/${S.myCoach.id}/leave`, auth()); } catch (e) {} delete S.myCoach; save(); render(); }
 async function coachMsgCheck() { const M = S.myCoach; if (!M || !SRV()) return; try { const m = await cGet(`/coach/${M.id}/msg`, M.k); if (m && m._t > (M.seen || 0)) { CMSG = m; if (route.v === 'home') render(); } } catch (e) {} }
 function coachMsgCard() {
   const m = CMSG; if (!m || !S.myCoach) return ''; const p = m.pid && PROGRAMS.find(x => x.id === m.pid);
@@ -276,7 +276,7 @@ function vCoach() {
       h += `<div class="grid3" style="margin:10px 0"><div class="card" style="text-align:center;margin:0"><b style="font-size:22px">${rows.length}</b><div class="mu tiny">clients</div></div><div class="card" style="text-align:center;margin:0"><b style="font-size:22px;color:var(--ac2)">${act}</b><div class="mu tiny">actifs cette semaine</div></div><div class="card" style="text-align:center;margin:0"><b style="font-size:22px;color:#f59e0b">${rows.filter(r => coachAlert(r.d) >= 2).length}</b><div class="mu tiny">à surveiller</div></div></div>`;
       h += rows.map(({ c, d }) => coachRow(c, d)).join('');
     }
-    h += `<div class="mu tiny" style="text-align:center;margin:16px 0"><a onclick="CLIST=null;CDATA={};render()">Actualiser</a> · <a onclick="if(confirm('Fermer votre espace coach sur ce téléphone ? (vos clients restent inscrits)')){delete S.coach;save();render()}">Fermer l’espace sur ce téléphone</a></div>`;
+    h += `<div class="mu tiny" style="text-align:center;margin:16px 0"><a onclick="CLIST=null;CDATA={};render()">Actualiser</a> · <a onclick="ask('Fermer votre espace coach sur ce téléphone ? (vos clients restent inscrits)').then(o=>{if(o){delete S.coach;save();render()}})">Fermer l’espace sur ce téléphone</a></div>`;
   }
   $('#view').innerHTML = h;
 }
@@ -290,7 +290,7 @@ function coachRow(c, d) {
 }
 async function coachCreate() {
   const n = ($('#coN') || {}).value.trim(); if (n.length < 2) return toast('Indiquez un nom');
-  if (!consentOk('social')) return;
+  if (!(await consentOk('social'))) return;
   try { if (!SO().uid) await socEnsure(n, true); const r = await api('/coach', { ...auth(), name: n }); S.coach = { space: { id: r.id, k: [...crypto.getRandomValues(new Uint8Array(20))].map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join(''), n } }; save(); CLIST = []; render(); coachInvite(); } catch (e) { toast('⚠️ ' + e.message, 4000); }
 }
 function coachInvite() {
@@ -326,7 +326,7 @@ async function coachSend(id) {
   if (!o.pid && !o.note) return toast('Choisissez un programme ou écrivez un message');
   try { await cPut(`/coach/${C.id}/msg`, o, C.k, { 'X-Member': id }); closeSheet(); toast('✅ Envoyé'); CLIST = null; render(); } catch (e) { toast('⚠️ ' + e.message, 4000); }
 }
-async function coachRemove(id) { if (!confirm('Retirer ce client de votre espace ? Ses données partagées seront effacées.')) return; try { await api(`/coach/${S.coach.space.id}/leave`, { ...auth(), member: id }); } catch (e) {} closeSheet(); CLIST = null; render(); }
+async function coachRemove(id) { if (!await ask('Retirer ce client de votre espace ? Ses données partagées seront effacées.')) return; try { await api(`/coach/${S.coach.space.id}/leave`, { ...auth(), member: id }); } catch (e) {} closeSheet(); CLIST = null; render(); }
 // ---------- section Profil : amis et coach ----------
 function socialSection() {
   const O = SO();
@@ -338,7 +338,7 @@ function socialSection() {
 function inviteLinks() {
   const q = new URLSearchParams(location.search), g = q.get('g'), c = q.get('coach'); if (!g && !c) return;
   history.replaceState(null, '', location.pathname);
-  setTimeout(() => { if (g && confirm(`Rejoindre le groupe d’amis ${g.toUpperCase()} ?`)) grpJoin(g); if (c) coachJoinForm(c); }, 1200);
+  setTimeout(async () => { if (g && await ask(`Rejoindre le groupe d’amis ${g.toUpperCase()} ?`)) grpJoin(g); if (c) coachJoinForm(c); }, 1200);
 }
 function copyTxt(t, ok) { try { navigator.clipboard.writeText(t).then(() => toast(ok, 3500), () => sheet(`<h2>Copiez ce texte</h2><textarea class="in" rows="4" readonly onclick="this.select()">${esc(t)}</textarea>`)); } catch (e) { sheet(`<h2>Copiez ce texte</h2><textarea class="in" rows="4" readonly>${esc(t)}</textarea>`); } }
 function shareSheet(id) {
@@ -399,7 +399,7 @@ async function shareImage(id) {
   g.textAlign = 'left';
   // pied
   g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(60, 1130, W_ - 120, 2);
-  g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText('Bogatyr', 70, 1205); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText('Le coach qui s’adapte à ton corps', 70, 1250);
+  g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText('Bogatyr', 70, 1205); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText('Le coach qui s’adapte à votre corps', 70, 1250);
   const r = rankOf(); g.textAlign = 'right'; g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText(`${r.r.ic} ${r.r.n}`, W_ - 70, 1205); if (streak() > 1) { g.fillStyle = '#fb923c'; g.font = F(28, 700); g.fillText(`🔥 ${streak()} jours de suite`, W_ - 70, 1250); } g.textAlign = 'left';
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   const file = new File([blob], `bogatyr-${s.date}.png`, { type: 'image/png' });
@@ -505,7 +505,7 @@ function aiWeekCard() {
 /* modération : signaler un pseudo insultant ou inapproprié (3 signalements = pseudo remplacé automatiquement) */
 async function socReport(id, p) {
   if (!SO().uid) return toast('Créez votre profil de classement pour pouvoir signaler');
-  if (!confirm(`Signaler « ${p} » comme insultant ou inapproprié ?\nÀ partir de 3 signalements, le pseudo est remplacé automatiquement.`)) return;
+  if (!await ask(`Signaler « ${p} » comme insultant ou inapproprié ?\nÀ partir de 3 signalements, le pseudo est remplacé automatiquement.`)) return;
   try { await api('/report', { ...auth(), t: id }); toast('Merci, signalement envoyé'); } catch (e) { toast('⚠️ ' + e.message); }
 }
 // ---- conseils automatiques (règles simples, sans IA)
@@ -535,7 +535,7 @@ function aiSaveCfg() {
   toast(c.key ? '🤖 Clé enregistrée sur cet appareil' : 'Clé supprimée'); openCoach();
 }
 async function aiCall(system, user, json, hist) {
-  const c = aiCfg(); if (!c.key) throw new Error('Aucune clé IA'); if (!consentOk('ai')) throw new Error('Accord nécessaire pour utiliser le coach IA');
+  const c = aiCfg(); if (!c.key) throw new Error('Aucune clé IA'); if (!(await consentOk('ai'))) throw new Error('Accord nécessaire pour utiliser le coach IA');
   const H = (hist || []).slice(-12);
   if ((c.prov || 'gemini') === 'gemini') {
     const models = c.model ? [c.model] : ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']; /* « latest » = toujours le dernier modèle Flash de Google */

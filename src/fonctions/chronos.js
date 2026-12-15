@@ -36,9 +36,9 @@ function guideSheet() {
     ${GUIDES.map(g => `<button class="li" onclick="guideStart('${g.id}')"><span class="em">${g.ic}</span><span class="t"><b>${g.n}</b><small>${g.d}${g.run && V ? ` · rapide à ${pace(60 / (V * g.run))}/km` : ''} · ${Math.round((g.wu + g.cd + g.k * (g.w + g.r)) / 60)} min</small></span>${ic('play')}</button>`).join('')}
     <details class="card"><summary><b>✍️ Personnalisé</b></summary><div class="grid3" style="margin-top:8px"><label class="f">Effort (s)<input class="in" type="number" id="gw" value="40"></label><label class="f">Repos (s)<input class="in" type="number" id="gr" value="20"></label><label class="f">Tours<input class="in" type="number" id="gk" value="8"></label></div><button class="btn pri w" onclick="guideStart('perso')">${ic('play')}Lancer</button></details>`);
 }
-function guideStart(id) {
+async function guideStart(id) {
   let g = GUIDES.find(x => x.id === id); if (id === 'perso') g = { id, n: 'Intervalles perso', ic: '✍️', sp: 'hiit', w: +$('#gw').value || 40, r: +$('#gr').value || 20, k: +$('#gk').value || 8, wu: 120, cd: 60 };
-  const gr = guideRisk(g); if (gr && !confirm('⚠️ ' + gr + '\n\nLancer quand même ?')) return;
+  const gr = guideRisk(g); if (gr && !await ask('⚠️ ' + gr + '\n\nLancer quand même ?')) return;
   const V = (S.tests.findLast ? S.tests.findLast(x => x.info && x.info.vma) : null), pc = g.run && V ? ` · allure <b>${pace(60 / (V.info.vma * g.run))}</b> au km` : '', cd = (v) => g.cad ? ` · cadence <b>${v}</b> ${g.cad[2]}` : '';
   const tot = g.wu + g.k * g.w + (g.k - 1) * (g.r || 0) + g.cd, phs = [['wu', g.wu], ...Array.from({ length: g.k }, (_, i) => [['w', g.w], ...(g.r && i < g.k - 1 ? [['r', g.r]] : [])]).flat(), ['cd', g.cd]];
   briefSheet(`${g.ic} ${g.n} · ≈ ${Math.round(tot / 60)} min`, [['🚶', `<b>Échauffement : ${restTxt(g.wu)}</b> tranquille`], ['🔥', `<b>Effort : ${restTxt(g.w)}</b>${g.sp === 'hiit' ? ' à fond' : ' soutenu'}${pc}${cd(g.cad && g.cad[0])}`], ...(g.r ? [['😮‍💨', `<b>Récup : ${restTxt(g.r)}</b> facile${cd(g.cad && g.cad[1])}`]] : []), ['🔁', `<b>${g.k} fois</b>, puis ${restTxt(g.cd)} de retour au calme`]], profSvg(phs), () => guideRun(g));
@@ -64,7 +64,7 @@ function guideTick() {
 }
 function guideDraw() {
   const el = $('#guide'); if (!el || !GD) return; const [n, d, t] = GD.ph[GD.i], r = Math.max(0, (GD.end - Date.now()) / 1000), nx = GD.ph[GD.i + 1];
-  el.className = 'guide ' + t; el.innerHTML = `<div class="gtop"><button class="btn sm ghost" onclick="if(confirm('Arrêter la séance ?'))guideEnd()">${ic('x')}</button><b>${GD.g.ic} ${esc(GD.g.n)}</b><span class="mu tiny">${mmss((Date.now() - GD.t0) / 1000)}</span></div>
+  el.className = 'guide ' + t; el.innerHTML = `<div class="gtop"><button class="btn sm ghost" onclick="ask('Arrêter la séance ?').then(o=>{if(o){guideEnd()}})">${ic('x')}</button><b>${GD.g.ic} ${esc(GD.g.n)}</b><span class="mu tiny">${mmss((Date.now() - GD.t0) / 1000)}</span></div>
     <div class="gph">${esc(n)}${GD.g.cad && (t === 'w' || t === 'r') ? `<div style="font-size:16px;opacity:.85;margin-top:4px">🎵 ${t === 'w' ? GD.g.cad[0] : GD.g.cad[1]} ${GD.g.cad[2]}</div>` : ''}</div><div class="gclock">${mmss(Math.ceil(r))}</div><div class="pbar" style="margin:0 24px"><i style="width:${100 - r / d * 100}%"></i></div>
     <div style="padding:0 24px">${profSvg(GD.ph.map(p => [p[2], p[1]]), GD.ph.slice(0, GD.i).reduce((a, p) => a + p[1], 0) + (d - r), { legend: false, h: 56 })}</div>
     <div class="gnext">${nx ? 'Ensuite : ' + esc(nx[0]) + ' · ' + restTxt(nx[1]) : 'Dernière étape'}</div>
@@ -143,11 +143,11 @@ function ctCard() {
       <label class="f" style="margin:0;flex:1;font-size:11px">${u.c}<input class="in" style="margin:2px 0 0;padding:6px 8px" type="number" value="${x.cnt ?? ''}" onchange="L.cardio[${q}].cnt=+this.value||null;livePersist()"></label>
       <label class="f" style="margin:0;flex:1;font-size:11px">${u.r.replace(/ \(.*/, '')}<input class="in" style="margin:2px 0 0;padding:6px 8px" type="number" value="${x.spm ?? ''}" onchange="L.cardio[${q}].spm=+this.value||null;livePersist()"></label></div>`).join('')}</div>` : ''}</div>`;
 }
-function ctGo() {
+async function ctGo() {
   const u = cardUnit(), k = Math.min(50, Math.max(1, Math.round(+$('#ctK').value || 1))), w = Math.round(Math.min(240, Math.max(0.25, +$('#ctW').value || 1)) * 60), r = Math.round(Math.min(30, Math.max(0, +$('#ctR').value || 0)) * 60), spm = Math.round(+$('#ctS').value || 0);
-  if (spm && (spm < u.lo || spm > u.hi) && !confirm(`${spm} ${u.r.toLowerCase()}, c’est inhabituel (souvent entre ${u.lo} et ${u.hi}). Continuer ?`)) return;
+  if (spm && (spm < u.lo || spm > u.hi) && !await ask(`${spm} ${u.r.toLowerCase()}, c’est inhabituel (souvent entre ${u.lo} et ${u.hi}). Continuer ?`)) return;
   const spmR = r && k > 1 ? Math.round(+(($('#ctS2') || {}).value) || 0) : 0;
-  if (spm && spmR && spmR >= spm && !confirm(`Cadence de récup (${spmR}) ≥ cadence d’effort (${spm}) : la récup doit être plus facile. Continuer quand même ?`)) return;
+  if (spm && spmR && spmR >= spm && !await ask(`Cadence de récup (${spmR}) ≥ cadence d’effort (${spm}) : la récup doit être plus facile. Continuer quand même ?`)) return;
   S.cadBeep = $('#ctB').checked; save(); L.ctCfg = { k, w: w / 60, r: r / 60, spm, spmR };
   const ph = []; for (let q = 0; q < k; q++) { ph.push(['w', w, q]); if (r && q < k - 1) ph.push(['r', r, q]); }
   const cad = v => v ? ` · cadence <b>${v}</b> ${esc(u.r.replace(/.*\(|\)/g, '').toLowerCase())}` : '';
@@ -175,7 +175,7 @@ function ctInner() {
   const [t, d, q] = CT.ph[CT.i] || ['w', 1, 0], r = Math.max(0, CT.pause ? CT.left / 1000 : (CT.end - Date.now()) / 1000);
   return `<div class="row" style="justify-content:space-between"><b>${t === 'w' ? '🔥 Effort' : '😮‍💨 Récup'}${CT.k > 1 ? ` · ${q + 1}/${CT.k}` : ''}</b>${(t === 'w' ? CT.spm : CT.spmR) ? `<span class="pill ${t === 'w' ? 'ok' : ''}">🎵 ${t === 'w' ? CT.spm : CT.spmR} ${esc(CT.u.r.replace(/.*\(|\)/g, '').replace('Coups/min', 'coups/min').toLowerCase())}</span>` : ''}</div>
     <div class="bigclock" id="ctT" style="color:${t === 'w' ? '#2dd4bf' : '#a3e635'}">${mmss(Math.ceil(r))}</div><div class="pbar"><i id="ctP" style="width:${100 - r / d * 100}%"></i></div><div style="margin-top:8px" id="ctProf">${profSvg(CT.ph.map(p => [p[0], p[1]]), CT.ph.slice(0, CT.i).reduce((a, p) => a + p[1], 0) + (d - r), { legend: false })}</div>
-    <div class="grid3" style="margin-top:10px"><button class="btn" onclick="ctPause()">${CT.pause ? ic('play') + 'Reprendre' : '⏸ Pause'}</button><button class="btn" onclick="ctNext()">⏭ Passer</button><button class="btn ghost" onclick="if(confirm('Arrêter le minuteur ?'))ctStop()">⏹ Stop</button></div>`;
+    <div class="grid3" style="margin-top:10px"><button class="btn" onclick="ctPause()">${CT.pause ? ic('play') + 'Reprendre' : '⏸ Pause'}</button><button class="btn" onclick="ctNext()">⏭ Passer</button><button class="btn ghost" onclick="ask('Arrêter le minuteur ?').then(o=>{if(o){ctStop()}})">⏹ Stop</button></div>`;
 }
 function ctPause() { if (!CT) return; tmToggle(CT); renderLive(); }
 function ctStop(done) {
@@ -224,7 +224,7 @@ function abs8Tick() {
 function abs8Draw() {
   const el = $('#guide'); if (!el || !AB) return; const [t, d, q] = AB.ph[AB.i], x = ABS8[q], r = Math.max(0, AB.pause ? AB.left / 1000 : (AB.end - Date.now()) / 1000), nx = ABS8[q + 1];
   el.className = 'guide ' + (t === 'w' ? 'w' : t === 'r' ? 'r' : '');
-  el.innerHTML = `<div class="gtop"><button class="btn sm ghost" onclick="if(confirm('Arrêter la séance ?'))abs8End()">${ic('x')}</button><b>🔥 Abdos 8 min · ${q + 1}/8</b><span class="mu tiny">${mmss((Date.now() - AB.t0) / 1000)}</span></div>
+  el.innerHTML = `<div class="gtop"><button class="btn sm ghost" onclick="ask('Arrêter la séance ?').then(o=>{if(o){abs8End()}})">${ic('x')}</button><b>🔥 Abdos 8 min · ${q + 1}/8</b><span class="mu tiny">${mmss((Date.now() - AB.t0) / 1000)}</span></div>
     <div class="gph">${t === 'r' ? 'Pause' : esc(x.n)}</div>
     ${t === 'r' ? `<div class="gclock">${Math.ceil(r)}</div><div class="gnext">Ensuite : ${esc(nx.n)}</div><div style="display:flex;justify-content:center;transform:scale(1.8);margin:18px 0">${mvImg(nx.mv, 'thumb')}</div>`
       : `<div style="display:flex;justify-content:center;transform:scale(1.8);margin:18px 0">${mvImg(x.mv, 'thumb')}</div>${t === 'w' ? `<div class="gclock">${AB.rep}<span style="font-size:.4em;opacity:.6"> / 30</span></div>` : `<div class="gclock">${Math.ceil(r)}</div><div class="gnext">Mettez-vous en place</div>`}<p class="mu small" style="padding:0 24px;text-align:center;margin:0">${esc(x.how)}</p>`}

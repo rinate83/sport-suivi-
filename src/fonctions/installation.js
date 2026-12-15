@@ -8,6 +8,7 @@ async function installApp() {
     <p class="mu small">L’appli fonctionne ensuite hors ligne, en plein écran, et garde vos données sur le téléphone.</p>`);
 }
 function installGate(next) {
+  S.installAsked = 1; save(); // proposée une seule fois : jamais réimposée ensuite
   let el = $('#igate'); if (!el) { el = document.createElement('div'); el.id = 'igate'; document.body.appendChild(el); }
   const crios = /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent), url = location.origin + location.pathname;
   const step = (n, t) => `<div class="ig-step"><span>${n}</span><div>${t}</div></div>`;
@@ -46,4 +47,4 @@ function navSync() {
   NAVB.open = open;
 }
 // une entrée d’historique par page hors accueil : « retour » revient à l’accueil avant de quitter
-function navPage() { if (route.v !== 'home' && !(history.state && (history.state.r || history.state.m))) history.pushState({ r: 1 }, ''); }
+function navPage() { if (!(history.state && history.state.m)) history.pushState({ r: RSTACK.length }, ''); }

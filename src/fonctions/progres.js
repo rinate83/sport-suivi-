@@ -65,7 +65,7 @@ function rankUp(i) {
 }
 function vProgres() {
   if (route.t) { progT = route.t; delete route.t; } if (progT === 'succes') { progT = 'apercu'; OPEN.succes = true; } if (progT === 'sports') progT = 'histo';
-  const T = [['apercu', 'Aperçu'], ['histo', 'Historique'], ['corps', 'Corps & tests'], ['amis', 'Amis']];
+  const T = [['apercu', 'Aperçu'], ['histo', 'Historique'], ['corps', 'Corps et tests'], ['amis', 'Amis']];
   let h = `${objSpot('disque', 'os-t')}<h1 class="vt">Progrès</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
   const P = progT === 'histo' || progT === 'amis' ? null : profilSegs();
   // Aperçu : l’essentiel visible (carrousel du mois, phrase du mois, forme, objectifs), le détail replié
@@ -92,13 +92,17 @@ function monthStats(mo = moKey()) {
   return { mo, ms: L.length, mm: Math.round(L.reduce((a, s) => a + Math.min(+s.dur || 0, 180), 0)), mk: Math.round(L.reduce((a, s) => a + distKm(s), 0)), md: Math.round(L.reduce((a, s) => a + (+s.deniv || 0), 0)), mj: new Set(L.map(s => s.date)).size };
 }
 // ---------- accueil : calendrier du mois + suivi (séances, jours actifs, temps, km, objectif) ----------
+// date de départ du suivi : création du profil (ou, pour un ancien profil, la 1re séance / le 1er questionnaire)
+function sinceDay() { const P = S.profile || {}; if (P.since) return P.since; const c = [...(S.sessions || []).map(s => s.date), S.health && S.health.done].filter(Boolean).sort()[0]; return c && c < today() ? c : today(); }
 function monthTrack(y, m) {
   const k0 = ymd(new Date(y, m, 1)), k1 = ymd(new Date(y, m + 1, 0)), L = S.sessions.filter(s => s.date >= k0 && s.date <= k1);
   const days = new Set(L.map(s => s.date)).size, min = L.reduce((a, s) => a + (+s.dur || 0), 0), km = L.reduce((a, s) => a + distKm(s), 0);
-  const nd = new Date(y, m + 1, 0).getDate(), cur = y === new Date().getFullYear() && m === new Date().getMonth(), past = cur ? new Date().getDate() : nd;
-  const goal = Math.round((+S.profile.jours || 3) * nd / 7), soFar = Math.round((+S.profile.jours || 3) * past / 7);
+  const nd0 = new Date(y, m + 1, 0).getDate(), cur = y === new Date().getFullYear() && m === new Date().getMonth(), past0 = cur ? new Date().getDate() : nd0;
+  // l'objectif ne compte qu'à partir de la création du profil : les jours d'avant ne sont ni actifs ni manqués
+  const sd = sinceDay(), d1 = sd > k0 && sd <= k1 ? +sd.slice(8, 10) : sd > k1 ? nd0 + 1 : 1, nd = Math.max(0, nd0 - d1 + 1), past = Math.max(0, past0 - d1 + 1);
+  const goal = Math.round((+S.profile.jours || 3) * nd / 7), soFar = Math.floor((+S.profile.jours || 3) * past / 7);
   const pk = ymd(new Date(y, m - 1, 1)), pk1 = ymd(new Date(y, m, 0)), pv = S.sessions.filter(s => s.date >= pk && s.date <= pk1), pvDays = new Set(pv.filter(s => +parseD(s.date).getDate() <= past).map(s => s.date)).size;
-  return { n: L.length, days, min, km, goal, soFar, cur, pvDays };
+  return { n: L.length, days, min, km, goal, soFar, cur, pvDays, before: d1 > nd0 };
 }
 // ---------- même charge depuis des semaines alors que tout est réussi : il faut augmenter ----------
 function stuckOf(mv) {
@@ -278,7 +282,7 @@ function kcalOf(s) {
   if (s.hrd && +s.hrd.kcal) return { k: Math.round(+s.hrd.kcal), src: 'montre' };
   if (s.ext && +s.ext.kcal) return { k: Math.round(+s.ext.kcal), src: 'montre' };
   const kg = bodyKg() || 70, age = +S.profile.age || 30, f = age >= 60 ? 2.7 / 3.5 : 1; // ≥ 60 ans : métabolisme de repos plus bas (Compendium seniors)
-  let h = Math.max((+s.dur || 0) / 60, workMin(s) / 60); /* séance notée après coup ou chrono trop court : on se base sur le travail réel (séries + repos) */
+  let h = Math.max((+s.sec > 0 ? +s.sec / 60 : +s.dur || 0) / 60, workMin(s) / 60); // durée exacte en secondes quand on l'a (chrono) /* séance notée après coup ou chrono trop court : on se base sur le travail réel (séries + repos) */
   if (!h && s.sport === 'course' && distKm(s)) return { k: Math.round(distKm(s) * kg * f), met: 0, kg, est: !bodyKg() }; // ≈ 1 kcal/kg/km
   if (!h) return null; const met = metOf(s);
   return { k: Math.round(met * kg * h * f), met: +met.toFixed(1), kg, est: !bodyKg() };
@@ -294,7 +298,7 @@ function weekStats0(off = 0) {
   const L = S.sessions.filter(x => { const d = parseD(x.date); return d >= a && d < b; });
   return { L, n: L.length, min: L.reduce((s, x) => s + (+x.dur || 0), 0), km: L.reduce((s, x) => s + distKm(x), 0), kcal: L.reduce((s, x) => s + kc(x), 0), days: new Set(L.map(x => x.date)).size, a };
 }
-function weeksOk() { const g = +S.profile.jours || 3; let n = 0; for (let w = 1; w <= 52; w++) { if (weekStats(-w).days >= g) n++; else break; } return n + (weekStats(0).days >= g ? 1 : 0); }
+function weeksOk() { const g = +S.profile.jours || 3; let n = 0; for (let w = 1; w <= 52; w++) { if (weekStats(-w).n >= g) n++; else break; } return n + (weekStats(0).n >= g ? 1 : 0); }
 function monthChallenge() {
   const d = new Date(), k = d.getMonth() % 3, g = +S.profile.jours || 3, pre = ymd(d).slice(0, 7), L = S.sessions.filter(x => x.date.startsWith(pre));
   const C = [['séances', g * 4, L.length, '💥'], ['minutes d’entraînement', g * 4 * 40, L.reduce((a, x) => a + (+x.dur || 0), 0), '⏱'], ['jours actifs', g * 4, new Set(L.map(x => x.date)).size, '📅']][k];
@@ -338,27 +342,32 @@ function spCard(k) {
   const sp = SPORTS[k], extra = sp.dist ? `${fr(mo.reduce((a, x) => a + distKm(x), 0), 1)} km` : hmin(mo.reduce((a, x) => a + (+x.dur || 0), 0));
   return `<button class="sp" style="--c:${sp.c}" onclick="go('sport',{sp:'${k}'})"><span class="e">${sp.ic}</span><span><b>${sp.nom}</b><br><small>${mo.length} ce mois · ${extra}</small></span></button>`;
 }
-function sessDesc(s) { return s.items ? s.items.slice(0, 4).map(mvName).join(' · ') + (s.items.length > 4 ? ' …' : '') : (s.blocks || []).map(b => b.d).join(' · ').slice(0, 90); }
+// durée affichée : exacte (secondes) quand la séance est courte et chronométrée
+function durTxt(s) { return +s.sec > 0 && +s.sec < 600 ? (s.sec < 60 ? Math.round(s.sec) + ' s' : fmtClock(s.sec)) : hmin(s.dur); }
+// exercices réellement faits (au moins une série validée) : c'est eux qu'on affiche, pas le programme prévu
+function doneItems(s) { const d = (s.items || []).filter(it => (it.sets || []).some(z => z.done)); return d.length ? d : (s.items || []); }
+function sessDesc(s) { const D = s.items ? doneItems(s) : null; return D ? D.slice(0, 4).map(mvName).join(' · ') + (D.length > 4 ? ' …' : '') : (s.blocks || []).map(b => b.d).join(' · ').slice(0, 90); }
 function sessRow(s) {
-  const sp = SPORTS[s.sport], info = [s.dur ? hmin(s.dur) : '', s.dist ? (sp.dist === 'm' ? s.dist + ' m' : fr(+s.dist, 2) + ' km') : '', s.items ? s.items.length + ' exos' : '', s.rpe ? 'RPE ' + s.rpe : '', kc(s) ? '🔥 ' + kc(s) : ''].filter(Boolean).join(' · ');
+  const sp = SPORTS[s.sport], info = [s.dur ? durTxt(s) : '', s.dist ? (sp.dist === 'm' ? s.dist + ' m' : fr(+s.dist, 2) + ' km') : '', s.items ? s.items.length + ' exos' : '', s.rpe ? 'RPE ' + s.rpe : '', kc(s) ? '🔥 ' + kc(s) : ''].filter(Boolean).join(' · ');
   return `<button class="li" onclick="openSession('${s.id}')"><span class="em" style="background:${sp.c}22">${sp.ic}</span><span class="t"><b>${esc(s.nom || sp.nom)}</b><small>${fmtDate(s.date, { weekday: 'short', day: 'numeric', month: 'short' })} · ${info}</small></span><span class="chev">${ic('right')}</span></button>`;
 }
 function openSession(id) {
   const s = S.sessions.find(x => x.id === id); if (!s) return; const sp = SPORTS[s.sport];
   let h = `<h2>${sp.ic} ${esc(s.nom || sp.nom)}</h2><p class="mu small cap1">${fmtDate(s.date)}</p><div class="grid3" style="margin-top:10px">
-    <div class="kpi"><div class="l">Durée</div><div class="v">${s.dur ? hmin(s.dur) : '—'}</div></div>
+    <div class="kpi"><div class="l">Durée</div><div class="v">${s.dur ? durTxt(s) : '—'}</div></div>
     <div class="kpi"><div class="l">${s.items ? 'Volume' : 'Distance'}</div><div class="v">${s.items ? Math.round(volKg(s)) + '<small> kg</small>' : s.dist ? (sp.dist === 'm' ? s.dist + '<small> m</small>' : (+s.dist).toFixed(2) + '<small> km</small>') : '—'}</div></div>
     <div class="kpi"><div class="l">Ressenti</div><div class="v">${s.rpe ? s.rpe + '<small>/10</small>' : '—'}</div></div></div>`;
   h += chartBox(s) + tutBox(s) + cardBox(s) + pwBox(s) + aiSessBox(s);
   { const K = kcalOf(s); if (K) h += `<p class="mu small" style="margin-top:8px" onclick="kcalInfo()">🔥 Dépense : <b style="color:var(--tx)">${kcTxt(K.k)}</b> ${K.src === 'puissance' ? '(calculée avec la puissance)' : K.src ? '(mesurée par la montre)' : `(estimation · MET ${String(K.met).replace('.', ',')} · ${K.kg} kg${K.est ? ' par défaut' : ''})`} <span style="color:var(--ac2)">ⓘ</span></p>`; }
   if (s.sport === 'course' && s.dist && s.dur) h += `<p class="mu small">Allure moyenne : <b style="color:var(--tx)">${pace((s.sec ? s.sec / 60 : s.dur) / s.dist)}/km</b>${s.deniv ? ' · D+ ' + s.deniv + ' m' : ''}</p>`;
   if (s.items) { const sx = statsHtml(s); if (sx) h += `<h3 class="sec">Analyse de la séance</h3>` + sx + `<h3 class="sec">Détail des séries</h3>`; }
-  if (s.items) h += s.items.map(it => `<div class="kpi" style="margin-top:8px"><b>${esc(mvName(it))}</b><div class="mu small" style="margin-top:4px">${it.sets.filter(z => z.done).map(z => z.sec ? z.sec + ' s' : (z.w === 'E' ? 'éch. ' : '') + (z.reps || 0) + (z.kg ? ' × ' + z.kg + ' kg' : ' reps')).join(' · ') || 'Aucune série validée'}</div></div>`).join('');
+  if (s.items) { const skip = s.items.filter(it => !it.sets.some(z => z.done)); if (skip.length && skip.length < s.items.length) h += `<p class="mu small" style="margin:6px 0 0">Non faits : ${skip.map(it => esc(mvName(it))).join(', ')}</p>`; }
+  if (s.items) h += doneItems(s).map(it => `<div class="kpi" style="margin-top:8px"><b>${esc(mvName(it))}</b><div class="mu small" style="margin-top:4px">${it.sets.filter(z => z.done).map(z => z.sec ? z.sec + ' s' : (z.w === 'E' ? 'éch. ' : '') + (z.reps || 0) + (z.kg ? ' × ' + z.kg + ' kg' : ' reps')).join(' · ') || 'Aucune série validée'}</div></div>`).join('');
   if (s.blocks) h += s.blocks.map(b => `<div class="kpi" style="margin-top:8px"><b>${esc(b.t)}</b><div class="mu small">${esc(b.d)}</div></div>`).join('');
   h += trkHtml(s) + hrHtml(s);
   if (s.notes) h += `<p class="small" style="margin-top:10px">📝 ${esc(s.notes)}</p>`;
   h += `<button class="btn pri w" style="margin-top:14px" onclick="editSession('${s.id}')">✏️ Modifier (séries, charges, date, durée)</button><div class="grid2" style="margin-top:8px"><button class="btn" onclick="saveAsTemplate('${s.id}')">${ic('save')}Séance type</button><button class="btn" onclick="replay('${s.id}')">${ic('play')}Refaire</button></div>
-    <button class="btn dan w" style="margin-top:8px" onclick="if(confirm('Supprimer cette séance ?')){S.sessions=S.sessions.filter(x=>x.id!=='${s.id}');save();closeSheet();render();toast('Séance supprimée')}">${ic('trash')}Supprimer</button>`;
+    <button class="btn dan w" style="margin-top:8px" onclick="ask('Supprimer cette séance ?').then(o=>{if(o){S.sessions=S.sessions.filter(x=>x.id!=='${s.id}');save();closeSheet();render();toast('Séance supprimée')}})">${ic('trash')}Supprimer</button>`;
   h += `${(s.items && s.items.length) || (s.blocks && s.blocks.length) ? `<button class="btn pri w" style="margin-top:8px" onclick="redoSess('${s.id}')">🔁 Refaire cette séance</button>` : ''}<div class="grid3" style="margin-top:8px"><button class="btn sm" onclick="cmpPick('${s.id}')">⚖️ Comparer</button><button class="btn sm" onclick="favToggle('sess','${s.id}');openSession('${s.id}')">${favIs('sess', s.id) ? '★ Favori' : '☆ Favori'}</button><button class="btn sm" onclick="shareSheet('${s.id}')">📤 Partager</button></div>`;
   sheet(h); setTimeout(() => { hrDraw(s); if (s.trk) trkDraw(s); }, 60);
 }
@@ -482,7 +491,10 @@ function sessStats0(s) {
   const deltas = st.items.filter(x => x.delta != null).map(x => x.delta), prog = deltas.length ? deltas.reduce((a, b) => a + b, 0) / deltas.length : null; st.prog = prog;
   const rpe = +s.rpe || 7;
   st.score = Math.round(35 * Math.min(1, st.completion) + (prog == null ? 15 : prog >= 0 ? Math.min(25, 18 + prog) : Math.max(5, 18 + prog)) + (st.restRatio == null ? 14 : Math.max(4, 20 - Math.abs(st.restRatio - 1) * 25)) + (rpe >= 6 && rpe <= 9 ? 20 : rpe === 10 ? 14 : 10));
-  st.score = clamp(st.score, 0, 100);
+  // pondéré par le volume réellement fait : une série isolée ne peut pas faire une « séance solide »
+  const tgt = Math.min(8, Math.max(4, Math.round((planned || st.sets) * .75))), vf = Math.min(1, st.sets / tgt); st.volF = vf;
+  st.score = Math.round(st.score * (.25 + .75 * vf));
+  st.score = clamp(st.score, 0, 100); if (st.completion < .5) st.score = Math.min(st.score, 54);
   st.label = st.score >= 85 ? 'Excellente séance' : st.score >= 70 ? 'Très bonne séance' : st.score >= 55 ? 'Séance solide' : 'Séance partielle';
   st.timeline = W.map(x => ({ v: x.z.sec != null ? +x.z.sec || 0 : +x.z.kg ? (+x.z.reps || 0) * (+x.z.kg || 0) : +x.z.reps || 0, k: x.z.sec != null ? 's' : +x.z.kg ? 'kg' : 'r', n: mvName(x.it), w: x.z.w || '' }));
   st.tips = sessTips(s, st);

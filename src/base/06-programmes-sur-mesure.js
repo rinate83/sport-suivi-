@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '14.9', APP_DATE = '2026-12-13';
+const APP_VERSION = '15.0', APP_DATE = '2026-12-15';
 const CHANGELOG = [
+  ['15.0', '15/12/2026', 'Corrections du test qualité : confirmations dans l’appli (Quitter, Terminer, Abandonner répondent toujours), GPS refusé → message clair et mode « chrono seul », historique basé sur les séries vraiment faites, durée réelle des WOD, un seul compteur de séances (2/3 partout), calendrier à partir de la création du profil, score pondéré par le volume, sexe demandé (« Ne pas préciser » possible) sans programme au féminin imposé, matériel respecté (« Rien » exclusif, pas de banc ni de charge, WOD filtrés), WOD allégés complets avec pause, test de capacités plus juste (récupération verrouillée, cardio et tractions facultatifs, bonne image de planche), en-tête et barre plus lisibles, ✕ sur chaque feuille, Échap et retour qui ramènent à l’écran précédent, rééducation en un toucher, accords corrigés (1 série, 1 tour), vouvoiement partout, jours fériés évités au planning.'],
   ['14.9', '13/12/2026', 'Nouveau logo noir et blanc façon emblème spartiate : casque bogatyr à bulbe, bandeau ajouré, visage en T. Il devient l’icône de l’écran d’accueil, le logo en haut à gauche et l’icône de l’onglet. Sur iPhone, supprimez puis réinstallez l’appli pour voir la nouvelle icône.'],
   ['14.8', '13/12/2026', 'Nouveau casque Bogatyr, l’image de la marque : bulbe émeraude à nervures dorées, plumet pêche, bandeau doré serti de losanges émaillés, sourcils et nasal dorés, camail en mailles d’acier, avec un halo doré.'],
   ['14.7', '13/12/2026', 'Icônes 3D refaites avec un vrai contour net façon autocollant (trait extérieur + traits intérieurs), dessiné directement au rendu : plus lisibles, même en petit. Nouvelle flamme et flèches de « Refaire » corrigées.'],

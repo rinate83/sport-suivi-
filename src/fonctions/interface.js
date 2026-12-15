@@ -41,7 +41,7 @@ function whereSheet() {
     <h3 class="sec">🏠 Accueil</h3>${R('📅', 'Le mois en un coup d’œil', 'Calendrier, puis glissez : par sport, semaines, tendances, mes progrès', "go('home')")}
     <h3 class="sec">＋ Le bouton du milieu</h3>${R('▶️', 'Démarrer ou enregistrer une séance', 'Programme, séance libre, GPS, WOD, séance déjà faite, pesée', 'plusMenu()')}
     <h3 class="sec">🏋️ S’entraîner</h3>${R('▶️', 'Démarrer', 'Séance du programme, séance du jour, mes séances types', "go('programmes',{t:'go'})")}${R('📋', 'Programmes', 'Créer le mien, programmes tout prêts, préparation par sport, rééducation', "go('programmes',{t:'prog'})")}${R('🧰', 'Outils', 'Exercices, chrono, disques, fractionné, cardio guidé, abdos 8 min', "go('programmes',{t:'tools'})")}
-    <h3 class="sec">📈 Progrès</h3>${R('📊', 'Aperçu', 'Objectifs, muscles travaillés, mes progrès, charges, bilans PDF', "go('sports',{t:'apercu'})")}${R('📜', 'Historique', 'Toutes mes séances, par mois et par sport, records', "go('sports',{t:'histo'})")}${R('🧪', 'Corps & tests', 'Poids, mensurations, tests de niveau', "go('sports',{t:'corps'})")}${R('👥', 'Amis', 'Classements, défis, coach', "go('sports',{t:'amis'})")}
+    <h3 class="sec">📈 Progrès</h3>${R('📊', 'Aperçu', 'Objectifs, muscles travaillés, mes progrès, charges, bilans PDF', "go('sports',{t:'apercu'})")}${R('📜', 'Historique', 'Toutes mes séances, par mois et par sport, records', "go('sports',{t:'histo'})")}${R('🧪', 'Corps et tests', 'Poids, mensurations, tests de niveau', "go('sports',{t:'corps'})")}${R('👥', 'Amis', 'Classements, défis, coach', "go('sports',{t:'amis'})")}
     <h3 class="sec">👤 Profil</h3>${R('⚙️', 'Moi et mes réglages', 'Santé, sports, temps par séance, rappels, montre et Strava, sauvegarde', "go('profil')")}`);
 }
 // ---------- menu ＋ : recherche + démarrer + enregistrer ----------
@@ -80,12 +80,27 @@ function exlSave(min) {
   setTimeout(() => toast(`✅ ${SPORTS[sp].nom} · ${hmin(min)} enregistré — touchez la séance dans l’historique pour ajouter des détails`, 4000), 400);
 }
 function toast(t, ms = 2200) { try { toast0(t, ms); } catch (e) {} }
-function toastAction(t, label, fn, ms = 6000) { try { toast0(t, ms); const box = document.querySelector('#toasts'), d = box && box.lastChild; if (!d) return; d.classList.add('act'); const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = label; b.onclick = () => { d.remove(); fn(); }; d.appendChild(b); } catch (e) {} }
-function toast0(t, ms) { /* toasts en haut, empilés (2 max), sans doublon */
+function toastAction(t, label, fn, ms = 6000) { try { const bx = document.querySelector('#toasts'), c0 = bx && bx.firstChild; if (c0) { clearTimeout(c0._to); c0.remove(); } toast0(t, ms); const box = document.querySelector('#toasts'), d = box && box.lastChild; if (!d) return; d.classList.add('act'); const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = label; b.onclick = () => { d.remove(); fn(); }; d.appendChild(b); } catch (e) {} }
+function toast0(t, ms) { /* v15 : file d'attente — un seul message à la fois, jamais superposés, sans doublon */
   let box = document.querySelector('#toasts'); if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
-  [...box.children].forEach(c => { if (c.textContent === t) c.remove(); }); while (box.children.length >= 2) box.firstChild.remove();
-  const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; box.appendChild(d); setTimeout(() => d.remove(), Math.min(ms, 4000) + Math.min(1500, t.length * 15)); }
-function go(v, p = {}) { if (v === 'sport' && p.sp !== route.sp) { spTab = 'suivi'; libQ = ''; libG = 'Tous'; } route = Object.assign({ v }, p); render(); window.scrollTo(0, 0); navPage(); }
+  const cur = box.firstChild; if ((cur && cur.textContent === t) || TQ.some(q => q[0] === t)) return;
+  TQ.push([t, ms]); if (TQ.length > 3) TQ.splice(0, TQ.length - 3);
+  if (!cur) toastNext(); else if (Date.now() - (+cur.dataset.t || 0) > 1200) { clearTimeout(cur._to); cur.remove(); toastNext(); } // le message affiché depuis un moment laisse sa place
+}
+const TQ = [];
+function toastNext() {
+  const box = document.querySelector('#toasts'); if (!box || box.firstChild || !TQ.length) return; const [t, ms] = TQ.shift();
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = plFix(t); d.dataset.t = Date.now(); box.appendChild(d);
+  d._to = setTimeout(() => { d.remove(); toastNext(); }, Math.min(ms, 4000) + Math.min(1500, t.length * 15));
+}
+// navigation : chaque écran ouvert est mémorisé, le bouton retour ramène à l'écran précédent (pas à l'accueil)
+const RSTACK = [];
+function go(v, p = {}) {
+  const back = p._back; p = Object.assign({}, p); delete p._back;
+  if (v === 'sport' && p.sp !== route.sp) { spTab = 'suivi'; libQ = ''; libG = 'Tous'; }
+  if (!back && route && (route.v !== v || JSON.stringify(route) !== JSON.stringify(Object.assign({ v }, p)))) { RSTACK.push(Object.assign({}, route)); if (RSTACK.length > 40) RSTACK.shift(); }
+  route = Object.assign({ v }, p); render(); window.scrollTo(0, 0); if (!back) navPage();
+}
 function render() {
   const v = route.v; document.body.classList.toggle('calm', !!S.calm); document.body.classList.toggle('orig', !!S.imgOrig); ageSync();
   $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || ((v === 'sport' || v === 'charges') && b.dataset.v === 'sports') || ((v === 'lib' || v === 'wods') && b.dataset.v === 'programmes') || ((v === 'defis' || v === 'coach') && b.dataset.v === 'sports')));
@@ -99,5 +114,35 @@ function render() {
   catch (e) { console.error(e); $('#view').innerHTML = `<div class="card empty"><div class="e">⚠️</div>Un problème d’affichage est survenu.<br><small class="mu">${esc(e.message)}</small></div>`; }
 }
 // ===================== FEUILLES =====================
-function sheet(html) { closeSheet(); const b = document.createElement('div'); b.className = 'sheet-bg'; b.id = 'sheetBg'; b.innerHTML = `<div class="sheet"><div class="grab"></div>${html}</div>`; b.addEventListener('click', e => { if (e.target === b) closeSheet(); }); document.body.appendChild(b); swipeClose(b.firstChild); }
+// accords : « 1 séries validées » → « 1 série validée », « 0 tours » → « 0 tour » (texte affiché uniquement)
+const PL_N = { séries: 'série', séances: 'séance', tours: 'tour', répétitions: 'répétition', exercices: 'exercice', exos: 'exo', jours: 'jour', semaines: 'semaine', minutes: 'minute', heures: 'heure', sorties: 'sortie', programmes: 'programme', mouvements: 'mouvement', résultats: 'résultat', kilomètres: 'kilomètre', intervalles: 'intervalle', activités: 'activité', mesures: 'mesure', défis: 'défi', records: 'record', reps: 'rép.', clients: 'client', amis: 'ami', membres: 'membre', badges: 'badge', points: 'point' };
+const PL_A = { validées: 'validée', validés: 'validé', faites: 'faite', faits: 'fait', terminées: 'terminée', terminés: 'terminé', complets: 'complet', complètes: 'complète', réussies: 'réussie', comptées: 'comptée', enregistrées: 'enregistrée', prévues: 'prévue', actifs: 'actif', restantes: 'restante', restants: 'restant', importées: 'importée' };
+const PL_RE = new RegExp(`(^|[^\\d,.\\/\\u202f\\u00a0])([01]) (${Object.keys(PL_N).join('|')})(?: (${Object.keys(PL_A).join('|')}))?(?![\\wÀ-ÿ])`, 'g');
+function plFix(t) {
+  if (typeof t !== 'string' || !/\d /.test(t)) return t;
+  if (t.includes('(s)')) t = t.replace(/(\d+) ([A-Za-zÀ-ÿ’']+)\(s\)(?: ([A-Za-zÀ-ÿ]+)\(s\))?/g, (m, n, w, a) => +n > 1 ? `${n} ${w}s${a ? ' ' + a + 's' : ''}` : `${n} ${w}${a ? ' ' + a : ''}`);
+  return /[01] /.test(t) ? t.replace(PL_RE, (m, a, n, w, adj) => `${a}${n} ${PL_N[w]}${adj ? ' ' + PL_A[adj] : ''}`) : t;
+}
+function plFixIn(root) { try { if (!root) return; const tw = document.createTreeWalker(root, 4 /* texte seulement */); let n; while ((n = tw.nextNode())) { const v = n.nodeValue; if (/\d /.test(v)) { const f = plFix(v); if (f !== v) n.nodeValue = f; } } } catch (e) {} }
+// accessibilité : un bouton qui n'affiche qu'une icône reçoit un nom lisible par les lecteurs d'écran
+const A11Y_IC = { x: 'Fermer', trash: 'Supprimer', check: 'Valider', plus: 'Ajouter', minus: 'Retirer', edit: 'Modifier', play: 'Démarrer', pause: 'Pause', right: 'Ouvrir', left: 'Retour', info: 'Informations', save: 'Enregistrer', share: 'Partager', flame: 'Série de jours', search: 'Rechercher' };
+const A11Y_TX = { '✕': 'Fermer', '×': 'Fermer', '−': 'Moins', '-': 'Moins', '+': 'Plus', '＋': 'Ajouter', '✓': 'Valider', '✔': 'Valider', '⇄': 'Remplacer', '⏸': 'Pause', '▶': 'Reprendre', '↑': 'Monter', '↓': 'Descendre', '⧉': 'Dupliquer', '☆': 'Ajouter aux favoris', '★': 'Retirer des favoris', '🗑': 'Supprimer', '✏️': 'Modifier', '✏': 'Modifier', '🎥': 'Vidéo', '❓': 'Aide', 'ⓘ': 'Informations' };
+function a11yFix(root) { try { (root || document).querySelectorAll('button:not([aria-label]),[role="button"]:not([aria-label])').forEach(b => { const t = (b.textContent || '').trim(); if (t.length > 2 && !/^\p{Extended_Pictographic}/u.test(t)) return; const sv = b.querySelector('svg[data-ic]'), l = (sv && !t && A11Y_IC[sv.dataset.ic]) || A11Y_TX[t] || A11Y_TX[t.replace(/\uFE0F/g, '')]; if (l) b.setAttribute('aria-label', l); }); } catch (e) {} }
+function sheet(html) { closeSheet(); const b = document.createElement('div'); b.className = 'sheet-bg'; b.id = 'sheetBg'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.innerHTML = `<div class="sheet"><div class="grab"></div><button class="sheet-x" aria-label="Fermer" onclick="closeSheet()">✕</button>${html}</div>`; b.addEventListener('click', e => { if (e.target === b) closeSheet(); }); document.body.appendChild(b); swipeClose(b.firstChild); plFixIn(b); a11yFix(b); }
+/* Confirmation dans l'appli (remplace confirm() du navigateur : lisible, gros boutons, jamais bloquée par le téléphone).
+   ask('Question ?', { ok: 'Oui', no: 'Annuler', danger: true }) → Promise<boolean> */
+function ask(msg, o = {}) {
+  return new Promise(res => {
+    const old = document.getElementById('askBg'); if (old) old.remove();
+    const b = document.createElement('div'); b.id = 'askBg'; b.className = 'ask-bg'; b.setAttribute('role', 'alertdialog'); b.setAttribute('aria-modal', 'true');
+    const parts = String(msg).split('\n\n'), t = parts.shift();
+    b.innerHTML = `<div class="ask"><p class="ask-t"></p>${parts.length ? '<p class="mu small ask-d"></p>' : ''}<div class="grid2"><button class="btn" data-a="0"></button><button class="btn ${o.danger === false ? 'pri' : 'dan'}" data-a="1"></button></div></div>`;
+    b.querySelector('.ask-t').textContent = t; if (parts.length) b.querySelector('.ask-d').textContent = parts.join('\n\n');
+    const [bn, by] = b.querySelectorAll('button'); bn.textContent = o.no || 'Annuler'; by.textContent = o.ok || 'Confirmer';
+    const done = v => { b.remove(); document.removeEventListener('keydown', kd, true); res(v); };
+    const kd = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); } else if (e.key === 'Enter') { e.preventDefault(); done(true); } };
+    bn.onclick = () => done(false); by.onclick = () => done(true); b.addEventListener('click', e => { if (e.target === b) done(false); });
+    document.addEventListener('keydown', kd, true); document.body.appendChild(b); setTimeout(() => by.focus(), 30); try { haptic(8); } catch (e) {}
+  });
+}
 function closeSheet() { const b = $('#sheetBg'); if (b) b.remove(); }

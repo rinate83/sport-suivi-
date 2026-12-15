@@ -35,11 +35,14 @@ function eventCard() {
 }
 // jours prévus par le programme suivi (selon la fréquence, à partir d'aujourd'hui)
 function defaultDays() { const p = S.prog && PROGRAMS.find(x => x.id === S.prog.id), f = p ? p.freq : (+S.profile.jours || 3); return { 2: [1, 4], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] }[f] || [0, 2, 4]; }
+// jours fériés (France) : pas de séance planifiée d'office ces jours-là (Noël, Jour de l'an…) — on peut toujours s'entraîner
+function easterOf(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, da); }
+function isHoliday(d) { const md = d.slice(5); if (['01-01', '05-01', '05-08', '07-14', '08-15', '11-01', '11-11', '12-25'].includes(md)) return true; const y = +d.slice(0, 4), e = easterOf(y), add = n => { const x = new Date(e); x.setDate(x.getDate() + n); return ymd(x); }; return [add(1), add(39), add(50)].includes(d); }
 function weekDates(off) { const a = monday(new Date()); a.setDate(a.getDate() + 7 * off); return [...Array(7)].map((_, i) => { const d = new Date(a); d.setDate(d.getDate() + i); return ymd(d); }); }
 function weekPlan(off = 0) {
   const days = weekDates(off), t = today(), hasSess = d => S.sessions.some(x => x.date === d);
   const done = off === 0 ? S.sessions.filter(x => days.includes(x.date)).length : 0, want = Math.max(0, wantPerWeek() - done);
-  const cand = days.filter(d => d >= t && S.avail[d] !== 'off' && !hasSess(d)), P = pref(), chosen = [];
+  const cand = days.filter(d => d >= t && S.avail[d] !== 'off' && !hasSess(d) && (!isHoliday(d) || S.avail[d] === 'court')), P = pref(), chosen = [];
   cand.filter(d => P.includes((parseD(d).getDay() + 6) % 7)).forEach(d => { if (chosen.length < want) chosen.push(d); });
   while (chosen.length < want) { // compléter en espaçant au maximum les séances
     const rest = cand.filter(d => !chosen.includes(d)); if (!rest.length) break;
@@ -56,7 +59,7 @@ function weekPlan(off = 0) {
 }
 function plannedMap() {
   const m = new Map(); [0, 1].forEach(o => weekPlan(o).items.forEach(it => m.set(it.date, it)));
-  if (S.prog || (S.remind && S.remind.days.length)) for (let w = 2; w < 6; w++) weekDates(w).forEach(d => { if (pref().includes((parseD(d).getDay() + 6) % 7) && S.avail[d] !== 'off') m.set(d, { date: d }); });
+  if (S.prog || (S.remind && S.remind.days.length)) for (let w = 2; w < 6; w++) weekDates(w).forEach(d => { if (pref().includes((parseD(d).getDay() + 6) % 7) && S.avail[d] !== 'off' && !isHoliday(d)) m.set(d, { date: d }); });
   return m;
 }
 function plannedDays() { return new Set(plannedMap().keys()); }

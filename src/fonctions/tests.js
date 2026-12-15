@@ -1,10 +1,16 @@
 // ===================== Tests de capacités =====================
 // (fonctions rangées par thème — voir src/ORDRE.txt)
 
+// récupération obligatoire entre deux tests : la saisie reste verrouillée tant qu'elle n'est pas faite (ou déclarée faite)
+function testRestNeed(t, ti) { return !!(ti && TEST_REST[t.id] && !(TS.restOk || {})[ti]); }
+function testRestGo(ti, sec) { TS.restRun = ti; testTimer(sec, 'tR', 1); clearTimeout(TS.restTo); TS.restTo = setTimeout(() => { (TS.restOk = TS.restOk || {})[ti] = 1; if (TS && TS.step === ti + 2) { renderTest(); toast('✅ Récupération terminée : à vous !'); } }, sec * 1000); }
+function testRestSkip(ti) { (TS.restOk = TS.restOk || {})[ti] = 1; clearTimeout(TS.restTo); renderTest(); }
+// étape facultative ou cardio : on peut la passer, le bilan sera partiel
+function testPass(ti) { const t = TESTS[ti]; delete TS.res[t.id]; if (t.cardio) { delete TS.res.cooper; delete TS.res.ruffier; delete TS.res.ct; } TS.step++; renderTest(); }
 function testRestHTML(t, ti) {
   const r = TEST_REST[t.id]; if (!ti || !r) return '';
   return `<div class="card" style="border-color:rgba(56,189,248,.45);margin-bottom:12px"><b>⏸ Ne pas enchaîner : ${restTxt(r[0])} de récupération</b><div class="mu small" style="margin:4px 0 8px;line-height:1.45">${r[1]} Chaque test est un effort maximal : sans repos, les résultats suivants seraient faussés.</div>
-    <div class="row" style="gap:10px"><span class="bigclock" id="tR" style="font-size:30px;margin:0">${mmss(r[0])}</span><button class="btn sm" onclick="testTimer(${r[0]},'tR',1)">${ic('play')}Lancer la récupération</button></div></div>`;
+    <div class="row" style="gap:10px;flex-wrap:wrap"><span class="bigclock" id="tR" style="font-size:30px;margin:0">${mmss(r[0])}</span>${(TS.restOk || {})[ti] ? '<b style="color:var(--ac2)">✅ Récupéré</b>' : `<button class="btn sm" onclick="testRestGo(${ti},${r[0]})">${ic('play')}Lancer la récupération</button><button class="btn sm ghost" onclick="testRestSkip(${ti})">J’ai déjà récupéré</button>`}</div>${(TS.restOk || {})[ti] ? '' : '<div class="mu tiny" style="margin-top:6px">La saisie du résultat se débloque à la fin de la récupération.</div>'}</div>`;
 }
 // ---------- test : 5 s de préparation avant tout chrono ----------
 function testPrep(id, go) {
@@ -107,6 +113,7 @@ function testClear() { try { localStorage.removeItem(TESTKEY); } catch (e) {} }
 function testResume() { let t = null; try { t = JSON.parse(localStorage.getItem(TESTKEY)); } catch (e) {} closeSheet(); if (!t) return; startTest(); Object.assign(TS, { step: t.step, res: t.res || {}, cardio: t.cardio || 'cooper', cardioSet: t.cardioSet }); renderTest(); }
 // ---------- test de capacités adapté ----------
 function testSkip(t) {
+  if (t.id === 'tractions' && !(S.profile.mat || []).some(k => ['barre', 'salle'].includes(k))) return 'pas de barre de traction dans votre matériel';
   if (!S.health || !S.health.done) return null; const Z = healthZones(), C = S.health.conds || {}, st = z => (Z[z] || 0) >= 3, pr = z => (Z[z] || 0) >= 2;
   const r = { pompes: st('epaule') || st('coude') || st('poignet') ? 'épaule, coude ou poignet à protéger' : null, squats: st('genou') || st('hanche') || st('cheville') ? 'genou, hanche ou cheville à protéger' : null,
     gainage: st('dos') || st('epaule') || st('ventre') ? 'dos, épaule ou ventre à protéger' : null, tractions: pr('epaule') || pr('coude') ? 'épaule ou coude à ménager' : null, souplesse: st('dos') ? 'dos à protéger' : null,
@@ -300,7 +307,7 @@ function tmodShow(id, fresh) {
     const p = prev && prev.res.cm; h += `<div class="card"><b>Saut : ${m.res.cm} cm</b>${p ? ` <small style="color:${m.res.cm >= p ? 'var(--ac2)' : '#fbbf24'}">(avant : ${p} cm)</small>` : ''}<p class="mu small" style="margin:6px 0 0">Pour progresser : squats sautés, fentes sautées et soulevé de terre, 2 fois par semaine, sur des séries courtes et rapides.</p></div>`;
   }
   h += qualCard() + `<div class="grid2" style="margin-top:12px"><button class="btn" onclick="tmodHub()">Autres tests</button><button class="btn pri" onclick="closeSheet();go('programmes')">Mes programmes</button></div>`;
-  if (!fresh) h += `<button class="btn ghost w" style="margin-top:8px;color:#f87171" onclick="if(confirm('Supprimer ce résultat ?')){S.tmods=S.tmods.filter(x=>x.id!=='${m.id}');save();closeSheet();render()}">Supprimer ce résultat</button>`;
+  if (!fresh) h += `<button class="btn ghost w" style="margin-top:8px;color:#f87171" onclick="ask('Supprimer ce résultat ?').then(o=>{if(o){S.tmods=S.tmods.filter(x=>x.id!=='${m.id}');save();closeSheet();render()}})">Supprimer ce résultat</button>`;
   sheet(h); if (fresh) render();
 }
 // rappel à l’accueil : un module de plus de 8 semaines
@@ -386,7 +393,7 @@ function startTest() {
 }
 function testShell(title, body, foot) {
   const n = TESTS.length + 3;
-  $('#live').innerHTML = `<div class="lh"><button class="back btn sm ghost" onclick="if(confirm('Quitter le test ?'))endTest()">${ic('x')}</button><div style="flex:1"><div class="test-step">Test de capacités · étape ${TS.step + 1}/${n}</div><b>${title}</b></div></div>
+  $('#live').innerHTML = `<div class="lh"><button class="back btn sm ghost" onclick="ask('Quitter le test ?').then(o=>{if(o){endTest()}})">${ic('x')}</button><div style="flex:1"><div class="test-step">Test de capacités · étape ${TS.step + 1}/${n}</div><b>${title}</b></div></div>
     <div class="pbar" style="margin:0 16px;height:5px"><i style="width:${(TS.step + 1) / n * 100}%"></i></div><div style="padding:16px">${body}</div>
     <div style="position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)"><div style="max-width:620px;margin:0 auto" class="grid2">${foot}</div></div>`;
 }
@@ -396,12 +403,12 @@ function renderTest() {
   const back = st ? `<button class="btn" onclick="TS.step--;renderTest()">Retour</button>` : '<span></span>';
   if (st === 0) return testShell('Votre profil', `<p class="mu">Ces informations servent à comparer vos résultats aux repères de votre âge et à choisir le bon programme.</p>
       <div class="grid2"><label class="f">Prénom<input class="in" id="tP" value="${esc(P.prenom)}"></label>${birthInput('tA')}</div>
-      <div class="grid3"><label class="f">Sexe<select class="in" id="tS"><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option></select></label><label class="f">Poids (kg)<input class="in" type="number" id="tW" value="${P.poids || ''}"></label><label class="f">Taille (cm)<input class="in" type="number" id="tH" value="${P.taille || ''}"></label></div>
+      <div class="grid3"><label class="f">Sexe<select class="in" id="tS"><option value="" ${!P.sexe ? 'selected' : ''} disabled>Choisir…</option><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option><option value="n" ${P.sexe === 'n' ? 'selected' : ''}>Ne pas préciser</option></select></label><label class="f">Poids (kg)<input class="in" type="number" id="tW" value="${P.poids || ''}"></label><label class="f">Taille (cm)<input class="in" type="number" id="tH" value="${P.taille || ''}"></label></div>
       <label class="f">Objectif principal<select class="in" id="tO">${Object.entries(OBJ).map(([k, v]) => `<option value="${k}" ${P.obj === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label class="f">Séances possibles par semaine<select class="in" id="tJ">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option ${+P.jours === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="f">Vous pratiquez un sport ? (préparation spécifique)</label>${sportChips(P.pratique || [], 'tSp')}
       <label class="f">Sport d’endurance principal (pour adapter le test cardio)<select class="in" id="tEn">${[['', 'Aucun en particulier'], ['course', '🏃 Course à pied'], ['velo', '🚴 Vélo'], ['natation', '🏊 Natation'], ['ergo', '🚣 Rameur / aviron'], ['tri', '🏊🚴🏃 Triathlon']].map(([k, l]) => `<option value="${k}" ${(P.endu || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <label class="f">Matériel disponible</label><div class="chips" style="flex-wrap:wrap">${[['aucun', 'Rien (maison)'], ['halteres', 'Haltères'], ['kb', 'Kettlebell'], ['barre', 'Barre de traction'], ['salle', 'Salle de sport'], ['piscine', 'Piscine'], ['velo', 'Vélo']].map(([k, v]) => `<button class="chip ${P.mat.includes(k) ? 'on' : ''}" onclick="this.classList.toggle('on')" data-m="${k}">${v}</button>`).join('')}</div>
+      <label class="f">Matériel disponible</label><div class="chips" style="flex-wrap:wrap">${[['aucun', 'Rien (maison)'], ['halteres', 'Haltères'], ['kb', 'Kettlebell'], ['barre', 'Barre de traction'], ['salle', 'Salle de sport'], ['piscine', 'Piscine'], ['velo', 'Vélo']].map(([k, v]) => `<button class="chip ${P.mat.includes(k) ? 'on' : ''}" onclick="obMat(this)" data-m="${k}">${v}</button>`).join('')}</div>
       <button class="btn w" style="margin-top:12px" onclick="endTest();setTimeout(knownStats,200)">✍️ Sportif ? Entrez directement vos chiffres connus (FTP, VMA, 1RM…)</button>
       <div class="tip" style="margin-top:14px">⚠️ En cas de problème de santé, de douleur ou de reprise après une longue pause, demandez l’avis d’un médecin avant les tests d’effort maximal.</div>`,
     `<span></span><button class="btn pri" onclick="saveTestProfile()">Continuer</button>`);
@@ -412,7 +419,7 @@ function renderTest() {
   const ti = st - 2;
   if (ti < TESTS.length) {
     const t = TESTS[ti], m = mvById(t.mv), v = TS.res[t.id], skip = testSkip(t);
-    if (skip) return testShell(t.nom, `<div class="card" style="text-align:center"><div style="font-size:40px">🛡️</div><b>Test non réalisé pour vous protéger</b><p class="mu small">${esc(skip[0].toUpperCase() + skip.slice(1))}. Ce point sera évalué plus tard, quand votre état le permettra. Le reste du test reste valable.</p></div>`, `${back}<button class="btn pri" onclick="delete TS.res['${t.id}'];TS.step++;renderTest()">${ti === TESTS.length - 1 ? 'Voir mes résultats' : 'Test suivant'}</button>`);
+    if (skip) return testShell(t.nom, `${/matériel/.test(skip) ? `<div class="card" style="text-align:center"><div style="font-size:40px">⏭️</div><b>Étape sautée</b><p class="mu small">${esc(skip[0].toUpperCase() + skip.slice(1))} : ce test n’est pas nécessaire. Le reste du bilan reste valable.</p></div>` : `<div class="card" style="text-align:center"><div style="font-size:40px">🛡️</div><b>Test non réalisé pour vous protéger</b><p class="mu small">${esc(skip[0].toUpperCase() + skip.slice(1))}. Ce point sera évalué plus tard, quand votre état le permettra. Le reste du test reste valable.</p></div>`}`, `${back}<button class="btn pri" onclick="delete TS.res['${t.id}'];TS.step++;renderTest()">${ti === TESTS.length - 1 ? 'Voir mes résultats' : 'Test suivant'}</button>`);
     if (t.cardio && !TS.cardioSet) { TS.cardioSet = 1; if (TS.cardio !== 'ruffier') TS.cardio = testCardioFor(); }
     let body = `${testRestHTML(t, ti)}${testNote(t)}${t.cardio && TS.cardio !== 'cooper' ? '' : mvImg(t.img || t.mv, 'big')}<p>${esc(t.how)}</p>${m && !t.img && !(t.cardio && TS.cardio !== 'cooper') ? `<button class="btn sm" onclick="openMv('${m.id}',1)">${ic('info')}Technique : ${esc(m.n)}</button>` : ''}${t.f_note && P.sexe === 'f' ? `<p class="mu small">${t.f_note}</p>` : ''}`;
     if (t.choices) body += `<div class="choice">${t.choices.map((c, i) => `<button class="btn ${v === i ? 'on' : ''}" onclick="TS.res.${t.id}=${i};renderTest()">${c}</button>`).join('')}</div>`;
@@ -429,8 +436,12 @@ function renderTest() {
       if (t.timer) body += `<div class="bigclock" id="tC">${mmss(t.timer)}</div><button class="btn w" onclick="testTimer(${t.timer},'tC')">${ic('play')}Lancer ${t.timer} s</button>`;
       if (t.stopwatch) body += `<div class="bigclock" id="tC">00:00</div><div class="grid2"><button class="btn" onclick="testWatch('tC')">${ic('play')}Départ</button><button class="btn" onclick="testWatchStop()">${ic('check')}Stop</button></div>`;
       body += `<label class="f">Résultat (${t.unit})<input class="in" type="number" inputmode="numeric" id="tV" value="${v ?? ''}" placeholder="${t.optional ? 'Laisser vide si pas de barre' : ''}"></label>`;
+      if (t.id === 'pompes') body += `<label class="row" style="gap:8px;margin:6px 2px"><input type="checkbox" ${TS.res.pgen ? 'checked' : ''} onchange="TS.res.pgen=this.checked?1:0"> <span class="small">Faites sur les genoux</span></label>`;
     }
-    return testShell(t.nom, body, `${back}<button class="btn pri" onclick="saveTestValue(${ti})">${ti === TESTS.length - 1 ? 'Voir mes résultats' : 'Suivant'}</button>`);
+    const lock = testRestNeed(t, ti);
+    if (lock) body = body.replace(/<input class="in"/g, '<input class="in" disabled');
+    if (t.optional || t.cardio) body += `<button class="btn ghost w" style="margin-top:10px" onclick="testPass(${ti})">Passer cette étape${t.cardio ? ' (bilan sans le cardio)' : ''}</button>`;
+    return testShell(t.nom, body, `${back}<button class="btn pri" ${lock ? 'disabled aria-disabled="true"' : ''} onclick="saveTestValue(${ti})">${ti === TESTS.length - 1 ? 'Voir mes résultats' : 'Suivant'}</button>`);
   }
   // résultats
   const r = scoreTest(TS.res);
@@ -466,7 +477,7 @@ function scoreTest(res) {
 function testResultHTML(r, fresh) {
   const sc = r.scores, weak = Object.entries(sc).sort((a, b) => a[1] - b[1])[0], strong = Object.entries(sc).sort((a, b) => b[1] - a[1])[0], word = ['', 'Insuffisant', 'Faible', 'Moyen', 'Bon', 'Très bon'];
   let h = `<div class="card hero" style="text-align:center"><div class="mu small">Niveau global</div><div style="font-size:30px;font-weight:800;margin:4px 0">${r.levelTxt}</div><div class="mu small">Score moyen ${r.avg.toFixed(1)} / 5</div><div class="mu tiny" style="margin-top:6px;line-height:1.45">Repères : la population générale de votre âge et de votre sexe (pas des sportifs entraînés). « Confirmé » demande au moins 4 tests et aucun point faible ; « Élite » est réservé aux performances d’athlète (bien au-delà de « Très bon »).</div></div>
-    <div class="card"><canvas id="radar" class="ch" height="300"></canvas>${Object.entries(QUAL).filter(([k]) => sc[k]).map(([k, v]) => `<div class="score"><span>${v}</span><div class="pbar"><i style="width:${sc[k] * 20}%"></i></div><b style="width:78px;text-align:right;font-size:13px">${r.elite && r.elite[k] && sc[k] >= 5 ? 'Élite 🏅' : word[sc[k]]}</b></div><div class="mu tiny" style="margin:-4px 0 6px">${r.elite && r.elite[k] && sc[k] >= 5 ? 'au niveau des sportifs très entraînés' : PCTL[sc[k]]}</div>`).join('')}</div>${(r.warn || []).map(w => `<div class="tip" style="border-color:rgba(245,158,11,.5)">⚠️ ${w}</div>`).join('')}`;
+    <div class="card"><canvas id="radar" class="ch" height="300"></canvas><div class="mu tiny" style="margin:0 0 8px;line-height:1.45">Échelle (comparée aux personnes de votre âge et de votre sexe) : <b>Insuffisant</b> · <b>Faible</b> (sous la moyenne) · <b>Moyen</b> · <b>Bon</b> · <b>Très bon</b>. Chaque barre = 1 à 5.</div>${Object.entries(QUAL).filter(([k]) => sc[k]).map(([k, v]) => `<div class="score"><span>${v}</span><div class="pbar"><i style="width:${sc[k] * 20}%"></i></div><b style="width:78px;text-align:right;font-size:13px">${r.elite && r.elite[k] && sc[k] >= 5 ? 'Élite 🏅' : word[sc[k]]}</b></div><div class="mu tiny" style="margin:-4px 0 6px">${r.elite && r.elite[k] && sc[k] >= 5 ? 'au niveau des sportifs très entraînés' : PCTL[sc[k]]}</div>`).join('')}</div>${(r.warn || []).map(w => `<div class="tip" style="border-color:rgba(245,158,11,.5)">⚠️ ${w}</div>`).join('')}`;
   const I = r.info, R = r.res;
   h += `<div class="card"><b>Vos mesures</b><div class="mu small" style="margin-top:6px;line-height:1.7">${R.pompes != null ? `Pompes : <b>${R.pompes}</b> · ` : ''}${R.squats != null ? `Squats/min : <b>${R.squats}</b> · ` : ''}${R.gainage != null ? `Gainage : <b>${R.gainage} s</b> · ` : ''}${R.tractions != null ? `Tractions : <b>${R.tractions}</b> · ` : ''}${R.souplesse != null ? `Souplesse : <b>${TESTS.find(t => t.id === 'souplesse').choices[R.souplesse]}</b>` : ''}
     ${R.ct && CARDIO_T[R.ct.t] ? `<br>${CARDIO_T[R.ct.t].ic} ${esc(CARDIO_T[R.ct.t].n)} : <b>${CARDIO_T[R.ct.t].fmt(R.ct.v)}</b>${I.ftp ? ` → FTP ≈ <b>${I.ftp} W</b> (${String(I.wkg).replace('.', ',')} W/kg)` : I.vma ? ` → VMA ≈ <b>${I.vma.toFixed(1)} km/h</b>` : I.p ? ` → <b>${I.p}</b>` : ''}` : ''}${R.cooper ? `<br>Cooper : <b>${R.cooper} m</b> → VO₂max estimée <b>${I.vo2.toFixed(0)}</b> ml/kg/min · VMA ≈ <b>${I.vma.toFixed(1)} km/h</b>` : ''}${I.ruffier != null ? `<br>Indice de Ruffier : <b>${I.ruffier.toFixed(1)}</b> (repère : 0 à 5 bon, 5 à 10 moyen, plus de 10 faible)${I.dickson != null ? ` · Dickson : <b>${I.dickson.toFixed(1)}</b>` : ''} — pouls ${R.ruffier.join(' / ')}${R.montre ? ' (montre)' : ''}` : ''}${I.imc ? `<br>IMC : <b>${I.imc.toFixed(1)}</b>` : ''}</div></div>`;
@@ -494,7 +505,7 @@ function recommend(r) {
   const ok = p => p.mat === 'aucun' || (p.mat === 'kb' && (mat.includes('kb') || mat.includes('salle'))) || (p.mat === 'salle' && mat.includes('salle')) || (p.mat === 'piscine' && mat.includes('piscine')) || (p.mat === 'velo' && mat.includes('velo'));
   const weakCardio = t && t.scores && t.scores.cardio && t.scores.cardio <= 2;
   const pr = P.pratique || [];
-  return PROGRAMS.filter(ok).filter(p => !p.reh).filter(p => typeof progHealthOk !== 'function' || progHealthOk(p)).filter(p => !p.spec || pr.includes(p.spec)).map(p => ({ p, s: (S.easy ? (p.debut ? -3 : p.niv > 1 ? 2 : 0) : (p.debut && lvl >= 2 ? 4 : 0)) + (p.id === 'postpartum' && P.sexe !== 'f' ? 99 : 0) + (p.spec ? -1 : 0) + (p.obj === P.obj ? 0 : 3) + Math.abs(p.niv - (typeof progQLvl === 'function' ? progQLvl(p, lvl, t) : lvl)) * 1.5 + (p.freq > (+P.jours || 3) ? 2 : 0) + (weakCardio && p.obj === 'endurance' && p.niv === 1 ? -1 : 0) })).sort((a, b) => a.s - b.s).map(x => x.p);
+  return PROGRAMS.filter(ok).filter(p => !p.reh).filter(p => P.sexe === 'f' || !['postpartum', 'feminin'].includes(p.id)) /* programmes au féminin : seulement si « Femme » a été indiqué */.filter(p => typeof progHealthOk !== 'function' || progHealthOk(p)).filter(p => !p.spec || pr.includes(p.spec)).map(p => ({ p, s: (S.easy ? (p.debut ? -3 : p.niv > 1 ? 2 : 0) : (p.debut && lvl >= 2 ? 4 : 0)) + ((p.id === 'postpartum' || p.id === 'feminin') && P.sexe !== 'f' ? 99 : 0) + (p.spec ? -1 : 0) + (p.obj === P.obj ? 0 : 3) + Math.abs(p.niv - (typeof progQLvl === 'function' ? progQLvl(p, lvl, t) : lvl)) * 1.5 + (p.freq > (+P.jours || 3) ? 2 : 0) + (weakCardio && p.obj === 'endurance' && p.niv === 1 ? -1 : 0) })).sort((a, b) => a.s - b.s).map(x => x.p);
 }
 function qLvl(q, L) {
   const t = S.tests.at(-1); if (!q || !t || !t.scores || t.scores[q] == null) return L;

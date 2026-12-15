@@ -881,3 +881,37 @@ body.verre .land-cq{width:120px}
 body.verre .land-logo{height:auto;display:flex;flex-direction:column;align-items:center}
 body.verre .land-cq{width:108px;margin:6px auto 2px}
 body.verre .card.today.min .t-art.obj[src*="obj-casque"]{width:26%;max-width:118px;top:-38px;right:-2px}
+
+/* v15 : confirmation intégrée (au-dessus de tout, y compris séance, GPS et chronos) */
+.ask-bg{position:fixed;inset:0;z-index:2000;background:rgba(2,6,14,.72);display:flex;align-items:center;justify-content:center;padding:20px;animation:fd .15s}
+.ask{width:100%;max-width:400px;background:#121a28;color:#f1f5f9;border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:20px 18px 16px;box-shadow:0 24px 60px -12px rgba(0,0,0,.7)}
+.ask-t{font-weight:700;font-size:17px;line-height:1.35;margin:0 0 8px;white-space:pre-line}.ask-d{margin:0 0 6px;white-space:pre-line;color:#cbd5e1}
+.ask .grid2{margin-top:14px}.ask .btn{min-height:50px;font-size:16px}
+
+/* v15 : GPS — avertissements lisibles, mode chrono seul */
+#gpsSig.gps-warn{background:#7c2d12;color:#fff7ed;border:1px solid #fdba74}
+.gw-t.gw-err{color:#e2e8f0;font-size:14px}
+#gps.nogps .gps-map{display:none}#gps.nogps .gps-panel{margin-top:auto}#gps.nogps{background:var(--bg,#070b14)}
+.gps-top span{color:#f1f5f9}
+#toasts .toast{pointer-events:none}#toasts .toast.act,#toasts .toast button{pointer-events:auto}
+#wodT.paused .wod-clock{opacity:.45}
+
+/* v15 : lisibilité (QA) — feuilles fermables, en-tête et barre du bas opaques, contenu jamais caché sous la barre */
+.sheet{position:relative}
+.sheet-x{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:18px;font-weight:700;display:grid;place-items:center;z-index:3;cursor:pointer}
+.sheet > h2:first-of-type,.sheet > .grab + .sheet-x + h2{padding-right:44px}
+main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+body.verre .top{background:rgba(240,246,243,.94);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+body.verre .nav{background:rgba(255,255,255,.95)}
+body.verre .nav button{color:#4b5a56}
+
+/* v15 : plus de libellés coupés — titres de liste sur 2 lignes, onglets qui passent à la ligne */
+.li .t b{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+.seg button{white-space:normal;line-height:1.15;overflow:visible;text-overflow:clip}
+.hc-1l{white-space:normal}
+
+/* v15 : zones tactiles et contrastes */
+.chip{min-height:40px}
+.chips .chip{padding-top:9px;padding-bottom:9px}
+/* rangées défilantes : un fondu à droite indique qu'il y a d'autres choix */
+.chips:not([style*="wrap"]){-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:24px}

@@ -7,10 +7,15 @@
 // =====================================================================
 
 // ---------- matériel disponible (profil) ----------
+// sans haltère, kettlebell, barre ni salle : on n'affiche ni charge ni colonne kg pour les exercices au poids du corps
+function noWeights() { const M = S.profile.mat || ['aucun']; return !M.some(k => ['halteres', 'kb', 'salle', 'barre'].includes(k)); }
+// « Rien (maison) » est exclusif : le choisir décoche le reste, choisir un matériel le décoche
+function obMat(b) { const on = !b.classList.contains('on'), k = b.dataset.m; b.classList.toggle('on', on); if (!on) return; b.parentElement.querySelectorAll('.chip[data-m]').forEach(c => { if (k === 'aucun' ? c !== b : c.dataset.m === 'aucun') c.classList.remove('on'); }); }
 function matOk(m) {
   const M = S.profile.mat || ['aucun'], t = (m.mat || '').toLowerCase();
   if (M.includes('salle')) return true;
-  const free = /^(aucun|tapis|mur|chaise|sol|marche|poids léger|mains|banc)\b/.test(t) && !/barre(?! fixe)|machine|poulie|rack/.test(t);
+  if (/\bbanc\b/i.test(m.n || '')) return false; // « talons sur banc », « sur banc » : pas de banc à la maison
+  const free = (/^(aucun|tapis|mur|chaise|sol|marche|poids léger|mains)\b/.test(t) || /chaise|facultatif/.test(t)) && !/barre(?! fixe)|machine|poulie|rack/.test(t);
   if (free) return true;
   if (M.includes('halteres') && /haltère|bouteille/.test(t) && !/poulie|machine|barre \+|rack/.test(t)) return true;
   if (M.includes('kb') && /kettlebell/.test(t) && !/poulie|machine|barre \+|rack/.test(t)) return true;
@@ -39,28 +44,29 @@ function onboardRender0() {
   const P = S.profile, H = S.health, st = OB.step, back = st ? `<button class="btn" onclick="obSave();OB.step--;onboardRender()">Retour</button>` : '<span></span>', next = l => `<button class="btn pri" onclick="if(obSave()!==false){OB.step++;onboardRender()}">${l || 'Continuer'}</button>`;
   if (st === 0) return obShell('Bienvenue sur Bogatyr 👋', `${OB.edit ? '' : installHintOnb()}<p class="mu">Quelques questions (2 minutes) pour un programme vraiment adapté à vous, sans risque de blessure. Tout reste sur votre téléphone : rien n’est envoyé sans votre accord.</p>
     <div class="grid2"><label class="f">Prénom<input class="in" id="oP" value="${esc(P.prenom || '')}"></label>${birthInput('oA')}</div>
-    <div class="grid3"><label class="f">Sexe<select class="in" id="oS"><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option></select></label><label class="f">Taille (cm)<input class="in" type="text" inputmode="numeric" id="oT" placeholder="ex. 175" value="${P.taille || ''}"></label><label class="f">Poids (kg)<input class="in" type="text" inputmode="decimal" id="oW" placeholder="ex. 72,5" value="${P.poids ? String(P.poids).replace('.', ',') : ''}"></label></div>${OB.edit ? '' : privCheckHtml()}`, `${back}${next()}`);
+    <div class="grid3"><label class="f">Sexe<select class="in" id="oS"><option value="" ${!P.sexe ? 'selected' : ''} disabled>Choisir…</option><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option><option value="n" ${P.sexe === 'n' ? 'selected' : ''}>Ne pas préciser</option></select></label><label class="f">Taille (cm)<input class="in" type="text" inputmode="numeric" id="oT" placeholder="ex. 175" value="${P.taille || ''}"></label><label class="f">Poids (kg)<input class="in" type="text" inputmode="decimal" id="oW" placeholder="ex. 72,5" value="${P.poids ? String(P.poids).replace('.', ',') : ''}"></label></div>${OB.edit ? '' : privCheckHtml()}`, `${back}${next()}`);
   if (st === 1) return obShell('Votre point de départ', `<label class="f">Aujourd’hui, vous êtes…</label>${Object.entries(STARTS).map(([k, [e, l]]) => `<button class="li ${P.start === k ? 'sel' : ''}" onclick="S.profile.start='${k}';onboardRender()"><span class="em">${e}</span><span class="t"><b>${l}</b></span>${P.start === k ? ic('check') : ''}</button>`).join('')}
-    <label class="f" style="margin-top:12px">Objectif principal<select class="in" id="oO">${Object.entries(OBJ).filter(([k]) => k !== 'sport').map(([k, v]) => `<option value="${k}" ${P.obj === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-    <label class="f">Séances possibles par semaine<select class="in" id="oJ">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option ${+P.jours === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`, `${back}${next()}`);
-  if (st === 2) return obShell('Matériel et sports', `<label class="f">Matériel disponible</label><div class="chips" style="flex-wrap:wrap">${[['aucun', 'Rien (maison)'], ['halteres', 'Haltères'], ['kb', 'Kettlebell'], ['barre', 'Barre de traction'], ['salle', 'Salle de sport'], ['piscine', 'Piscine'], ['velo', 'Vélo']].map(([k, v]) => `<button class="chip ${(P.mat || []).includes(k) ? 'on' : ''}" onclick="this.classList.toggle('on')" data-m="${k}">${v}</button>`).join('')}</div>
+    <label class="f" style="margin-top:12px">Objectif principal<select class="in" id="oO">${P.obj ? '' : '<option value="" selected disabled>Choisir…</option>'}${Object.entries(OBJ).filter(([k]) => k !== 'sport').map(([k, v]) => `<option value="${k}" ${P.obj === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label class="f">Séances possibles par semaine<select class="in" id="oJ">${+P.jours ? '' : '<option value="" selected disabled>Choisir…</option>'}${[1, 2, 3, 4, 5, 6, 7].map(n => `<option ${+P.jours === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`, `${back}${next()}`);
+  if (st === 2) return obShell('Matériel et sports', `<label class="f">Matériel disponible</label><div class="chips" style="flex-wrap:wrap">${[['aucun', 'Rien (maison)'], ['halteres', 'Haltères'], ['kb', 'Kettlebell'], ['barre', 'Barre de traction'], ['salle', 'Salle de sport'], ['piscine', 'Piscine'], ['velo', 'Vélo']].map(([k, v]) => `<button class="chip ${(P.mat || []).includes(k) ? 'on' : ''}" onclick="obMat(this)" data-m="${k}">${v}</button>`).join('')}</div>
     <label class="f" style="margin-top:12px">Sports que vous pratiquez (préparation spécifique)</label>${sportChips(P.pratique || [], 'oSp')}<label class="f">Sport d’endurance principal (pour adapter le test cardio)<select class="in" id="oEn">${[['', 'Aucun en particulier'], ['course', '🏃 Course à pied'], ['velo', '🚴 Vélo'], ['natation', '🏊 Natation'], ['ergo', '🚣 Rameur / aviron'], ['tri', '🏊🚴🏃 Triathlon']].map(([k, l]) => `<option value="${k}" ${(P.endu || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`, `${back}${next()}`);
   if (st === 3) {
     const items = H.items || [];
     return obShell('Santé et antécédents 🩺', `<p class="mu small" style="line-height:1.5">Pour choisir des exercices sans danger pour vous. Indiquez blessures, opérations ou douleurs passées, <b>avec la date</b> : la protection diminue avec le temps et selon votre état.</p>
       <label class="f">Conditions médicales</label><div class="chips" style="flex-wrap:wrap">${Object.entries(H_CONDS).filter(([k]) => k !== 'enceinte' || P.sexe === 'f').map(([k, [e, l]]) => `<button class="chip ${(H.conds || {})[k] ? 'on' : ''}" onclick="S.health.conds=S.health.conds||{};S.health.conds['${k}']=!S.health.conds['${k}'];onboardRender()">${e} ${l}</button>`).join('')}</div>
       <h3 class="sec">Antécédents (blessures, opérations)</h3>${items.length ? items.map((h, i) => { const l = hLevel(h); return `<div class="li" style="cursor:default"><span class="em">${H_TYPES[h.type][0]}</span><span class="t"><b>${h.inj && INJ[h.inj] ? esc(INJ[h.inj].n) : H_TYPES[h.type][1] + ' · ' + H_ZONES()[h.zone]}${h.side ? ' ' + h.side : ''}</b><small>${h.date ? fmtDate(h.date + '-15', { month: 'long', year: 'numeric' }) : 'date inconnue'} · ${H_STATUS[h.status]} · ${['aucune adaptation', 'vigilance', 'prudence', 'zone protégée'][l]}</small></span><button class="btn sm ghost" onclick="S.health.items.splice(${i},1);onboardRender()">${ic('trash')}</button></div>`; }).join('') : '<div class="mu small">Aucun antécédent ajouté.</div>'}
-      <details class="card" style="margin-top:10px" ${items.length && !OB.hd ? '' : 'open'}><summary><b>+ Ajouter un antécédent</b></summary>
+      ${items.length ? '' : `<button class="btn w ${H.none ? 'pri' : ''}" style="margin-top:10px" onclick="S.health.none=!S.health.none;OB.hd=null;onboardRender()">${H.none ? '✅ ' : ''}Rien à signaler</button>`}
+      <details class="card" style="margin-top:10px" ${OB.hd ? 'open' : ''}><summary><b>+ Ajouter un antécédent</b></summary>
         ${injSelect()}
-        <div class="grid2" style="margin-top:8px"><label class="f">Zone<select class="in" id="hZ" onchange="obHD()">${Object.entries(H_ZONES()).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label><label class="f">Type<select class="in" id="hT" onchange="obHD()">${Object.entries(H_TYPES).map(([k, [e, l]]) => `<option value="${k}">${e} ${l}</option>`).join('')}</select></label></div>
+        <div class="grid2" style="margin-top:8px"><label class="f">Zone<select class="in" id="hZ" onchange="obHD()"><option value="" selected disabled>Choisir…</option>${Object.entries(H_ZONES()).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label><label class="f">Type<select class="in" id="hT" onchange="obHD()"><option value="" selected disabled>Choisir…</option>${Object.entries(H_TYPES).map(([k, [e, l]]) => `<option value="${k}">${e} ${l}</option>`).join('')}</select></label></div>
         <div class="grid2"><label class="f">Quand (mois / année)<input class="in" type="month" id="hD" max="${today().slice(0, 7)}" onchange="obHD()" oninput="obHD()"></label><label class="f">Côté<select class="in" id="hS" onchange="obHD()"><option value="">—</option><option>gauche</option><option>droit</option><option>les deux</option></select></label></div>
-        <label class="f">État aujourd’hui<select class="in" id="hE" onchange="obHD()">${Object.entries(H_STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+        <label class="f">État aujourd’hui<select class="in" id="hE" onchange="obHD()"><option value="" selected disabled>Choisir…</option>${Object.entries(H_STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
         <button class="btn w" onclick="obAddH()">${ic('plus')}Ajouter cet antécédent</button>${OB.hd ? '<div class="mu tiny" style="margin-top:6px;color:#fbbf24">Formulaire rempli : il sera ajouté automatiquement si vous continuez.</div>' : ''}</details>
       <p class="mu tiny" style="margin-top:10px">Ces informations restent sur votre téléphone (elles ne partent que chiffrées, si vous activez un jour la sauvegarde en ligne). Elles ne remplacent pas l’avis d’un médecin.</p>`, `${back}${next('Voir mon profil')}`);
   }
   // récapitulatif : ce que l’appli adapte
   const Z = healthZones(), C = H.conds || {}, prot = Object.entries(Z).filter(([, l]) => l), reh = (H.items || []).filter(h => hLevel(h) >= 2).map(rehFor).filter(Boolean), r0 = reh[0] && PROGRAMS.find(p => p.id === reh[0]);
-  return obShell('Votre profil est prêt ✅', `<div class="card"><b>${esc(P.prenom || 'Vous')}</b>, ${P.age || '?'} ans · ${STARTS[P.start] ? STARTS[P.start][1].toLowerCase() : ''} · objectif ${OBJ[P.obj].toLowerCase()} · ${P.jours} séances/semaine</div>
+  return obShell('Votre profil est prêt ✅', `<div class="card"><b>${esc(P.prenom || 'Vous')}</b>, ${P.age || '?'} ans · ${STARTS[P.start] ? STARTS[P.start][1].toLowerCase() : ''} · objectif ${OBJ[P.obj].toLowerCase()} · ${+P.jours || '?'} séances/semaine</div>
     <h3 class="sec">Ce que l’appli adapte pour vous</h3>
     ${prot.length ? prot.map(([z, l]) => `<div class="li" style="cursor:default"><span class="em">${['', '🟢', '🟠', '🔴'][l]}</span><span class="t"><b>${H_ZONES()[z]} : ${['', 'vigilance', 'prudence', 'zone protégée'][l]}</b><small>${['', 'Échauffement ciblé et attention aux sensations.', 'Pas d’impact (sauts, course), pas de charge maximale : variantes plus douces proposées automatiquement.', 'Les exercices qui la sollicitent sont retirés et remplacés. Le test évite cette zone.'][l]}</small></span></div>`).join('') : '<div class="mu small">Aucune zone à protéger : programmes complets.</div>'}
     ${Object.keys(C).filter(k => C[k]).length ? `<div class="tip" style="margin-top:10px;border-color:rgba(244,63,94,.45)">🩺 ${Object.keys(C).filter(k => C[k]).map(k => H_CONDS[k][1]).join(', ')} : ${medHigh() ? 'demandez l’accord de votre médecin avant les efforts intenses. Pendant le test et les séances, arrêtez-vous à un effort « dur mais confortable » (7/10), sans bloquer la respiration ; le test d’effort cardio maximal est évité.' : 'pensez-y avant chaque séance (échauffement plus long, collation ou inhalateur à portée de main).'}</div>` : ''}
@@ -72,19 +78,22 @@ function obSave() {
   if (st === 0) { if (!$('#oP').value.trim()) { toast('Indiquez votre prénom'); return false; } if (!birthRead('oA')) return false; if (!OB.edit && !privCheckOk()) return false;
     const T = bodyNum('taille', $('#oT').value), W = bodyNum('poids', $('#oW').value); if (T.err || W.err) { toast(T.err || W.err, 3500); return false; }
     const bad = bodyCheck(T.v, W.v); if (bad) { toast(bad, 4000); return false; }
+    if (!$('#oS').value) { toast('Indiquez votre sexe, ou « Ne pas préciser »'); return false; }
     Object.assign(P, { prenom: $('#oP').value.trim().slice(0, 30), sexe: $('#oS').value, taille: T.v, poids: W.v }); }
-  if (st === 1) { if (!P.start) { toast('Choisissez votre point de départ'); return false; } P.obj = $('#oO').value; P.jours = +$('#oJ').value; S.easy = P.start === 'debut' || P.start === 'peu'; }
+  if (st === 1) { if (!P.start) { toast('Choisissez votre point de départ'); return false; } if (!$('#oO').value) { toast('Choisissez votre objectif'); return false; } if (!+$('#oJ').value) { toast('Indiquez combien de séances par semaine'); return false; } P.obj = $('#oO').value; P.jours = +$('#oJ').value; S.easy = P.start === 'debut' || P.start === 'peu'; }
   if (st === 3 && OB.hd) { if (!obAddH(true)) return false; }
   if (st === 2) { P.mat = $$('#onb .chip.on[data-m]').map(b => b.dataset.m); if (!P.mat.length) P.mat = ['aucun']; P.pratique = $$(`[id^="oSp_"] .chip.on`).map(b => b.dataset.sp); if ($('#oEn')) { P.endu = $('#oEn').value; enduAddSport(); } }
   save();
 }
 function obAddH(auto) {
-  if (!$('#hZ')) return true; const h = { id: uid(), zone: $('#hZ').value, type: $('#hT').value, date: $('#hD').value, side: $('#hS').value, status: $('#hE').value, ...($('#hI') && $('#hI').value ? { inj: $('#hI').value } : {}) };
-  if (!h.date && !confirm('Sans date, l’appli considère l’antécédent comme ancien. Continuer ?')) return false;
+  if (!$('#hZ')) return true;
+  if (!$('#hZ').value || !$('#hT').value || !$('#hE').value) { if (auto && !$('#hZ').value && !$('#hT').value) return true; toast('Choisissez la zone, le type et l’état de l’antécédent'); return false; }
+  const h = { id: uid(), zone: $('#hZ').value, type: $('#hT').value, date: $('#hD').value, side: $('#hS').value, status: $('#hE').value, ...($('#hI') && $('#hI').value ? { inj: $('#hI').value } : {}) };
+  // sans date : l'antécédent est considéré comme ancien (indiqué sous le champ, sans fenêtre qui bloque)
   S.health.items = S.health.items || []; S.health.items.push(h); OB.hd = null; save(); haptic(10);
   if (auto) toast(`🩺 Antécédent ajouté : ${h.inj ? INJ[h.inj].n : H_TYPES[h.type][1] + ' · ' + H_ZONES()[h.zone]}`); else onboardRender(); return true;
 }
-function obFinish() { const first = !OB.edit; S.health.done = today(); S.health.v = 1; save(); const el = $('#onb'); if (el) el.remove(); OB = null; mvZoneCacheReset(); render(); toast('✅ Profil enregistré : séances et test adaptés', 3000); if (first) setTimeout(installNudge, 1200); }
+function obFinish() { const first = !OB.edit; if (!S.profile.since) S.profile.since = today(); S.health.done = today(); S.health.v = 1; save(); const el = $('#onb'); if (el) el.remove(); OB = null; mvZoneCacheReset(); render(); toast('✅ Profil enregistré : séances et test adaptés', 3000); if (first) setTimeout(installNudge, 1200); }
 // ---------- découpage des sections du profil (réutilisées dans Progrès) ----------
 function profilSegs() { const parts = profilRaw().split(/<!--§(\w+)-->/), o = { head: parts[0] }; for (let i = 1; i < parts.length; i += 2) o[parts[i]] = parts[i + 1]; return o; }
 function vProfil() {
@@ -270,7 +279,7 @@ function goalProgress(g, off = 0) {
 function profilRaw() {
   const first = S.sessions.length ? monday(parseD(S.sessions.map(x => x.date).sort()[0])) : new Date(), P = S.profile, rate = (() => { let ok = 0, n = 0; for (let w = 1; w <= 8; w++) { if (weekStats(-w).a < first) break; S.goals.forEach(g => { n++; if (goalProgress(g, -w).p >= 1) ok++; }); } return n ? Math.round(ok / n * 100) + '<small>%</small>' : '—'; })();
   const missed = penMissed();
-  let h = `${objSpot('gourde', 'os-t os-pf')}<h1 class="vt">Profil</h1><div class="card"><div class="row"><button class="pf-av" onclick="photoSheet()" aria-label="${P.photo ? 'Changer ma photo' : 'Ajouter ma photo'}">${avatarHtml(64)}<span class="pf-cam">${P.photo ? ic('edit') : '+'}</span></button><div style="flex:1"><b style="font-size:17px">${esc(P.prenom || 'Sportif')}</b><div class="mu small">${P.age ? P.age + ' ans · ' : ''}${OBJ[P.obj]} · ${P.jours} séances/sem.</div></div><button class="btn sm" onclick="editProfile()">${ic('edit')}</button></div>
+  let h = `${objSpot('gourde', 'os-t os-pf')}<h1 class="vt">Profil</h1><div class="card"><div class="row"><button class="pf-av" onclick="photoSheet()" aria-label="${P.photo ? 'Changer ma photo' : 'Ajouter ma photo'}">${avatarHtml(64)}<span class="pf-cam">${P.photo ? ic('edit') : '+'}</span></button><div style="flex:1"><b style="font-size:17px">${esc(P.prenom || 'Sportif')}</b><div class="mu small">${P.age ? P.age + ' ans · ' : ''}${OBJ[P.obj]} · ${+P.jours || '?'} séances/sem.</div></div><button class="btn sm" onclick="editProfile()">${ic('edit')}</button></div>
     <div class="grid3" style="margin-top:12px"><div class="kpi"><div class="l">Séances</div><div class="v">${S.sessions.length}</div></div><div class="kpi"><div class="l">Temps total</div><div class="v" style="font-size:19px">${hmin(S.sessions.reduce((a, x) => a + (+x.dur || 0), 0))}</div></div><div class="kpi"><div class="l">Objectifs tenus</div><div class="v">${rate}</div></div></div>
     <p class="mu small" style="margin:10px 0 0" onclick="kcalInfo()">🔥 Dépense totale estimée : <b style="color:var(--tx)">${kcTxt(S.sessions.reduce((a, x) => a + kc(x), 0))}</b> · ce mois-ci ${kcTxt(S.sessions.filter(x => x.date.startsWith(today().slice(0, 7))).reduce((a, x) => a + kc(x), 0))} <span style="color:var(--ac2)">ⓘ</span></p></div>`;
   const prt = S.profile.pratique || [];
@@ -335,7 +344,7 @@ function bodySection() {
   const ph = B.filter(b => b.photo);
   h += `<div class="card"><div class="row" style="justify-content:space-between"><b>📸 Photos de progression</b><span class="row" style="gap:6px"><button class="btn sm" onclick="photoMonthSheet()">📸 Photo du mois</button>${ph.length >= 2 ? `<button class="btn sm" onclick="overlayForm('${(ph.at(-1).pose || 'face')}')">Avant / après</button>` : ''}</span></div>
     ${ph.length ? `<div class="thumbs">${ph.slice(-8).reverse().map(b => `<button class="th" onclick="viewPhoto('${b.id}')"><img data-ph="${b.photo}" alt=""><span>${fmtDate(b.date, { day: 'numeric', month: 'short' })}</span></button>`).join('')}</div>` : '<p class="mu small">Ajoutez une photo à vos mesures (même pose, même lumière) pour comparer.</p>'}</div>`;
-  h += [...B].reverse().slice(0, 6).map(b => `<div class="li" style="cursor:default"><span class="em">⚖️</span><span class="t"><b>${fmtDate(b.date, { day: 'numeric', month: 'long', year: 'numeric' })}</b><small>${Object.keys(MES).filter(k => b[k] != null && b[k] !== '').map(k => `${MES[k][0]} ${String(b[k]).replace('.', ',')} ${MES[k][1]}`).join(' · ')}${b.photo ? ' · 📸' : ''}</small></span><button class="btn sm ghost" onclick="if(confirm('Supprimer cette mesure ?')){delPhoto('${b.photo || ''}');S.body=S.body.filter(x=>x.id!=='${b.id}');save();render()}">${ic('trash')}</button></div>`).join('');
+  h += [...B].reverse().slice(0, 6).map(b => `<div class="li" style="cursor:default"><span class="em">⚖️</span><span class="t"><b>${fmtDate(b.date, { day: 'numeric', month: 'long', year: 'numeric' })}</b><small>${Object.keys(MES).filter(k => b[k] != null && b[k] !== '').map(k => `${MES[k][0]} ${String(b[k]).replace('.', ',')} ${MES[k][1]}`).join(' · ')}${b.photo ? ' · 📸' : ''}</small></span><button class="btn sm ghost" onclick="ask('Supprimer cette mesure ?').then(o=>{if(o){delPhoto('${b.photo || ''}');S.body=S.body.filter(x=>x.id!=='${b.id}');save();render()}})">${ic('trash')}</button></div>`).join('');
   h += mesMonthly();
   return h;
 }
@@ -361,7 +370,7 @@ async function bodySave() {
   Object.keys(MES).forEach(k => { const r = bodyNum(k, $('#b_' + k).value); if (r.err) err = err || r.err; else if (r.v !== '') { b[k] = r.v; any = true; } });
   if (err) return toast(err, 3500);
   if (b.poids && S.profile.taille) { const bad = bodyCheck(S.profile.taille, b.poids); if (bad) return toast(bad, 4000); }
-  if (b.poids && !bodyJump(b.poids, b.date)) return;
+  if (b.poids && !(await bodyJump(b.poids, b.date))) return;
   if (!any && !pendingPhoto) return toast('Indiquez au moins une mesure ou une photo');
   if (pendingPhoto) { b.photo = 'ph_' + b.id; await idbPut(b.photo, pendingPhoto); pendingPhoto = null; }
   if (b.poids) S.profile.poids = b.poids;

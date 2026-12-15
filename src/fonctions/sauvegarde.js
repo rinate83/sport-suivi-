@@ -40,7 +40,7 @@ async function saveStatusHtml() {
 }
 async function snapRestore(k) {
   try { const o = JSON.parse(await svGet(k)); if (!o || o.v !== 3) throw 0;
-    if (!confirm(`Revenir à la copie du ${fmtDate(k.slice(5), { day: 'numeric', month: 'long' })} (${(o.sessions || []).length} séances) ? Les changements faits après seront perdus.`)) return;
+    if (!await ask(`Revenir à la copie du ${fmtDate(k.slice(5), { day: 'numeric', month: 'long' })} (${(o.sessions || []).length} séances) ? Les changements faits après seront perdus.`)) return;
     await svPut('avant-restauration', JSON.stringify(S)); S = migrate(Object.assign(blank(), o)); saveNow(); render(); toast('🛟 Copie restaurée');
   } catch (e) { toast('Copie illisible'); }
 }
@@ -55,13 +55,13 @@ function backupDue() {
 function backupCard() {
   if (!backupDue()) return '';
   const d = S.lastBackup ? `Dernière sauvegarde : ${fmtDate(S.lastBackup, { day: 'numeric', month: 'long' })}.` : 'Aucune sauvegarde pour l’instant.';
-  return `<div class="card bk-card"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:26px">💾</span><div style="flex:1"><b>Sauvegarde ton historique</b><div class="mu small" style="margin-top:2px">${d} Tes ${S.sessions.length} séances ne sont que sur ce téléphone : garde une copie dans Fichiers ou iCloud.</div></div></div>
+  return `<div class="card bk-card"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:26px">💾</span><div style="flex:1"><b>Sauvegardez votre historique</b><div class="mu small" style="margin-top:2px">${d} Vos ${S.sessions.length} séances ne sont que sur ce téléphone : garde une copie dans Fichiers ou iCloud.</div></div></div>
     <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="exportData()">💾 Sauvegarder</button><button class="btn ghost" onclick="S.bkSnooze=ymd(new Date(Date.now()+7*864e5));save();render()">Plus tard</button></div></div>`;
 }
 /* droit à l’effacement : tout, partout */
 async function wipeAll() {
-  if (!confirm('Supprimer TOUTES vos données ?\n\nSur ce téléphone : profil, santé, séances, photos, tracés, réglages.\nSur le serveur : sauvegarde en ligne, rappels, classement, coach, Strava.\n\nConseil : faites d’abord une sauvegarde (Tout sauvegarder) si vous voulez les garder.')) return;
-  if (!confirm('Dernière confirmation : tout effacer définitivement ?')) return;
+  if (!await ask('Supprimer TOUTES vos données ?\n\nSur ce téléphone : profil, santé, séances, photos, tracés, réglages.\nSur le serveur : sauvegarde en ligne, rappels, classement, coach, Strava.\n\nConseil : faites d’abord une sauvegarde (Tout sauvegarder) si vous voulez les garder.')) return;
+  if (!await ask('Dernière confirmation : tout effacer définitivement ?')) return;
   toast('Effacement en cours…', 6000);
   for (const [k] of PRIV_KINDS) { try { await privRevokeRaw(k); } catch (e) {} }
   try { Object.keys(localStorage).filter(k => /^(apexfit|bogatyr|bog_)/i.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
@@ -177,7 +177,7 @@ function openConnect() {
       <label class="f">Provenance</label><select class="in" id="impSrc"><option value="garmin">Garmin</option><option value="strava">Strava</option><option value="fichier">Autre (montre, appli…)</option></select>
       <label class="btn pri w" style="margin-top:12px">${ic('plus')}Choisir les fichiers<input type="file" multiple accept=".fit,.gpx,.tcx,.zip,.gz,application/zip,application/gzip,application/octet-stream" style="display:none" onchange="importFiles([...this.files]);this.value=''"></label>
       <div id="impOut" style="margin-top:10px"></div>
-      ${imp.length ? `<p class="mu tiny" style="margin-top:8px">Déjà importées : ${imp.length} (Garmin ${bySrc('garmin')}, Strava ${bySrc('strava')}, autres ${bySrc('fichier')}). <a style="color:#fda4af" onclick="if(confirm('Supprimer les ${imp.length} activités importées ?')){S.sessions=S.sessions.filter(x=>!x.ext);save();closeSheet();render();toast('Activités importées supprimées')}">Tout supprimer</a></p>` : ''}</div>
+      ${imp.length ? `<p class="mu tiny" style="margin-top:8px">Déjà importées : ${imp.length} (Garmin ${bySrc('garmin')}, Strava ${bySrc('strava')}, autres ${bySrc('fichier')}). <a style="color:#fda4af" onclick="ask('Supprimer les ${imp.length} activités importées ?').then(o=>{if(o){S.sessions=S.sessions.filter(x=>!x.ext);save();closeSheet();render();toast('Activités importées supprimées')}})">Tout supprimer</a></p>` : ''}</div>
     <details class="card"><summary><b>🟦 Depuis Garmin Connect</b></summary><ol class="small" style="padding-left:18px;line-height:1.6;margin-top:8px">
       <li><b>Une activité</b> : sur connect.garmin.com, ouvrez l’activité → ⚙️ → « Exporter l’original » (fichier .zip) puis importez-le ici.</li>
       <li><b>Tout l’historique</b> : sur votre compte Garmin, rubrique gestion des données → « Exporter vos données ». Vous recevez un lien par e-mail ; importez l’archive .zip ici.</li>
@@ -240,7 +240,7 @@ async function importObj(d) {
   {
     if (!d || d.v !== 3) return toast('Fichier invalide');
     const ph = d._photos || {}, raw = d._idb || {}; delete d._photos; delete d._idb; delete d._exported; delete d._app;
-    if (S.sessions.length && !confirm(`Remplacer vos données actuelles (${S.sessions.length} séances) par cette sauvegarde (${(d.sessions || []).length} séances) ?`)) return;
+    if (S.sessions.length && !await ask(`Remplacer vos données actuelles (${S.sessions.length} séances) par cette sauvegarde (${(d.sessions || []).length} séances) ?`)) return;
     S = migrate(Object.assign(blank(), d)); save(); try { myExoSync(); } catch (e) {}
     for (const [k, u] of Object.entries(ph)) { try { await idbPut(k, await (await fetch(u)).blob()); } catch (e) {} }
     for (const [k, v] of Object.entries(raw)) { try { await idbPut(k, v); } catch (e) {} }
@@ -306,7 +306,7 @@ function saveLive() {
   if (s.prog) { const nx = nextProgSession(); if (!nx) { S.progFinished = (S.progFinished || 0) + 1; S.progDone = (S.progDone || []).concat(s.prog); save(); } if (!nx) toast('🏆 Programme terminé ! Refaites le test pour mesurer vos progrès.', 5000); }
 }
 function saveTestProfile() {
-  const P = S.profile; if (!birthRead('tA')) return; P.prenom = $('#tP').value.trim(); P.sexe = $('#tS').value; P.poids = +$('#tW').value || ''; P.taille = +$('#tH').value || ''; P.obj = $('#tO').value; P.jours = +$('#tJ').value;
+  const P = S.profile; if (!$('#tS').value) return toast('Indiquez votre sexe, ou « Ne pas préciser »'); if (!birthRead('tA')) return; P.prenom = $('#tP').value.trim(); P.sexe = $('#tS').value; P.poids = +$('#tW').value || ''; P.taille = +$('#tH').value || ''; P.obj = $('#tO').value; P.jours = +$('#tJ').value;
   P.pratique = pickedSports('tSp'); if ($('#tEn')) { P.endu = $('#tEn').value; enduAddSport(); }
   P.mat = $$('#live .chip.on[data-m]').map(b => b.dataset.m); if (!P.mat.length) P.mat = ['aucun']; save(); TS.step++; renderTest();
 }

@@ -10,7 +10,7 @@ const favBtn = (k, id) => `<button id="favB" class="fav-b ${favIs(k, id) ? 'on' 
 
 // ---------- Démarrage en 3 questions ----------
 let QS = { min: 30, mat: 'mine', obj: 'renfo' };
-const QS_MAT = [['mine', '🎒 Mon matériel'], ['aucun', '🏠 Rien'], ['halteres', '🏋️ Haltères'], ['kb', '🔔 Kettlebell'], ['salle', '🏟️ Salle']];
+const QS_MAT = [['mine', '🎒 Mon matériel'], ['aucun', '🏠 Rien'], ['halteres', '🏋️ Haltères'], ['kb', '🛎️ Kettlebell'], ['salle', '🏟️ Salle']];
 const QS_OBJ = [['renfo', '💪 Renfo'], ['cardio', '🔥 Cardio'], ['mobi', '🧘 Mobilité'], ['mix', '⚡ Un peu de tout']];
 let QS_S = null;
 
@@ -19,7 +19,7 @@ let CMPSEL = null;
 
 const profBlock = (t, d) => `<div class="prof-bl"><h2>${t}</h2>${d ? `<div class="mu small">${d}</div>` : ''}</div>`;
 // ---------- Mon matériel : réglable à tout moment (avant : seulement via le test ou le créateur) ----------
-const MAT_ALL = [['aucun', '🏠 Rien (maison)'], ['halteres', '🏋️ Haltères'], ['kb', '🔔 Kettlebell'], ['barre', '🪜 Barre de traction'], ['elastique', '🟢 Élastiques'], ['salle', '🏟️ Salle de sport'], ['piscine', '🏊 Piscine'], ['velo', '🚴 Vélo']];
+const MAT_ALL = [['aucun', '🏠 Rien (maison)'], ['halteres', '🏋️ Haltères'], ['kb', '🛎️ Kettlebell'], ['barre', '🪜 Barre de traction'], ['elastique', '🟢 Élastiques'], ['salle', '🏟️ Salle de sport'], ['piscine', '🏊 Piscine'], ['velo', '🚴 Vélo']];
 const matLine = () => { const M = S.profile.mat || []; return `<button class="li" onclick="matSheet()"><span class="em">🎒</span><span class="t"><b>Mon matériel</b><small>${M.length ? MAT_ALL.filter(([k]) => M.includes(k)).map(([, l]) => l.replace(/^\S+ /, '')).join(', ') : 'Non renseigné'}</small></span>${ic('right')}</button>`; };
 
 // ---------- Chrono des séances guidées sauvegardé (rameur par blocs, abdos 8 min, cardio guidé) ----------

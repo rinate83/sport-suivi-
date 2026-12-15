@@ -263,9 +263,9 @@ function bkLUpd() {
   $('#bkEl').textContent = bkClk(BKL.el); $('#bkRm').textContent = bkClk(BKL.T - BKL.el); $('#bkAj').textContent = (BKL.adj > 0 ? '+' : '') + BKL.adj + ' %';
   if (!BKL.pfT || performance.now() - BKL.pfT > 2000) { BKL.pfT = performance.now(); $('#bkPf').innerHTML = bkSvg(BKL.steps, BKL.el, 60); }
 }
-function bkEnd(done) {
-  if (!BKL) return; if (!done && BKL.el < 60 && !confirm('Quitter sans enregistrer ?')) return;
-  if (!done && BKL.el >= 60 && !confirm('Terminer la séance maintenant ?')) return;
+async function bkEnd(done) {
+  if (!BKL) return; if (!done && BKL.el < 60 && !await ask('Quitter sans enregistrer ?')) return;
+  if (!done && BKL.el >= 60 && !await ask('Terminer la séance maintenant ?')) return;
   clearInterval(BKL.iv); BKL.run = false; awakeOff(); try { speechSynthesis.cancel(); } catch (e) {}
   const d = $('#bkL'); if (d) d.remove(); if (BKL.el < 60) { BKL = null; return; }
   /* puissance prévue sur la partie réellement roulée = valeur proposée, modifiable */

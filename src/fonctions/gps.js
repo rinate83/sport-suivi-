@@ -23,8 +23,14 @@ function mkMap(el, opt, onStyle) {
   m.touchZoomRotate && m.touchZoomRotate.disableRotation();
   m.on('style.load', () => { if (!m.__real) return; try { typeof reliefAdd === 'function' && reliefAdd(m); } catch (e) {} try { onStyle && onStyle(m); } catch (e) {} });
   // style chargé à part : ses tuiles passent par le cache (cartes hors ligne)
-  (typeof mapStyle === 'function' ? mapStyle() : Promise.reject()).then(st => { m.__real = 1; m.setStyle(st, { diff: false }); }).catch(() => { m.__real = 1; m.setStyle(MAP_STYLES[1], { diff: false }); });
+  (typeof mapStyle === 'function' ? mapStyle() : Promise.reject()).then(st => { m.__real = 1; m.setStyle(frLabels(st), { diff: false }); }).catch(() => { m.__real = 1; m.setStyle(MAP_STYLES[1], { diff: false }); });
   return m;
+}
+// noms de lieux en français quand la carte les a (sinon le nom local), au lieu de l'anglais
+function frLabels(st) {
+  try { const fr = ['coalesce', ['get', 'name:fr'], ['get', 'name_fr'], ['get', 'name']];
+    (st.layers || []).forEach(l => { const t = l.layout && l.layout['text-field']; if (!t) return; const j = JSON.stringify(t); if (/name/.test(j)) l.layout['text-field'] = fr; }); } catch (e) {}
+  return st;
 }
 function trkSimplify(P, maxN = 4000) {
   if (!P || P.length < 2) return P || []; let out = [P[0]];
@@ -115,8 +121,29 @@ function gpsCount(n) {
   if (el) el.textContent = n; if (G.vo) say(String(n)); setTimeout(() => gpsCount(n - 1), 1000);
 }
 function gpsWatch() {
-  G.wid = navigator.geolocation.watchPosition(gpsPos, e => { G.err = e.code === 1 ? 'Autorisez la localisation pour Safari (Réglages › Confidentialité › Service de localisation)' : 'Signal GPS perdu'; gpsUi(); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+  if (!navigator.geolocation) { gpsDenied('absent'); return; }
+  G.wid = navigator.geolocation.watchPosition(gpsPos, e => { if (!G) return; if (e.code === 1) return gpsDenied(); G.err = 'Signal GPS perdu'; gpsUi(); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   G.tick = setInterval(gpsUi, 1000);
+}
+// position refusée (ou pas de GPS) : on ne laisse jamais l'utilisateur dans une impasse
+function gpsLocTip() { const ios = /iPhone|iPad|iPod/.test(navigator.userAgent); return ios ? 'Sur iPhone : Réglages › Confidentialité et sécurité › Service de localisation, puis autorisez votre navigateur (ou l’appli Bogatyr) « Lorsque l’app est active ».' : 'Autorisez la position pour ce site dans les réglages de votre navigateur (icône à gauche de l’adresse) ou du téléphone.'; }
+function gpsDenied(why) {
+  if (!G || G.noGps) return; G.denied = true; G.err = 'Position refusée';
+  if (G.wid != null) { try { navigator.geolocation.clearWatch(G.wid); } catch (e) {} G.wid = null; }
+  clearInterval(G.warmT); if (G.warm) G.warm.done = true;
+  let cd = $('#gpsCd'); if (!cd) { cd = document.createElement('div'); cd.id = 'gpsCd'; cd.className = 'gps-cd'; const g = $('#gps'); if (g) g.appendChild(cd); }
+  cd.className = 'gps-cd warm';
+  cd.innerHTML = `<div class="gw"><div class="gw-i" style="animation:none">📍</div><b>${why === 'absent' ? 'Pas de GPS sur cet appareil' : 'Position refusée'}</b><p class="gw-t gw-err">Sans la position, Bogatyr ne peut mesurer ni la distance ni le parcours. ${why === 'absent' ? '' : esc(gpsLocTip())}</p>
+    <button class="btn pri w" onclick="gpsNoGps()">⏱ Chrono seul (sans distance)</button>
+    <button class="btn w" style="margin-top:8px" onclick="gpsRetry()">↻ Réessayer</button>
+    <button class="btn ghost w" style="margin-top:8px" onclick="gpsEnd();gpsClear()">Annuler</button></div>`;
+}
+function gpsRetry() { if (!G) return; G.denied = false; G.err = null; G.noGps = false; if (G.warm) { G.warm.done = false; G.warm.t = Date.now(); } const cd = $('#gpsCd'); if (cd) cd.remove(); const n = document.createElement('div'); n.id = 'gpsCd'; n.className = 'gps-cd'; $('#gps').appendChild(n); gpsWarmStart(); }
+// mode « chrono seul » : clairement étiqueté, la carte est cachée, Terminer propose d'enregistrer la durée
+function gpsNoGps() {
+  if (!G) return; G.noGps = true; G.err = null; const cd = $('#gpsCd'); if (cd) cd.remove();
+  const g = $('#gps'); if (g) g.classList.add('nogps'); const sg = $('#gpsSig'); if (sg) sg.textContent = '⏱ Chrono seul · sans GPS';
+  G.t0 = Date.now(); G.go = true; if (G.vo) say('C’est parti'); clearInterval(G.tick); G.tick = setInterval(gpsUi, 1000); gpsUi();
 }
 function gpsPos(pos) {
   if (!G) return; if (!G.go) { if (G.warm && typeof gpsWarm === 'function') gpsWarm(pos); return; } const c = pos.coords, p = [Math.round(c.latitude * 1e6) / 1e6, Math.round(c.longitude * 1e6) / 1e6, c.altitude != null ? Math.round(c.altitude * 10) / 10 : null, Math.round(gpsElapsed())];
@@ -176,19 +203,33 @@ function gpsMapUpd() {
 function gpsUi() {
   if (!G || !$('#gps')) return; if (G.iv && typeof ivTick === 'function') ivTick(); const t = gpsElapsed(), set = (id, v) => { const e = $('#' + id); if (e) e.textContent = v; };
   set('gpsT', fmtClock(t)); gmUpdate(); if (typeof vocTick === 'function') vocTick();
-  const sig = $('#gpsSig'); if (sig) sig.textContent = G.err ? '⚠️ ' + G.err : G.lastAcc == null ? '📡 recherche du signal…' : (G.lastAcc <= 12 ? '📡 GPS précis' : G.lastAcc <= 35 ? '📡 GPS moyen' : '📡 GPS faible') + ` ±${Math.round(G.lastAcc)} m`;
+  const sig = $('#gpsSig'); if (sig) { sig.classList.toggle('gps-warn', !!G.err); sig.textContent = G.noGps ? '⏱ Chrono seul · sans GPS' : G.err ? '⚠️ ' + G.err : G.lastAcc == null ? '📡 recherche du signal…' : (G.lastAcc <= 12 ? '📡 GPS précis' : G.lastAcc <= 35 ? '📡 GPS moyen' : '📡 GPS faible') + ` ±${Math.round(G.lastAcc)} m`; }
   const pb = $('#gpsPB'); if (pb) pb.textContent = G.paused ? (G.auto ? '▶ Reprendre (pause auto)' : '▶ Reprendre') : '⏸ Pause';
   $('#gps').classList.toggle('paused', G.paused);
 }
-function gpsStop() {
+async function gpsStop() {
   if (!G) return; const t = gpsElapsed();
-  if (G.dist < 50 && !confirm('Moins de 50 m enregistrés. Arrêter sans enregistrer ?')) return; gpsEnd();
-  if (G.dist < 50) { gpsClear(); return; }
+  // « Terminer » répond toujours : sans tracé exploitable, on propose d'enregistrer la durée seule ou de ne rien garder
+  if (G.noGps || G.dist < 50) {
+    if (!G.noGps && !(await ask('Presque aucune distance captée\n\nLe GPS n’a enregistré que ' + Math.round(G.dist) + ' m. Terminer quand même ?', { ok: 'Terminer', no: 'Continuer' }))) return;
+    if (!G) return; gpsPause(); gpsEnd(); const sp = G.sp === 'marche' ? 'marche' : G.sp;
+    sheet(`<h2>⏱ ${G.noGps ? 'Sortie au chrono' : 'Sortie sans tracé'}</h2><p class="mu small">Temps : <b>${fmtClock(t)}</b>. ${G.noGps ? 'Pas de GPS : ni parcours ni distance mesurés.' : 'Le GPS n’a pas capté de parcours.'} Vous pouvez enregistrer la durée (et la distance si vous la connaissez), ou ne rien garder.</p>
+      <label class="f">Distance connue (km, facultatif)<input class="in" id="gDk" inputmode="decimal" placeholder="ex. 5"></label>
+      <label class="f">Effort ressenti : <b id="gRv">6</b>/10<input type="range" min="1" max="10" value="6" id="gR" oninput="$('#gRv').textContent=this.value" style="width:100%"></label>
+      <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="gpsClear();closeSheet();toast('Rien n’a été enregistré')">Ne rien enregistrer</button><button class="btn pri" onclick="gpsSaveTime('${sp}',${Math.round(t)})">Enregistrer la durée</button></div>`);
+    return;
+  }
+  gpsEnd();
   gpsPause(); const sp = G.sp === 'marche' ? 'marche' : G.sp;
   sheet(`<h2>🏁 Bravo !</h2><div class="grid3" style="margin:10px 0"><div class="kpi"><div class="l">Distance</div><div class="v">${fr(G.dist / 1000, 2)}<small> km</small></div></div><div class="kpi"><div class="l">Temps</div><div class="v">${fmtClock(t)}</div></div><div class="kpi"><div class="l">${['velo', 'ski'].includes(G.sp) ? 'Vitesse moy.' : 'Allure'}</div><div class="v">${['velo', 'ski'].includes(G.sp) ? kmh(G.dist / Math.max(1, t)) + '<small> km/h</small>' : fmtPace(t, G.dist)}</div></div></div>
     <label class="f">Nom<input class="in" id="gN" value="${G.iv ? esc(G.iv.n) : GSP[G.sp].n + ' ' + (new Date().getHours() < 12 ? 'du matin' : new Date().getHours() < 18 ? 'de l’après-midi' : 'du soir')}"></label>
     <label class="f">Effort ressenti (1 = très facile, 10 = maximal)<input type="range" min="1" max="10" value="6" id="gR" oninput="$('#gRv').textContent=this.value" style="width:100%"><b id="gRv">6</b>/10</label>
-    <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="if(confirm('Supprimer cette sortie ?')){gpsClear();closeSheet()}">Supprimer</button><button class="btn pri" onclick="gpsSave('${sp}')">Enregistrer</button></div>`);
+    <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="ask('Supprimer cette sortie ?').then(o=>{if(o){gpsClear();closeSheet()}})">Supprimer</button><button class="btn pri" onclick="gpsSave('${sp}')">Enregistrer</button></div>`);
+}
+function gpsSaveTime(sp, sec) {
+  const km = parseFloat(String(($('#gDk') || {}).value || '').replace(',', '.'));
+  const s = { id: uid(), date: today(), sport: sp, nom: (GSP[G && G.sp] || GSP.course).n + ' (chrono)', dur: Math.max(1, Math.round(sec / 60)), sec, rpe: +(($('#gR') || {}).value || 6), notes: 'Sans GPS', ...(km > 0 && km < 500 ? { dist: +km.toFixed(2) } : {}) };
+  S.sessions.push(s); gpsClear(); save(); closeSheet(); render(); toast(`✅ ${fmtClock(sec)} enregistré${s.dist ? ' · ' + fr(s.dist, 2) + ' km' : ' (sans distance)'}`, 3200);
 }
 function gpsEnd() { try { G.map && G.map.remove(); } catch (e) {} G.map = null; if (G.wid != null) navigator.geolocation.clearWatch(G.wid); clearInterval(G.tick); clearInterval(G.warmT); const el = $('#gps'); if (el) el.remove(); document.body.style.overflow = ''; if (!S.awakeAll) awakeOff(); }
 function gpsClear() { try { localStorage.removeItem(GPS_KEY); } catch (e) {} G = null; }
@@ -218,9 +259,9 @@ function trkFromImport(a) {
   if (!a || !a.trk || a.trk.length < 2) return null; const t0 = a.trk[0][3]; return trkSimplify(a.trk.map(p => [p[0], p[1], p[2], Math.round(p[3] - t0)]));
 }
 async function stravaConnect() {
-  if (!consentOk('strava')) return;
+  if (!(await consentOk('strava'))) return;
   if (!SRV()) return toast('Indiquez d’abord le serveur (Profil › Notifications et sauvegarde en ligne)');
-  if (!(S.consent || {}).strava) { if (!confirm('Bogatyr va importer vos activités Strava (parcours, durée, distance, pouls). Le serveur Bogatyr garde un accès en lecture seule à Strava, que vous pouvez retirer à tout moment. Ces données ne sont visibles que par vous.\n\nContinuer ?')) return; S.consent = Object.assign(S.consent || {}, { strava: today() }); }
+  if (!(S.consent || {}).strava) { if (!await ask('Bogatyr va importer vos activités Strava (parcours, durée, distance, pouls). Le serveur Bogatyr garde un accès en lecture seule à Strava, que vous pouvez retirer à tout moment. Ces données ne sont visibles que par vous.\n\nContinuer ?')) return; S.consent = Object.assign(S.consent || {}, { strava: today() }); }
   S.strava = Object.assign({ k: rid(40) }, S.strava || {}); save();
   try { const r = await api('/strava/init', { k: S.strava.k, r: location.origin + location.pathname }); location.href = r.url; } catch (e) { toast('⚠️ ' + e.message, 5000); }
 }
@@ -252,7 +293,7 @@ async function stravaSync(manual) {
   } catch (e) { if (/déconnecté/.test(e.message)) { V.on = false; save(); } if (manual) toast('⚠️ ' + e.message, 5000); }
   finally { V.busy = false; }
 }
-async function stravaOff() { if (!confirm('Déconnecter Strava ? Les activités déjà importées restent dans Bogatyr.')) return; try { await api('/strava/off', { k: STV().k }); } catch (e) {} delete S.strava; save(); render(); toast('Strava déconnecté'); }
+async function stravaOff() { if (!await ask('Déconnecter Strava ? Les activités déjà importées restent dans Bogatyr.')) return; try { await api('/strava/off', { k: STV().k }); } catch (e) {} delete S.strava; save(); render(); toast('Strava déconnecté'); }
 function stravaCard() {
   const V = STV();
   if (V.on) return `<div class="card row" style="gap:12px;border-color:rgba(252,82,0,.5)"><span style="font-size:26px">🟧</span><div style="flex:1"><b>Strava connecté${V.n ? ' · ' + esc(V.n) : ''}</b><div class="mu tiny">Import automatique · dernier : ${V.at ? new Date(V.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'}</div></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm" onclick="stravaSync(1)">Synchroniser</button><button class="btn sm ghost" onclick="stravaOff()">Déconnecter</button></div></div>`;
@@ -590,7 +631,7 @@ async function offDownload(bb, n) {
 }
 function offProgress() { const e = $('#offP'); if (!e || !OFFDL) return; e.innerHTML = `<div class="pbar" style="height:8px"><i style="width:${Math.round(OFFDL.ok / OFFDL.n * 100)}%"></i></div><div class="mu small" style="margin-top:6px">${OFFDL.ok} / ${OFFDL.n} éléments · ${fr(OFFDL.bytes / 1048576, 1)} Mo</div><button class="btn sm ghost" style="margin-top:6px" onclick="OFFDL.stop=true">Arrêter</button>`; }
 async function offDelete(id) {
-  const Z = (S.offMaps || []).find(z => z.id === id); if (!Z || !confirm(`Supprimer la carte « ${Z.n} » ?`)) return;
+  const Z = (S.offMaps || []).find(z => z.id === id); if (!Z || !await ask(`Supprimer la carte « ${Z.n} » ?`)) return;
   try { const keep = new Set(); for (const o of S.offMaps) if (o.id !== id) (await offUrls(o.bb)).tiles.forEach(u => keep.add(u)); const c = await caches.open(MAPC), L = await offUrls(Z.bb); await Promise.all(L.tiles.filter(u => !keep.has(u)).map(u => c.delete(u))); } catch (e) {}
   S.offMaps = S.offMaps.filter(z => z.id !== id); save(); offSheet();
 }
@@ -769,7 +810,7 @@ function gpsWarmStart() {
   G.warmT = setInterval(() => { if (!G || G.warm.done) return clearInterval(G && G.warmT); const s = (Date.now() - G.warm.t) / 1000;
     if (G.warm.okAt && Date.now() - G.warm.okAt > 3500) gpsGo(); // signal précis stable (l’iPhone n’envoie pas toujours une position par seconde à l’arrêt)
     else if (s > 20 && G.lastAcc != null && G.lastAcc <= 30) gpsGo();
-    else if (s > 12 && (G.lastAcc == null || G.lastAcc > 80)) { const t = $('#gwT'); if (t) t.innerHTML = 'Signal faible. Sur iPhone, vérifiez <b>Réglages › Confidentialité › Service de localisation › Sites Safari › Position exacte</b>, et éloignez-vous des bâtiments.'; } }, 1000);
+    else if (s > 12 && (G.lastAcc == null || G.lastAcc > 80)) { const t = $('#gwT'); if (t) { t.classList.add('gw-err'); t.textContent = 'Signal faible : éloignez-vous des bâtiments, ou vérifiez que la position exacte est autorisée. ' + gpsLocTip(); } } }, 1000);
 }
 function gpsWarm(pos) {
   const c = pos.coords; G.lastAcc = c.accuracy; G.err = null; G.here = [c.latitude, c.longitude, null, 0];

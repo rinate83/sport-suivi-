@@ -20,7 +20,7 @@ try { new MutationObserver(() => { if (document.body.classList.contains('verre')
 /* ---------- icônes 3D (v14.5) : les émojis « logos » (tuiles, boutons, titres, puces) deviennent des icônes en pâte brillante
    rendues sous Blender (img/i3d-*.webp). Seulement en style Verre ; les phrases, toasts et notifications gardent les émojis. ---------- */
 const I3D = {
-  '🏋': 'barre', '⏱': 'chrono', '🔄': 'boucle', '🔁': 'boucle', '🏃': 'chaussure', '🚴': 'velo', '⚡': 'eclair', '🔥': 'flamme', '🏊': 'lunettes', '🔔': 'cloche',
+  '🏋': 'barre', '⏱': 'chrono', '🔄': 'boucle', '🔁': 'boucle', '🏃': 'chaussure', '🚴': 'velo', '⚡': 'eclair', '🔥': 'flamme', '🏊': 'lunettes', '🔔': 'cloche', '🛎': 'kettlebell',
   '▶': 'lecture', '🚣': 'rame', '🏆': 'trophee', '🏠': 'maison', '💪': 'muscle', '⏰': 'reveil', '✍': 'crayon', '✏': 'crayon', '📝': 'crayon', '🧘': 'yoga', '🤸': 'yoga',
   '📋': 'presse', '🧰': 'boite', '🛠': 'boite', '🎯': 'cible', '🧭': 'boussole', '📈': 'courbe', '📊': 'barres', '⚖': 'balance', '🌱': 'pousse', '📄': 'doc', '📜': 'doc',
   '🛰': 'epingle', '🗺': 'epingle', '📍': 'epingle', '🧪': 'fiole', '🔬': 'loupe', '🔍': 'loupe', '🦴': 'os', '🛡': 'bouclier', '🎧': 'casque-audio', '📤': 'envoi',
@@ -39,7 +39,7 @@ function i3dSwap(root) {
     const w = document.createTreeWalker(el, 4); let t;
     while ((t = w.nextNode())) { if (t.nodeValue.trim()) break; }
     if (!t) return; const m = t.nodeValue.match(I3D_RE); if (!m) return; const n = i3dName(m[2]); if (!n || (n === 'lecture' && el.matches('.btn.pri,.seg button,.qs-go'))) return;
-    const im = document.createElement('img'); im.className = 'i3d'; im.src = `img/i3d-${n}.webp`; im.alt = ''; im.decoding = 'async'; im.draggable = false;
+    const im = document.createElement('img'); im.className = 'i3d'; im.src = `img/i3d-${n}.webp${n === 'flamme' ? '?v=2' : ''}`; im.alt = ''; im.decoding = 'async'; im.draggable = false;
     t.nodeValue = t.nodeValue.slice(m[0].length); t.parentNode.insertBefore(im, t);
     if (!t.nodeValue.trim() && t.parentNode === el) el.classList.add('i3-only');
   });

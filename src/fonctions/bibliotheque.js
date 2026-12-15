@@ -231,7 +231,7 @@ function defiOpen(id) {
     ${auto ? `<div class="mu tiny" style="margin:-4px 2px 8px">Calculé depuis vos séances de la période : ${fmtV(d, auto)}</div>` : ''}
     <div class="grid2"><button class="btn" onclick="defiSave('${d.id}')">💾 Enregistrer</button><button class="btn pri" onclick="defiSave('${d.id}',1)">📤 Envoyer le lien</button></div>
     ${d.mv && mvById(d.mv) && !['km', 'seances'].includes(d.kind) ? `<button class="btn w" style="margin-top:8px" onclick="closeSheet();quickStart('${mvById(d.mv).s}','${d.mv}')">${ic('play')}Faire l’épreuve maintenant</button>` : ''}
-    <button class="btn ghost w" style="margin-top:8px" onclick="if(confirm('Supprimer ce défi de votre téléphone ?')){S.defis=S.defis.filter(x=>x.id!=='${d.id}');save();closeSheet();render()}">${ic('trash')}Supprimer</button>`);
+    <button class="btn ghost w" style="margin-top:8px" onclick="ask('Supprimer ce défi de votre téléphone ?').then(o=>{if(o){S.defis=S.defis.filter(x=>x.id!=='${d.id}');save();closeSheet();render()}})">${ic('trash')}Supprimer</button>`);
 }
 async function defiSave(id, share) {
   const d = S.defis.find(x => x.id === id), raw = ($('#dfV').value || '').trim().replace(',', '.');
@@ -239,7 +239,7 @@ async function defiSave(id, share) {
   if (v > 0) { const old = d.scores[me()], better = !old || (DEFI_T[d.kind][3] === 'min' ? v < old.v : v > old.v) || ['km', 'seances'].includes(d.kind); if (better) d.scores[me()] = { v, d: today() }; save(); }
   if (!share) { toast('💾 Score enregistré'); return defiOpen(id); }
   const url = appUrl() + '#d=' + await pack({ i: d.id, n: d.nom, k: d.kind, m: d.mv, a: d.debut, f: d.fin, b: d.by, s: d.scores }), R = defiRank(d);
-  const text = `🏆 Défi Bogatyr « ${d.nom} » : ${R.length ? R.slice(0, 3).map(([n, x], i) => `${i + 1}. ${n} (${fmtV(d, x.v)})`).join(', ') : 'à toi de commencer'}. Relève le défi !`;
+  const text = `🏆 Défi Bogatyr « ${d.nom} » : ${R.length ? R.slice(0, 3).map(([n, x], i) => `${i + 1}. ${n} (${fmtV(d, x.v)})`).join(', ') : 'à vous de commencer'}. Relève le défi !`;
   if (navigator.share) { try { await navigator.share({ title: 'Défi Bogatyr', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text + ' ' + url); toast('🔗 Lien du défi copié'); } catch (e) { prompt('Copiez ce lien :', url); }
 }
@@ -349,10 +349,10 @@ function myExoSave(id, pick) {
   if (pick && L && !id) { L.items.push(newItem(x.id)); renderLive(); toast('✅ ' + n + ' créé et ajouté'); }
   else { toast(id ? '✏️ Exercice modifié' : '✍️ Exercice créé : retrouvez-le dans la bibliothèque'); if (typeof libRefresh === 'function') try { libRefresh(); } catch (e) {} if (route.v === 'lib') render(); }
 }
-function myExoDel(id) {
+async function myExoDel(id) {
   const x = (S.myExo || []).find(e => e.id === id); if (!x) return;
   const used = S.sessions.filter(s => (s.items || []).some(it => it.mv === id)).length;
-  if (!confirm(`Supprimer « ${x.n} » de vos exercices ?${used ? `\nIl reste visible dans vos ${used} séance${used > 1 ? 's' : ''} passée${used > 1 ? 's' : ''}.` : ''}`)) return;
+  if (!await ask(`Supprimer « ${x.n} » de vos exercices ?${used ? `\nIl reste visible dans vos ${used} séance${used > 1 ? 's' : ''} passée${used > 1 ? 's' : ''}.` : ''}`)) return;
   S.sessions.forEach(s => (s.items || []).forEach(it => { if (it.mv === id && !it.n) it.n = x.n; }));
   S.myExo = S.myExo.filter(e => e.id !== id); myExoSync(); save(); closeSheet(); render(); toast('Exercice supprimé');
 }

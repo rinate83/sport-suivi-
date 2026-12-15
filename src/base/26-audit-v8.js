@@ -43,14 +43,14 @@ if (typeof window !== 'undefined' && window.visualViewport) {
 const BOG_PROV = [
   ['Qui va doucement va loin.', 'Régularité avant intensité.'],
   ['Patience et travail viennent à bout de tout.', 'Une séance de plus, c’est une marche de plus.'],
-  ['Les yeux ont peur, les mains font.', 'Commence la première série, le reste suit.'],
+  ['Les yeux ont peur, les mains font.', 'Commencez la première série, le reste suit.'],
   ['Mesure sept fois, coupe une fois.', 'La technique d’abord, la charge ensuite.'],
-  ['Le matin est plus sage que le soir.', 'Dors bien : c’est là que tu progresses.'],
+  ['Le matin est plus sage que le soir.', 'Dormez bien : c’est là que vous progressez.'],
   ['Sans effort, pas de poisson hors de l’étang.', 'Rien ne vient sans travail.']
 ];
 const BOG_MOTS = [
-  ['FORCE', 'Aujourd’hui, pousse un peu plus loin.'], ['VOLONTÉ', 'Ton corps suit ta tête.'], ['PATIENCE', 'Les vrais progrès prennent des mois.'],
-  ['COURAGE', 'La série difficile est celle qui compte.'], ['CONSTANCE', 'Mieux vaut 3 séances par semaine qu’une seule énorme.'], ['ENDURANCE', 'Tiens le rythme jusqu’au bout.'], ['DISCIPLINE', 'Pas besoin d’envie, juste de commencer.']
+  ['FORCE', 'Aujourd’hui, poussez un peu plus loin.'], ['VOLONTÉ', 'Votre corps suit votre tête.'], ['PATIENCE', 'Les vrais progrès prennent des mois.'],
+  ['COURAGE', 'La série difficile est celle qui compte.'], ['CONSTANCE', 'Mieux vaut 3 séances par semaine qu’une seule énorme.'], ['ENDURANCE', 'Tenez le rythme jusqu’au bout.'], ['DISCIPLINE', 'Pas besoin d’envie, juste de commencer.']
 ];
 const BOG_LEG = [
   ['ILYA MOUROMETS', 'Il est resté assis 33 ans, puis il s’est levé.', 'Il n’est jamais trop tard pour reprendre. Même après une blessure.'],

@@ -81,7 +81,7 @@ async function hrAttach(id, files) {
   acts = acts.filter(a => a.hrs && a.hrs.length || a.hr); if (!acts.length) return toast('Aucune donnée de pouls dans ce fichier');
   const t1 = s.ts || parseD(s.date).getTime() + 12 * 36e5, t0 = t1 - (+s.dur || 60) * 6e4;
   const a = acts.sort((x, y) => Math.abs(x.start - t0) - Math.abs(y.start - t0))[0];
-  if (Math.abs(a.start - t0) > 36 * 36e5 && !confirm('L’activité du fichier ne correspond pas à la date de cette séance. L’associer quand même ?')) return;
+  if (Math.abs(a.start - t0) > 36 * 36e5 && !await ask('L’activité du fichier ne correspond pas à la date de cette séance. L’associer quand même ?')) return;
   const H = a.hrs && a.hrs.length ? a.hrs : null, avg = H ? Math.round(H.reduce((x, y) => x + y[1], 0) / H.length) : a.hr, max = H ? Math.max(...H.map(x => x[1])) : (a.hrmax || null);
   const min = a.sec ? a.sec / 60 : (+s.dur || 60), kcal = a.kcal || hrKcal(avg, min);
   // récupération pendant les repos : pouls à la fin d’une série vs 60 s plus tard
@@ -129,8 +129,8 @@ async function overlayForm(pose = 'face', i0, i1, mode = 'sup') {
     <p class="mu tiny" style="text-align:center">${mode === 'sup' ? 'Glissez : la photo récente apparaît par-dessus l’ancienne. Les changements de silhouette sautent aux yeux.' : 'Glissez le rideau entre avant et après.'}</p>`);
 }
 // ---------- 9. mode partenaire (à deux sur le même téléphone) ----------
-function duoToggle() {
-  if (L.duo) { if (!confirm('Arrêter le mode partenaire ?')) return; L.duo = null; return renderLive(); }
+async function duoToggle() {
+  if (L.duo) { if (!await ask('Arrêter le mode partenaire ?')) return; L.duo = null; return renderLive(); }
   const known = Object.keys(S.partners || {}), n = prompt(`Prénom du partenaire${known.length ? ' (déjà venus : ' + known.join(', ') + ')' : ''} :`, known[0] || ''); if (!n || !n.trim()) return;
   const name = n.trim().slice(0, 20); L.duo = { name };
   L.items.forEach(it => duoInit(it)); renderLive(); toast(`👥 ${name} s’entraîne avec vous : ses séries s’affichent sous les vôtres, pendant votre repos.`, 4000);
@@ -156,7 +156,7 @@ function partnersHtml() {
 function applyDeload(items) {
   const D = S.deload || {}; (items || []).forEach(it => { const d = D[it.mv]; if (!d || daysSince(d) > 7) return; it.sets.forEach(z => { if (+z.kg) z.kg = roundStep(it.mv, +z.kg * .9); }); if (it.sets.length > 2) it.sets.pop(); it.sug = { why: '🔻 Semaine allégée (stagnation) : -10 % et une série de moins', down: 1 }; });
 }
-function partDel(i) { const n = Object.keys(S.partners || {})[i]; if (n != null && confirm(`Effacer l’historique de ${n} ?`)) { delete S.partners[n]; save(); render(); } }
+async function partDel(i) { const n = Object.keys(S.partners || {})[i]; if (n != null && await ask(`Effacer l’historique de ${n} ?`)) { delete S.partners[n]; save(); render(); } }
 // à chaque série validée, chaque saisie (reps, kg, durée) et chaque changement : la séance est enregistrée deux fois
 function livePersist() {
   if (!L) return; const txt = JSON.stringify({ ...L, t2: undefined, at: Date.now(), restEnd: rest && rest.end ? rest.end : 0 });
@@ -173,7 +173,7 @@ async function liveResumeCheck() {
     sheet(`<h2>⏯ Séance en cours retrouvée</h2><p class="mu small">« ${esc(o.nom || SPORTS[o.sport].nom)} » commencée à ${new Date(o.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ${n} ${o.items ? 'série(s) validée(s)' : 'étape(s) faite(s)'}. L’appli a été fermée avant la fin : rien n’est perdu.</p>
       <button class="btn pri w" style="margin-top:10px" onclick="liveResume()">${ic('play')}Reprendre la séance</button>
       ${n ? `<button class="btn w" style="margin-top:8px" onclick="liveResume(1)">${ic('check')}La terminer et l’enregistrer</button>` : ''}
-      <button class="btn ghost w" style="margin-top:8px" onclick="if(confirm('Abandonner cette séance ?')){liveClear();closeSheet()}">Abandonner</button>`);
+      <button class="btn ghost w" style="margin-top:8px" onclick="ask('Abandonner cette séance ?\\n\\n'+(${n}?'Les ${n} '+(${n}>1?'séries validées seront perdues.':'série validée sera perdue.'):'Rien n’avait été validé.'),{ok:'Abandonner'}).then(o=>{if(o){liveClear();closeSheet();toast('Séance abandonnée')}})">Abandonner</button>`);
     return;
   }
   if (o) liveClear();
@@ -197,7 +197,7 @@ function rmApply(items) {
       if (it.rir == null || it.sug || it.sets.some(z => z.sec != null)) return; const b = bestE1(it.mv), reps = it.target || +it.sets[0].reps || 0; if (!b || !reps) return;
       const kg = Math.max(1, roundStep(it.mv, b / (1 + (reps + it.rir) / 30))); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; }); it.sug = { kg, why: `🎯 ${reps} répétitions en gardant ${it.rir} en réserve ≈ ${String(kg).replace('.', ',')} kg (1RM estimé ${Math.round(b)} kg)` }; return; }
     const b = bestE1(it.mv);
-    if (!b) { it.sug = { why: `📊 ${Math.round(it.rm * 100)} % du 1RM : pas encore de record : faites le test de force (Progrès › Corps & tests) ou choisissez une charge où il vous reste 2 répétitions` }; return; }
+    if (!b) { it.sug = { why: `📊 ${Math.round(it.rm * 100)} % du 1RM : pas encore de record : faites le test de force (Progrès › Corps et tests) ou choisissez une charge où il vous reste 2 répétitions` }; return; }
     const kg = Math.max(loadEq(it.mv, 20) === 'bar' ? 20 : 1, roundStep(it.mv, b * it.rm)); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; });
     it.sug = { kg, why: `📊 ${Math.round(it.rm * 100)} % de votre 1RM estimé (${Math.round(b)} kg) = ${String(kg).replace('.', ',')} kg` };
   });
@@ -242,8 +242,8 @@ function edRender() {
     <div class="grid2" style="margin-top:12px"><button class="btn" onclick="ED=null;closeSheet()">Annuler</button><button class="btn pri" onclick="edSave()">${ic('check')}Enregistrer</button></div>`);
   const sh = $('#sheetBg .sheet'); if (sh) sh.scrollTop = sc;
 }
-function edAddAbs() {
-  ED.items = ED.items || []; if (ED.items.some(it => it.n === ABS8[0].n) && !confirm('Les abdos en 8 minutes sont déjà dans cette séance. Les ajouter encore ?')) return;
+async function edAddAbs() {
+  ED.items = ED.items || []; if (ED.items.some(it => it.n === ABS8[0].n) && !await ask('Les abdos en 8 minutes sont déjà dans cette séance. Les ajouter encore ?')) return;
   ABS8.forEach(x => ED.items.push({ mv: x.mv, n: x.n, rest: x.rest || 0, sets: [{ reps: 30, done: true }] }));
   if (!ED.dur || ED.dur < 8) ED.dur = (+ED.dur || 0) + 8; toast('🔥 8 exercices ajoutés (30 reps) : ajustez si besoin'); edRender();
 }
@@ -391,26 +391,26 @@ function bodyCheck(taille, poids) { // cohérence taille / poids (IMC entre 12 e
   if (!taille || !poids) return ''; const imc = poids / Math.pow(taille / 100, 2);
   return imc < 12 || imc > 70 ? `Taille ${taille} cm et poids ${poids} kg ne vont pas ensemble : vérifiez les deux valeurs.` : '';
 }
-function bodyJump(poids, date) { // variation énorme par rapport à la dernière pesée → confirmation
+async function bodyJump(poids, date) { // variation énorme par rapport à la dernière pesée → confirmation
   const prev = (S.body || []).filter(b => b.poids && b.date <= (date || today())).sort((a, b) => a.date.localeCompare(b.date)).at(-1); if (!prev || !poids) return true;
   const days = Math.max(1, (parseD(date || today()) - parseD(prev.date)) / 864e5), d = Math.abs(poids - prev.poids) / prev.poids;
-  return d < .08 + days * .004 || confirm(`${poids} kg alors que vous pesiez ${frDec(prev.poids)} kg le ${fmtDate(prev.date, { day: 'numeric', month: 'long' })}. C’est bien ça ?`);
+  return d < .08 + days * .004 || await ask(`${poids} kg alors que vous pesiez ${frDec(prev.poids)} kg le ${fmtDate(prev.date, { day: 'numeric', month: 'long' })}. C’est bien ça ?`);
 }
 // ---------- Installer l’appli sur l’écran d’accueil, au bon moment ----------
 function installNeeded() { try { return !STANDALONE() && /^https?:$/.test(location.protocol); } catch (e) { return false; } }
 // iPhone : l’appli installée a sa propre mémoire (séparée de Safari) → on propose d’installer AVANT de remplir le profil
 function installHintOnb() {
-  if (!IOS || !installNeeded() || S.instSkip) return '';
-  return `<div class="card inst-hint"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:26px">📲</span><div style="flex:1"><b>Installe d’abord Bogatyr sur ton écran d’accueil</b>
-    <div class="small" style="margin-top:4px">Sur iPhone, l’appli installée garde ses propres données : installe-la maintenant, puis remplis ton profil dans l’icône.</div>
-    <ol class="how small" style="margin:8px 0 0"><li>Bouton Partager ⬆️ de Safari</li><li>« Sur l’écran d’accueil » › Ajouter</li><li>Ouvre Bogatyr depuis la nouvelle icône</li></ol></div></div>
+  if (!IOS || !installNeeded() || S.instSkip || S.installAsked) return '';
+  return `<div class="card inst-hint"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:26px">📲</span><div style="flex:1"><b>Installez d’abord Bogatyr sur votre écran d’accueil</b>
+    <div class="small" style="margin-top:4px">Sur iPhone, l’appli installée garde ses propres données : installez-la maintenant, puis remplissez votre profil depuis l’icône.</div>
+    <ol class="how small" style="margin:8px 0 0"><li>Bouton Partager ⬆️ de Safari</li><li>« Sur l’écran d’accueil » › Ajouter</li><li>Ouvrez Bogatyr depuis la nouvelle icône</li></ol></div></div>
     <button class="btn sm ghost w" style="margin-top:8px" onclick="S.instSkip=1;save();onboardRender()">Continuer dans Safari</button></div>`;
 }
 // Android / ordinateur : la mémoire est partagée → on propose juste après le profil
 function installNudge() {
-  if (!installNeeded() || S.instAsked) return; S.instAsked = today(); save();
-  sheet(`<h2>📲 Mets Bogatyr sur ton écran d’accueil</h2><p class="small">Ton profil est prêt. Installée, l’appli s’ouvre en plein écran, marche hors connexion et protège mieux tes données.</p>
-    ${IOS ? `<ol class="how"><li>Touche le bouton Partager ⬆️ de Safari.</li><li>Choisis « Sur l’écran d’accueil » puis « Ajouter ».</li></ol><p class="mu small">⚠️ Sur iPhone, l’icône repart avec une mémoire vide : refais le profil dedans (2 min), ou fais d’abord « Tout sauvegarder » puis « Restaurer » dans l’icône.</p>`
+  if (!installNeeded() || S.instAsked || S.installAsked) return; S.instAsked = today(); S.installAsked = 1; save();
+  sheet(`<h2>📲 Mettez Bogatyr sur votre écran d’accueil</h2><p class="small">Votre profil est prêt. Installée, l’appli s’ouvre en plein écran, marche hors connexion et protège mieux vos données.</p>
+    ${IOS ? `<ol class="how"><li>Touchez le bouton Partager ⬆️ de Safari.</li><li>Choisissez « Sur l’écran d’accueil » puis « Ajouter ».</li></ol><p class="mu small">⚠️ Sur iPhone, l’icône repart avec une mémoire vide : refaites le profil dedans (2 min), ou faites d’abord « Tout sauvegarder » puis « Restaurer » dans l’icône.</p>`
       : INSTALL_EVT ? `<button class="btn pri w" onclick="closeSheet();installApp()">📲 Installer maintenant</button>` : `<ol class="how"><li>Menu ⋮ du navigateur.</li><li>« Installer l’application » ou « Ajouter à l’écran d’accueil ».</li></ol>`}
     <button class="btn ghost w" style="margin-top:8px" onclick="closeSheet()">Plus tard</button>`);
 }
@@ -473,7 +473,7 @@ function tplView(k, tpl) {
   return `<button class="btn w" onclick="startLive({sport:'${k}',nom:'Nouvelle séance type',items:${SPORTS[k].kind === 'cardio' ? 'null' : '[]'},blocks:${SPORTS[k].kind === 'cardio' ? "[{t:'Échauffement',d:'10 min'},{t:'Corps de séance',d:''},{t:'Retour au calme',d:'5 min'}]" : 'null'}},{tplMode:true})">${ic('plus')}Créer une séance type</button>
     <p class="mu small" style="margin:10px 4px">Astuce : après chaque séance, cochez « Enregistrer comme séance type » pour la refaire en un geste.</p>
     ${tpl.length ? tpl.map(t => `<div class="li" style="cursor:default"><span class="em">${SPORTS[t.sport].ic}</span><span class="t"><b>${esc(t.nom)}</b><small>${esc(sessDesc(t))}</small></span>
-      <button class="btn sm ghost" onclick="tplEdit('${t.id}')" aria-label="Modifier">✏️</button><button class="btn sm" onclick="shareTpl('${t.id}')" aria-label="Partager">🔗</button><button class="btn sm pri" onclick="startTpl('${t.id}')">${ic('play')}</button><button class="btn sm" onclick="if(confirm('Supprimer la séance type ?')){S.templates=S.templates.filter(x=>x.id!=='${t.id}');save();render()}">${ic('trash')}</button></div>`).join('') : '<div class="card empty"><div class="e">💾</div>Aucune séance type pour l’instant.</div>'}`;
+      <button class="btn sm ghost" onclick="tplEdit('${t.id}')" aria-label="Modifier">✏️</button><button class="btn sm" onclick="shareTpl('${t.id}')" aria-label="Partager">🔗</button><button class="btn sm pri" onclick="startTpl('${t.id}')">${ic('play')}</button><button class="btn sm" onclick="ask('Supprimer la séance type ?').then(o=>{if(o){S.templates=S.templates.filter(x=>x.id!=='${t.id}');save();render()}})">${ic('trash')}</button></div>`).join('') : '<div class="card empty"><div class="e">💾</div>Aucune séance type pour l’instant.</div>'}`;
 }
 function startTpl(id) { const t = S.templates.find(x => x.id === id); if (t) startLive(JSON.parse(JSON.stringify(t)), { src: { type: 'tpl', id } }); }
 function toTemplate(s, nom) {
@@ -608,7 +608,7 @@ function prepSheet(sess, opt) {
   PREP = { sess, opt };
   const its = sess.items;
   sheet(`<h2>⏱ Avant de commencer</h2><p class="mu small">Réglez le repos de chaque exercice. Durée estimée (échauffement compris) : <b id="prepDur" style="color:var(--tx)">${realDur(its)} min</b>.</p>
-    <h3 class="sec">Repos pour tous les exercices</h3><div class="chips">${[30, 45, 60, 90, 120, 180].map(v => `<button class="chip" onclick="PREP.sess.items.forEach(i=>{if(i.rest)i.rest=${v}});prepSheet(PREP.sess,PREP.opt)">${restTxt(v)}</button>`).join('')}</div>
+    <h3 class="sec">Repos pour tous les exercices</h3><div class="chips" style="flex-wrap:wrap">${[30, 45, 60, 90, 120, 180].map(v => `<button class="chip" onclick="PREP.sess.items.forEach(i=>{if(i.rest)i.rest=${v}});prepSheet(PREP.sess,PREP.opt)">${restTxt(v)}</button>`).join('')}</div>
     <h3 class="sec">Exercice par exercice</h3>
     ${its.map((it, i) => `<div class="prow"><div style="flex:1;min-width:0"><b>${esc(mvName(it))}</b><div class="mu tiny">${esc(itPlan(it))}${it.tempo ? ' · ' + tempoLabel(it.tempo) : ''}${it.iso ? ' · 🧱 isométrie lourde' : ''}</div></div>
       ${it.rv ? '<span class="mu small">réglé par série</span>' : `<div class="stepper"><button onclick="prepRest(${i},-15)">−</button><span id="pr${i}">${restTxt(it.rest || 0)}</span><button onclick="prepRest(${i},15)">+</button></div>`}</div>`).join('')}
@@ -626,10 +626,10 @@ function prevItems(mv, s) { const before = S.sessions.filter(x => x !== s && x.i
 function allBefore(mv, s) { const out = []; S.sessions.forEach(x => { if (x === s || x.id === s.id) return; (x.items || []).forEach(it => { if (it.mv === mv) it.sets.forEach(z => { if (z.done && z.w !== 'E') out.push(z); }); }); }); return out; }
 function sessTips(s, st) {
   const T = [], obj = S.profile.obj, wm = weekMuscles(s);
-  if (st.restRatio != null && st.restRatio > 1.4) T.push(`⏱ Tes repos réels ont duré ${Math.round((st.restRatio - 1) * 100)} % de plus que prévu. Le minuteur sonne à la fin : reprendre à l’heure garde la séance dense et plus courte.`);
-  else if (st.restRatio != null && st.restRatio < .7 && obj === 'force') T.push('⏱ Tes repos ont été plus courts que prévu. En force, 2 à 3 minutes entre les grosses séries permettent de soulever plus lourd.');
+  if (st.restRatio != null && st.restRatio > 1.4) T.push(`⏱ Vos repos réels ont duré ${Math.round((st.restRatio - 1) * 100)} % de plus que prévu. Le minuteur sonne à la fin : reprendre à l’heure garde la séance dense et plus courte.`);
+  else if (st.restRatio != null && st.restRatio < .7 && obj === 'force') T.push('⏱ Vos repos ont été plus courts que prévu. En force, 2 à 3 minutes entre les grosses séries permettent de soulever plus lourd.');
   const push = PUSH.reduce((a, g) => a + (wm[g] || 0), 0), pull = PULL.reduce((a, g) => a + (wm[g] || 0), 0);
-  if (push >= 6 && pull < push * .6) T.push(`⚖️ Cette semaine : ${Math.round(push)} séries de poussée pour ${Math.round(pull)} de tirage. Ajoute du tirage (tractions, rowing, tirage horizontal) pour équilibrer et protéger tes épaules.`);
+  if (push >= 6 && pull < push * .6) T.push(`⚖️ Cette semaine : ${Math.round(push)} séries de poussée pour ${Math.round(pull)} de tirage. Ajoutez du tirage (tractions, rowing, tirage horizontal) pour équilibrer et protéger vos épaules.`);
   const low = Object.entries(st.musc).filter(([g, n]) => n >= 2 && (wm[g] || 0) < 8).map(([g]) => g);
   if (obj === 'muscle' && low.length) T.push(`📈 Pour la prise de muscle, vise environ 10 à 20 séries par muscle et par semaine. Encore peu cette semaine : ${low.slice(0, 3).join(', ')}.`);
   const high = Object.entries(wm).filter(([, n]) => n > 22).map(([g]) => g);
@@ -694,7 +694,7 @@ function renderLive() {
   if (force) {
     h += L.items.map((it, i) => {
       const last = lastPerf(it.mv), m = mvById(it.mv), timed = it.sets.some(z => z.sec != null);
-      const tag = ssTag(i), bw = hasKg0 && m && m.mat === 'Aucun' && !it.lest && !it.sets.some(z => +z.kg > 0), hasKg = hasKg0 && !bw; /* poids du corps : pas de colonne kg, sauf lest */
+      const tag = ssTag(i), bw = hasKg0 && m && (m.mat === 'Aucun' || (/^aucun/i.test(m.mat || '') && noWeights())) && !it.lest && !it.sets.some(z => +z.kg > 0), hasKg = hasKg0 && !bw; /* poids du corps : pas de colonne kg, sauf lest */
       return `${i === 0 ? warmCard() : ''}<div class="ex ${tag ? 'ss' : ''} ${tag && !it.ss ? 'ssend' : ''}">${tag ? `<span class="sstag">🔗 ${tag}</span>` : ''}<div class="eh">${m ? `<span onclick="openMv('${it.mv}',1)" style="cursor:pointer">${mvImg(it.mv, 'thumb')}</span>` : ''}<b onclick="openMv('${it.mv}',1)" style="cursor:pointer">${esc(mvName(it))} <span class="mu">${m ? ic('info', 'i small') : ''}</span></b>
         ${S.easy ? '' : `<button class="btn sm ghost" onclick="vidPick('${it.mv}')" aria-label="Filmer la série">🎥</button>`}<button class="btn sm ghost" onclick="swapSheet(${i})" aria-label="Remplacer">⇄</button><button class="btn sm ghost" onclick="L.items.splice(${i},1);renderLive()">${ic('trash')}</button></div>
         <div class="row" style="justify-content:space-between;margin:-2px 0 8px;flex-wrap:wrap;gap:6px">${rirPill(it)}${it.pyr ? '<span class="pill ok">🔺 Pyramide : montez puis redescendez</span>' : it.test ? '<span class="pill warn">🏁 Test : le maximum de répétitions propres</span>' : '<span></span>'}<span class="row" style="gap:6px"><button class="btn sm ghost rv-tg" onclick="rvToggle(${i})" title="Repos identique entre chaque série, ou réglé série par série">${it.rv ? '⏱ Repos : par série' : '⏱ Repos : identique'}</button>${it.rv ? '' : `<span class="stepper sm"><button onclick="liveRest(${i},-15)">−</button><span id="lr${i}">${restTxt(it.rest || 0)}</span><button onclick="liveRest(${i},15)">+</button></span>`}</span></div>
@@ -703,7 +703,7 @@ function renderLive() {
         <div class="set ${timed ? 't3' : hasKg ? '' : 't3'}"><span class="lab tp-l" onclick="setTypeHelp()" title="Type de série">Type</span>${timed ? '<span class="lab">Durée (s)</span>' : '<span class="lab">Reps</span>' + (hasKg ? `<span class="lab" onclick="plateCalc(+L.items[${i}].sets[0].kg||60)" style="cursor:pointer">${kgLab(m)}</span>` : '')}<span></span></div>
         ${it.sets.map((z, j) => `<div class="set ${timed || !hasKg ? 't3' : ''} ${z.done ? 'done' : ''} ${z.w ? 'sw' + z.w : ''}"><button class="n tp ${z.w ? 'w' + z.w : ''}" onclick="setTypeSheet(${i},${j})" aria-label="Série ${j + 1} : ${esc(SET_TYPES[z.w || ''][1])}. Changer le type">${setNum(it, j)}<i aria-hidden="true">▾</i></button>
           ${timed ? (durBig(it, z) ? `<button class="dur-b" onclick="durSet(${i},${j})" aria-label="Régler la durée">${mmss(+z.sec || 0)}</button>` : `<input type="text" inputmode="numeric" value="${z.sec ?? ''}" onchange="setIn(${i},${j},'sec',this)">`) : `<input type="text" inputmode="numeric" value="${z.reps ?? ''}" onchange="setIn(${i},${j},'reps',this)">${hasKg ? `<input type="text" inputmode="decimal" data-kg="${i},${j}" class="kgi" value="${z.kg === '' || z.kg == null ? '' : String(z.kg).replace('.', ',')}" placeholder="—" onchange="setIn(${i},${j},'kg',this)" aria-label="Charge en kg : glissez à gauche ou à droite pour régler, appui long pour la molette">` : ''}`}
-          ${L.tplMode ? `<button class="ok" onclick="L.items[${i}].sets.splice(${j},1);renderLive()">${ic('x')}</button>` : `<button class="ok" onclick="toggleSet(${i},${j})">${timed && !z.done ? ic('play') : ic('check')}</button>`}</div>${feelRow(i, j)}${cardRow(i, j)}${L.tplMode ? '' : duoRow(i, j, timed, hasKg)}${it.rv ? `<div class="srest"><span class="mu tiny">⏱ Repos après la série ${j + 1}</span><span class="stepper sm"><button onclick="setRestAdj(${i},${j},-15)">−</button><span id="sr${i}_${j}">${restTxt(setRest(it, j))}</span><button onclick="setRestAdj(${i},${j},15)">+</button></span></div>` : ''}`).join('')}
+          ${L.tplMode ? `<button class="ok" onclick="L.items[${i}].sets.splice(${j},1);renderLive()">${ic('x')}</button>` : `<button class="ok" onclick="toggleSet(${i},${j})" aria-label="${z.done ? 'Annuler la validation de la série' : 'Valider la série'} ${j + 1}" aria-pressed="${z.done ? 'true' : 'false'}">${timed && !z.done ? ic('play') : ic('check')}</button>`}</div>${feelRow(i, j)}${cardRow(i, j)}${L.tplMode ? '' : duoRow(i, j, timed, hasKg)}${it.rv ? `<div class="srest"><span class="mu tiny">⏱ Repos après la série ${j + 1}</span><span class="stepper sm"><button onclick="setRestAdj(${i},${j},-15)">−</button><span id="sr${i}_${j}">${restTxt(setRest(it, j))}</span><button onclick="setRestAdj(${i},${j},15)">+</button></span></div>` : ''}`).join('')}
         <div class="row" style="margin-top:10px;justify-content:space-between"><button class="btn sm" onclick="addSet(${i})">${ic('plus')}Série</button>${bw ? `<button class="btn sm ghost" onclick="L.items[${i}].lest=1;renderLive()">＋ Lest</button>` : ''}${!hasKg || !it.sets.some(z => +z.kg) ? (() => { const d = it.sets.filter(z => z.done); return d.length ? `<span class="mu tiny">Total ${itTotal(d)}${timed ? ' s' : ''}${last ? ' / ' + itTotal(last.sets) : ''}</span>` : ''; })() : ''}
         ${S.easy ? `<button class="btn sm ghost" onclick="tooHard(${i})">😮‍💨 Trop dur ?</button>` : ''}</div>${L.tplMode || S.easy ? '' : typeQuick(i, timed, hasKg)}</div>${i < L.items.length - 1 && !S.easy ? `<button class="sslink ${it.ss ? 'on' : ''}" onclick="toggleSS(${i})">${it.ss ? '🔗 Enchaîné avec le suivant (superset) — toucher pour délier' : '🔗 Enchaîner avec le suivant (superset / circuit)'}</button>` : ''}`;
     }).join('');
@@ -715,12 +715,12 @@ function renderLive() {
         ${L.tplMode ? `<button class="btn sm ghost" onclick="L.blocks.splice(${i},1);renderLive()">${ic('trash')}</button>` : ''}</div>`).join('')}
       <button class="btn w" style="margin-top:10px" onclick="L.blocks.push({t:'Étape',d:''});${L.tplMode ? '' : 'L.blocks.at(-1).t=prompt(\'Étape (ex. 6 × 400 m)\')||\'Étape\';'}renderLive()">${ic('plus')}Ajouter une étape</button></div>`;
   }
-  $('#live').innerHTML = h; livePersist();
+  $('#live').innerHTML = h; plFixIn($('#live')); a11yFix($('#live')); livePersist();
   if (!force && !L.tplMode) { clearInterval(L.t2); L.t2 = setInterval(() => { const c = $('#liveClock2'); if (c) c.textContent = mmss((Date.now() - L.start) / 1000); else clearInterval(L.t2); }, 1000); }
 }
 function addSet(i) { const s = L.items[i].sets, p = s.at(-1) || { reps: 10, kg: '' }; s.push(p.sec != null ? { sec: p.sec } : { reps: p.reps, kg: p.kg }); if (L.items[i].rv) s.at(-1).r = p.r ?? L.items[i].rest ?? 90; renderLive(); }
 // saisie d'une série : virgule acceptée, valeurs bornées, confirmation si la charge est très au-dessus de l'habitude
-function setIn(i, j, f, el) {
+async function setIn(i, j, f, el) {
   const it = L.items[i], z = it.sets[j], raw = String(el.value).trim().replace(',', '.'), back = () => { el.value = z[f] === '' || z[f] == null ? '' : String(z[f]).replace('.', ','); };
   if (raw === '') { z[f] = f === 'kg' ? '' : z[f]; if (f === 'kg') liveSaved(); return back(); }
   let n = +raw; if (!isFinite(n) || n < 0) { toast('Valeur invalide'); return back(); }
@@ -729,7 +729,7 @@ function setIn(i, j, f, el) {
   if (f === 'kg') {
     n = Math.round(n * 4) / 4; if (n > 500) { toast('500 kg maximum : vérifiez la charge'); return back(); }
     const prev = Math.max(0, ...S.sessions.flatMap(s => (s.items || []).filter(x => x.mv === it.mv).flatMap(x => x.sets.filter(q => q.done && +q.kg).map(q => +q.kg))));
-    if (prev && n > prev * 1.6 + 10 && !confirm(`${String(n).replace('.', ',')} kg, c’est bien plus que votre maximum sur cet exercice (${String(prev).replace('.', ',')} kg). Confirmer ?`)) return back();
+    if (prev && n > prev * 1.6 + 10 && !await ask(`${String(n).replace('.', ',')} kg, c’est bien plus que votre maximum sur cet exercice (${String(prev).replace('.', ',')} kg). Confirmer ?`)) return back();
   }
   z[f] = n; back(); liveSaved();
 }
@@ -737,7 +737,7 @@ function toggleSet(i, j) {
   const it = L.items[i], z = it.sets[j];
   if (z.sec != null && !z.done) { const go = () => { countdown(z.sec, mvName(it), () => { cadOff(); cardAfter(it, z); z.done = true; z.t = Date.now(); renderLive(); setDoneFx(i, j); restCheckLong(i, j); afterSet(i, j); }); cadOn(cardSpm(it, z)); }; const pr = S.prepSec ?? 5; return pr ? countdown(pr, 'Mettez-vous en place', go) : go(); }
   if (!z.done && z.sec == null && !(+z.reps >= 1)) { toast('Indiquez d’abord le nombre de répétitions'); return; }
-  z.done = !z.done; if (z.done) z.t = Date.now(); else delete z.t; renderLive(); if (z.done) { setDoneFx(i, j); restCheckLong(i, j); afterSet(i, j); }
+  z.done = !z.done; if (z.done) z.t = Date.now(); else delete z.t; renderLive(); if (z.done) { setDoneFx(i, j); restCheckLong(i, j); afterSet(i, j); toast(`✓ ${mvName(it)} · série ${j + 1}${+z.reps ? ' · ' + z.reps + ' rép.' : ''}`, 1500); }
 }
 function setDoneFx(i, j) {
   haptic(15); liveSaved();
@@ -761,15 +761,26 @@ function pickExo() {
     <p class="mu tiny" style="margin:4px 2px 0">Touchez autant d’exercices que vous voulez : ils s’ajoutent à la séance.</p>${libExplorer('pick')}
     <button class="li" style="margin-top:10px" onclick="myExoForm(null, LX.q, 1)"><span class="em">✍️</span><span class="t"><b>Créer mon exercice</b><small>Introuvable dans la bibliothèque ? Ajoutez-le, il sera gardé pour les prochaines fois</small></span>${ic('plus')}</button>`);
 }
-function quitLive() { if (L.tplMode || confirm('Quitter la séance sans l’enregistrer ?')) { PEN_GO = null; endLive(); } }
+async function quitLive() {
+  if (!L) return; if (L.tplMode) { PEN_GO = null; endLive(); return; }
+  const n = L.items ? L.items.reduce((a, it) => a + it.sets.filter(z => z.done).length, 0) : (L.blocks || []).filter(b => b.done).length;
+  const ok = await ask(n ? `Quitter sans enregistrer ?
+
+${n} ${n > 1 ? 'séries validées seront perdues' : 'série validée sera perdue'}. Pour les garder, touchez plutôt « Terminer ».` : 'Quitter la séance ?\n\nRien n’a encore été validé : rien ne sera enregistré.', { ok: 'Quitter', no: 'Continuer la séance' });
+  if (ok && L) { PEN_GO = null; endLive(); toast('Séance abandonnée'); }
+}
 function endLive() { liveClear(); clearInterval(liveTick); clearInterval(L && L.t2); restStop(); awakeOff(); L = null; const el = $('#live'); if (el) el.remove(); document.body.style.overflow = ''; }
-function finishLive() {
+async function finishLive() {
   if (CT) ctStop();
   const sp = SPORTS[L.sport], dur = Math.max(1, Math.round((Date.now() - L.start) / 60000));
   if (L.tplMode) { const nom = L.nom.trim() || sp.nom, t = toTemplate({ sport: L.sport, items: L.items, blocks: L.blocks, dist: +L.dist || null }, nom), k = L.editId ? S.templates.findIndex(x => x.id === L.editId) : -1; if (k >= 0) { t.id = L.editId; S.templates[k] = t; } else S.templates.push(t); save(); endLive(); render(); return toast(k >= 0 ? 'Séance type modifiée ✏️' : 'Séance type enregistrée 💾'); }
   const doneSets = L.items ? L.items.reduce((a, it) => a + it.sets.filter(z => z.done).length, 0) : 1;
-  if (L.items && !doneSets && !confirm('Aucune série validée. Terminer quand même ?')) return;
-  sheet(`${objArt('casque', 'fin-obj', 'pop')}${S.manga === false ? '<h2>Bravo ! 🎉</h2>' : bogB(['VICTOIRE', 'Séance terminée. Tu as gagné ce combat.'], { cls: 'slam', tag: 'SÉANCE TERMINÉE' })}<p class="mu small">${L.items ? doneSets + ' séries validées · ' : ''}${hmin(dur)}</p>
+  if (L.items && !doneSets) {
+    // rien de coché : on ne peut pas enregistrer une séance vide → on le dit clairement et on propose de sortir
+    if (await ask('Aucune série validée\n\nCochez au moins une série (✓) pour enregistrer la séance, ou abandonnez-la.', { ok: 'Abandonner la séance', no: 'Continuer' })) { PEN_GO = null; endLive(); toast('Séance abandonnée'); }
+    return;
+  }
+  sheet(`${objArt('casque', 'fin-obj', 'pop')}${S.manga === false ? '<h2>Bravo ! 🎉</h2>' : bogB(['VICTOIRE', 'Séance terminée. Vous avez gagné ce combat.'], { cls: 'slam', tag: 'SÉANCE TERMINÉE' })}<p class="mu small">${L.items ? doneSets + ' séries validées · ' : ''}${hmin(dur)}</p>
     <div class="grid2"><label class="f">Durée (min)<input class="in" type="number" id="fiT" value="${dur}" oninput="fiKcal()"></label>${sp.dist ? `<label class="f">Distance (${sp.dist})<input class="in" type="number" step="0.01" inputmode="decimal" id="fiD" value="${L.dist || ''}" oninput="fiKcal()"></label>` : '<span></span>'}</div>
     ${sp.deniv ? '<label class="f">Dénivelé + (m)<input class="in" type="number" id="fiE"></label>' : ''}
     <label class="f">Ressenti de l'effort : <b id="fiRv">7</b>/10<input type="range" min="1" max="10" value="7" id="fiR" class="rpe-range" oninput="$('#fiRv').textContent=this.value;fiKcal()"></label>${rpeBtns('fiR', 7)}

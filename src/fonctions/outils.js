@@ -8,7 +8,7 @@ function norm(s) { return String(s == null ? '' : s).toLowerCase().normalize('NF
 // nombre à la française : fr(8, 1) → « 8,0 »
 function fr(v, d = 1) { return (+v || 0).toFixed(d).replace('.', ','); }
 function frDec(v) { return v == null || v === '' ? '' : String(v).replace('.', ','); }
-function blank() { return { v: 3, profile: { prenom: '', age: 30, sexe: 'h', poids: '', taille: '', obj: 'forme', jours: 3, mat: ['aucun'], sports: [] }, sessions: [], templates: [], tests: [], prog: null, goals: [], skipTest: false, body: [], remind: null, avail: {}, weekOk: {} }; }
+function blank() { return { v: 3, profile: { prenom: '', age: '', sexe: '', poids: '', taille: '', obj: '', jours: '', mat: ['aucun'], sports: [] }, sessions: [], templates: [], tests: [], prog: null, goals: [], skipTest: false, body: [], remind: null, avail: {}, weekOk: {} }; }
 function load() {
   let raw = null; try { raw = localStorage.getItem(KEY); const s = JSON.parse(raw); if (s && s.v === 3) { return migrate(Object.assign(blank(), s)); } } catch (e) { try { if (raw) localStorage.setItem(KEY + '_abime_' + Date.now(), raw); } catch (e2) {} SV.corrupt = true; } // données abîmées : gardées à part, la copie de secours prendra le relais
   const s = blank();
