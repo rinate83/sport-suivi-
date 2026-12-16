@@ -2566,8 +2566,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '15.4', APP_DATE = '2026-12-16';
+const APP_VERSION = '15.5', APP_DATE = '2026-12-16';
 const CHANGELOG = [
+  ['15.5', '16/12/2026', 'Retour au thème sombre par défaut (Verre et Clair restent au choix dans le profil).'],
   ['15.4', '16/12/2026', 'Correction : l’accueil affichait « Un problème d’affichage » avec un programme en cours (ex. Haut / bas du corps).'],
   ['15.3', '16/12/2026', 'Le kettlebell rose passe en gris graphite mat.'],
   ['15.2', '16/12/2026', 'Écran « Installer sur mon iPhone » : il ne se superpose plus à la première page, et montre la nouvelle icône.'],
@@ -10753,8 +10754,9 @@ function themeCard() {
 // petit casque (en-tête, accueil) qui suit la couleur choisie
 function helmIcon(sz) { return `<svg class="helm-ic" width="${sz}" height="${sz}" viewBox="0 0 200 200" aria-hidden="true"><rect width="200" height="200" rx="44" fill="#F5F2EC"/><g transform="translate(100 103) scale(.8) translate(-100 -100)"><path d="M100 4 L106.5 11.5 L100 19 L93.5 11.5 Z" fill="#0D0F10"/><path d="M100 20 L104 34 L96 34 Z" fill="#0D0F10"/><path d="M100 30 C108 44 158 56 149 98 L51 98 C42 56 92 44 100 30 Z" fill="#0D0F10"/><path d="M100 36 C106 58 124 72 126 98 L118 98 C116 76 103 62 99 40 Z" fill="#F5F2EC"/><rect x="44" y="102" width="112" height="15" rx="2" fill="#0D0F10"/><path d="M62 105.5 L66 109.5 L62 113.5 L58 109.5 Z" fill="#F5F2EC"/><path d="M81 105.5 L85 109.5 L81 113.5 L77 109.5 Z" fill="#F5F2EC"/><path d="M100 105.5 L104 109.5 L100 113.5 L96 109.5 Z" fill="#F5F2EC"/><path d="M119 105.5 L123 109.5 L119 113.5 L115 109.5 Z" fill="#F5F2EC"/><path d="M138 105.5 L142 109.5 L138 113.5 L134 109.5 Z" fill="#F5F2EC"/><path d="M43 121 L157 121 L168 166 L148 189 L100 194 L52 189 L32 166 Z" fill="#0D0F10"/><path d="M60 124 L96 134 L104 134 L140 124 L134 143 L111 145 L110 197 L90 197 L89 145 L66 143 Z" fill="#F5F2EC"/><path d="M95.5 119 L104.5 119 L104.5 160 L100 168 L95.5 160 Z" fill="#0D0F10"/><path d="M49 150 L36 166 M151 150 L164 166" stroke="#F5F2EC" stroke-width="3.2" stroke-linecap="square"/></g></svg>`; } // logo noir et blanc, style spartiate (v14.9)
 // ---------- Mode clair (soleil, extérieur) ----------
-// apparence : « verre » (par défaut depuis v14), « clair » (soleil) ou « sombre ». S.light est gardé pour les anciennes sauvegardes.
-function lookOf() { return S.look || 'verre'; }
+// apparence : « sombre » (par défaut depuis v15.5), « verre », « clair » (soleil) ou « sombre ». S.light est gardé pour les anciennes sauvegardes.
+// v15.5 : retour au thème sombre par défaut (une seule fois : un choix fait ensuite dans le profil est respecté)
+function lookOf() { if (!S.lk155) { if (!S.look || S.look === 'verre') { S.look = 'sombre'; S.light = false; } S.lk155 = 1; } return S.look; }
 function lightApply() {
   try {
     const lk = lookOf(), b = document.body; b.classList.toggle('light', lk !== 'sombre'); b.classList.toggle('verre', lk === 'verre'); b.classList.toggle('noblur', !!S.noBlur);
