@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '15.5', APP_DATE = '2026-12-16';
+const APP_VERSION = '15.6', APP_DATE = '2026-12-16';
 const CHANGELOG = [
+  ['15.6', '16/12/2026', 'Analyse de séance : quand vous créez votre séance, Bogatyr la vérifie comme un coach (séries par muscle, nombre de muscles, temps de repos, ordre des exercices, équilibre pousser/tirer, durée, matériel, antécédents) avec des conseils et des corrections en un toucher.'],
   ['15.5', '16/12/2026', 'Retour au thème sombre par défaut (Verre et Clair restent au choix dans le profil).'],
   ['15.4', '16/12/2026', 'Correction : l’accueil affichait « Un problème d’affichage » avec un programme en cours (ex. Haut / bas du corps).'],
   ['15.3', '16/12/2026', 'Le kettlebell rose passe en gris graphite mat.'],

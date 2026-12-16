@@ -68,6 +68,7 @@ fonctions/objets.js
 fonctions/succes.js
 fonctions/tests.js
 fonctions/wod.js
+fonctions/analyse.js
 # [app] : second <script>
 [app]
 app-base.js

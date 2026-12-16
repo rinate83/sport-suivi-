@@ -919,3 +919,7 @@ body.verre .nav button{color:#4b5a56}
 /* v15.1 : nouveau logo (casque ornemental) sur la première page */
 .land-logo .land-logo-img{display:block;width:170px;height:auto;margin:0 auto}
 body:not(.light) .land-logo .land-logo-img{filter:invert(1)}
+
+/* v15.6 : analyse de séance */
+.ana-p{border-left:4px solid var(--line2,rgba(127,127,127,.3))}.ana-bad{border-left-color:var(--dan,#ef4444)}.ana-warn{border-left-color:var(--warn,#f59e0b)}.ana-info{border-left-color:#38bdf8}.ana-ok{border-left-color:var(--ac)}
+.ana-z{display:grid;grid-template-columns:110px 1fr 34px;gap:8px;align-items:center;font-size:13px;margin:5px 0}.ana-z i{height:8px;border-radius:6px;background:var(--line2,rgba(127,127,127,.2));overflow:hidden;display:block}.ana-z i b{display:block;height:100%;border-radius:6px}.ana-z em{font-style:normal;text-align:right;font-weight:700}
