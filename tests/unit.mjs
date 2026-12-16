@@ -335,7 +335,7 @@ await t('v7.9 : recherche, haltères, deuxième séance du jour', () => {
   assert.equal(kgLab(mvById('dch')), 'Kg / haltère 🧮'); assert.equal(kgLab(mvById('squat')), 'Kg 🧮'); assert.ok(/haltère/.test(kgLab(mvById('curl'))));
   const st = S(), pd = st.profile.perDay; st.profile.perDay = 2;
   const legs = [{ sport: 'muscu', dur: 60, rpe: 7, items: [{ mv: 'squat' }] }], nx = { s: { nom: 'Jambes B', items: [{ mv: 'bulgare' }, { mv: 'presse' }] } };
-  assert.ok(/Évitez de les retravailler/.test(secondSession(legs, nx)) && !/Jambes B/.test(secondSession(legs, nx)), 'même muscles → pas proposé');
+  assert.ok(/Évite de les retravailler/.test(secondSession(legs, nx)) && !/Jambes B/.test(secondSession(legs, nx)), 'même muscles → pas proposé');
   assert.ok(/différents/.test(secondSession(legs, { s: { nom: 'Haut', items: [{ mv: 'dc' }, { mv: 'tractions' }] } })));
   assert.ok(/chargée/.test(secondSession([{ sport: 'course', dur: 90, rpe: 8 }], null)));
   assert.ok(/récupération/.test(secondSession([legs[0], legs[0]], nx))); st.profile.perDay = pd;

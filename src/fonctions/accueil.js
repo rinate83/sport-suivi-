@@ -5,7 +5,7 @@
 // Bogatyr v6.6 : réorganisation de l’interface
 //  Accueil = aujourd’hui (quoi faire maintenant)   ·   S’entraîner = programmes, séances, outils
 //  Progrès = statistiques, calendrier, corps, tests, succès   ·   Profil = moi, santé, réglages
-// Pour un nouveau venu : une seule carte « Vos premiers pas » qui guide étape par étape.
+// Pour un nouveau venu : une seule carte « Tes premiers pas » qui guide étape par étape.
 // =====================================================================
 // ---------- premiers pas ----------
 function firstSteps() {
@@ -21,7 +21,7 @@ function firstSteps() {
 function firstStepsCard() {
   if (!isNewbie()) return '';
   const L = firstSteps(), n = L.find(s => !s.ok), d = L.filter(s => s.ok).length;
-  return `<div class="card" style="border-color:rgba(var(--acR),.5)"><div class="row" style="justify-content:space-between"><b>🚀 Vos premiers pas</b><span class="mu tiny">${d}/${L.length}</span></div>
+  return `<div class="card" style="border-color:rgba(var(--acR),.5)"><div class="row" style="justify-content:space-between"><b>🚀 Tes premiers pas</b><span class="mu tiny">${d}/${L.length}</span></div>
     <div class="pbar" style="margin:8px 0 10px"><i style="width:${d / L.length * 100}%"></i></div>
     ${L.map(s => `<div class="row small" style="padding:5px 0;gap:8px;${s.ok ? 'color:var(--ac2)' : s === n ? 'font-weight:800' : 'color:var(--mu)'}"><span>${s.ok ? '✅' : s === n ? '👉' : '⬜'}</span><span style="flex:1">${s.l}${s.opt ? ' <span class="mu tiny">(conseillé)</span>' : ''}</span></div>`).join('')}
     ${n ? `<div class="grid2" style="margin-top:10px"><button class="btn pri" style="${n.skip ? '' : 'grid-column:1/-1'}" onclick="${n.go}">${n.b}</button>${n.skip ? `<button class="btn ghost" onclick="${n.skip}">Plus tard</button>` : ''}</div>` : ''}
@@ -31,14 +31,14 @@ function firstStepsCard() {
 function landingShow(fromProfile) {
   let el = $('#land'); if (!el) { el = document.createElement('div'); el.id = 'land'; document.body.appendChild(el); }
   const nEx = LIB.length, nProg = PROGRAMS.filter(p => !p.reh).length, nReh = PROGRAMS.filter(p => p.reh).length;
-  const F = [['🩺', 'Adapté à votre santé', 'Antécédents datés, opérations, douleurs : les exercices à risque sont retirés et remplacés automatiquement.'],
-    ['🧪', 'Un vrai test de départ', 'Force, gainage, souplesse, cardio : votre niveau réel, refait toutes les 6 semaines.'],
+  const F = [['🩺', 'Adapté à ta santé', 'Antécédents datés, opérations, douleurs : les exercices à risque sont retirés et remplacés automatiquement.'],
+    ['🧪', 'Un vrai test de départ', 'Force, gainage, souplesse, cardio : ton niveau réel, refait toutes les 6 semaines.'],
     ['📋', `${nProg} programmes`, 'Du tout premier pas à l’élite : musculation, maison, course, vélo, natation, mobilité.'],
-    ['🩹', `${nReh} programmes de rééducation`, 'Genou, épaule, dos, cheville, césarienne… par phases, avec l’accord de votre kiné.'],
+    ['🩹', `${nReh} programmes de rééducation`, 'Genou, épaule, dos, cheville, césarienne… par phases, avec l’accord de ton kiné.'],
     ['📚', `${nExFmt(nEx)} exercices animés`, 'Position de départ et d’arrivée en boucle, consignes, erreurs à éviter.'],
     ['🏆', 'Entre amis', 'Groupes et classements qui récompensent la régularité, pas l’excès.'],
-    ['🧑‍🏫', 'Mode coach', 'Votre coach suit vos séances et vous envoie votre programme.'],
-    ['🔒', 'Privé par défaut', 'Pas de compte, pas de pub, pas de pistage. Sauvegarde en ligne chiffrée si vous le voulez.']];
+    ['🧑‍🏫', 'Mode coach', 'Ton coach suit tes séances et t’envoie ton programme.'],
+    ['🔒', 'Privé par défaut', 'Pas de compte, pas de pub, pas de pistage. Sauvegarde en ligne chiffrée si tu le veux.']];
   el.innerHTML = `<div class="land">
     <div class="land-hero"><div class="land-objs" aria-hidden="true">${objArt('haltere-menthe', 'lo1')}${objArt('ballon', 'lo2')}${objArt('kettlebell-peche', 'lo3')}</div><div class="land-logo"><img class="land-logo-img" src="icons/logo.svg" alt="Bogatyr" draggable="false"></div><div class="land-brand land-wm">${WORDMARK}</div>
       <h1>${SLOGAN}</h1><p>${SUB}</p>
@@ -47,13 +47,13 @@ function landingShow(fromProfile) {
       <button class="btn ghost w" style="margin-top:8px" onclick="landClose();syncRestoreForm()">J’ai déjà mes données (code de sauvegarde)</button>
       <div class="land-proof"><span>✅ Gratuit</span><span>✅ Sans compte</span><span>✅ iPhone et Android</span></div></div>
     <h2 class="land-h">Comment ça marche</h2>
-    <div class="land-steps">${[['1', 'Votre profil', 'Niveau, objectif, matériel, et vos antécédents de santé.'], ['2', 'Le test', '25 minutes pour connaître votre vrai point de départ.'], ['3', 'Votre programme', 'Des séances guidées à la voix, qui s’adaptent à votre forme du jour.']].map(([n, t, d]) => `<div class="land-step"><b>${n}</b><div><strong>${t}</strong><p>${d}</p></div></div>`).join('')}</div>
+    <div class="land-steps">${[['1', 'Ton profil', 'Niveau, objectif, matériel, et tes antécédents de santé.'], ['2', 'Le test', '25 minutes pour connaître ton vrai point de départ.'], ['3', 'Ton programme', 'Des séances guidées à la voix, qui s’adaptent à ta forme du jour.']].map(([n, t, d]) => `<div class="land-step"><b>${n}</b><div><strong>${t}</strong><p>${d}</p></div></div>`).join('')}</div>
     <h2 class="land-h">Ce qui change tout</h2><div class="land-grid">${F.map(([e, t, d]) => `<div class="land-f"><span>${e}</span><strong>${t}</strong><p>${d}</p></div>`).join('')}</div>
     <div class="land-demo">${['squat', 'pompe', 'fentes'].map(id => mvImg(id, 'big')).join('')}</div>
-    <h2 class="land-h">L’installer sur votre téléphone</h2>
+    <h2 class="land-h">L’installer sur ton téléphone</h2>
     <div class="land-f" style="text-align:left"><p><b>iPhone</b> : dans Safari, bouton Partager › <b>Sur l’écran d’accueil</b>.<br><b>Android</b> : menu ⋮ › <b>Installer l’application</b>.<br>Elle s’ouvre ensuite comme une vraie appli, même sans réseau.</p></div>
     <button class="btn pri land-cta" style="margin-top:18px" onclick="landStart()">Créer mon profil</button>
-    <p class="land-foot">Bogatyr donne des conseils sportifs généraux et ne remplace pas un avis médical. · <a onclick="privacySheet()">Vos données</a>${fromProfile ? ` · <a onclick="landShare()">Partager</a>` : ''}</p>
+    <p class="land-foot">Bogatyr donne des conseils sportifs généraux et ne remplace pas un avis médical. · <a onclick="privacySheet()">Tes données</a>${fromProfile ? ` · <a onclick="landShare()">Partager</a>` : ''}</p>
     ${fromProfile || S.landSeen ? `<button class="btn sm ghost land-x" onclick="landClose()">${ic('x')}</button>` : ''}</div>`;
   document.body.style.overflow = 'hidden'; el.scrollTop = 0;
 }
@@ -125,11 +125,11 @@ async function weekRecapImage(off = 0) {
   S4.forEach(([v, l], i) => { const x = 60 + i * cw + cw / 2; g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = RU(S4.length > 3 ? 64 : 76); g.fillText(v, x, 800); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText(l.toUpperCase(), x, 850); }); g.textAlign = 'left';
   const sk = streak(); if (sk > 1) { g.fillStyle = t.ac2; g.font = F(40, 800); g.textAlign = 'center'; g.fillText(`🔥 ${sk} jours d’affilée`, W_ / 2, 980); g.textAlign = 'left'; }
   g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(60, 1130, W_ - 120, 2);
-  g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText('Bogatyr', 70, 1205); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText('Le coach qui s’adapte à votre corps', 70, 1250);
+  g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText('Bogatyr', 70, 1205); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText('Le coach qui s’adapte à ton corps', 70, 1250);
   const blob = await new Promise(res => c.toBlob(res, 'image/png')), file = new File([blob], `bogatyr-semaine-${ymd(a)}.png`, { type: 'image/png' });
   sendShare({ file, text: `Ma semaine sur Bogatyr : ${w.n} séance${w.n > 1 ? 's' : ''}, ${hmin(w.min)}` });
 }
-/* ===================== ACCUEIL : séances faites aujourd’hui, avec leurs chiffres (touchez pour le détail) ===================== */
+/* ===================== ACCUEIL : séances faites aujourd’hui, avec leurs chiffres (touche pour le détail) ===================== */
 function todayDone(list) {
   const nb = n => Math.round(n).toLocaleString('fr-FR');
   const rows = list.map(x => { const sp = SPORTS[x.sport] || SPORTS.autre || { ic: '🏅', nom: 'Séance' }, km = distKm(x), ser = (x.items || []).reduce((a, it) => a + (it.sets || []).filter(z => z.done).length, 0), v = x.items ? volKg(x) : 0, k = kc(x);
@@ -196,7 +196,7 @@ function todayAlert(nx) {
   const R = muscleRecov();
   if (nx && nx.s && nx.s.items) {
     const Z = [...new Set(nx.s.items.filter(it => { const m = mvById(it.mv); return m && m.cat === 'force' && !(typeof isWarm === 'function' && isWarm(it)); }).flatMap(it => (mvById(it.mv) || {}).pk || []))].filter(k => R[k] < 50).sort((a, b) => R[a] - R[b]);
-    if (Z.length) return `<div class="today-al" onclick="recovSheet()">🔋 ${Z.slice(0, 2).map(k => `${ZN[k]} ${R[k]} %`).join(' · ')} : pas encore récupéré${Z.length > 1 ? 's' : ''}, allégez ou prenez « Autre séance »</div>`;
+    if (Z.length) return `<div class="today-al" onclick="recovSheet()">🔋 ${Z.slice(0, 2).map(k => `${ZN[k]} ${R[k]} %`).join(' · ')} : pas encore récupéré${Z.length > 1 ? 's' : ''}, allège ou prends « Autre séance »</div>`;
   }
   const tired = Object.entries(R).filter(([k, v]) => v < 40 && ['quadris', 'pecs', 'dorsaux', 'ischios', 'fessiers', 'epaules'].includes(k));
   if (!nx && tired.length) return `<div class="today-al" onclick="recovSheet()">🔋 ${tired.slice(0, 2).map(([k, v]) => `${ZN[k]} ${v} %`).join(' · ')} : la séance du jour les épargnera</div>`;
@@ -214,7 +214,7 @@ function homeBanner() {
   const done = S.sessions.some(x => x.date === today()), planned = plannedMap().has(today());
   const st = streak();
   // la grande affiche « VICTOIRE » ne s’affiche qu’un moment ; ensuite on revient à l’affiche du jour
-  if (done && mgIdx == null && S.vicSeen !== today()) { clearTimeout(window.__vic); window.__vic = setTimeout(() => { S.vicSeen = today(); save(); }, 8000); return bogB(['VICTOIRE', st > 1 ? `${st} jours d’affilée. Rien ne peut vous arrêter !` : 'Séance faite aujourd’hui. Bravo, bogatyr.'], { tag: 'AUJOURD’HUI ✓', click: 'nextBanner()' }); }
+  if (done && mgIdx == null && S.vicSeen !== today()) { clearTimeout(window.__vic); window.__vic = setTimeout(() => { S.vicSeen = today(); save(); }, 8000); return bogB(['VICTOIRE', st > 1 ? `${st} jours d’affilée. Rien ne peut t’arrêter !` : 'Séance faite aujourd’hui. Bravo, bogatyr.'], { tag: 'AUJOURD’HUI ✓', click: 'nextBanner()' }); }
   if (!planned && (S.prog || (S.remind && S.remind.days.length)) && mgIdx == null) return bogA(BOG_PROV[4], { tag: 'JOUR DE REPOS', click: 'nextBanner()' });
   const i = mgIdx == null ? Math.floor(Date.now() / 864e5) : mgIdx;
   return bogOfDay(i, { click: 'nextBanner()' });
@@ -226,7 +226,7 @@ function nextBanner() {
 function readyToday() { const r = (S.ready || {})[today()]; if (!r) return null; const v = READY_Q.map(([k]) => r[k] || 3), avg = v.reduce((a, b) => a + b, 0) / v.length; return { ...r, avg, mode: avg >= 3.5 ? 'go' : avg >= 2.5 ? 'light' : 'rest' }; }
 function readyForm(after) {
   const r = (S.ready || {})[today()] || {};
-  sheet(`<h2>Comment vous sentez-vous ?</h2><p class="mu small">30 secondes pour adapter la séance du jour à votre forme.</p>
+  sheet(`<h2>Comment te sens-tu ?</h2><p class="mu small">30 secondes pour adapter la séance du jour à ta forme.</p>
     ${READY_Q.map(([k, e, l, lab]) => `<label class="f">${e} ${l}</label><div class="rq" data-k="${k}">${[1, 2, 3, 4, 5].map(v => `<button class="${(r[k] || 0) === v ? 'on' : ''}" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on');haptic(5)" title="${lab[v - 1]}"><b>${v}</b><small>${lab[v - 1]}</small></button>`).join('')}</div>`).join('')}
     <button class="btn pri w" style="margin-top:16px" onclick="saveReady(${after ? 1 : 0})">Valider</button>`);
 }
@@ -239,7 +239,7 @@ function vHome() {
   let h = homeStrip();
   // ---- la séance du jour
   const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'}` : tp && tp.express ? 'Aujourd’hui · journée chargée' : tp ? 'Prévue aujourd’hui' : nx ? 'Prochaine séance' : 'Aujourd’hui';
-  const sub = doneToday.length ? todayDone(doneToday) : nx ? `${esc(nx.s.nom)}` : 'Une séance adaptée à votre temps et votre matériel';
+  const sub = doneToday.length ? todayDone(doneToday) : nx ? `${esc(nx.s.nom)}` : 'Une séance adaptée à ton temps et ton matériel';
   const meta = !doneToday.length && nx ? `${SPORTS[nx.s.sport].ic} ${esc(sessDesc(nx.s))}` : '';
   const art = decoArt(doneToday.length ? null : nx ? nx.s : null);
   h += `<div class="card today min">${art}<div class="t-k">${title}</div><div class="t-n">${sub}</div>${meta ? `<div class="t-m">${meta}</div>` : ''}
@@ -252,7 +252,7 @@ function vHome() {
   // ---- un seul rappel affiché, les autres regroupés
   const N = homeNotices();
   if (N.length) h += N[0] + (N.length > 1 ? `<button class="notice-more" onclick="noticesSheet()">🔔 ${N.length - 1} autre${N.length > 2 ? 's' : ''} rappel${N.length > 2 ? 's' : ''} ›</button>` : '');
-  if (!S.sessions.length) h += `<div class="mu small" style="text-align:center;margin-top:14px">Première fois ? Touchez <b>Ma séance du jour</b>, ou <b>+</b> pour noter une séance.</div>`;
+  if (!S.sessions.length) h += `<div class="mu small" style="text-align:center;margin-top:14px">Première fois ? Touche <b>Ma séance du jour</b>, ou <b>+</b> pour noter une séance.</div>`;
   $('#view').innerHTML = h;
 }
 // image décorative de la carte du jour (style verre) : choisie selon le sport de la séance. Fichiers img/deco-*.
@@ -267,11 +267,11 @@ function homeNotices() {
   const push = x => { if (x && String(x).trim()) L.push(x); };
   push(privCard()); push(syncNewerCard()); if (nb) push(firstStepsCard()); push(rehCard()); push(healthHomeCard()); push(penCard(penMissed().filter(g => !penDone(g))));
   push(mesCard()); push(bilanBanner()); if (S.event && ph) push(eventCard()); push(planPrompt());
-  if (!nb && !lastTest && !S.skipTest) push(`<div class="card row notice" onclick="startTest()" style="cursor:pointer"><span class="em">🧪</span><div style="flex:1"><b>Faites le test de capacités</b><div class="mu small">15–25 min pour des charges et un programme à votre niveau.</div></div>${ic('right')}</div>`);
-  else if (retestDue()) push(`<div class="card row notice" onclick="startTest()" style="cursor:pointer"><span class="em">🧪</span><div style="flex:1"><b>C’est l’heure du retest</b><div class="mu small">6 semaines depuis le dernier : mesurez vos progrès.</div></div>${ic('right')}</div>`);
+  if (!nb && !lastTest && !S.skipTest) push(`<div class="card row notice" onclick="startTest()" style="cursor:pointer"><span class="em">🧪</span><div style="flex:1"><b>Fais le test de capacités</b><div class="mu small">15–25 min pour des charges et un programme à ton niveau.</div></div>${ic('right')}</div>`);
+  else if (retestDue()) push(`<div class="card row notice" onclick="startTest()" style="cursor:pointer"><span class="em">🧪</span><div style="flex:1"><b>C’est l’heure du retest</b><div class="mu small">6 semaines depuis le dernier : mesure tes progrès.</div></div>${ic('right')}</div>`);
   if (!nb && lastTest) push(tmodDueCard());
-  if (!S.profile.naissance && S.health && S.health.done && !S.birthHide) push(`<div class="card row notice" onclick="go('profil')" style="cursor:pointer"><span class="em">🎂</span><div style="flex:1"><b>Votre date de naissance</b><div class="mu small">Pour que l’âge (FC max, calories) se mette à jour tout seul.</div></div>${ic('right')}</div>`);
-  if (needBackup()) push(`<div class="card row notice" onclick="exportData()" style="cursor:pointer"><span class="em">💾</span><div style="flex:1"><b>Pensez à sauvegarder</b><div class="mu small">${S.lastBackup ? 'Dernière sauvegarde il y a ' + daysSince(S.lastBackup) + ' jours.' : 'Aucune sauvegarde pour l’instant.'}</div></div>${ic('right')}</div>`);
+  if (!S.profile.naissance && S.health && S.health.done && !S.birthHide) push(`<div class="card row notice" onclick="go('profil')" style="cursor:pointer"><span class="em">🎂</span><div style="flex:1"><b>Ta date de naissance</b><div class="mu small">Pour que l’âge (FC max, calories) se mette à jour tout seul.</div></div>${ic('right')}</div>`);
+  if (needBackup()) push(`<div class="card row notice" onclick="exportData()" style="cursor:pointer"><span class="em">💾</span><div style="flex:1"><b>Pense à sauvegarder</b><div class="mu small">${S.lastBackup ? 'Dernière sauvegarde il y a ' + daysSince(S.lastBackup) + ' jours.' : 'Aucune sauvegarde pour l’instant.'}</div></div>${ic('right')}</div>`);
   push(backupCard()); push(installCard());
   if (photoDue()) push(`<div class="card row notice" onclick="photoMonthSheet()" style="cursor:pointer"><span class="em">📸</span><div style="flex:1"><b>Photo du mois</b><div class="mu small">Face et profil, 1 minute.</div></div>${ic('right')}</div>`);
   push(aiWeekCard()); push(coachMsgCard()); if (!nb) push(beginnerCard());
@@ -283,7 +283,7 @@ function homeStrip() {
   if (S.manga === false) return '';
   if (S.posterBig) return homeBanner();
   const k = Math.floor(Date.now() / 864e5), done = S.sessions.some(x => x.date === today()), st = streak();
-  if (done) return `<div class="strip ok"><b>Victoire</b><span>${st > 1 ? `${st} jours d’affilée. Rien ne peut vous arrêter.` : 'Séance faite. Bravo, bogatyr.'}</span></div>`;
+  if (done) return `<div class="strip ok"><b>Victoire</b><span>${st > 1 ? `${st} jours d’affilée. Rien ne peut t’arrêter.` : 'Séance faite. Bravo, bogatyr.'}</span></div>`;
   const P = BOG_PROV[k % BOG_PROV.length];
   return `<div class="strip" onclick="this.querySelector('span').textContent=BOG_PROV[(++window.__pv||(window.__pv=${k}+1))%BOG_PROV.length][0]"><b>Proverbe</b><span>${esc(P[0])}</span></div>`;
 }

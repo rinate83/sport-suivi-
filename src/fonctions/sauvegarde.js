@@ -8,7 +8,7 @@ function saveNow() {
   catch (e) {
     // allège : courbes de pouls détaillées (recalculables depuis le fichier de la montre)
     try { S.sessions.forEach(s => { if (s.hrd && s.hrd.pts) delete s.hrd.pts; }); txt = JSON.stringify(S); localStorage.setItem(KEY, txt); SV.last = S._ts; SV.err = ''; }
-    catch (e2) { SV.err = 'plein'; toast('⚠️ Mémoire du navigateur pleine : la copie de secours garde vos données, mais faites une sauvegarde (Profil › Sauvegarde et données).', 6000); }
+    catch (e2) { SV.err = 'plein'; toast('⚠️ Mémoire du navigateur pleine : la copie de secours garde tes données, mais fais une sauvegarde (Profil › Sauvegarde et données).', 6000); }
   }
   clearTimeout(SV.t); SV.t = setTimeout(svMirror, 800);
   if (typeof syncSoon === 'function') { syncSoon(); pushRefresh(); } // copie de secours un peu après (regroupe les enregistrements rapprochés)
@@ -33,9 +33,9 @@ function flushAll() { try { if (L) livePersist(); if (TS) testPersist(); localSt
 async function saveStatusHtml() {
   let snaps = []; try { snaps = (await svKeys()).filter(x => /^snap-/.test(x)).sort().reverse(); } catch (e) {}
   const st = SV.persisted, sa = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  return `<div class="mu small" style="line-height:1.7">${SV.err === 'plein' ? '⚠️ Mémoire pleine : faites une sauvegarde fichier' : `✅ Progression enregistrée automatiquement${SV.last ? ' (' + new Date(SV.last).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + ')' : ''}`}<br>
+  return `<div class="mu small" style="line-height:1.7">${SV.err === 'plein' ? '⚠️ Mémoire pleine : fais une sauvegarde fichier' : `✅ Progression enregistrée automatiquement${SV.last ? ' (' + new Date(SV.last).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + ')' : ''}`}<br>
     ${SV.mirror || snaps.length ? `✅ Copie de secours sur l’appareil · ${snaps.length} copie(s) datée(s)` : '⏳ Copie de secours en cours'}<br>
-    ${st ? '✅ Stockage protégé : le navigateur ne l’effacera pas' : sa ? 'ℹ️ Appli installée sur l’écran d’accueil : données conservées' : (IOS ? '⚠️ <b>Installez l’appli sur l’écran d’accueil</b> (Safari › Partager › Sur l’écran d’accueil) : sinon Safari peut effacer les données d’un site non visité pendant 7 jours.' : '⚠️ <b>Installez l’appli</b> (Chrome › menu ⋮ › Installer l’application) : le stockage sera mieux protégé.')}</div>
+    ${st ? '✅ Stockage protégé : le navigateur ne l’effacera pas' : sa ? 'ℹ️ Appli installée sur l’écran d’accueil : données conservées' : (IOS ? '⚠️ <b>Installe l’appli sur l’écran d’accueil</b> (Safari › Partager › Sur l’écran d’accueil) : sinon Safari peut effacer les données d’un site non visité pendant 7 jours.' : '⚠️ <b>Installe l’appli</b> (Chrome › menu ⋮ › Installer l’application) : le stockage sera mieux protégé.')}</div>
     ${snaps.length ? `<details style="margin-top:8px"><summary class="mu small">Revenir à une copie précédente</summary>${snaps.map(k => `<button class="li" onclick="snapRestore('${k}')"><span class="t"><b>${fmtDate(k.slice(5), { weekday: 'long', day: 'numeric', month: 'long' })}</b><small>Copie automatique du jour</small></span>${ic('right')}</button>`).join('')}</details>` : ''}`;
 }
 async function snapRestore(k) {
@@ -55,12 +55,12 @@ function backupDue() {
 function backupCard() {
   if (!backupDue()) return '';
   const d = S.lastBackup ? `Dernière sauvegarde : ${fmtDate(S.lastBackup, { day: 'numeric', month: 'long' })}.` : 'Aucune sauvegarde pour l’instant.';
-  return `<div class="card bk-card"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:26px">💾</span><div style="flex:1"><b>Sauvegardez votre historique</b><div class="mu small" style="margin-top:2px">${d} Vos ${S.sessions.length} séances ne sont que sur ce téléphone : garde une copie dans Fichiers ou iCloud.</div></div></div>
+  return `<div class="card bk-card"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:26px">💾</span><div style="flex:1"><b>Sauvegarde ton historique</b><div class="mu small" style="margin-top:2px">${d} Tes ${S.sessions.length} séances ne sont que sur ce téléphone : garde une copie dans Fichiers ou iCloud.</div></div></div>
     <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="exportData()">💾 Sauvegarder</button><button class="btn ghost" onclick="S.bkSnooze=ymd(new Date(Date.now()+7*864e5));save();render()">Plus tard</button></div></div>`;
 }
 /* droit à l’effacement : tout, partout */
 async function wipeAll() {
-  if (!await ask('Supprimer TOUTES vos données ?\n\nSur ce téléphone : profil, santé, séances, photos, tracés, réglages.\nSur le serveur : sauvegarde en ligne, rappels, classement, coach, Strava.\n\nConseil : faites d’abord une sauvegarde (Tout sauvegarder) si vous voulez les garder.')) return;
+  if (!await ask('Supprimer TOUTES tes données ?\n\nSur ce téléphone : profil, santé, séances, photos, tracés, réglages.\nSur le serveur : sauvegarde en ligne, rappels, classement, coach, Strava.\n\nConseil : fais d’abord une sauvegarde (Tout sauvegarder) si tu veux les garder.')) return;
   if (!await ask('Dernière confirmation : tout effacer définitivement ?')) return;
   toast('Effacement en cours…', 6000);
   for (const [k] of PRIV_KINDS) { try { await privRevokeRaw(k); } catch (e) {} }
@@ -68,7 +68,7 @@ async function wipeAll() {
   for (const db of ['apexfit', 'apexfit-save']) { try { indexedDB.deleteDatabase(db); } catch (e) {} }
   try { sessionStorage.clear(); } catch (e) {}
   S = blank(); try { localStorage.removeItem(KEY); } catch (e) {}
-  alert('Toutes vos données ont été effacées.'); location.reload();
+  alert('Toutes tes données ont été effacées.'); location.reload();
 }
 function save() { saveNow(); } // v5.4 : stockage principal + copie de secours (voir v54.js)
 function saveReady(after) {
@@ -172,20 +172,20 @@ async function importFiles(files) {
 }
 function openConnect() {
   const imp = S.sessions.filter(x => x.ext), bySrc = s => imp.filter(x => x.ext.src === s).length;
-  sheet(`<h2>⌚ Garmin & Strava</h2><p class="mu small">Importez vos activités : elles comptent dans vos statistiques, votre calendrier et la charge suivie par le coach.</p>
+  sheet(`<h2>⌚ Garmin & Strava</h2><p class="mu small">Importe tes activités : elles comptent dans tes statistiques, ton calendrier et la charge suivie par le coach.</p>
     <div class="card"><b>Importer des fichiers</b><p class="mu small" style="margin:6px 0 10px">Formats : .fit, .gpx, .tcx, .zip, .gz. Plusieurs fichiers ou une archive complète d’un coup.</p>
       <label class="f">Provenance</label><select class="in" id="impSrc"><option value="garmin">Garmin</option><option value="strava">Strava</option><option value="fichier">Autre (montre, appli…)</option></select>
       <label class="btn pri w" style="margin-top:12px">${ic('plus')}Choisir les fichiers<input type="file" multiple accept=".fit,.gpx,.tcx,.zip,.gz,application/zip,application/gzip,application/octet-stream" style="display:none" onchange="importFiles([...this.files]);this.value=''"></label>
       <div id="impOut" style="margin-top:10px"></div>
       ${imp.length ? `<p class="mu tiny" style="margin-top:8px">Déjà importées : ${imp.length} (Garmin ${bySrc('garmin')}, Strava ${bySrc('strava')}, autres ${bySrc('fichier')}). <a style="color:#fda4af" onclick="ask('Supprimer les ${imp.length} activités importées ?').then(o=>{if(o){S.sessions=S.sessions.filter(x=>!x.ext);save();closeSheet();render();toast('Activités importées supprimées')}})">Tout supprimer</a></p>` : ''}</div>
     <details class="card"><summary><b>🟦 Depuis Garmin Connect</b></summary><ol class="small" style="padding-left:18px;line-height:1.6;margin-top:8px">
-      <li><b>Une activité</b> : sur connect.garmin.com, ouvrez l’activité → ⚙️ → « Exporter l’original » (fichier .zip) puis importez-le ici.</li>
-      <li><b>Tout l’historique</b> : sur votre compte Garmin, rubrique gestion des données → « Exporter vos données ». Vous recevez un lien par e-mail ; importez l’archive .zip ici.</li>
-      <li><b>Astuce</b> : si votre montre synchronise déjà vers Strava, un seul export Strava suffit.</li></ol></details>
+      <li><b>Une activité</b> : sur connect.garmin.com, ouvre l’activité → ⚙️ → « Exporter l’original » (fichier .zip) puis importe-le ici.</li>
+      <li><b>Tout l’historique</b> : sur ton compte Garmin, rubrique gestion des données → « Exporter vos données ». Tu reçois un lien par e-mail ; importe l’archive .zip ici.</li>
+      <li><b>Astuce</b> : si ta montre synchronise déjà vers Strava, un seul export Strava suffit.</li></ol></details>
     <details class="card"><summary><b>🟧 Depuis Strava</b></summary><ol class="small" style="padding-left:18px;line-height:1.6;margin-top:8px">
-      <li><b>Une activité</b> : sur strava.com (navigateur), ouvrez l’activité → menu « ⋯ » → « Exporter l’original » ou « Exporter GPX ».</li>
-      <li><b>Tout l’historique</b> : Paramètres → Mon compte → « Télécharger ou supprimer votre compte » → « Demander votre archive ». Importez le .zip reçu par e-mail.</li></ol></details>
-    <details class="card"><summary><b>Pourquoi pas une connexion automatique ?</b></summary><p class="small" style="line-height:1.55;margin-top:8px">Vos données restent sur votre téléphone (sauvegarde en ligne chiffrée seulement si vous l’activez). Une connexion directe Strava demande un serveur, un abonnement développeur, et les conditions de Strava interdisent d’utiliser ses données dans une IA. Garmin réserve son API complète aux entreprises ; l’accès personnel ouvert en 2026 n’est pas prévu pour une appli web sans serveur comme celle-ci. L’import de vos propres fichiers évite tout cela.</p></details>`);
+      <li><b>Une activité</b> : sur strava.com (navigateur), ouvre l’activité → menu « ⋯ » → « Exporter l’original » ou « Exporter GPX ».</li>
+      <li><b>Tout l’historique</b> : Paramètres → Mon compte → « Télécharger ou supprimer votre compte » → « Demander votre archive ». Importe le .zip reçu par e-mail.</li></ol></details>
+    <details class="card"><summary><b>Pourquoi pas une connexion automatique ?</b></summary><p class="small" style="line-height:1.55;margin-top:8px">Tes données restent sur ton téléphone (sauvegarde en ligne chiffrée seulement si tu l’actives). Une connexion directe Strava demande un serveur, un abonnement développeur, et les conditions de Strava interdisent d’utiliser ses données dans une IA. Garmin réserve son API complète aux entreprises ; l’accès personnel ouvert en 2026 n’est pas prévu pour une appli web sans serveur comme celle-ci. L’import de tes propres fichiers évite tout cela.</p></details>`);
 }
 // ===================== SAUVEGARDE (fichier, sans service extérieur) =====================
 // sécurité : les identifiants finissent dans des onclick="…('id')" → on retire tout caractère qui pourrait en sortir
@@ -240,7 +240,7 @@ async function importObj(d) {
   {
     if (!d || d.v !== 3) return toast('Fichier invalide');
     const ph = d._photos || {}, raw = d._idb || {}; delete d._photos; delete d._idb; delete d._exported; delete d._app;
-    if (S.sessions.length && !await ask(`Remplacer vos données actuelles (${S.sessions.length} séances) par cette sauvegarde (${(d.sessions || []).length} séances) ?`)) return;
+    if (S.sessions.length && !await ask(`Remplacer tes données actuelles (${S.sessions.length} séances) par cette sauvegarde (${(d.sessions || []).length} séances) ?`)) return;
     S = migrate(Object.assign(blank(), d)); save(); try { myExoSync(); } catch (e) {}
     for (const [k, u] of Object.entries(ph)) { try { await idbPut(k, await (await fetch(u)).blob()); } catch (e) {} }
     for (const [k, v] of Object.entries(raw)) { try { await idbPut(k, v); } catch (e) {} }
@@ -252,7 +252,7 @@ function savePain() {
   $$('.painrow input').forEach(i => { const v = +i.value, z = i.dataset.z; if (v > 0) n[z] = { lvl: v, since: P[z] && P[z].lvl > 0 ? P[z].since : today() }; });
   S.pain = n; save(); closeSheet(); render();
   const bad = Object.entries(n).filter(([, p]) => p.lvl >= 7 || daysSince(p.since) > 7);
-  toast(bad.length ? '⚠️ Douleur importante ou durable : demandez l’avis d’un professionnel de santé' : activePain().length ? '🩹 Séances adaptées : exercices concernés retirés' : '✅ Aucune douleur active', 4000);
+  toast(bad.length ? '⚠️ Douleur importante ou durable : demande l’avis d’un professionnel de santé' : activePain().length ? '🩹 Séances adaptées : exercices concernés retirés' : '✅ Aucune douleur active', 4000);
 }
 async function pack(o) { return b64u(await new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); }
 async function unpack(s) { return JSON.parse(await new Response(new Blob([unb64u(s)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()); }
@@ -265,10 +265,10 @@ async function checkShared() {
     o.items = o.items ? o.items.filter(it => typeof it.mv === 'string' && /^[\w-]{1,40}$/.test(it.mv) && mvById(it.mv)).slice(0, 20).map(it => ({ mv: it.mv.slice(0, 40), n: it.n ? String(it.n).slice(0, 60) : undefined, rest: clamp(+it.rest || 60, 0, 600), sets: (it.sets || []).slice(0, 10).map(z => ({ reps: z.reps ? clamp(+z.reps, 1, 100) : undefined, sec: z.sec ? clamp(+z.sec, 1, 3600) : undefined })) })) : null;
     o.blocks = o.blocks ? o.blocks.slice(0, 12).map(b => ({ t: String(b.t || '').slice(0, 60), d: String(b.d || '').slice(0, 200) })) : null;
     window.SHARED = o;
-    sheet(`<div style="font-size:40px">📩</div><h2>${o.from ? esc(String(o.from).slice(0, 30)) + ' vous partage une séance' : 'Séance partagée'}</h2><p class="mu small">${SPORTS[o.sport].ic} <b>${esc(String(o.nom || '').slice(0, 80))}</b></p>
+    sheet(`<div style="font-size:40px">📩</div><h2>${o.from ? esc(String(o.from).slice(0, 30)) + ' te partage une séance' : 'Séance partagée'}</h2><p class="mu small">${SPORTS[o.sport].ic} <b>${esc(String(o.nom || '').slice(0, 80))}</b></p>
       ${o.items ? `<div class="spl">${o.items.map(it => `<div class="spi">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${it.sets.length} × ${it.sets[0] ? (it.sets[0].sec ? it.sets[0].sec + ' s' : it.sets[0].reps) : ''} · repos ${it.rest} s</small></span></div>`).join('')}</div>` : ''}
       ${o.blocks ? o.blocks.map(b => `<div class="kpi" style="margin-top:6px"><b>${esc(b.t)}</b><div class="small mu">${esc(b.d)}</div></div>`).join('') : ''}
-      <div class="grid2" style="margin-top:14px"><button class="btn pri" onclick="S.templates.push({id:uid(),sport:SHARED.sport,nom:String(SHARED.nom||'Séance partagée').slice(0,80),items:SHARED.items,blocks:SHARED.blocks});save();closeSheet();toast('💾 Ajoutée à vos séances types')">💾 Garder</button><button class="btn" onclick="closeSheet();startLive(JSON.parse(JSON.stringify({...SHARED,nom:String(SHARED.nom||'Séance partagée').slice(0,80)})),{})">${ic('play')}Démarrer</button></div>`);
+      <div class="grid2" style="margin-top:14px"><button class="btn pri" onclick="S.templates.push({id:uid(),sport:SHARED.sport,nom:String(SHARED.nom||'Séance partagée').slice(0,80),items:SHARED.items,blocks:SHARED.blocks});save();closeSheet();toast('💾 Ajoutée à tes séances types')">💾 Garder</button><button class="btn" onclick="closeSheet();startLive(JSON.parse(JSON.stringify({...SHARED,nom:String(SHARED.nom||'Séance partagée').slice(0,80)})),{})">${ic('play')}Démarrer</button></div>`);
   } catch (e) { toast('Lien de séance invalide'); }
 }
 function saveAsTemplate(id) {
@@ -303,22 +303,22 @@ function saveLive() {
   if (L.src && L.src.type === 'prog' && S.prog) { s.prog = S.prog.id; S.prog.done.push(L.src.key); }
   if ($('#fiTpl').checked) { const tp = toTemplate(s, s.nom); tp.items && tp.items.forEach(it => it.sets.forEach(z => delete z.done)); S.templates.push(tp); }
   duoSave(); closeSheet(); endLive(); addSession(s); rehAfterSave(s); diffAfterSave(s); confetti(140); haptic([20, 50, 20]);
-  if (s.prog) { const nx = nextProgSession(); if (!nx) { S.progFinished = (S.progFinished || 0) + 1; S.progDone = (S.progDone || []).concat(s.prog); save(); } if (!nx) toast('🏆 Programme terminé ! Refaites le test pour mesurer vos progrès.', 5000); }
+  if (s.prog) { const nx = nextProgSession(); if (!nx) { S.progFinished = (S.progFinished || 0) + 1; S.progDone = (S.progDone || []).concat(s.prog); save(); } if (!nx) toast('🏆 Programme terminé ! Refais le test pour mesurer tes progrès.', 5000); }
 }
 function saveTestProfile() {
-  const P = S.profile; if (!$('#tS').value) return toast('Indiquez votre sexe, ou « Ne pas préciser »'); if (!birthRead('tA')) return; P.prenom = $('#tP').value.trim(); P.sexe = $('#tS').value; P.poids = +$('#tW').value || ''; P.taille = +$('#tH').value || ''; P.obj = $('#tO').value; P.jours = +$('#tJ').value;
+  const P = S.profile; if (!$('#tS').value) return toast('Indique ton sexe, ou « Ne pas préciser »'); if (!birthRead('tA')) return; P.prenom = $('#tP').value.trim(); P.sexe = $('#tS').value; P.poids = +$('#tW').value || ''; P.taille = +$('#tH').value || ''; P.obj = $('#tO').value; P.jours = +$('#tJ').value;
   P.pratique = pickedSports('tSp'); if ($('#tEn')) { P.endu = $('#tEn').value; enduAddSport(); }
   P.mat = $$('#live .chip.on[data-m]').map(b => b.dataset.m); if (!P.mat.length) P.mat = ['aucun']; save(); TS.step++; renderTest();
 }
 function saveTestValue(ti) {
   const t = TESTS[ti];
-  if (t.cardio) { if (CARDIO_T[TS.cardio]) { const T = CARDIO_T[TS.cardio], raw = $('#tV').value, v = T.time ? ivParse(raw, 'course') : +String(raw).replace(',', '.'); if (!v) return toast(T.time ? 'Indiquez le temps, par ex. ' + T.ph : 'Indiquez votre résultat'); TS.res.ct = { t: TS.cardio, v }; delete TS.res.cooper; delete TS.res.ruffier; } else if (TS.cardio === 'cooper') { const v = +$('#tV').value; if (!v) return toast('Indiquez la distance (ou passez au test Ruffier)'); TS.res.cooper = v; delete TS.res.ruffier; delete TS.res.ct; } else { const a = [+$('#r0').value, +$('#r1').value, +$('#r2').value]; if (a.some(x => !x)) return toast('Indiquez les 3 mesures de pouls'); TS.res.ruffier = a; TS.res.montre = $('#rW').checked; delete TS.res.cooper; delete TS.res.ct; } }
-  else if (!t.choices) { const v = $('#tV').value; if (v === '' && !t.optional) return toast('Indiquez votre résultat'); if (v !== '') TS.res[t.id] = +v; else delete TS.res[t.id]; }
-  else if (TS.res[t.id] == null) return toast('Choisissez une réponse');
+  if (t.cardio) { if (CARDIO_T[TS.cardio]) { const T = CARDIO_T[TS.cardio], raw = $('#tV').value, v = T.time ? ivParse(raw, 'course') : +String(raw).replace(',', '.'); if (!v) return toast(T.time ? 'Indique le temps, par ex. ' + T.ph : 'Indique ton résultat'); TS.res.ct = { t: TS.cardio, v }; delete TS.res.cooper; delete TS.res.ruffier; } else if (TS.cardio === 'cooper') { const v = +$('#tV').value; if (!v) return toast('Indique la distance (ou passe au test Ruffier)'); TS.res.cooper = v; delete TS.res.ruffier; delete TS.res.ct; } else { const a = [+$('#r0').value, +$('#r1').value, +$('#r2').value]; if (a.some(x => !x)) return toast('Indique les 3 mesures de pouls'); TS.res.ruffier = a; TS.res.montre = $('#rW').checked; delete TS.res.cooper; delete TS.res.ct; } }
+  else if (!t.choices) { const v = $('#tV').value; if (v === '' && !t.optional) return toast('Indique ton résultat'); if (v !== '') TS.res[t.id] = +v; else delete TS.res[t.id]; }
+  else if (TS.res[t.id] == null) return toast('Choisis une réponse');
   TS.step++; renderTest();
 }
 function saveTest(silent) {
   const r = scoreTest(TS.res); S.tests.push({ date: today(), age: +S.profile.age || null, ...r }); S.skipTest = true; save();
-  endTest(); confetti(120); if (!silent) { go('programmes'); toast('Résultats enregistrés ✅ Voici vos programmes conseillés'); }
+  endTest(); confetti(120); if (!silent) { go('programmes'); toast('Résultats enregistrés ✅ Voici tes programmes conseillés'); }
 }
 function loadThumbs() { $$('img[data-ph]').forEach(async i => { i.src = await photoURL(i.dataset.ph); }); }

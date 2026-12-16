@@ -25,7 +25,7 @@ function eventForm() {
   sheet(`<h2>🎯 Objectif compétition</h2><p class="mu small">Match, course, combat, passage de grade… Les séances s’organisent en phases jusqu’au jour J : fondation, construction, intensification, puis affûtage.</p>
     <label class="f">Nom de l’objectif</label><input class="in" id="evN" value="${esc(e.nom || '')}" placeholder="Ex. 10 km de Lyon, tournoi de judo">
     <label class="f">Date</label><input class="in" type="date" id="evD" value="${e.date || ''}" min="${today()}">
-    <button class="btn pri w" style="margin-top:14px" onclick="if(!$('#evD').value)return toast('Choisissez une date');S.event={nom:$('#evN').value.trim()||'Mon objectif',date:$('#evD').value};save();closeSheet();render();toast('🎯 Objectif enregistré')">Enregistrer</button>
+    <button class="btn pri w" style="margin-top:14px" onclick="if(!$('#evD').value)return toast('Choisis une date');S.event={nom:$('#evN').value.trim()||'Mon objectif',date:$('#evD').value};save();closeSheet();render();toast('🎯 Objectif enregistré')">Enregistrer</button>
     ${S.event ? `<button class="btn ghost w" style="margin-top:8px" onclick="S.event=null;save();closeSheet();render()">Supprimer l’objectif</button>` : ''}`);
 }
 function eventCard() {
@@ -75,12 +75,12 @@ function openPlanner(off) {
   if (off != null) planOff = off; const P = weekPlan(planOff), ws = P.days[0], t = today();
   const lab = d => parseD(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' });
   const plan = new Map(P.items.map(i => [i.date, i]));
-  let h = `<h2>📅 Planifier ${planOff ? 'la semaine prochaine' : 'cette semaine'}</h2><p class="mu small">Indiquez les jours où vous avez quelque chose de prévu : vos ${P.want + P.done} séances sont réparties sur les autres jours, en version express les jours chargés.</p>
+  let h = `<h2>📅 Planifier ${planOff ? 'la semaine prochaine' : 'cette semaine'}</h2><p class="mu small">Indique les jours où tu as quelque chose de prévu : tes ${P.want + P.done} séances sont réparties sur les autres jours, en version express les jours chargés.</p>
     <div class="seg"><button class="${planOff === 0 ? 'on' : ''}" onclick="openPlanner(0)">Cette semaine</button><button class="${planOff === 1 ? 'on' : ''}" onclick="openPlanner(1)">Semaine prochaine</button></div>`;
   h += P.days.map(d => { const past = d < t, v = S.avail[d] || 'ok', it = plan.get(d), did = S.sessions.filter(x => x.date === d);
     return `<div class="dayrow ${past ? 'past' : ''} ${v}"><div class="dl"><b class="cap1">${lab(d)}</b><small>${did.length ? '✓ ' + did.map(x => esc(x.nom || SPORTS[x.sport].nom)).join(', ') : it ? `${it.express ? '⏱ ' : '💪 '}${it.s ? esc(it.s.nom) : 'Séance prévue'}` : past ? '' : v === 'off' ? 'Pas d’entraînement' : 'Repos'}</small></div>
       ${past ? '' : `<div class="avb">${Object.entries(AV).map(([k, [e, l]]) => `<button class="${v === k ? 'on ' + k : ''}" title="${l}" onclick="setAvail('${d}','${k}');openPlanner()">${e}</button>`).join('')}</div>`}</div>`; }).join('');
-  if (P.missing) h += `<div class="tip" style="border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.08);color:#fde68a">⚠️ ${P.missing} séance${P.missing > 1 ? 's' : ''} ne rentre${P.missing > 1 ? 'nt' : ''} pas cette semaine : ${S.prog ? 'le programme reprendra là où vous en êtes, sans rien sauter.' : 'pas de souci, gardez le rythme la semaine suivante.'} Astuce : marquez un jour chargé « ⏱ Peu de temps » plutôt que « ❌ » pour faire une séance express.</div>`;
+  if (P.missing) h += `<div class="tip" style="border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.08);color:#fde68a">⚠️ ${P.missing} séance${P.missing > 1 ? 's' : ''} ne rentre${P.missing > 1 ? 'nt' : ''} pas cette semaine : ${S.prog ? 'le programme reprendra là où tu en es, sans rien sauter.' : 'pas de souci, garde le rythme la semaine suivante.'} Astuce : marque un jour chargé « ⏱ Peu de temps » plutôt que « ❌ » pour faire une séance express.</div>`;
   else h += `<div class="tip">✅ Semaine prête : ${P.items.length} séance${P.items.length > 1 ? 's' : ''} prévue${P.items.length > 1 ? 's' : ''}${P.items.some(i => i.express) ? ', dont des versions express les jours chargés' : ''}.</div>`;
   h += `<p class="mu tiny" style="margin-top:10px">✅ disponible · ⏱ peu de temps (séance express) · ❌ indisponible</p>
     <button class="btn pri w" style="margin-top:8px" onclick="S.weekOk['${ws}']=1;save();closeSheet();render();toast('Semaine planifiée 📅')">Valider ma semaine</button>`;

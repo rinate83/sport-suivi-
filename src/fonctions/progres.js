@@ -14,7 +14,7 @@ function bilan(period) {
   prog.sort((x, y) => y[1] - x[1]);
   const Z = weekZones(Math.min(days, 14)), low = ['pecs', 'dorsaux', 'quadris', 'ischios', 'fessiers', 'epaules', 'abdos'].filter(k => (Z[k] || 0) < (days === 7 ? 4 : 8)), stg = stagnantList();
   const reg = Math.round(Math.min(1, dset / goal) * 100);
-  let tip = reg < 60 ? `Régularité d’abord : visez ${Math.ceil(goal)} séances, même courtes (20 min comptent).` : stg.length ? `Changez quelque chose sur ${mvName({ mv: stg[0] })} : il stagne (voir solutions).` : low.length ? `Ajoutez du travail pour : ${low.slice(0, 2).map(k => ZN[k]).join(' et ')}.` : prs.length ? 'Belle période : gardez le cap et dormez bien pour consolider ces records.' : 'Pensez à augmenter légèrement les charges : la progression vient de là.';
+  let tip = reg < 60 ? `Régularité d’abord : vise ${Math.ceil(goal)} séances, même courtes (20 min comptent).` : stg.length ? `Change quelque chose sur ${mvName({ mv: stg[0] })} : il stagne (voir solutions).` : low.length ? `Ajoute du travail pour : ${low.slice(0, 2).map(k => ZN[k]).join(' et ')}.` : prs.length ? 'Belle période : garde le cap et dors bien pour consolider ces records.' : 'Pense à augmenter légèrement les charges : la progression vient de là.';
   return { days, n: cur.length, mins, pmins, dset, goal, reg, prs, prog, low, stg, tip };
 }
 function bilanSheet(period = 'semaine') {
@@ -30,13 +30,13 @@ function bilanSheet(period = 'semaine') {
 }
 function bilanBanner() {
   const d = new Date(), mon = d.getDay() === 1, first = d.getDate() === 1; if ((!mon && !first) || S.bilanSeen === today() || S.sessions.length < 2) return '';
-  return `<div class="card" style="border-color:rgba(129,140,248,.5);cursor:pointer" onclick="bilanSheet('${first ? 'mois' : 'semaine'}')"><b>📊 Votre bilan ${first ? 'du mois' : 'de la semaine'} est prêt</b><div class="mu small">Progrès, records, régularité et une seule chose à changer.</div></div>`;
+  return `<div class="card" style="border-color:rgba(129,140,248,.5);cursor:pointer" onclick="bilanSheet('${first ? 'mois' : 'semaine'}')"><b>📊 Ton bilan ${first ? 'du mois' : 'de la semaine'} est prêt</b><div class="mu small">Progrès, records, régularité et une seule chose à changer.</div></div>`;
 }
 function vCharges() {
   const M = liftedMvs(); if (!CH.sel) CH.sel = M.slice(0, 3);
   CH.sel = CH.sel.filter(m => M.includes(m));
   let h = `<h1 class="vt">Progression des charges</h1>`;
-  if (!M.length) { $('#view').innerHTML = h + `<div class="card empty"><div class="e">📈</div>Validez des séries avec une charge (kg) : vos courbes apparaîtront ici.</div>` + versionFooter(); return; }
+  if (!M.length) { $('#view').innerHTML = h + `<div class="card empty"><div class="e">📈</div>Valide des séries avec une charge (kg) : tes courbes apparaîtront ici.</div>` + versionFooter(); return; }
   h += `<div class="seg" style="margin:4px 0 8px">${[['max', 'Charge max'], ['rm', '1RM estimé'], ['vol', 'Volume']].map(([k, l]) => `<button class="${CH.mode === k ? 'on' : ''}" onclick="CH.mode='${k}';render()">${l}</button>`).join('')}</div>
     <div class="chips hs">${[[90, '3 mois'], [180, '6 mois'], [365, '1 an'], [9999, 'Tout']].map(([k, l]) => `<button class="chip ${CH.per === k ? 'on' : ''}" onclick="CH.per=${k};render()">${l}</button>`).join('')}</div>
     <div class="card" style="margin-top:10px"><canvas class="ch" id="liftChart" height="440"></canvas><div id="liftLeg"></div><p class="mu tiny" style="margin:6px 0 0">${{ max: 'Charge la plus lourde de chaque séance (kg)', rm: '1RM estimé (Epley) : comparable même si les répétitions changent', vol: 'Volume de la séance : répétitions × kg' }[CH.mode]}</p></div>
@@ -73,7 +73,7 @@ function vProgres() {
     + goalsCard() + P.goals
     + `<div class="grid2 tools2" style="margin:14px 0 4px"><button class="btn" onclick="go('charges')">📈 Mes charges</button><button class="btn" onclick="bilansSheet()">📊 Bilans & PDF</button><button class="btn" onclick="heatSheet()">🔥 Carte de chaleur</button><button class="btn" onclick="go('sports',{t:'histo'})">⚖️ Comparer</button></div>`
     + fold('recup', '🔋 Récupération par muscle', 'Qui est prêt, qui doit souffler', recovHtml()) + fold('mmap', '🫀 Muscles travaillés', 'Cette semaine, sur la silhouette', muscleMapCard())
-    + fold('prog', '💪 Mes progrès', 'Ce qui monte, stagne ou baisse', progHtml()) + fold('succes', '🏅 Succès, badges et rangs', 'Ce que vous avez débloqué', rankCard() + P.succes)
+    + fold('prog', '💪 Mes progrès', 'Ce qui monte, stagne ou baisse', progHtml()) + fold('succes', '🏅 Succès, badges et rangs', 'Ce que tu as débloqué', rankCard() + P.succes)
     + `<button class="btn ghost w" style="margin-top:12px" onclick="weekRecapImage(0)">📤 Partager ma semaine</button>`;
   else if (progT === 'histo') h += histHtml();
   else if (progT === 'corps') h += `<div class="grid2" style="margin:12px 0"><button class="btn" onclick="startTest()">🧪 Test de capacités</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button></div>` + P.tests + P.corps;
@@ -116,10 +116,10 @@ function stuckOf(mv) {
 function stuckLifts() { const seen = new Set(); return S.sessions.filter(s => daysSince(s.date) <= 21).flatMap(s => (s.items || []).map(i => i.mv)).filter(mv => !seen.has(mv) && seen.add(mv)).map(stuckOf).filter(Boolean); }
 function stuckCard() {
   const L0 = stuckLifts().slice(0, 2); if (!L0.length) return '';
-  return `<div class="card" style="border-color:rgba(34,197,94,.55)"><b>🚀 Vous pouvez augmenter</b>${L0.map(x => { const H = mvHistory(x.mv, 1), tg = +H[0].it.target || x.r, sg = suggest(x.mv, tg, x.timed) || {};
-    const nxt = sg.kg != null && sg.kg > x.kg ? `passez à <b>${kgTxt(sg.kg)} kg</b>${sg.reps ? ' × ' + sg.reps : ''}` : sg.reps ? `visez <b>${sg.reps} répétitions</b>${x.kg ? ' à ' + kgTxt(x.kg) + ' kg' : ''}` : sg.sec ? `tenez <b>${sg.sec} s</b>` : 'ajoutez un peu de charge ou une répétition';
+  return `<div class="card" style="border-color:rgba(34,197,94,.55)"><b>🚀 Tu peux augmenter</b>${L0.map(x => { const H = mvHistory(x.mv, 1), tg = +H[0].it.target || x.r, sg = suggest(x.mv, tg, x.timed) || {};
+    const nxt = sg.kg != null && sg.kg > x.kg ? `passe à <b>${kgTxt(sg.kg)} kg</b>${sg.reps ? ' × ' + sg.reps : ''}` : sg.reps ? `vise <b>${sg.reps} répétitions</b>${x.kg ? ' à ' + kgTxt(x.kg) + ' kg' : ''}` : sg.sec ? `tiens <b>${sg.sec} s</b>` : 'ajoute un peu de charge ou une répétition';
     return `<div class="mu small" style="margin-top:6px;line-height:1.5"><b>${esc(mvName({ mv: x.mv }))}</b> : ${x.n} séances d’affilée (${x.weeks} semaines) ${x.kg ? 'à ' + kgTxt(x.kg) + ' kg × ' + x.r : x.timed ? 'à ' + x.r + ' s' : 'à ' + x.r + ' répétitions'}, toutes les séries réussies → ${nxt}.</div>`; }).join('')}
-    <div class="mu tiny" style="margin-top:6px">Sans hausse régulière, le corps arrête de progresser. La séance du programme vous proposera déjà ces charges.</div></div>`;
+    <div class="mu tiny" style="margin-top:6px">Sans hausse régulière, le corps arrête de progresser. La séance du programme te proposera déjà ces charges.</div></div>`;
 }
 function progOf(mv, days) {
   const pts = []; [...S.sessions].filter(s => daysSince(s.date) <= days).sort((a, b) => a.date.localeCompare(b.date)).forEach(s => (s.items || []).filter(i => i.mv === mv).forEach(it => {
@@ -133,13 +133,13 @@ function progOf(mv, days) {
 function progList(days) { const c = {}; S.sessions.filter(s => daysSince(s.date) <= days).forEach(s => (s.items || []).forEach(it => { if (it.sets.some(z => z.done)) c[it.mv] = (c[it.mv] || 0) + 1; })); return Object.keys(c).filter(m => c[m] >= 2).sort((x, y) => c[y] - c[x]).slice(0, 10).map(m => progOf(m, days)).filter(Boolean); }
 function progHtml(mini) {
   const L0 = progList(PG_W), sw = `<div class="seg" style="margin:4px 0 8px">${[[28, '4 semaines'], [84, '12 semaines']].map(([k, l]) => `<button class="${PG_W === k ? 'on' : ''}" onclick="PG_W=${k};render()">${l}</button>`).join('')}</div>`;
-  if (!L0.length) return sw + '<div class="mu small" style="padding:24px 8px;text-align:center">Faites au moins 2 séances avec le même exercice : vous verrez ici ce qui progresse, ce qui stagne et ce qui baisse.</div>';
+  if (!L0.length) return sw + '<div class="mu small" style="padding:24px 8px;text-align:center">Fais au moins 2 séances avec le même exercice : tu verras ici ce qui progresse, ce qui stagne et ce qui baisse.</div>';
   const row = x => `<button class="li" style="padding:8px 4px" onclick="openMv('${x.mv}')"><span class="t"><b>${esc(mvName({ mv: x.mv }))}</b><small>${esc(x.a.t)} → ${esc(x.b.t)} · ${x.n} séances</small></span>${sparkSvg(x.pts, x.pc >= 2)}<b style="color:${x.pc >= 2 ? 'var(--ac2)' : x.pc <= -3 ? '#fb7185' : 'var(--mu)'}">${x.pc > 0 ? '+' : ''}${x.pc} %</b></button>`;
   const up = L0.filter(x => x.pc >= 2), flat = L0.filter(x => x.pc > -3 && x.pc < 2), down = L0.filter(x => x.pc <= -3), g = (t, A) => A.length ? `<div class="mu tiny" style="margin:8px 0 2px;font-weight:700">${t}</div>${A.map(row).join('')}` : '';
   if (mini) { const top = [...up.sort((p, q) => q.pc - p.pc).slice(0, 2), ...flat.slice(0, 1), ...down.slice(0, 1)].slice(0, 3);
     return sw + `<div class="row" style="gap:6px;margin-bottom:4px"><span class="pill ok">📈 ${up.length}</span><span class="pill">➖ ${flat.length}</span><span class="pill dan">📉 ${down.length}</span></div>` + top.map(row).join('') + `<a class="mu small" style="display:block;text-align:center;margin-top:4px;cursor:pointer" onclick="go('sports',{t:'apercu'})">Voir tout (${L0.length}) ›</a>`; }
-  return sw + `<div class="mu tiny">Comparaison de la première séance de la période avec vos 2 dernières. Avec charge : la force estimée (1RM), donc comparable même si les répétitions changent.</div>`
-    + g(`📈 Progresse (${up.length})`, up) + g(`➖ Stable (${flat.length}) : pensez à augmenter`, flat) + g(`📉 En baisse (${down.length}) : fatigue, pause ou technique ?`, down)
+  return sw + `<div class="mu tiny">Comparaison de la première séance de la période avec tes 2 dernières. Avec charge : la force estimée (1RM), donc comparable même si les répétitions changent.</div>`
+    + g(`📈 Progresse (${up.length})`, up) + g(`➖ Stable (${flat.length}) : pense à augmenter`, flat) + g(`📉 En baisse (${down.length}) : fatigue, pause ou technique ?`, down)
     + `<button class="btn sm ghost w" style="margin-top:8px" onclick="go('charges')">📈 Voir les courbes de charges</button>`;
 }
 function histList() {
@@ -153,7 +153,7 @@ function histRows() {
   L.slice(0, HIST_N).forEach(s => { const m = s.date.slice(0, 7); if (m !== cur) { cur = m; const ML = L.filter(x => x.date.startsWith(m)), min = ML.reduce((a, x) => a + (+x.dur || 0), 0);
       h += `<h3 class="sec cap1" style="margin-top:14px">${parseD(m + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })} <span class="mu tiny" style="font-weight:400;text-transform:none">${ML.length} séance${ML.length > 1 ? 's' : ''}${min ? ' · ' + hmin(min) : ''}</span></h3>`; }
     h += CMPSEL ? sessRow(s).replace(`onclick="openSession('${s.id}')"`, `onclick="cmpTap('${s.id}')"`).replace('<button class="li"', `<button class="li ${CMPSEL.includes(s.id) ? 'sel' : ''}"`) : sessRow(s); });
-  if (CMPSEL) h = `<div class="card cmp-hint">⚖️ Touchez ${CMPSEL.length ? '1 autre séance' : '2 séances'} du même sport à comparer <button class="btn sm ghost" onclick="cmpMode()">Annuler</button></div>` + h;
+  if (CMPSEL) h = `<div class="card cmp-hint">⚖️ Touche ${CMPSEL.length ? '1 autre séance' : '2 séances'} du même sport à comparer <button class="btn sm ghost" onclick="cmpMode()">Annuler</button></div>` + h;
   if (L.length > HIST_N) h += `<button class="btn ghost w" style="margin-top:10px" onclick="HIST_N+=60;histRun()">Voir les séances plus anciennes (${L.length - HIST_N})</button>`;
   return h;
 }
@@ -186,10 +186,10 @@ function recovHtml(mini) {
   const R = muscleRecov(), main = ['pecs', 'dorsaux', 'epaules', 'quadris', 'ischios', 'fessiers', 'abdos', 'biceps', 'triceps', 'mollets'];
   const tired = main.filter(k => R[k] < 75).sort((a, b) => R[a] - R[b]), ready = main.filter(k => R[k] >= 95);
   const leg = `<div class="legend" style="justify-content:center"><span><i style="background:rgba(244,63,94,.85)"></i>&lt; 50 %</span><span><i style="background:rgba(245,158,11,.85)"></i>50–75 %</span><span><i style="background:rgba(34,197,94,.8)"></i>75–95 %</span><span><i class="recov-sw" style="background:#2b3447"></i>prêt</span></div>`;
-  const txt = tired.length ? `À ménager : ${tired.slice(0, mini ? 3 : 6).map(k => `<b>${ZN[k]}</b> ${R[k]} %`).join(' · ')}` : '✅ Tous vos muscles sont récupérés : feu vert pour une grosse séance.';
+  const txt = tired.length ? `À ménager : ${tired.slice(0, mini ? 3 : 6).map(k => `<b>${ZN[k]}</b> ${R[k]} %`).join(' · ')}` : '✅ Tous tes muscles sont récupérés : feu vert pour une grosse séance.';
   return `${mini ? '' : leg}<div class="${mini ? 'bodyp recov-mini' : 'bodyp'}">${bodySvg('f', k => recovCol(R[k]), 'recovZone')}${bodySvg('b', k => recovCol(R[k]), 'recovZone')}</div>
     <div class="mu small ${mini ? 'hc-1l' : ''}" style="margin-top:6px;text-align:center">${txt}</div>
-    ${mini ? '' : `<div class="mu tiny" style="margin-top:8px;line-height:1.5">Estimation à partir de vos séances des 5 derniers jours (séries, ressenti, sports d’endurance). Prêts : ${ready.length ? ready.map(k => ZN[k]).join(', ') : '—'}. Touchez un muscle pour le détail.</div>`}`;
+    ${mini ? '' : `<div class="mu tiny" style="margin-top:8px;line-height:1.5">Estimation à partir de tes séances des 5 derniers jours (séries, ressenti, sports d’endurance). Prêts : ${ready.length ? ready.map(k => ZN[k]).join(', ') : '—'}. Touche un muscle pour le détail.</div>`}`;
 }
 // ---------- 3. Comparateur de séances ----------
 function cmpCands(a) {
@@ -259,15 +259,15 @@ function monthLine() {
   let force = null; try { const P = progList(84).filter(Boolean); if (P.length >= 2) force = Math.round(P.reduce((a, p) => a + p.pc, 0) / P.length); } catch (e) {}
   const prs = A.reduce((a, s) => a + ((sessStats(s) || {}).prs || []).length, 0);
   const bits = [`<b>${A.length} séance${A.length > 1 ? 's' : ''}</b>${dm != null ? ` (${dm >= 0 ? '+' : ''}${dm} % de temps vs ${pd.toLocaleDateString('fr-FR', { month: 'long' })} à la même date)` : ''}`];
-  if (force != null) bits.push(`force ${force >= 0 ? '+' : ''}${force} % en 12 semaines sur vos exercices réguliers`);
+  if (force != null) bits.push(`force ${force >= 0 ? '+' : ''}${force} % en 12 semaines sur tes exercices réguliers`);
   if (prs) bits.push(`${prs} record${prs > 1 ? 's' : ''} battu${prs > 1 ? 's' : ''}`);
   return `<div class="card month-l">📅 <b class="cap1">${new Date().toLocaleDateString('fr-FR', { month: 'long' })}</b> : ${bits.join(' · ')}.</div>`;
 }
-function cmpMode() { CMPSEL = CMPSEL ? null : []; toast(CMPSEL ? 'Touchez 2 séances du même sport' : 'Comparaison annulée'); histRun(); const b = $('#cmpMB'); if (b) b.classList.toggle('on', !!CMPSEL); }
+function cmpMode() { CMPSEL = CMPSEL ? null : []; toast(CMPSEL ? 'Touche 2 séances du même sport' : 'Comparaison annulée'); histRun(); const b = $('#cmpMB'); if (b) b.classList.toggle('on', !!CMPSEL); }
 function cmpTap(id) {
   if (!CMPSEL) return openSession(id); const i = CMPSEL.indexOf(id); if (i >= 0) CMPSEL.splice(i, 1); else CMPSEL.push(id);
   if (CMPSEL.length === 2) { const [a, b] = CMPSEL; CMPSEL = null; const sa = S.sessions.find(x => x.id === a), sb = S.sessions.find(x => x.id === b); histRun(); const mb = $('#cmpMB'); if (mb) mb.classList.remove('on');
-    if (sa.sport !== sb.sport) return toast('Choisissez deux séances du même sport'); return cmpSheet(a, b); }
+    if (sa.sport !== sb.sport) return toast('Choisis deux séances du même sport'); return cmpSheet(a, b); }
   histRun();
 }
 /* Temps de travail minimal d'une séance de force : ~3,2 s par répétition (ou durée de la série) + repos après chaque série */
@@ -290,8 +290,8 @@ function kcalOf(s) {
 function kcalInfo() {
   sheet(`<h2>🔥 Calories : comment c’est calculé</h2><p class="small">Estimation <b>MET × poids (kg) × durée (h)</b>, avec les valeurs du <b>Compendium des activités physiques 2024</b> (référence scientifique).</p>
     <div class="card"><p class="small" style="margin:0">• <b>Course / vélo / marche</b> : selon la vitesse (distance ÷ durée).<br>• <b>Muscu, HIIT, poids du corps, yoga</b> : selon le ressenti (RPE) et la présence de charges.<br>• <b>Activités importées</b> : la valeur mesurée par la montre est utilisée en priorité.<br>• <b>60 ans et plus</b> : valeur corrigée (métabolisme de repos plus bas).</p></div>
-    <p class="mu small">Poids utilisé : <b>${bodyKg() || 70} kg</b>${bodyKg() ? '' : ' (par défaut — indiquez votre poids dans « Corps » pour être plus juste)'}.</p>
-    <p class="mu small">⚠️ C’est une estimation brute (elle inclut ce que vous auriez dépensé au repos) : comptez ±20–30 % selon la personne. Utile pour comparer vos semaines, pas pour compter au gramme près.</p>`);
+    <p class="mu small">Poids utilisé : <b>${bodyKg() || 70} kg</b>${bodyKg() ? '' : ' (par défaut — indique ton poids dans « Corps » pour être plus juste)'}.</p>
+    <p class="mu small">⚠️ C’est une estimation brute (elle inclut ce que tu aurais dépensé au repos) : compte ±20–30 % selon la personne. Utile pour comparer tes semaines, pas pour compter au gramme près.</p>`);
 }
 function weekStats0(off = 0) {
   const a = monday(new Date()); a.setDate(a.getDate() + 7 * off); const b = new Date(a); b.setDate(b.getDate() + 7);
@@ -383,7 +383,7 @@ function swipeClose(sh) {
 // ===================== PAGE SPORTS =====================
 function vSports() {
   const P = practiced(), others = Object.keys(SPORTS).filter(k => !P.includes(k));
-  return `${P.length ? `<div class="sports">${P.map(spCard).join('')}</div>` : '<div class="card empty"><div class="e">🏁</div>Aucun sport encore. Choisissez-en un ci-dessous.</div>'}
+  return `${P.length ? `<div class="sports">${P.map(spCard).join('')}</div>` : '<div class="card empty"><div class="e">🏁</div>Aucun sport encore. Choisis-en un ci-dessous.</div>'}
     <h3 class="sec">${P.length ? 'Autres sports' : 'Tous les sports'}</h3><div class="sports">${others.map(k => `<button class="sp off" style="--c:${SPORTS[k].c}" onclick="addSport('${k}')"><span class="e">${SPORTS[k].ic}</span><span><b>${SPORTS[k].nom}</b><br><small>+ Ajouter</small></span></button>`).join('')}</div>`;
 }
 function addSport(k) { if (!S.profile.sports.includes(k)) S.profile.sports.push(k); save(); go('sport', { sp: k }); }

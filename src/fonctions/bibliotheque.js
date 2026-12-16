@@ -43,13 +43,13 @@ function libInner() {
     <button class="chip ${LX.sec ? 'on' : ''}" onclick="LX.sec=!LX.sec;libRefresh()" title="Inclure les exercices où ce muscle travaille en second">+ muscles secondaires</button></div>`;
   if (q) {
     const R = libSearch(LX.q, base);
-    return h + `<div class="mu small" style="margin:12px 4px 8px">${R.length} résultat${R.length > 1 ? 's' : ''} pour « ${esc(LX.q)} »</div>${R.slice(0, 150).map(libRow).join('') || '<div class="empty">Aucun résultat</div>'}<button class="li" style="margin-top:8px" onclick="myExoForm(null, LX.q, LX.ctx === 'pick' ? 1 : 0)"><span class="em">✍️</span><span class="t"><b>${R.length ? 'Pas le bon ? ' : ''}Créer « ${esc(LX.q.trim())} »</b><small>Ajoutez votre propre exercice, il sera gardé pour les prochaines fois</small></span>${ic('plus')}</button>${R.length > 150 ? '<div class="mu tiny" style="text-align:center">Affinez la recherche pour voir la suite</div>' : ''}`;
+    return h + `<div class="mu small" style="margin:12px 4px 8px">${R.length} résultat${R.length > 1 ? 's' : ''} pour « ${esc(LX.q)} »</div>${R.slice(0, 150).map(libRow).join('') || '<div class="empty">Aucun résultat</div>'}<button class="li" style="margin-top:8px" onclick="myExoForm(null, LX.q, LX.ctx === 'pick' ? 1 : 0)"><span class="em">✍️</span><span class="t"><b>${R.length ? 'Pas le bon ? ' : ''}Créer « ${esc(LX.q.trim())} »</b><small>Ajoute ton propre exercice, il sera gardé pour les prochaines fois</small></span>${ic('plus')}</button>${R.length > 150 ? '<div class="mu tiny" style="text-align:center">Affine la recherche pour voir la suite</div>' : ''}`;
   }
   if (qk) return h + quickInner();
   if (LX.mode === 'body' && !LX.path.length) {
     const cnt = {}; Object.keys(ZN).forEach(k => cnt[k] = base.filter(m => (m.pk || []).includes(k) || (LX.sec && (m.sk || []).includes(k))).length);
     const mx = Math.max(1, ...Object.values(cnt));
-    h += `<p class="mu small" style="margin:12px 4px 4px">Touchez un muscle pour voir ses exercices.</p>${bodyPair(k => `rgba(129,140,248,${(.25 + .65 * cnt[k] / mx).toFixed(2)})`, 'libZone')}
+    h += `<p class="mu small" style="margin:12px 4px 4px">Touche un muscle pour voir ses exercices.</p>${bodyPair(k => `rgba(129,140,248,${(.25 + .65 * cnt[k] / mx).toFixed(2)})`, 'libZone')}
       <div class="zgrid">${Object.keys(ZN).map(k => `<button onclick="libZone('${k}')"><b>${ZN[k]}</b><small>${cnt[k]}</small></button>`).join('')}</div>`;
     return h;
   }
@@ -63,7 +63,7 @@ function libInner() {
 function libExplorer(ctx) {
   LX.ctx = ctx || 'view';
   const p = LX.ctx === 'pick' ? 'p' : '';
-  return `<div class="libx"><input class="in" id="libq${p}" type="search" placeholder="🔎 Rechercher parmi ${LIB.length} exercices (FR ou EN)…" value="${esc(LX.q)}" oninput="LX.q=this.value;libRefresh()"><div id="libi${p}" class="libi">${libInner()}</div>${p ? '' : `<button class="li" style="margin-top:12px" onclick="myExoForm(null, LX.q, 0)"><span class="em">✍️</span><span class="t"><b>Créer mon exercice</b><small>Un exercice introuvable ? Ajoutez-le à votre bibliothèque</small></span>${ic('plus')}</button>`}<div id="myexo${p}">${myExoList()}</div></div>`;
+  return `<div class="libx"><input class="in" id="libq${p}" type="search" placeholder="🔎 Rechercher parmi ${LIB.length} exercices (FR ou EN)…" value="${esc(LX.q)}" oninput="LX.q=this.value;libRefresh()"><div id="libi${p}" class="libi">${libInner()}</div>${p ? '' : `<button class="li" style="margin-top:12px" onclick="myExoForm(null, LX.q, 0)"><span class="em">✍️</span><span class="t"><b>Créer mon exercice</b><small>Un exercice introuvable ? Ajoute-le à ta bibliothèque</small></span>${ic('plus')}</button>`}<div id="myexo${p}">${myExoList()}</div></div>`;
 }
 // la fenêtre de choix (séance en cours) passe avant la page Exercices affichée derrière
 function libRefresh() { const pk = $('#libip'); LX.ctx = pk ? 'pick' : 'view'; const b = pk || $('#libi'); if (b) b.innerHTML = libInner(); }
@@ -82,7 +82,7 @@ function mvHist(mv) {
   });
 }
 function mvProgressHtml(mv) {
-  const H = mvHist(mv); if (!H.length) return `<div class="tip">📈 Faites cet exercice une première fois : sa courbe de progression apparaîtra ici.</div>`;
+  const H = mvHist(mv); if (!H.length) return `<div class="tip">📈 Fais cet exercice une première fois : sa courbe de progression apparaîtra ici.</div>`;
   const k = H.some(x => x.rm) ? 'rm' : H.some(x => x.sec) ? 'sec' : 'reps', lab = { rm: '1RM estimé (kg)', sec: 'Meilleure tenue (s)', reps: 'Meilleure série (rép.)' }[k];
   const first = H.find(x => x[k]), last = H.at(-1), best = Math.max(...H.map(x => x[k])), gain = first && first[k] ? Math.round((last[k] - first[k]) / first[k] * 100) : 0;
   window.__mvc = { pts: H.filter(x => x[k]).map(x => [x.date, Math.round(x[k] * 10) / 10]), lab };
@@ -113,19 +113,19 @@ function nextSet(i, j) {
 function afterSet(i, j) {
   const [a, b] = grpOf(i), ns = nextSet(i, j);
   if (a !== b && ns && ns[0] > i && ns[0] <= b && ns[1] === j) {
-    toast(`🔗 Enchaînez sans repos : ${mvName(L.items[ns[0]])}`); announce(ns[0], ns[1], 'Enchaînez : ');
+    toast(`🔗 Enchaîne sans repos : ${mvName(L.items[ns[0]])}`); announce(ns[0], ns[1], 'Enchaîne : ');
     setTimeout(() => focusSet(ns[0], ns[1]), 300); return;
   }
   const r = a !== b ? Math.max(...L.items.slice(a, b + 1).map(x => setRest(x, j))) : setRest(L.items[i], j);
   if (r) restStart(r, i, j); else if (ns) announce(ns[0], ns[1]);
 }
 function focusSet(i, j) { const ex = $$('#live .ex')[i]; if (!ex) return; const row = [...ex.querySelectorAll('.set')].filter(r => r.querySelector('.n'))[j]; if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-function toggleSS(i) { L.items[i].ss = !L.items[i].ss; renderLive(); haptic(8); if (L.items[i].ss) toast('🔗 Superset : enchaînez les deux exercices, repos après le dernier'); }
+function toggleSS(i) { L.items[i].ss = !L.items[i].ss; renderLive(); haptic(8); if (L.items[i].ss) toast('🔗 Superset : enchaîne les deux exercices, repos après le dernier'); }
 // ---------- coach vocal ----------
 function announce(i, j, pre = '') {
   if (!S.voice || !L || !L.items || !L.items[i]) return; const it = L.items[i], z = it.sets[j]; if (!z) return;
   const n = it.sets.length, last = j === n - 1;
-  say(`${pre}${mvName(it)}. Série ${j + 1} sur ${n}. ${z.sec ? sayDur(z.sec) : (z.reps ? z.reps + ' répétitions' : 'Maximum de répétitions')}${+z.kg ? ' à ' + String(z.kg).replace('.', ' virgule ') + ' kilos' : ''}.${last ? ' Dernière série, donnez tout !' : ''}`);
+  say(`${pre}${mvName(it)}. Série ${j + 1} sur ${n}. ${z.sec ? sayDur(z.sec) : (z.reps ? z.reps + ' répétitions' : 'Maximum de répétitions')}${+z.kg ? ' à ' + String(z.kg).replace('.', ' virgule ') + ' kilos' : ''}.${last ? ' Dernière série, donne tout !' : ''}`);
 }
 // ---------- carte des muscles de la semaine ----------
 function weekZones(days = 7) {
@@ -159,7 +159,7 @@ function readiness() {
 }
 function readinessHtml() {
   const R = readiness();
-  return `<div class="row" style="gap:12px;align-items:center"><div style="flex:none">${ring(R.score)}</div><div style="flex:1"><b>Forme du jour : ${R.score}/100</b><div class="mu small" style="margin-top:3px">${R.adv}</div>${R.known ? '' : '<div class="mu tiny" style="margin-top:4px">Estimation sans ressenti : touchez « Forme du jour » pour l’affiner.</div>'}</div></div>`;
+  return `<div class="row" style="gap:12px;align-items:center"><div style="flex:none">${ring(R.score)}</div><div style="flex:1"><b>Forme du jour : ${R.score}/100</b><div class="mu small" style="margin-top:3px">${R.adv}</div>${R.known ? '' : '<div class="mu tiny" style="margin-top:4px">Estimation sans ressenti : touche « Forme du jour » pour l’affiner.</div>'}</div></div>`;
 }
 function readinessSheet() {
   const R = readiness();
@@ -203,19 +203,19 @@ function defiAuto(d) {
 function defiRank(d) { const T = DEFI_T[d.kind]; return Object.entries(d.scores || {}).filter(([, v]) => v && v.v > 0).sort((a, b) => T[3] === 'min' ? a[1].v - b[1].v : b[1].v - a[1].v); }
 function vDefis() {
   const D = (S.defis || []).slice().sort((a, b) => b.fin.localeCompare(a.fin));
-  let h = `<h1 class="vt">Défis entre amis</h1><p class="mu small" style="margin:-6px 4px 12px">Lancez un défi, envoyez le lien. Chacun ajoute son score et renvoie le lien : le classement voyage avec, sans compte ni serveur.</p>
+  let h = `<h1 class="vt">Défis entre amis</h1><p class="mu small" style="margin:-6px 4px 12px">Lance un défi, envoie le lien. Chacun ajoute son score et renvoie le lien : le classement voyage avec, sans compte ni serveur.</p>
     <button class="btn pri w" onclick="defiNew()">${ic('plus')}Lancer un défi</button>`;
-  h += D.length ? D.map(d => { const R = defiRank(d), pos = R.findIndex(([n]) => n === me()), fini = d.fin < today(); return `<button class="li" onclick="defiOpen('${d.id}')"><span class="em">${DEFI_T[d.kind][0]}</span><span class="t"><b>${esc(d.nom)}</b><small>${R.length} participant${R.length > 1 ? 's' : ''} · ${fini ? 'terminé' : 'jusqu’au ' + fmtDate(d.fin, { day: 'numeric', month: 'short' })}${pos >= 0 ? ' · vous êtes ' + (pos + 1) + (pos ? 'e' : 'er') : ''}</small></span>${ic('right')}</button>`; }).join('')
-    : `<div class="card empty" style="margin-top:12px"><div class="e">🏆</div>Aucun défi pour l’instant. Lancez-en un et envoyez-le à vos amis !</div>`;
+  h += D.length ? D.map(d => { const R = defiRank(d), pos = R.findIndex(([n]) => n === me()), fini = d.fin < today(); return `<button class="li" onclick="defiOpen('${d.id}')"><span class="em">${DEFI_T[d.kind][0]}</span><span class="t"><b>${esc(d.nom)}</b><small>${R.length} participant${R.length > 1 ? 's' : ''} · ${fini ? 'terminé' : 'jusqu’au ' + fmtDate(d.fin, { day: 'numeric', month: 'short' })}${pos >= 0 ? ' · tu es ' + (pos + 1) + (pos ? 'e' : 'er') : ''}</small></span>${ic('right')}</button>`; }).join('')
+    : `<div class="card empty" style="margin-top:12px"><div class="e">🏆</div>Aucun défi pour l’instant. Lances-en un et envoie-le à tes amis !</div>`;
   $('#view').innerHTML = h;
 }
 function defiNew() {
-  sheet(`<h2>Nouveau défi</h2><p class="mu small">Choisissez un modèle :</p>${DEFI_P.map(([k, mv, n], i) => `<button class="li" onclick="defiCreate(${i})"><span class="em">${DEFI_T[k][0]}</span><span class="t"><b>${n}</b><small>${DEFI_T[k][1]}${['km', 'seances', 'rm'].includes(k) ? ' · score calculé depuis vos séances' : ''}</small></span>${ic('plus')}</button>`).join('')}
-    <button class="li" onclick="defiCustom()"><span class="em">✍️</span><span class="t"><b>Défi personnalisé</b><small>Votre mouvement, votre règle</small></span>${ic('plus')}</button>`);
+  sheet(`<h2>Nouveau défi</h2><p class="mu small">Choisis un modèle :</p>${DEFI_P.map(([k, mv, n], i) => `<button class="li" onclick="defiCreate(${i})"><span class="em">${DEFI_T[k][0]}</span><span class="t"><b>${n}</b><small>${DEFI_T[k][1]}${['km', 'seances', 'rm'].includes(k) ? ' · score calculé depuis tes séances' : ''}</small></span>${ic('plus')}</button>`).join('')}
+    <button class="li" onclick="defiCustom()"><span class="em">✍️</span><span class="t"><b>Défi personnalisé</b><small>Ton mouvement, ta règle</small></span>${ic('plus')}</button>`);
 }
 function defiCreate(i, o) {
   const [kind, mv, nom] = o || DEFI_P[i], dur = kind === 'seances' ? 14 : 7, f = new Date(); f.setDate(f.getDate() + dur - 1);
-  if (!S.profile.prenom) { const p = prompt('Votre prénom (affiché dans le classement) :'); if (!p) return; S.profile.prenom = p.trim().slice(0, 20); }
+  if (!S.profile.prenom) { const p = prompt('Ton prénom (affiché dans le classement) :'); if (!p) return; S.profile.prenom = p.trim().slice(0, 20); }
   const d = { id: uid(), nom, kind, mv: mv || '', debut: today(), fin: ymd(f), by: me(), scores: {} }; S.defis = S.defis || []; S.defis.push(d); save(); closeSheet(); go('defis'); defiOpen(d.id);
 }
 function defiCustom() {
@@ -226,12 +226,12 @@ function defiCustom() {
 function defiOpen(id) {
   const d = (S.defis || []).find(x => x.id === id); if (!d) return; const R = defiRank(d), T = DEFI_T[d.kind], auto = ['km', 'seances', 'rm'].includes(d.kind) || ((d.kind === 'reps' || d.kind === 'tenue') && d.mv) ? defiAuto(d) : 0, mine = (d.scores[me()] || {}).v || 0;
   sheet(`<div style="font-size:38px">${T[0]}</div><h2>${esc(d.nom)}</h2><p class="mu small">${T[1]} · lancé par ${esc(d.by)} · du ${fmtDate(d.debut, { day: 'numeric', month: 'short' })} au ${fmtDate(d.fin, { day: 'numeric', month: 'short' })}${d.mv && mvById(d.mv) ? ' · ' + esc(mvById(d.mv).n) : ''}</p>
-    <div class="card" style="margin-top:10px">${R.length ? R.map(([n, v], i) => `<div class="row podium ${n === me() ? 'me' : ''}"><span class="rk">${['🥇', '🥈', '🥉'][i] || i + 1}</span><b style="flex:1">${esc(n)}</b><span>${fmtV(d, v.v)}</span></div>`).join('') : '<div class="mu small">Pas encore de score : soyez le premier !</div>'}</div>
+    <div class="card" style="margin-top:10px">${R.length ? R.map(([n, v], i) => `<div class="row podium ${n === me() ? 'me' : ''}"><span class="rk">${['🥇', '🥈', '🥉'][i] || i + 1}</span><b style="flex:1">${esc(n)}</b><span>${fmtV(d, v.v)}</span></div>`).join('') : '<div class="mu small">Pas encore de score : sois le premier !</div>'}</div>
     <label class="f" style="margin-top:12px">Mon score (${d.kind === 'chrono' ? 'minutes:secondes' : T[2]})<input class="in" id="dfV" inputmode="decimal" value="${mine ? (d.kind === 'chrono' ? mmss(mine) : mine) : auto || ''}"></label>
-    ${auto ? `<div class="mu tiny" style="margin:-4px 2px 8px">Calculé depuis vos séances de la période : ${fmtV(d, auto)}</div>` : ''}
+    ${auto ? `<div class="mu tiny" style="margin:-4px 2px 8px">Calculé depuis tes séances de la période : ${fmtV(d, auto)}</div>` : ''}
     <div class="grid2"><button class="btn" onclick="defiSave('${d.id}')">💾 Enregistrer</button><button class="btn pri" onclick="defiSave('${d.id}',1)">📤 Envoyer le lien</button></div>
     ${d.mv && mvById(d.mv) && !['km', 'seances'].includes(d.kind) ? `<button class="btn w" style="margin-top:8px" onclick="closeSheet();quickStart('${mvById(d.mv).s}','${d.mv}')">${ic('play')}Faire l’épreuve maintenant</button>` : ''}
-    <button class="btn ghost w" style="margin-top:8px" onclick="ask('Supprimer ce défi de votre téléphone ?').then(o=>{if(o){S.defis=S.defis.filter(x=>x.id!=='${d.id}');save();closeSheet();render()}})">${ic('trash')}Supprimer</button>`);
+    <button class="btn ghost w" style="margin-top:8px" onclick="ask('Supprimer ce défi de ton téléphone ?').then(o=>{if(o){S.defis=S.defis.filter(x=>x.id!=='${d.id}');save();closeSheet();render()}})">${ic('trash')}Supprimer</button>`);
 }
 async function defiSave(id, share) {
   const d = S.defis.find(x => x.id === id), raw = ($('#dfV').value || '').trim().replace(',', '.');
@@ -239,9 +239,9 @@ async function defiSave(id, share) {
   if (v > 0) { const old = d.scores[me()], better = !old || (DEFI_T[d.kind][3] === 'min' ? v < old.v : v > old.v) || ['km', 'seances'].includes(d.kind); if (better) d.scores[me()] = { v, d: today() }; save(); }
   if (!share) { toast('💾 Score enregistré'); return defiOpen(id); }
   const url = appUrl() + '#d=' + await pack({ i: d.id, n: d.nom, k: d.kind, m: d.mv, a: d.debut, f: d.fin, b: d.by, s: d.scores }), R = defiRank(d);
-  const text = `🏆 Défi Bogatyr « ${d.nom} » : ${R.length ? R.slice(0, 3).map(([n, x], i) => `${i + 1}. ${n} (${fmtV(d, x.v)})`).join(', ') : 'à vous de commencer'}. Relève le défi !`;
+  const text = `🏆 Défi Bogatyr « ${d.nom} » : ${R.length ? R.slice(0, 3).map(([n, x], i) => `${i + 1}. ${n} (${fmtV(d, x.v)})`).join(', ') : 'à toi de commencer'}. Relève le défi !`;
   if (navigator.share) { try { await navigator.share({ title: 'Défi Bogatyr', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(text + ' ' + url); toast('🔗 Lien du défi copié'); } catch (e) { prompt('Copiez ce lien :', url); }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast('🔗 Lien du défi copié'); } catch (e) { prompt('Copie ce lien :', url); }
 }
 async function checkDefi() {
   const m = location.hash.match(/^#d=([\w-]+)/); if (!m) return false;
@@ -251,7 +251,7 @@ async function checkDefi() {
     S.defis = S.defis || []; let d = S.defis.find(x => x.id === o.i), cl = s => String(s || '').slice(0, 60);
     if (!d) { d = { id: o.i, nom: cl(o.n), kind: o.k, mv: cl(o.m), debut: /^\d{4}-\d\d-\d\d$/.test(o.a) ? o.a : today(), fin: /^\d{4}-\d\d-\d\d$/.test(o.f) ? o.f : today(), by: cl(o.b).slice(0, 20), scores: {} }; S.defis.push(d); }
     Object.entries(o.s || {}).slice(0, 50).forEach(([n, v]) => { n = cl(n).slice(0, 20); if (!v || !(+v.v > 0)) return; const old = d.scores[n]; if (!old || (v.d || '') >= (old.d || '')) d.scores[n] = { v: +v.v, d: cl(v.d).slice(0, 10) }; });
-    save(); go('defis'); defiOpen(d.id); toast('🏆 Défi reçu : ajoutez votre score et renvoyez le lien !', 3500);
+    save(); go('defis'); defiOpen(d.id); toast('🏆 Défi reçu : ajoute ton score et renvoie le lien !', 3500);
   } catch (e) { toast('Lien de défi invalide'); }
   return true;
 }
@@ -260,7 +260,7 @@ async function offlineCount() {
   const all = allImgUrls(); return { have: all.filter(u => have.has(new URL(u, location.href).pathname)).length, tot: all.length };
 }
 async function offlineSheet() {
-  sheet(`<h2>📶 Mode hors ligne</h2><p class="mu small" style="line-height:1.5">L’appli fonctionne sans réseau. Les photos des ${LIB.length} exercices se téléchargent au fur et à mesure que vous les consultez ; vous pouvez aussi tout enregistrer d’un coup (≈ 15 Mo) pour la salle sans réseau.</p>
+  sheet(`<h2>📶 Mode hors ligne</h2><p class="mu small" style="line-height:1.5">L’appli fonctionne sans réseau. Les photos des ${LIB.length} exercices se téléchargent au fur et à mesure que tu les consultes ; tu peux aussi tout enregistrer d’un coup (≈ 15 Mo) pour la salle sans réseau.</p>
     <div class="card" id="offSt"><div class="mu small">Vérification…</div></div><button class="btn pri w" style="margin-top:12px" id="offBtn" onclick="offlineAll()">⬇️ Télécharger toutes les photos</button>`);
   const st = await offlineCount(), b = $('#offSt'); if (!b) return;
   b.innerHTML = st ? `<b>${st.have} / ${st.tot} photos enregistrées</b><div class="pbar" style="margin-top:8px"><i style="width:${Math.round(st.have / st.tot * 100)}%"></i></div>` : '<div class="mu small">Ce navigateur ne permet pas le stockage hors ligne.</div>';
@@ -274,7 +274,7 @@ async function offlineAll() {
     await Promise.all(todo.slice(i, i + 8).map(u => fetch(u).then(r => { if (!r.ok) throw 0; return c.put(u, r); }).catch(() => fail++)));
     done = Math.min(tot, i + 8); const b = $('#offSt'); if (b) b.innerHTML = `<b>Téléchargement… ${done} / ${tot}</b><div class="pbar" style="margin-top:8px"><i style="width:${Math.round(done / Math.max(1, tot) * 100)}%"></i></div>`;
   }
-  toast(fail ? `⚠️ ${fail} photos non téléchargées (réseau ?) : réessayez` : '✅ Toutes les photos sont disponibles hors ligne', 3500); if ($('#offSt')) offlineSheet();
+  toast(fail ? `⚠️ ${fail} photos non téléchargées (réseau ?) : réessaie` : '✅ Toutes les photos sont disponibles hors ligne', 3500); if ($('#offSt')) offlineSheet();
 }
 function nutPlan() {
   const P = S.profile, w = bodyKg(), h = +P.taille, a = +P.age; if (!w || !h || !a) return null;
@@ -285,9 +285,9 @@ function nutPlan() {
   return { bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, prot, fat, carb, pal, per, eff, tip, eau: Math.round(w * 35 / 100) / 10 };
 }
 function nutritionSheet() {
-  const N = nutPlan(); if (!N) return sheet(`<h2>🍽️ Plan nutrition</h2><p class="mu small">Renseignez votre âge, taille et poids dans le Profil pour calculer votre plan.</p><button class="btn pri w" onclick="closeSheet();go('profil')">Aller au profil</button>`);
+  const N = nutPlan(); if (!N) return sheet(`<h2>🍽️ Plan nutrition</h2><p class="mu small">Renseigne ton âge, taille et poids dans le Profil pour calculer ton plan.</p><button class="btn pri w" onclick="closeSheet();go('profil')">Aller au profil</button>`);
   const pc = (g, k) => Math.round(g * k / N.kcal * 100), meals = [['Petit-déjeuner', .25], ['Déjeuner', .35], ['Collation', .1], ['Dîner', .3]];
-  sheet(`<h2>🍽️ Mon plan nutrition</h2><p class="mu small">Objectif : <b>${OBJ[S.profile.obj] || 'Remise en forme'}</b> · activité retenue : ${String(Math.round(N.eff * 10) / 10).replace('.', ',')} séance(s) par semaine (la plus haute entre votre objectif et vos 4 dernières semaines)</p>
+  sheet(`<h2>🍽️ Mon plan nutrition</h2><p class="mu small">Objectif : <b>${OBJ[S.profile.obj] || 'Remise en forme'}</b> · activité retenue : ${String(Math.round(N.eff * 10) / 10).replace('.', ',')} séance(s) par semaine (la plus haute entre ton objectif et tes 4 dernières semaines)</p>
     <div class="kpi" style="text-align:center;margin:10px 0"><div class="l">Calories par jour</div><div class="v">${N.kcal} <small>kcal</small></div><div class="mu tiny">Métabolisme de base ${N.bmr} · dépense estimée ${N.tdee} kcal</div></div>
     <div class="macros"><div style="--c:#f472b6"><b>${N.prot} g</b><small>Protéines · ${pc(N.prot, 4)} %</small></div><div style="--c:#f59e0b"><b>${N.carb} g</b><small>Glucides · ${pc(N.carb, 4)} %</small></div><div style="--c:#38bdf8"><b>${N.fat} g</b><small>Lipides · ${pc(N.fat, 9)} %</small></div></div>
     <div class="tip" style="margin-top:12px">🎯 ${N.tip}</div>
@@ -295,11 +295,11 @@ function nutritionSheet() {
     <h3 class="sec">Repères protéines</h3><div class="mu small" style="line-height:1.7">100 g de poulet ≈ 30 g · 100 g de thon ≈ 25 g · 150 g de skyr ≈ 15 g · 2 œufs ≈ 12 g · 100 g de lentilles cuites ≈ 9 g · 30 g d’amandes ≈ 6 g</div>
     <h3 class="sec">Hydratation</h3><div class="mu small">Environ ${String(N.eau).replace('.', ',')} L par jour, + 0,5 L par heure de sport.</div>
     <a class="btn w" style="margin-top:14px;text-decoration:none" href="${gardeMangerUrl()}" target="_blank" rel="noopener">🛒 Envoyer mes objectifs à Mon Garde-Manger</a>
-    <p class="mu tiny" style="margin-top:10px;line-height:1.5">Calcul : formule de Mifflin-St Jeor × niveau d’activité, protéines selon l’ISSN (1,4 à 2 g/kg). Ce sont des repères : ajustez de ±150 kcal selon l’évolution de votre poids sur 2 à 3 semaines. Grossesse, maladie ou trouble alimentaire : parlez-en à un professionnel de santé.</p>`);
+    <p class="mu tiny" style="margin-top:10px;line-height:1.5">Calcul : formule de Mifflin-St Jeor × niveau d’activité, protéines selon l’ISSN (1,4 à 2 g/kg). Ce sont des repères : ajuste de ±150 kcal selon l’évolution de ton poids sur 2 à 3 semaines. Grossesse, maladie ou trouble alimentaire : parles-en à un professionnel de santé.</p>`);
 }
 function createSession() {
   sheet(`<h2>Créer ma séance</h2><label class="f">Nom de la séance<input class="in cs-nom" id="csNom" maxlength="40" placeholder="ex. Haut du corps · Force"></label>
-    <p class="mu small">Choisissez le type, puis ajoutez vos exercices. Pour chaque exercice vous réglez tout : nombre de séries, répétitions (ou durée), charge, et le repos — identique entre chaque série ou différent série par série (bouton « ⏱ Identique / Par série »). Liez-les avec 🔗 pour faire des supersets ou des circuits.</p>
+    <p class="mu small">Choisis le type, puis ajoute tes exercices. Pour chaque exercice tu règles tout : nombre de séries, répétitions (ou durée), charge, et le repos — identique entre chaque série ou différent série par série (bouton « ⏱ Identique / Par série »). Lie-les avec 🔗 pour faire des supersets ou des circuits.</p>
     <div class="sports" style="margin-top:12px">${['muscu', 'hiit', 'mobilite', 'velo'].map(s => `<button class="sp" style="--c:${SPORTS[s].c}" onclick="csGo('${s}')"><span class="e">${SPORTS[s].ic}</span><b>${SPORTS[s].nom}</b></button>`).join('')}</div>`);
 }
 function csGo(sp) { const raw = (($('#csNom') || {}).value || '').trim().slice(0, 40), nom = raw || SESS_DEF[sp] || 'Ma séance'; closeSheet(); if (sp === 'velo') return setTimeout(() => bkBuilder(null, raw), 250);  startLive({ sport: sp, nom, items: [] }, { tplMode: true }); setTimeout(pickExo, 200); }
@@ -330,7 +330,7 @@ function myExoSync() {
 function myExoForm(id, name, pick) {
   const x = (S.myExo || []).find(e => e.id === id) || { n: (name || '').trim().replace(/^./, c => c.toUpperCase()), g: 'Pectoraux', g2: '', mat: 'Haltères', timed: 0, notes: '' };
   const opt = (L, v) => L.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('');
-  sheet(`<h2>${id ? '✏️ Modifier mon exercice' : '✍️ Créer mon exercice'}</h2><p class="mu small">Il rejoint la bibliothèque : vous le retrouverez en recherche, dans vos séances types et vos statistiques.</p>
+  sheet(`<h2>${id ? '✏️ Modifier mon exercice' : '✍️ Créer mon exercice'}</h2><p class="mu small">Il rejoint la bibliothèque : tu le retrouveras en recherche, dans tes séances types et tes statistiques.</p>
     <label class="f">Nom<input class="in" id="meN" maxlength="60" value="${esc(x.n)}" placeholder="ex. Pull-over à la poulie prise corde"></label>
     <div class="grid2"><label class="f">Muscle principal<select class="in" id="meG">${opt(MYG.map(g => g[0]), x.g)}</select></label><label class="f">Muscle secondaire<select class="in" id="meG2"><option value="">—</option>${opt(MYG.map(g => g[0]), x.g2)}</select></label></div>
     <div class="grid2"><label class="f">Matériel<select class="in" id="meM">${opt(MYMAT, x.mat)}</select></label><label class="f">Se mesure en<select class="in" id="meT"><option value="0" ${x.timed ? '' : 'selected'}>Répétitions</option><option value="1" ${x.timed ? 'selected' : ''}>Durée (secondes)</option></select></label></div>
@@ -339,20 +339,20 @@ function myExoForm(id, name, pick) {
     <button class="btn pri w" onclick="myExoSave('${id || ''}', ${pick ? 1 : 0})">${id ? 'Enregistrer' : pick && L ? 'Créer et ajouter à la séance' : 'Créer l’exercice'}</button>`);
 }
 function myExoSave(id, pick) {
-  const n = (($('#meN') || {}).value || '').trim().slice(0, 60); if (n.length < 2) return toast('Donnez un nom à l’exercice');
-  if (!id && LIB.some(m => norm(m.n) === norm(n))) return toast('Cet exercice existe déjà dans la bibliothèque : cherchez « ' + n + ' »', 4000);
+  const n = (($('#meN') || {}).value || '').trim().slice(0, 60); if (n.length < 2) return toast('Donne un nom à l’exercice');
+  if (!id && LIB.some(m => norm(m.n) === norm(n))) return toast('Cet exercice existe déjà dans la bibliothèque : cherche « ' + n + ' »', 4000);
   S.myExo = S.myExo || []; const g = $('#meG').value, g2 = $('#meG2').value, o = { n, g, g2: g2 !== g ? g2 : '', mat: $('#meM').value, timed: +$('#meT').value, notes: ($('#meH').value || '').slice(0, 600) };
   let x = S.myExo.find(e => e.id === id); if (x) Object.assign(x, o); else { x = { id: 'u_' + uid(), ...o }; S.myExo.push(x); }
   myExoSync(); save(); closeSheet();
   /* le nom affiché dans les séances passées suit la modification */
   if (id) S.sessions.forEach(s => (s.items || []).forEach(it => { if (it.mv === id) it.n = n; }));
   if (pick && L && !id) { L.items.push(newItem(x.id)); renderLive(); toast('✅ ' + n + ' créé et ajouté'); }
-  else { toast(id ? '✏️ Exercice modifié' : '✍️ Exercice créé : retrouvez-le dans la bibliothèque'); if (typeof libRefresh === 'function') try { libRefresh(); } catch (e) {} if (route.v === 'lib') render(); }
+  else { toast(id ? '✏️ Exercice modifié' : '✍️ Exercice créé : retrouve-le dans la bibliothèque'); if (typeof libRefresh === 'function') try { libRefresh(); } catch (e) {} if (route.v === 'lib') render(); }
 }
 async function myExoDel(id) {
   const x = (S.myExo || []).find(e => e.id === id); if (!x) return;
   const used = S.sessions.filter(s => (s.items || []).some(it => it.mv === id)).length;
-  if (!await ask(`Supprimer « ${x.n} » de vos exercices ?${used ? `\nIl reste visible dans vos ${used} séance${used > 1 ? 's' : ''} passée${used > 1 ? 's' : ''}.` : ''}`)) return;
+  if (!await ask(`Supprimer « ${x.n} » de tes exercices ?${used ? `\nIl reste visible dans tes ${used} séance${used > 1 ? 's' : ''} passée${used > 1 ? 's' : ''}.` : ''}`)) return;
   S.sessions.forEach(s => (s.items || []).forEach(it => { if (it.mv === id && !it.n) it.n = x.n; }));
   S.myExo = S.myExo.filter(e => e.id !== id); myExoSync(); save(); closeSheet(); render(); toast('Exercice supprimé');
 }

@@ -30,10 +30,10 @@ function setTypeSheet(i, j) {
 }
 function setTypeSet(i, j, k) {
   const it = L.items[i], z = it.sets[j]; z.w = k; haptic(10); liveSaved(); closeSheet(); renderLive();
-  toast(k === 'E' ? '🔥 Échauffement : pas compté dans vos stats' : k === 'D' ? '↘️ Dégressive : volume compté, sans changer la progression' : k === 'F' ? '✕ Échec : compté comme une série très dure' : 'Série normale', 2200);
+  toast(k === 'E' ? '🔥 Échauffement : pas compté dans tes stats' : k === 'D' ? '↘️ Dégressive : volume compté, sans changer la progression' : k === 'F' ? '✕ Échec : compté comme une série très dure' : 'Série normale', 2200);
 }
 function setTypeHelp() {
-  sheet(`<h2>Les types de série</h2><p class="mu small" style="margin-top:-4px">Touchez la puce devant une série pour changer son type. Chaque type est compté à sa juste valeur dans vos progrès et votre fatigue.</p>
+  sheet(`<h2>Les types de série</h2><p class="mu small" style="margin-top:-4px">Touche la puce devant une série pour changer son type. Chaque type est compté à sa juste valeur dans tes progrès et ta fatigue.</p>
     <div class="st-list">${Object.entries(ST_INFO).map(([k, [ic0, t, d, c]]) => `<div class="st-opt st-${k || 'N'}"><span class="st-ic">${ic0}</span><span class="st-t"><b>${t}</b><small>${d}</small><em>${c}</em></span></div>`).join('')}</div>
     <button class="btn pri w" style="margin-top:12px" onclick="closeSheet()">Compris</button>`);
 }
@@ -53,7 +53,7 @@ function addWarmups(i) {
   const plan = (top >= 60 ? [[.4, 8], [.6, 5], [.8, 3]] : [[.5, 8], [.75, 4]]).map(([p, r]) => ({ reps: r, kg: Math.max(bar, roundStep(it.mv, top * p)), w: 'E' })).filter((z, k, A) => z.kg < top && (!k || z.kg !== A[k - 1].kg));
   if (!plan.length) { toast('Charge trop légère pour un échauffement utile'); return; }
   it.sets.unshift(...plan); haptic(10); liveSaved(); renderLive();
-  toast(`🔥 ${plan.length} série${plan.length > 1 ? 's' : ''} d’échauffement ajoutée${plan.length > 1 ? 's' : ''} (${plan.map(z => z.reps + '×' + kgFmt(z.kg)).join(', ')} kg) : pas comptées dans vos stats`, 4000);
+  toast(`🔥 ${plan.length} série${plan.length > 1 ? 's' : ''} d’échauffement ajoutée${plan.length > 1 ? 's' : ''} (${plan.map(z => z.reps + '×' + kgFmt(z.kg)).join(', ')} kg) : pas comptées dans tes stats`, 4000);
 }
 function addDrop(i) {
   const it = L.items[i], idx = it.sets.reduce((a, z, k) => (!z.w || z.w === 'F' || z.w === 'D') ? k : a, it.sets.length - 1), ref = it.sets[idx], kg = +ref.kg || 0;

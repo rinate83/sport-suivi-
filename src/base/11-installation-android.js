@@ -7,7 +7,7 @@
 const ANDROID = /Android/i.test(navigator.userAgent), STANDALONE = () => matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 let INSTALL_EVT = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL_EVT = e; if (typeof render === 'function' && route && ['home', 'profil'].includes(route.v)) render(); });
-window.addEventListener('appinstalled', () => { INSTALL_EVT = null; toast('✅ Bogatyr est installée : retrouvez-la sur votre écran d’accueil'); });
+window.addEventListener('appinstalled', () => { INSTALL_EVT = null; toast('✅ Bogatyr est installée : retrouve-la sur ton écran d’accueil'); });
 // ---------- installation dès le premier lancement (avant de créer le profil) ----------
 // iPhone : l’appli installée a ses propres données, séparées de Safari → on installe d’abord.
 const INAPP = /FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|musical_ly|LinkedInApp|Twitter|; wv\)|GSA\//i.test(navigator.userAgent);

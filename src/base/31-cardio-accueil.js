@@ -21,17 +21,17 @@ let CAD = null;
 
 // ---------- minuteur inversé pour les séances par étapes (rameur, vélo, course, marche, natation) ----------
 let CT = null;
-const CT_TIP = { ergo: 'Jambes, puis dos, puis bras ; au retour : bras, dos, jambes. La force vient des jambes.', velo: 'Cadence souple, buste relâché, pédalez rond.', course: 'Foulée courte et légère, regard devant.', marche: 'Pas rapides, bras qui accompagnent.', natation: 'Expirez sous l’eau, allongez chaque mouvement.' };
+const CT_TIP = { ergo: 'Jambes, puis dos, puis bras ; au retour : bras, dos, jambes. La force vient des jambes.', velo: 'Cadence souple, buste relâché, pédale rond.', course: 'Foulée courte et légère, regard devant.', marche: 'Pas rapides, bras qui accompagnent.', natation: 'Expire sous l’eau, allonge chaque mouvement.' };
 
 // ---------- abdos en 8 minutes guidés ----------
 const ABS8_URL = 'https://www.youtube.com/watch?v=5QWvzrlnyOM';
 const ABS8 = [
-  { mv: 'crunch', n: 'Crunch talon à talon', cad: 1.4, how: 'Sur le dos, genoux pliés, épaules décollées. Allez toucher un talon puis l’autre en glissant sur le côté.' },
-  { mv: 'velocrunch', n: 'Crunch coude-genou alterné', cad: 1.6, how: 'Montez le buste en pivotant et ramenez le genou opposé vers la poitrine, puis changez de côté.', rest: 30 },
-  { mv: 'crunch', n: 'Crunch en poussant les mains', cad: 1.4, how: 'Mains croisées sur le bas du ventre : enroulez le buste et poussez les mains vers l’avant le plus loin possible.' },
-  { mv: 'releve', n: 'Relevé de jambes en 4 temps', cad: 2, how: 'Allongé, jambes juste au-dessus du sol. Montez une jambe à 90° en 2 temps, redescendez en 2 temps, puis l’autre jambe.', rest: 30 },
-  { mv: 'crunch', n: 'Crunch mains sur les cuisses', cad: 1.4, how: 'Mains à plat sur les cuisses : montez le buste en faisant glisser les mains jusqu’aux genoux.' },
-  { mv: 'crunch', n: 'Touche-chevilles jambes verticales', cad: 1.6, how: 'Jambes tendues à la verticale : montez le buste et allez toucher l’extérieur des chevilles.', rest: 30 },
+  { mv: 'crunch', n: 'Crunch talon à talon', cad: 1.4, how: 'Sur le dos, genoux pliés, épaules décollées. Va toucher un talon puis l’autre en glissant sur le côté.' },
+  { mv: 'velocrunch', n: 'Crunch coude-genou alterné', cad: 1.6, how: 'Monte le buste en pivotant et ramène le genou opposé vers la poitrine, puis change de côté.', rest: 30 },
+  { mv: 'crunch', n: 'Crunch en poussant les mains', cad: 1.4, how: 'Mains croisées sur le bas du ventre : enroule le buste et pousse les mains vers l’avant le plus loin possible.' },
+  { mv: 'releve', n: 'Relevé de jambes en 4 temps', cad: 2, how: 'Allongé, jambes juste au-dessus du sol. Monte une jambe à 90° en 2 temps, redescends en 2 temps, puis l’autre jambe.', rest: 30 },
+  { mv: 'crunch', n: 'Crunch mains sur les cuisses', cad: 1.4, how: 'Mains à plat sur les cuisses : monte le buste en faisant glisser les mains jusqu’aux genoux.' },
+  { mv: 'crunch', n: 'Touche-chevilles jambes verticales', cad: 1.6, how: 'Jambes tendues à la verticale : monte le buste et va toucher l’extérieur des chevilles.', rest: 30 },
   { mv: 'crunch', n: 'Crunch mains sur la poitrine', cad: 1.4, how: 'Mains sur la poitrine, tête relevée : petits enroulements du haut du buste, le reste du corps immobile.' },
   { mv: 'hollow', n: 'Battements de jambes', cad: 1.2, how: 'Épaules et jambes légèrement décollées, genoux à peine fléchis : petits battements alternés, bas du dos collé au sol.' }
 ];

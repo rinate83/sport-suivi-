@@ -8,19 +8,19 @@ const wkSess = (w, list) => list.map((s, i) => ({ ...s, nom: `Sem. ${w + 1} · $
 PROGRAMS.unshift(
   { id: 'premiers', nom: 'Premiers pas', obj: 'forme', niv: 1, sem: 6, freq: 3, mat: 'aucun', ic: '👟', debut: 1,
     desc: 'Pour démarrer de zéro : 3 séances de 20 à 30 minutes par semaine, sans matériel, sans sauts. Des mouvements simples pour prendre confiance, puis on augmente doucement.',
-    prog: 'Semaines 1-2 : 2 tours. Semaines 3-4 : 3 tours. Semaines 5-6 : mouvements un peu plus difficiles. Si c’est trop dur, touchez « Trop dur ? » pendant la séance.',
+    prog: 'Semaines 1-2 : 2 tours. Semaines 3-4 : 3 tours. Semaines 5-6 : mouvements un peu plus difficiles. Si c’est trop dur, touche « Trop dur ? » pendant la séance.',
     weeks: Array.from({ length: 6 }, (_, w) => { const t = w < 2 ? 2 : 3, adv = w >= 4; return wkSess(w, [
       { nom: 'Corps entier', sport: 'muscu', items: [I(adv ? 'goblet' : 'squatchaise', t, adv ? 10 : 8 + w, 75), I(adv ? 'pompeincl' : 'pompemur', t, 8 + w, 75), I('pont', t, 10 + w, 60), T('birddog', t, 20 + w * 4, 45), T('gainage', 2, 15 + w * 5, 45)] },
-      { nom: 'Marche active', sport: 'marche', dist: 2 + w * .4, blocks: [B('Échauffement', '5 min de marche tranquille'), B('Marche active', `${15 + w * 3} min à allure soutenue : vous pouvez parler, mais pas chanter`), B('Retour au calme', '5 min lent + étirement des mollets')] },
+      { nom: 'Marche active', sport: 'marche', dist: 2 + w * .4, blocks: [B('Échauffement', '5 min de marche tranquille'), B('Marche active', `${15 + w * 3} min à allure soutenue : tu peux parler, mais pas chanter`), B('Retour au calme', '5 min lent + étirement des mollets')] },
       { nom: 'Gainage et mobilité', sport: 'muscu', items: [T('chatvache', 2, 40, 15), T('deadbug', t, 20 + w * 4, 45), I('glutepont1', t, 6 + w, 45), T('gainlat', 2, 12 + w * 3, 30), T('worlds', 2, 40, 15)] }]); }) },
   { id: 'courir30', nom: 'Je cours 30 min en 8 semaines', obj: 'endurance', niv: 1, sem: 8, freq: 3, mat: 'aucun', ic: '🏃‍♀️', debut: 1,
-    desc: 'Du canapé à 30 minutes de course sans s’arrêter, en alternant course très lente et marche. Guidage vocal possible : le téléphone vous dit quand courir et quand marcher.',
-    prog: 'Courez lentement, au point de pouvoir parler. Si une semaine est trop dure, refaites-la : il n’y a aucune course contre la montre.',
+    desc: 'Du canapé à 30 minutes de course sans s’arrêter, en alternant course très lente et marche. Guidage vocal possible : le téléphone te dit quand courir et quand marcher.',
+    prog: 'Cours lentement, au point de pouvoir parler. Si une semaine est trop dure, refais-la : il n’y a aucune course contre la montre.',
     weeks: [[1, 2, 8], [2, 2, 6], [3, 2, 5], [5, 2, 4], [8, 2, 3], [12, 2, 2], [20, 2, 1], [30, 0, 1]].map(([c, m, k], w) => wkSess(w, [0, 1, 2].map(j => ({ nom: k > 1 ? `${k} × (${c} min course + ${m} min marche)` : `${c} min de course${w === 7 && j === 2 ? ' 🎉' : ''}`, sport: 'course', gw: [c, m, k], dist: Math.round((c * k * 0.13 + m * k * .09) * 10) / 10,
-      blocks: [B('Échauffement', '5 min de marche rapide'), B('Corps de séance', k > 1 ? `${k} fois : ${c} min de course très lente puis ${m} min de marche` : `${c} min de course très lente, sans vous arrêter`), B('Retour au calme', '5 min de marche + étirements des mollets et des cuisses')] })))) },
+      blocks: [B('Échauffement', '5 min de marche rapide'), B('Corps de séance', k > 1 ? `${k} fois : ${c} min de course très lente puis ${m} min de marche` : `${c} min de course très lente, sans t’arrêter`), B('Retour au calme', '5 min de marche + étirements des mollets et des cuisses')] })))) },
   { id: 'feminin', nom: 'Remise en forme au féminin', obj: 'forme', niv: 1, sem: 8, freq: 3, mat: 'aucun', ic: '🌸', debut: 1,
     desc: 'Tonifier fessiers, jambes, ventre et haut du corps, améliorer la posture et le souffle. Sans sauts (doux pour les articulations et le périnée), à la maison, 30 minutes.',
-    prog: 'On ajoute 2 répétitions toutes les 2 semaines, puis une 3e série. Pour les femmes, le haut du corps progresse aussi vite que les jambes : ne le négligez pas !',
+    prog: 'On ajoute 2 répétitions toutes les 2 semaines, puis une 3e série. Pour les femmes, le haut du corps progresse aussi vite que les jambes : ne le néglige pas !',
     weeks: Array.from({ length: 8 }, (_, w) => { const t = w < 3 ? 2 : 3, r = 10 + Math.floor(w / 2) * 2; return wkSess(w, [
       { nom: 'Fessiers et jambes', sport: 'muscu', items: [I(w < 4 ? 'squatchaise' : 'goblet', t, r, 60), I('pont', t, r + 4, 45), I('kickbackfess', t, r, 45), I('fentes', t, Math.round(r * .7), 60), T('chaise', 2, 20 + w * 4, 45)] },
       { nom: 'Haut du corps et posture', sport: 'muscu', items: [I(w < 4 ? 'pompemur' : 'pompeincl', t, r, 60), I('dipschaise', t, Math.round(r * .7), 60), T('superman', t, 20 + w * 3, 30), T('birddog', t, 30, 30), T('epaulesmob', 1, 60, 15)] },
@@ -36,7 +36,7 @@ PROGRAMS.unshift(
 
 // ---------- point de départ (accueil des nouveaux) ----------
 const STARTS = { debut: ['🌱', 'Je débute ou je reprends après longtemps'], peu: ['🙂', 'Je bouge un peu (1 fois par semaine environ)'], regulier: ['💪', 'Je m’entraîne régulièrement'], athlete: ['🏆', 'Je suis très entraîné(e) / athlète'] };
-const LEXIQUE = [['Série', 'Un groupe de répétitions faites d’affilée, par exemple 10 squats. Puis on se repose.'], ['Répétition (rép.)', 'Un mouvement complet : descendre puis remonter = 1 répétition.'], ['Repos', 'La pause entre deux séries. L’appli la chronomètre et vous prévient.'],
+const LEXIQUE = [['Série', 'Un groupe de répétitions faites d’affilée, par exemple 10 squats. Puis on se repose.'], ['Répétition (rép.)', 'Un mouvement complet : descendre puis remonter = 1 répétition.'], ['Repos', 'La pause entre deux séries. L’appli la chronomètre et te prévient.'],
   ['Gainage', 'Tenir une position (planche) en serrant le ventre, sans bouger.'], ['Échauffement', '5 minutes pour préparer le cœur et les articulations : moins de blessures, plus de force.'], ['Ressenti (RPE)', 'Note de 1 à 10 de la difficulté : 5 = moyen, 8 = dur, 10 = impossible de faire plus.'],
   ['Superset', 'Deux exercices enchaînés sans repos, puis repos. Pour gagner du temps (plus tard !).'], ['Charge / kg', 'Le poids soulevé. Au poids du corps, on laisse vide.'], ['Endurance fondamentale', 'Courir ou pédaler assez lentement pour pouvoir parler : c’est la base de tout progrès en cardio.'], ['Courbatures', 'Petites douleurs musculaires 1 à 3 jours après l’effort : normales au début, elles diminuent vite.']];
 
@@ -67,8 +67,8 @@ const BADGES2 = [
   ['b_chal', '🏁', 'Défi du mois', 'Réussir un défi du mois', () => { const c = monthChallenge(); return [c.cur >= c.target ? 1 : (S.chalDone || 0), 1]; }, 'regul'],
   // force
   ['b_t1', '🧱', 'Une tonne', '1 000 kg soulevés au total', () => [Math.floor(tonnage()), 1000], 'force'], ['b_t10', '🚚', 'Dix tonnes', '10 000 kg au total', () => [Math.floor(tonnage()), 10000], 'force'], ['b_t100', '🏗️', 'Cent tonnes', '100 000 kg au total', () => [Math.floor(tonnage()), 100000], 'force'],
-  ['b_pr50', '🎖️', 'Collectionneur', '50 records battus', () => [prCount(), 50], 'force'], ['b_bwsq', '🦵', 'Squat au poids du corps', 'Squat barre à votre poids', () => [Math.floor(bestKg('squat')), Math.max(40, Math.round(bodyKg() || 70))], 'force'],
-  ['b_bwdc', '🛡️', 'Développé au poids du corps', 'Développé couché à votre poids', () => [Math.floor(bestKg('dc')), Math.max(30, Math.round(bodyKg() || 70))], 'force'], ['b_2bw', '🐂', 'Deux fois mon poids', 'Soulevé de terre à 2 × votre poids', () => [Math.floor(bestKg('sdt')), Math.round(2 * (bodyKg() || 70))], 'force'],
+  ['b_pr50', '🎖️', 'Collectionneur', '50 records battus', () => [prCount(), 50], 'force'], ['b_bwsq', '🦵', 'Squat au poids du corps', 'Squat barre à ton poids', () => [Math.floor(bestKg('squat')), Math.max(40, Math.round(bodyKg() || 70))], 'force'],
+  ['b_bwdc', '🛡️', 'Développé au poids du corps', 'Développé couché à ton poids', () => [Math.floor(bestKg('dc')), Math.max(30, Math.round(bodyKg() || 70))], 'force'], ['b_2bw', '🐂', 'Deux fois mon poids', 'Soulevé de terre à 2 × ton poids', () => [Math.floor(bestKg('sdt')), Math.round(2 * (bodyKg() || 70))], 'force'],
   ['b_trac1', '🧗', 'Première traction', '1 traction complète', () => [bestReps(/^trac(?!assist|scap)/), 1], 'force'], ['b_trac10', '🦍', 'Dix tractions', '10 tractions d’affilée', () => [bestReps(/^trac(?!assist|scap)/), 10], 'force'], ['b_trac20', '🦅', 'Vingt tractions', '20 tractions d’affilée', () => [bestReps(/^trac(?!assist|scap)/), 20], 'force'],
   ['b_pomp1', '✋', 'Première pompe', 'Une pompe au sol', () => [bestReps(/^pompe$/), 1], 'force'], ['b_pomp20', '🤜', 'Vingt pompes', '20 pompes d’affilée', () => [bestReps(/^pompe$/), 20], 'force'], ['b_pomp50', '💥', 'Cinquante pompes', '50 pompes d’affilée', () => [bestReps(/^pompe$/), 50], 'force'],
   ['b_plank2', '🪵', 'Planche de bois', 'Gainage 2 min', () => [bestReps(/^gainage$/, 's'), 120], 'force'], ['b_plank5', '🗿', 'Statue', 'Gainage 5 min', () => [bestReps(/^gainage$/, 's'), 300], 'force'], ['b_elite', '🏆', 'Élite', 'Niveau Élite au test', () => [S.tests.some(t => t.level === 4) ? 1 : 0, 1], 'force'],
@@ -95,11 +95,11 @@ const RANKS = [
   { n: 'Recrue', xp: 0, ic: '🥾', c: ['#6b7280', '#9ca3af'], q: 'Tout commence ici.' },
   { n: 'Apprenti', xp: 400, ic: '🔨', c: ['#92400e', '#d97706'], q: 'Les bases sont posées.' },
   { n: 'Combattant', xp: 1200, ic: '🗡️', c: ['#64748b', '#e2e8f0'], q: 'La régularité devient une arme.' },
-  { n: 'Guerrier', xp: 2600, ic: '🛡️', c: ['#a16207', '#fde047'], q: 'Rien ne vous arrête.' },
-  { n: 'Vétéran', xp: 5000, ic: '⚔️', c: ['#047857', '#34d399'], q: 'L’expérience parle pour vous.' },
+  { n: 'Guerrier', xp: 2600, ic: '🛡️', c: ['#a16207', '#fde047'], q: 'Rien ne t’arrête.' },
+  { n: 'Vétéran', xp: 5000, ic: '⚔️', c: ['#047857', '#34d399'], q: 'L’expérience parle pour toi.' },
   { n: 'Champion', xp: 8500, ic: '🏆', c: ['#1d4ed8', '#60a5fa'], q: 'Une référence à la salle.' },
   { n: 'Élite', xp: 13500, ic: '💠', c: ['#6d28d9', '#c084fc'], q: 'Le haut du panier.' },
   { n: 'Maître', xp: 20000, ic: '🔥', c: ['#b91c1c', '#fb7185'], q: 'Discipline de fer.' },
   { n: 'Grand Maître', xp: 29000, ic: '🐉', c: ['#111827', '#f97316'], q: 'Une force rare.' },
-  { n: 'Légende', xp: 42000, ic: '👑', c: ['#db2777', '#22d3ee'], q: 'On parlera de vous.' }
+  { n: 'Légende', xp: 42000, ic: '👑', c: ['#db2777', '#22d3ee'], q: 'On parlera de toi.' }
 ];

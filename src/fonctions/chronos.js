@@ -12,9 +12,9 @@ function restAdvice(i, j, taken, planned) {
   let msg;
   if (other && !left) msg = `✅ Repos court (${taken} s) mais sans souci : le prochain exercice (${mvName(nx)}) fait travailler d’autres muscles. ${reste}`;
   else if (['poids', 'endurance', 'forme'].includes(S.profile.obj) && !(isPoly(m) && +((it.sets[0] || {}).kg) > 0 && drop > .15))
-    msg = drop > .2 ? `⚠️ Repos court (${taken} s) : bien pour la dépense, mais vos répétitions chutent${trend}. Prenez 15 à 30 s de plus pour garder des séries de qualité. ${reste}`
-      : `✅ Repos court (${taken} s) : c’est bon pour votre objectif ${O.n} (cœur plus sollicité, plus de calories), tant que vos répétitions tiennent${trend}. ${reste}`;
-  else msg = `⚠️ Repos court : ${taken} s au lieu d’environ ${restTxt(rx)}. En ${O.n}${isPoly(m) ? ' sur un gros exercice' : ''}, le muscle a besoin de ce temps pour refaire autant de répétitions à la même charge${drop > .1 ? ` : elles baissent déjà${trend}` : ''}. ${reste} Reprenez au moins ${restTxt(Math.round(rx * .8 / 15) * 15)} pour ne pas perdre en qualité.`;
+    msg = drop > .2 ? `⚠️ Repos court (${taken} s) : bien pour la dépense, mais tes répétitions chutent${trend}. Prends 15 à 30 s de plus pour garder des séries de qualité. ${reste}`
+      : `✅ Repos court (${taken} s) : c’est bon pour ton objectif ${O.n} (cœur plus sollicité, plus de calories), tant que tes répétitions tiennent${trend}. ${reste}`;
+  else msg = `⚠️ Repos court : ${taken} s au lieu d’environ ${restTxt(rx)}. En ${O.n}${isPoly(m) ? ' sur un gros exercice' : ''}, le muscle a besoin de ce temps pour refaire autant de répétitions à la même charge${drop > .1 ? ` : elles baissent déjà${trend}` : ''}. ${reste} Reprends au moins ${restTxt(Math.round(rx * .8 / 15) * 15)} pour ne pas perdre en qualité.`;
   toast(msg, 7000);
 }
 function restSkip() { const r = rest; if (!r) return; const taken = Math.max(0, Math.round((Date.now() - r.start) / 1000)); restStop(); if (r.i != null) restAdvice(r.i, r.j, taken, r.tot); }
@@ -22,7 +22,7 @@ function restSkip() { const r = rest; if (!r) return; const taken = Math.max(0, 
 function restCheckLong(i, j) {
   if (!L || L.longWarn) return; const it = L.items[i], z = it.sets[j], prev = Math.max(0, ...L.items.flatMap(x => x.sets.filter(q => q.done && q.t && q !== z).map(q => q.t))); if (!prev) return;
   const rx = it.rx0 || it.rest || 90, taken = Math.round((Date.now() - prev) / 1000 - workSec(z));
-  if (taken > Math.max(240, rx * 2.5)) { L.longWarn = 1; toast(`⏳ Repos long (${restTxt(Math.round(taken / 15) * 15)}) : les muscles refroidissent et la séance s’allonge. Pour votre objectif, ${restTxt(rx)} suffisent ; gardez votre téléphone pour le chrono 😉`, 6000); }
+  if (taken > Math.max(240, rx * 2.5)) { L.longWarn = 1; toast(`⏳ Repos long (${restTxt(Math.round(taken / 15) * 15)}) : les muscles refroidissent et la séance s’allonge. Pour ton objectif, ${restTxt(rx)} suffisent ; garde ton téléphone pour le chrono 😉`, 6000); }
 }
 function quickTimer(sec) {
   sheet(`<h2>⏱ Chrono de repos</h2><div class="bigclock" id="qtC">${mmss(sec || 90)}</div><div class="grid3">${[60, 90, 120, 180, 240, 300].map(s => `<button class="btn" onclick="quickTimerGo(${s})">${restTxt(s)}</button>`).join('')}</div><p class="mu tiny" style="text-align:center;margin-top:10px">Bip à 3 s de la fin, l’écran reste allumé.</p>`);
@@ -80,7 +80,7 @@ function guideEnd(done) {
 // courir / marcher guidé à la voix (programme débutant)
 function guideWalkRun(c, m, k) { const g = { id: 'wr', n: `${k} × ${c} min course${m ? ' / ' + m + ' min marche' : ''}`, ic: '🏃‍♀️', sp: 'course', w: c * 60, r: m * 60, k, wu: 300, cd: 300 }; GUIDES.push(g); guideStart('wr'); GUIDES.pop(); }
 // cardio guidé : prévenir si les genoux / chevilles sont à ménager
-function guideRisk(g) { if (!S.health || !S.health.done) return ''; const pz = [...prudZones(), ...strictZones()].filter(z => ['genou', 'cheville', 'hanche'].includes(z)); return (g.sp === 'course' || g.sp === 'hiit') && pz.length ? `${pz.map(z => ZONES[z]).join(', ')} à ménager : préférez le vélo ou le rameur, sans sauts.` : medHigh() ? 'Effort intense : uniquement avec l’accord de votre médecin.' : ''; }
+function guideRisk(g) { if (!S.health || !S.health.done) return ''; const pz = [...prudZones(), ...strictZones()].filter(z => ['genou', 'cheville', 'hanche'].includes(z)); return (g.sp === 'course' || g.sp === 'hiit') && pz.length ? `${pz.map(z => ZONES[z]).join(', ')} à ménager : préfère le vélo ou le rameur, sans sauts.` : medHigh() ? 'Effort intense : uniquement avec l’accord de ton médecin.' : ''; }
 function tempoParse(t) { const c = tempoCode(t); if (!c) return null; return c.split('-').map(x => x === 'X' ? .6 : +x); }
 function tempoLabel(t, long) {
   const p = tempoParse(t), c = tempoCode(t); if (!p) return '';
@@ -98,7 +98,7 @@ function tempoSet(i) {
   sheet(`<h2>🎵 Tempo · ${esc(mvName(it))}</h2><p class="mu small">4 chiffres : <b>descente</b> · <b>pause en bas</b> · <b>montée</b> · <b>pause en haut</b> (X = explosive). Ex. 3-1-1-0 : 3 s pour descendre, 1 s arrêté en bas, 1 s pour remonter.</p>
     <div class="chips" style="flex-wrap:wrap;margin:8px 0">${TEMPO_PRESETS.map(t => `<button class="chip ${tempoCode(it.tempo) === t ? 'on' : ''}" onclick="tempoPick(${i},'${t}')">${t}</button>`).join('')}<button class="chip" onclick="tempoPick(${i},'')">Aucun</button></div>
     <button class="btn sm ghost" onclick="tempoHelp(tempoCode($('#tpC').value)||'${tempoCode(it.tempo) || '3-1-1-0'}')">▶ Voir l’animation du tempo</button>
-    <label class="f">Ou le vôtre<input class="in" id="tpC" placeholder="3-1-2-0" value="${esc(tempoCode(it.tempo))}"></label><button class="btn pri w" onclick="tempoPick(${i},$('#tpC').value.trim())">Valider</button>
+    <label class="f">Ou le tien<input class="in" id="tpC" placeholder="3-1-2-0" value="${esc(tempoCode(it.tempo))}"></label><button class="btn pri w" onclick="tempoPick(${i},$('#tpC').value.trim())">Valider</button>
     <p class="mu tiny" style="margin-top:8px">💡 Descente lente (3-4 s) et pauses : contrôle, tendons, technique. Montée explosive (X) : force et vitesse. Au-delà de 10 s par répétition, le muscle progresse moins.</p>`);
 }
 function tempoPick(i, t) { const it = L.items[i]; if (t && !tempoCode(t)) return toast('Format : 4 chiffres séparés par des tirets, ex. 3-1-1-0'); if (t) it.tempo = tempoCode(t); else delete it.tempo; closeSheet(); renderLive(); livePersist(); }
@@ -131,7 +131,7 @@ function ctCard() {
   const c = L.ctCfg || (L.ctCfg = { k: 1, w: 20, r: 0, spm: u.d }), done = L.cardio || [];
   if (CT) return `<div class="card" id="ctBox" style="margin-bottom:12px;border-color:rgba(45,212,191,.5)">${ctInner()}</div>`;
   const num = (id, lab, v, st) => `<label class="f" style="margin:0">${lab}<input class="in" id="${id}" type="number" inputmode="decimal" step="${st || 1}" value="${v}"></label>`;
-  return `<div class="card" style="margin-bottom:12px"><b>⏳ Minuteur inversé</b><div class="mu tiny" style="margin:2px 0 8px">Réglez la durée, le nombre de répétitions et votre rythme par minute : la voix et un bip vous guident.</div>
+  return `<div class="card" style="margin-bottom:12px"><b>⏳ Minuteur inversé</b><div class="mu tiny" style="margin:2px 0 8px">Règle la durée, le nombre de répétitions et ton rythme par minute : la voix et un bip te guident.</div>
     <div class="grid2">${num('ctK', 'Répétitions (×)', c.k)}${num('ctS', (c.r && c.k > 1 ? 'Effort · ' : '') + u.r.replace(/ \(.*/, '') + ' visé', c.spm)}${c.r && c.k > 1 ? num('ctS2', 'Récup · ' + u.r.replace(/ \(.*/, '') + ' visé', c.spmR ?? Math.max(u.lo, Math.round((c.spm || u.d) * .78))) : ''}
       <label class="f" style="margin:0">Durée de chaque<button class="in dur-b" style="width:100%" onclick="ctDur('w')">${mmss(Math.round(c.w * 60))}</button><input type="hidden" id="ctW" value="${c.w}"></label>
       <label class="f" style="margin:0">Récup entre<button class="in dur-b" style="width:100%" onclick="ctDur('r')">${c.r ? mmss(Math.round(c.r * 60)) : 'aucune'}</button><input type="hidden" id="ctR" value="${c.r}"></label></div>
@@ -181,7 +181,7 @@ function ctPause() { if (!CT) return; tmToggle(CT); renderLive(); }
 function ctStop(done) {
   if (!CT) return; clearInterval(CT.iv); cadOff(); const c = CT, workDone = c.ph.slice(0, done ? c.ph.length : c.i).filter(p => p[0] === 'w').reduce((a, p) => a + p[1], 0) + (!done && c.ph[c.i] && c.ph[c.i][0] === 'w' ? c.ph[c.i][1] - Math.max(0, (c.end - Date.now()) / 1000) : 0);
   CT = null; if (L && workDone >= 20) { L.cardio = L.cardio || []; L.cardio.push({ k: c.k, w: c.w, r: c.r, spm: c.spm || null, spmR: c.spmR || null, cnt: c.spm ? Math.round(c.spm * workDone / 60) : null, sec: Math.round(workDone), full: !!done }); }
-  if (done) { say('Terminé, bravo !'); beep(990, 450); confetti(60); toast(`⏳ Terminé${c.spm ? ` · ≈ ${Math.round(c.spm * workDone / 60)} ${c.u.w} : corrigez si votre écran affiche autre chose` : ''}`, 4000); }
+  if (done) { say('Terminé, bravo !'); beep(990, 450); confetti(60); toast(`⏳ Terminé${c.spm ? ` · ≈ ${Math.round(c.spm * workDone / 60)} ${c.u.w} : corrige si ton écran affiche autre chose` : ''}`, 4000); }
   if (L) renderLive();
 }
 // ---------- affichage dans le détail d’une séance ----------
@@ -199,7 +199,7 @@ function abdosSheet() {
   sheet(`<h2>🔥 Abdos en 8 minutes — guidé</h2><p class="mu small">Les 8 exercices de la vidéo « Abdos en 8 minutes, niveau 1 » (P4P), 30 répétitions chacun, avec 30 s de pause tous les 2 exercices. L’appli compte les répétitions au bon rythme, à la voix et au bip.</p>
     <div class="card">${ABS8.map((x, q) => `<div class="row" style="gap:10px;margin:6px 0">${mvImg(x.mv, 'thumb')}<div style="flex:1"><b>${q + 1}. ${esc(x.n)}</b><div class="mu tiny">30 répétitions${x.rest ? ' · puis 30 s de pause' : ''}</div></div></div>`).join('')}</div>
     <label class="f">Rythme</label><div class="row" style="gap:6px">${[[1.25, '🐢 Plus lent'], [1, '🎬 Comme la vidéo'], [0.85, '⚡ Plus rapide']].map(([v, l]) => `<button class="btn sm ${sp === v ? 'pri' : 'ghost'}" onclick="S.abs8Sp=${v};save();abdosSheet()">${l}</button>`).join('')}</div>
-    <p class="mu tiny" style="margin-top:6px">Durée ≈ ${Math.round(tot / 60)} min. Si une série est trop dure, faites une courte pause sans arrêter le minuteur : le compte continue.</p>
+    <p class="mu tiny" style="margin-top:6px">Durée ≈ ${Math.round(tot / 60)} min. Si une série est trop dure, fais une courte pause sans arrêter le minuteur : le compte continue.</p>
     <button class="btn pri w" style="margin-top:10px" onclick="abs8Go()">${ic('play')}C’est parti</button>
     <a class="btn ghost w" style="margin-top:8px" href="${ABS8_URL}" target="_blank" rel="noopener">▶️ Voir la vidéo d’origine (YouTube)</a>`);
 }
@@ -227,7 +227,7 @@ function abs8Draw() {
   el.innerHTML = `<div class="gtop"><button class="btn sm ghost" onclick="ask('Arrêter la séance ?').then(o=>{if(o){abs8End()}})">${ic('x')}</button><b>🔥 Abdos 8 min · ${q + 1}/8</b><span class="mu tiny">${mmss((Date.now() - AB.t0) / 1000)}</span></div>
     <div class="gph">${t === 'r' ? 'Pause' : esc(x.n)}</div>
     ${t === 'r' ? `<div class="gclock">${Math.ceil(r)}</div><div class="gnext">Ensuite : ${esc(nx.n)}</div><div style="display:flex;justify-content:center;transform:scale(1.8);margin:18px 0">${mvImg(nx.mv, 'thumb')}</div>`
-      : `<div style="display:flex;justify-content:center;transform:scale(1.8);margin:18px 0">${mvImg(x.mv, 'thumb')}</div>${t === 'w' ? `<div class="gclock">${AB.rep}<span style="font-size:.4em;opacity:.6"> / 30</span></div>` : `<div class="gclock">${Math.ceil(r)}</div><div class="gnext">Mettez-vous en place</div>`}<p class="mu small" style="padding:0 24px;text-align:center;margin:0">${esc(x.how)}</p>`}
+      : `<div style="display:flex;justify-content:center;transform:scale(1.8);margin:18px 0">${mvImg(x.mv, 'thumb')}</div>${t === 'w' ? `<div class="gclock">${AB.rep}<span style="font-size:.4em;opacity:.6"> / 30</span></div>` : `<div class="gclock">${Math.ceil(r)}</div><div class="gnext">Mets-toi en place</div>`}<p class="mu small" style="padding:0 24px;text-align:center;margin:0">${esc(x.how)}</p>`}
     <div class="pbar" style="margin:0 24px"><i style="width:${100 - r / d * 100}%"></i></div>
     <div class="row" style="justify-content:center;gap:6px">${ABS8.map((_, k) => `<span style="width:22px;height:6px;border-radius:3px;background:${k < q || (k === q && AB.done[k] != null) ? '#22c55e' : k === q ? '#f59e0b' : 'rgba(255,255,255,.18)'}"></span>`).join('')}</div>
     <div class="grid2" style="padding:0 24px"><button class="btn" onclick="abs8Pause()">${AB.pause ? ic('play') + 'Reprendre' : '⏸ Pause'}</button><button class="btn" onclick="abs8Next()">⏭ Passer</button></div>`;
@@ -266,7 +266,7 @@ function durPick(title, sec, cb, opt = {}) {
     <div class="grid4" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${B(-1200, '−20 min')}${B(-600, '−10 min')}${B(-300, '−5 min')}${B(-60, '−1 min')}${B(60, '+1 min')}${B(300, '+5 min')}${B(600, '+10 min')}${B(1200, '+20 min')}</div>
     <div class="grid2" style="margin-top:6px">${B(-15, '−15 s')}${B(15, '+15 s')}</div>
     <div class="chips" style="flex-wrap:wrap;gap:6px;margin-top:10px">${(opt.presets || [5, 10, 15, 20, 30, 40, 45, 60]).map(m => `<button class="chip" onclick="dpSet(${m * 60})">${m} min</button>`).join('')}</div>
-    <label class="f" style="margin-top:10px">Ou tapez la durée (ex. 25, 12:30, 90s)<input class="in" id="dpI" inputmode="text" placeholder="minutes ou mm:ss" onchange="dpTyped(this.value)"></label>
+    <label class="f" style="margin-top:10px">Ou tape la durée (ex. 25, 12:30, 90s)<input class="in" id="dpI" inputmode="text" placeholder="minutes ou mm:ss" onchange="dpTyped(this.value)"></label>
     <div class="grid2" style="margin-top:12px"><button class="btn" onclick="closeSheet()">Annuler</button><button class="btn ${opt.go ? '' : 'pri'}" onclick="dpOk()">Valider</button></div>
     ${opt.go ? `<button class="btn pri w" style="margin-top:8px;min-height:54px;font-size:17px" onclick="dpOk(1)">${ic('play')}${esc(opt.goLabel || 'Valider et démarrer')}</button>` : ''}`);
 }
@@ -320,13 +320,13 @@ function tempoSteps(code, k) { const p = tempoParse(code) || [3, 0, 1, 0]; retur
 function tempoHelp(code, i) {
   code = tempoCode(code || '3-1-1-0') || '3-1-1-0'; const p = tempoParse(code);
   sheet(`<h2>🎵 Comprendre le tempo ${code}</h2>
-    <p class="small" style="margin:4px 0 10px">Les 4 chiffres sont des <b>secondes</b>, dans l’ordre du mouvement. Regardez la charge bouger : c’est exactement le rythme à suivre.</p>
+    <p class="small" style="margin:4px 0 10px">Les 4 chiffres sont des <b>secondes</b>, dans l’ordre du mouvement. Regarde la charge bouger : c’est exactement le rythme à suivre.</p>
     <div class="met-demo"><div class="met-track"><div class="met-ball" id="demoBall"></div><span class="met-lbl top">haut</span><span class="met-lbl bot">bas</span></div>
       <div style="flex:1"><div class="met-ph" id="demoPh" style="font-size:22px">—</div><div class="mu small" id="demoSub"></div><div id="demoSteps">${tempoSteps(code, -1)}</div></div></div>
     <div class="card" style="margin-top:10px;font-size:14px;line-height:1.55">
-      <b>1er chiffre : ${p[0] === .6 ? 'X' : p[0] + ' s'} de descente</b> (ou de retour) : vous freinez la charge. C’est la phase qui travaille le plus les tendons.<br>
+      <b>1er chiffre : ${p[0] === .6 ? 'X' : p[0] + ' s'} de descente</b> (ou de retour) : tu freines la charge. C’est la phase qui travaille le plus les tendons.<br>
       <b>2e : ${p[1]} s de pause en bas</b>, en position étirée, sans rebondir.<br>
-      <b>3e : ${p[2] === .6 ? 'X = montée explosive' : p[2] + ' s de montée'}</b> : vous poussez ou tirez${p[2] === .6 ? ' le plus vite possible, en restant propre' : ''}.<br>
+      <b>3e : ${p[2] === .6 ? 'X = montée explosive' : p[2] + ' s de montée'}</b> : tu pousses ou tire${p[2] === .6 ? ' le plus vite possible, en restant propre' : ''}.<br>
       <b>4e : ${p[3]} s de pause en haut</b>${p[3] ? '' : ' : on enchaîne directement'}.<br>
       <span class="mu">Exemple au squat : ${p[0] === .6 ? 'descente rapide' : p[0] + ' s pour descendre'}, ${p[1] ? p[1] + ' s immobile en bas, ' : ''}${p[2] === .6 ? 'remontée explosive' : p[2] + ' s pour remonter'}${p[3] ? ', ' + p[3] + ' s en haut' : ''}.</span></div>
     <div class="tip" style="margin-top:8px">🔊 Pendant la série, avec ▶ Métronome : un son <b>grave</b> lance la descente, un son <b>aigu</b> la montée, un petit tic marque chaque seconde, et la voix compte les répétitions.</div>
@@ -344,10 +344,10 @@ function tempoGo(i, seen) {
   const d = document.createElement('div'); d.id = 'metBar'; d.className = 'met-bar';
   d.innerHTML = `<div class="met-top"><b>${esc(mvName(it))}</b><span>Série ${j + 1} · ${reps} répétitions · tempo ${code}</span></div>
     <div class="met-main"><div class="met-track big"><div class="met-ball" id="metBall"></div><span class="met-lbl top">haut</span><span class="met-lbl bot">bas</span></div>
-      <div class="met-info"><div class="met-ph" id="metPh">Placez-vous</div><div class="met-sec" id="metSec">3</div><div class="met-rep" id="metN">Départ dans…</div></div></div>
+      <div class="met-info"><div class="met-ph" id="metPh">Place-toi</div><div class="met-sec" id="metSec">3</div><div class="met-rep" id="metN">Départ dans…</div></div></div>
     <div id="metSteps">${tempoSteps(code, -1)}</div><div class="pbar" style="margin:12px 0"><i id="metP" style="width:0%"></i></div>
     <div class="grid3"><button class="btn" onclick="metMute()" id="metM">${S.metVoice === false ? '🔇 Voix coupée' : '🔊 Voix'}</button><button class="btn" onclick="const k=MET.i;metStop();tempoHelp('${code}',k)">❓ Le tempo</button><button class="btn" onclick="metStop()">✕ Arrêter</button></div>`;
-  document.body.appendChild(d); if (S.metVoice !== false && S.voice !== false) say('Placez-vous. Trois, deux, un.');
+  document.body.appendChild(d); if (S.metVoice !== false && S.voice !== false) say('Place-toi. Trois, deux, un.');
   MET.iv = setInterval(metTick, 40);
 }
 function metMute() { S.metVoice = S.metVoice === false ? true : false; save(); const b = $('#metM'); if (b) b.textContent = S.metVoice === false ? '🔇 Voix coupée' : '🔊 Voix'; }
@@ -397,9 +397,9 @@ function timerResume() {
   if (t.k === 'ct') { CT = o; ctNext(); CT.iv = setInterval(ctTick, 250); }
   else if (t.k === 'ab') { AB = o; abs8Next(); AB.iv = setInterval(abs8Tick, 100); }
   else { GD = o; guideNext(); GD.iv = setInterval(guideTick, 250); }
-  o.end = Date.now() + t.rem; o.left = t.rem; o.pause = true; TM_LIVE = true; // repris en pause : appuyez sur lecture quand vous êtes prêt
+  o.end = Date.now() + t.rem; o.left = t.rem; o.pause = true; TM_LIVE = true; // repris en pause : appuie sur lecture quand tu es prêt
   if (t.k === 'ct') renderLive(); else if (t.k === 'ab') abs8Draw(); else guideDraw();
-  toast('⏯ Repris en pause : appuyez sur ▶ quand vous êtes prêt', 3500);
+  toast('⏯ Repris en pause : appuie sur ▶ quand tu es prêt', 3500);
 }
 function ffNow() {
   const now = Date.now(), r = (end, k) => ({ rem: (end - now) / 1000, k });
@@ -466,6 +466,6 @@ function restDone() { const d = rest && rest.done; restStop(); if (d) d(); }
 function restStop() { if (rest) clearInterval(rest.t); rest = null; const b = $('#restbar'); if (b) b.remove(); }
 function countdown(sec, label, done) {
   restStop(); let r = sec; const b = document.createElement('div'); b.className = 'restbar'; b.id = 'restbar'; b.style.background = '#1a1530'; b.style.borderColor = 'rgba(129,140,248,.6)';
-  b.innerHTML = `<span class="big" id="restT" style="color:#a5b4fc">${mmss(r)}</span><div style="flex:1"><b>${esc(label)}</b><div class="mu tiny">C’est parti, tenez bon !</div></div><button class="btn sm" onclick="restDone()">Fini</button>`;
+  b.innerHTML = `<span class="big" id="restT" style="color:#a5b4fc">${mmss(r)}</span><div style="flex:1"><b>${esc(label)}</b><div class="mu tiny">C’est parti, tiens bon !</div></div><button class="btn sm" onclick="restDone()">Fini</button>`;
   document.body.appendChild(b); beep(880, 150); say(label + ', ' + sayDur(sec)); rest = { done, end: Date.now() + sec * 1000, hold: 1, t: setInterval(() => { r--; if (r === 10 && sec > 20) say('Dix secondes'); const t = $('#restT'); if (t) t.textContent = mmss(Math.max(0, r)); if (r === 3 || r === 2 || r === 1) beep(660, 100); if (r <= 0) { beep(990, 450); say('Terminé'); restDone(); } }, 1000) };
 }

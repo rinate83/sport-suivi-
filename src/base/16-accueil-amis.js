@@ -1,11 +1,11 @@
 // =====================================================================
 // Bogatyr v7.0
-//  • Positionnement : « Le coach qui s’adapte à votre corps, blessures comprises. » + page de présentation
+//  • Positionnement : « Le coach qui s’adapte à ton corps, blessures comprises. » + page de présentation
 //  • Classements : groupes d’amis (code d’invitation) et classement général facultatif, fondés sur la régularité
 //  • Mode coach : un coach invite ses clients ; le client choisit ce qu’il partage, chiffré de bout en bout
 // =====================================================================
-const SLOGAN = 'Le coach qui s’adapte à votre corps, blessures comprises.';
-const SUB = 'Programmes, test de capacités et rééducation, sans compte et sans pub. Vos données restent à vous.';
+const SLOGAN = 'Le coach qui s’adapte à ton corps, blessures comprises.';
+const SUB = 'Programmes, test de capacités et rééducation, sans compte et sans pub. Tes données restent à toi.';
 
 const nExFmt = n => Math.floor(n / 50) * 50 + '+';
 

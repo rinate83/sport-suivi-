@@ -48,14 +48,14 @@ function parseLog(txt, depth = 0) {
 }
 function quickLog() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  sheet(`<h2>🎙️ Raconter sa séance</h2><p class="mu small" style="line-height:1.5">Parlez naturellement, par exemple :<br>« squat quatre séries de huit à 80 kilos, pompes trois fois quinze, gainage trois fois 45 secondes »<br>« j’ai couru huit kilomètres en quarante-cinq minutes »</p>
+  sheet(`<h2>🎙️ Raconter sa séance</h2><p class="mu small" style="line-height:1.5">Parle naturellement, par exemple :<br>« squat quatre séries de huit à 80 kilos, pompes trois fois quinze, gainage trois fois 45 secondes »<br>« j’ai couru huit kilomètres en quarante-cinq minutes »</p>
     ${SR ? `<button class="btn pri w" id="qlMic" style="margin-top:10px;font-size:17px;padding:14px" onclick="qlListen()">🎤 Appuyer et parler</button>` : ''}
-    <div id="qlHint" class="mu small" style="margin:8px 2px;line-height:1.5">${SR ? '' : '🎤 Touchez la zone de texte, puis la touche <b>micro du clavier</b> (en bas) et parlez.'}</div>
+    <div id="qlHint" class="mu small" style="margin:8px 2px;line-height:1.5">${SR ? '' : '🎤 Touche la zone de texte, puis la touche <b>micro du clavier</b> (en bas) et parle.'}</div>
     <textarea class="in" id="qlT" rows="4" placeholder="Ce que j’ai fait aujourd’hui…" oninput="clearTimeout(window.qlTo);window.qlTo=setTimeout(()=>qlParse(true),500)"></textarea>
     <button class="btn w" style="margin-top:8px" onclick="qlParse()">Analyser</button>
     <div id="qlOut" style="margin-top:12px"></div>`);
 }
-function qlKeyboard(msg) { const h = $('#qlHint'), t = $('#qlT'); if (h) h.innerHTML = `${msg ? msg + '<br>' : ''}🎤 Utilisez plutôt la <b>dictée du clavier</b> : touchez la zone de texte, puis la touche micro en bas du clavier.`; if (t) t.focus(); const b = $('#qlMic'); if (b) b.style.display = 'none'; }
+function qlKeyboard(msg) { const h = $('#qlHint'), t = $('#qlT'); if (h) h.innerHTML = `${msg ? msg + '<br>' : ''}🎤 Utilise plutôt la <b>dictée du clavier</b> : touche la zone de texte, puis la touche micro en bas du clavier.`; if (t) t.focus(); const b = $('#qlMic'); if (b) b.style.display = 'none'; }
 function qlListen() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, b = $('#qlMic');
   if (QLR) { try { QLR.stop(); } catch (e) {} return; }
@@ -65,11 +65,11 @@ function qlListen() {
   const base = ($('#qlT').value || '').trim(); let heard = false;
   r.onresult = e => { const all = [...e.results].map(x => x[0].transcript.trim()).filter(Boolean).join(' '); heard = true; /* texte reconstruit à chaque fois : Safari renvoie parfois les mêmes résultats */ const t = $('#qlT'); if (t) t.value = ((base ? base + ' ' : '') + all).trim(); clearTimeout(window.qlTo); window.qlTo = setTimeout(() => qlParse(true), 400); };
   r.onerror = e => { const c = e && e.error; QLR = null; if (b) { b.textContent = '🎤 Appuyer et parler'; b.classList.remove('rec'); }
-    if (c === 'no-speech') return toast('Je n’ai rien entendu : réessayez en parlant près du téléphone');
+    if (c === 'no-speech') return toast('Je n’ai rien entendu : réessaie en parlant près du téléphone');
     if (c === 'aborted') return;
     qlKeyboard(c === 'not-allowed' ? 'Le micro est refusé pour l’appli (Réglages › Safari › Microphone).' : c === 'service-not-allowed' ? 'Sur iPhone, la dictée intégrée ne marche pas toujours depuis l’écran d’accueil.' : c === 'network' ? 'La dictée de l’appli a besoin d’Internet.' : 'La dictée de l’appli a échoué.'); };
   r.onend = () => { QLR = null; clearTimeout(window.qlStop); if (b) { b.textContent = '🎤 Appuyer et parler'; b.classList.remove('rec'); } if (heard && ($('#qlT').value || '').trim()) qlParse(); };
-  try { r.start(); if (b) { b.textContent = '⏹ J’écoute… touchez pour finir'; b.classList.add('rec'); } window.qlStop = setTimeout(() => { try { r.stop(); } catch (e) {} }, 90000); }
+  try { r.start(); if (b) { b.textContent = '⏹ J’écoute… touche pour finir'; b.classList.add('rec'); } window.qlStop = setTimeout(() => { try { r.stop(); } catch (e) {} }, 90000); }
   catch (e) { QLR = null; qlKeyboard('La dictée de l’appli n’a pas pu démarrer.'); }
 }
 async function qlParse(quiet) {
@@ -86,11 +86,11 @@ async function qlParse(quiet) {
       s = { id: uid(), date: today(), sport: sp, nom: SPORTS[sp].nom, dur: clamp(+j.duree_min || 30, 1, 600), rpe: 7, notes: txt.slice(0, 200) }; if (items.length) s.items = items; if (+j.distance && SPORTS[sp].dist) s.dist = +j.distance;
     } catch (e) { s = null; }
   }
-  if (!s) { out.innerHTML = '<div class="tip">🤔 Je n’ai pas reconnu d’exercice. Essayez « squat 3 séries de 10 » ou « course 5 km en 30 minutes ».</div>'; return; }
+  if (!s) { out.innerHTML = '<div class="tip">🤔 Je n’ai pas reconnu d’exercice. Essaie « squat 3 séries de 10 » ou « course 5 km en 30 minutes ».</div>'; return; }
   window.QL = s;
   out.innerHTML = `<div class="kpi"><b>${SPORTS[s.sport].ic} ${esc(s.nom)}</b><div class="mu small">${s.dur} min${s.dist ? ' · ' + s.dist + ' ' + SPORTS[s.sport].dist : ''}</div>
     ${s.items ? `<div class="spl">${s.items.map(it => `<div class="spi">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${it.sets.length} × ${it.sets[0].sec ? it.sets[0].sec + ' s' : it.sets[0].reps}${it.sets[0].kg ? ' à ' + String(it.sets[0].kg).replace('.', ',') + ' kg' : ''}</small></span></div>`).join('')}</div>` : ''}</div>
-    <p class="mu tiny" style="margin:8px 2px 0">Une erreur ? Corrigez le texte au-dessus : l’aperçu se met à jour. Vous pourrez aussi modifier la séance après l’enregistrement.</p>
+    <p class="mu tiny" style="margin:8px 2px 0">Une erreur ? Corrige le texte au-dessus : l’aperçu se met à jour. Tu pourras aussi modifier la séance après l’enregistrement.</p>
     ${s.also ? `<div class="kpi" style="margin-top:8px"><b>＋ ${SPORTS[s.also.sport].ic} ${esc(s.also.nom)}</b><div class="mu small">${s.also.dur} min${s.also.dist ? ' · ' + frDec(s.also.dist) + ' ' + SPORTS[s.also.sport].dist : ''}</div></div>` : ''}
     <button class="btn pri w" style="margin-top:10px" onclick="closeSheet();const a=QL.also;delete QL.also;if(a)addSession(a);addSession(QL)">${ic('check')}Enregistrer${s.also ? ' les 2 séances' : ''}</button>`;
 }
@@ -103,20 +103,20 @@ function logForm(k, date) {
     <label class="f">Ressenti de l'effort : <b id="lfRv">6</b>/10<input type="range" min="1" max="10" value="6" id="lfR" oninput="$('#lfRv').textContent=this.value"></label>
     <label class="f">Notes<textarea class="in" id="lfNo" placeholder="Météo, sensations, douleurs…"></textarea></label>
     <button class="btn pri w" style="margin-top:14px" onclick="lfSave()">${ic('check')}Enregistrer</button>
-    <p class="mu tiny" style="text-align:center;margin-top:8px">Pour la musculation, utilisez plutôt « Démarrer » : séries, charges et repos sont suivis.</p>`);
+    <p class="mu tiny" style="text-align:center;margin-top:8px">Pour la musculation, utilise plutôt « Démarrer » : séries, charges et repos sont suivis.</p>`);
   lfFields();
 }
 function lfFields() {
   const sp = SPORTS[$('#lfS').value];
   const subs = sp.sub ? `<div class="chips" style="margin:4px 0 6px">${sp.sub.map(n => `<button type="button" class="chip" onclick="$('#lfN').value='${esc(n)}';document.querySelectorAll('#lfX .chip').forEach(c=>c.classList.toggle('on',c===this))">${esc(n)}</button>`).join('')}</div>` : '';
-  $('#lfX').innerHTML = subs + ($('#lfS').value === 'ergo' ? '<label class="f">Temps exact (min:s) — pour vos records<input class="in" id="lfSec" inputmode="decimal" placeholder="7:45"></label>' : '') + (sp.dist ? `<div class="grid2"><label class="f">Distance (${sp.dist})<input class="in" type="number" step="${sp.dist === 'm' ? 25 : 0.01}" inputmode="decimal" id="lfDi" placeholder="${sp.dist === 'm' ? 1500 : 10}"></label>${sp.deniv ? '<label class="f">Dénivelé + (m)<input class="in" type="number" inputmode="numeric" id="lfDe" placeholder="0"></label>' : '<span></span>'}</div>` : '');
+  $('#lfX').innerHTML = subs + ($('#lfS').value === 'ergo' ? '<label class="f">Temps exact (min:s) — pour tes records<input class="in" id="lfSec" inputmode="decimal" placeholder="7:45"></label>' : '') + (sp.dist ? `<div class="grid2"><label class="f">Distance (${sp.dist})<input class="in" type="number" step="${sp.dist === 'm' ? 25 : 0.01}" inputmode="decimal" id="lfDi" placeholder="${sp.dist === 'm' ? 1500 : 10}"></label>${sp.deniv ? '<label class="f">Dénivelé + (m)<input class="in" type="number" inputmode="numeric" id="lfDe" placeholder="0"></label>' : '<span></span>'}</div>` : '');
 }
 function lfSave() {
   const n = v => +String(v || '').replace(',', '.') || 0, sport = $('#lfS').value, dur = Math.round(n($('#lfT').value)), dist = $('#lfDi') ? n($('#lfDi').value) : 0, dt = $('#lfD').value || today();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dt) || dt > today() || dt < '2000-01-01') return toast('Date invalide (pas dans le futur)');
   if (dur < 0 || dur > 900) return toast('Durée entre 1 et 900 min');
   if (dist < 0 || dist > (SPORTS[sport].dist === 'm' ? 100000 : 1000)) return toast('Distance invalide');
-  if (!dur && !dist && !($('#lfSec') && $('#lfSec').value)) return toast('Indiquez au moins une durée ou une distance');
+  if (!dur && !dist && !($('#lfSec') && $('#lfSec').value)) return toast('Indique au moins une durée ou une distance');
   const s = { id: uid(), date: dt, sport, nom: $('#lfN').value.trim() || SPORTS[sport].nom, dur, rpe: +$('#lfR').value, notes: $('#lfNo').value.trim() };
   if (dist) s.dist = dist; if ($('#lfDe') && +$('#lfDe').value) s.deniv = +$('#lfDe').value;
   const ex = $('#lfSec') && ivParse($('#lfSec').value, 'course'); if (ex) { s.sec = ex; if (!dur) s.dur = Math.max(1, Math.round(ex / 60)); }

@@ -58,7 +58,7 @@ var mgIdx = null;
 // ---- forme du jour : sommeil, énergie, courbatures, stress (1 à 5)
 var READY_Q = [['sleep', '😴', 'Sommeil', ['Très mauvais', 'Mauvais', 'Moyen', 'Bon', 'Excellent']], ['energy', '⚡', 'Énergie', ['À plat', 'Faible', 'Moyenne', 'Bonne', 'Au top']],
   ['sore', '🦵', 'Courbatures', ['Très fortes', 'Fortes', 'Légères', 'Quasi rien', 'Aucune']], ['stress', '🧠', 'Stress', ['Très élevé', 'Élevé', 'Moyen', 'Faible', 'Zen']]];
-var MODE = { go: ['🟢', 'En forme', 'Séance normale : vous pouvez viser les progressions proposées.'], light: ['🟠', 'Forme moyenne', 'Séance allégée conseillée : version express, une série de moins, sans chercher de record.'], rest: ['🔴', 'Fatigue', 'Récupération conseillée : mobilité douce ou marche, et reportez la séance intense.'] };
+var MODE = { go: ['🟢', 'En forme', 'Séance normale : tu peux viser les progressions proposées.'], light: ['🟠', 'Forme moyenne', 'Séance allégée conseillée : version express, une série de moins, sans chercher de record.'], rest: ['🔴', 'Fatigue', 'Récupération conseillée : mobilité douce ou marche, et reporte la séance intense.'] };
 // ---- charge d'entraînement : effort ressenti × durée (méthode « session-RPE »)
 const sLoad = x => (+x.dur || 0) * (+x.rpe || 5) * intensF(x); // séries à l'échec et dégressives : charge un peu plus lourde
 // ---- IA : Google Gemini (clé gratuite) ou fournisseur compatible OpenAI (Groq, OpenRouter, Mistral…)
@@ -87,7 +87,7 @@ const needBackup = () => S.sessions.length >= 5 && daysSince(S.lastBackup) > 14;
 var PH = { fondation: ['🧱', 'Fondation', 'Construire la base : technique et volume modéré.'], construction: ['📈', 'Construction', 'Le volume et les charges progressent.'],
   allegee: ['🌙', 'Semaine allégée', 'Une série de moins pour assimiler le travail (récupération planifiée toutes les 4 semaines).'],
   intensif: ['🔥', 'Intensification', 'Moins de répétitions, charges plus lourdes : qualité maximale.'], affutage: ['🎯', 'Affûtage', 'Volume réduit d’environ 40 % en gardant l’intensité, pour arriver frais le jour J.'],
-  recup: ['🛌', 'Récupération', 'Semaine légère après l’objectif : bougez sans forcer.'] };
+  recup: ['🛌', 'Récupération', 'Semaine légère après l’objectif : bouge sans forcer.'] };
 
 // ===================== DOULEURS : retrait automatique des exercices =====================
 var ZONES = { cou: 'Cou', epaule: 'Épaule', coude: 'Coude', poignet: 'Poignet / main', dos: 'Bas du dos', hanche: 'Hanche / aine', genou: 'Genou', cheville: 'Cheville / pied' };

@@ -27,11 +27,11 @@ function runPerfHtml() {
   const p = perf(), est = vmaFromRuns(), vma = p.vma || Math.round(est * 10) / 10, P = { ...p, vma }, al = rampAlert('course');
   let h = `${al ? `<div class="card" style="border-color:rgba(244,63,94,.5)">${al}</div>` : ''}
     <div class="card"><b>🏃 Mon profil de coureur</b><div class="grid3" style="margin-top:8px">${inpP('vma', 'VMA (km/h)', p.vma, est ? est.toFixed(1) : '15')}${inpP('fcmax', 'FC max', S.perf && S.perf.fcmax, 220 - (+S.profile.age || 30))}${inpP('fcrep', 'FC repos', p.fcrep, '55')}</div>
-    <p class="mu tiny" style="margin:2px 0 0;line-height:1.5">${p.vma ? 'VMA saisie.' : p.src === 'test' ? 'VMA de votre test Cooper.' : est ? `VMA estimée d’après votre meilleure course récente : ${est.toFixed(1)} km/h.` : 'Pas de VMA : faites le test Cooper ou un 6 min à fond, ou indiquez-la.'} La FC de repos (au réveil) rend les zones cardio plus justes (méthode de Karvonen).</p></div>`;
+    <p class="mu tiny" style="margin:2px 0 0;line-height:1.5">${p.vma ? 'VMA saisie.' : p.src === 'test' ? 'VMA de ton test Cooper.' : est ? `VMA estimée d’après ta meilleure course récente : ${est.toFixed(1)} km/h.` : 'Pas de VMA : fais le test Cooper ou un 6 min à fond, ou indique-la.'} La FC de repos (au réveil) rend les zones cardio plus justes (méthode de Karvonen).</p></div>`;
   if (vma) {
-    h += `<h3 class="sec">Vos zones d’entraînement</h3><div class="card"><table class="ztab"><tr><th>Zone</th><th>Allure</th><th>Pouls</th></tr>${runZones(P).map(([n, a, f], i) => `<tr><td><i class="zd z${i + 1}"></i>${n}</td><td>${a}</td><td>${f}</td></tr>`).join('')}</table>
-      <p class="mu tiny" style="margin:6px 0 0">80 % de vos sorties en Z1-Z2 (vous pouvez parler), 20 % en Z4-Z5 : c’est ce que font les meilleurs coureurs.</p></div>`;
-    h += `<h3 class="sec">Vos temps possibles aujourd’hui</h3><div class="card"><div class="grid2">${racePred(vma).map(([n, d, t]) => `<div class="kpi"><div class="l">${n}</div><div class="v" style="font-size:20px">${fmtT(t)}</div><div class="mu tiny">${pace(t / 60 / d)}/km</div></div>`).join('')}</div>
+    h += `<h3 class="sec">Tes zones d’entraînement</h3><div class="card"><table class="ztab"><tr><th>Zone</th><th>Allure</th><th>Pouls</th></tr>${runZones(P).map(([n, a, f], i) => `<tr><td><i class="zd z${i + 1}"></i>${n}</td><td>${a}</td><td>${f}</td></tr>`).join('')}</table>
+      <p class="mu tiny" style="margin:6px 0 0">80 % de tes sorties en Z1-Z2 (tu peux parler), 20 % en Z4-Z5 : c’est ce que font les meilleurs coureurs.</p></div>`;
+    h += `<h3 class="sec">Tes temps possibles aujourd’hui</h3><div class="card"><div class="grid2">${racePred(vma).map(([n, d, t]) => `<div class="kpi"><div class="l">${n}</div><div class="v" style="font-size:20px">${fmtT(t)}</div><div class="mu tiny">${pace(t / 60 / d)}/km</div></div>`).join('')}</div>
       <p class="mu tiny" style="margin:6px 0 0">Prédiction d’après la VMA ${String(vma).replace('.', ',')} km/h${vma >= 20 ? ' (profil élite : endurance de vitesse supérieure prise en compte)' : ''}. Pour le semi et le marathon, il faut l’entraînement spécifique (sorties longues) pour les atteindre.</p></div>`;
   }
   const W = weeklyKm('course');
@@ -44,8 +44,8 @@ function runPlanForm() {
   const c = S.runPlan || { dist: 10, weeks: 10, days: 4, goal: '' }, wk = Math.round(weeklyKm('course', 4).reduce((a, w) => a + w[1], 0) / 4);
   sheet(`<h2>📅 Mon plan course</h2><label class="f">Objectif</label><div class="seg">${Object.entries(RUN_GOAL).map(([d, g]) => `<button class="${+c.dist === +d ? 'on' : ''}" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on');window.__rd=${d}">${g[0]}</button>`).join('')}</div>
     <div class="grid2"><label class="f">Semaines<select class="in" id="rpW">${[6, 8, 10, 12, 14, 16, 18, 20].map(n => `<option ${+c.weeks === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="f">Sorties par semaine<select class="in" id="rpD">${[3, 4, 5, 6, 7].map(n => `<option ${+c.days === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
-    <label class="f">Temps visé (facultatif, ex. 45:00 ou 1:39:00)<input class="in" id="rpG" value="${esc(c.goal || '')}" placeholder="laisser vide = d’après votre VMA"></label>
-    <p class="mu tiny" style="line-height:1.5">Vous courez actuellement ≈ ${wk} km par semaine : le plan part de là et augmente de 10 % maximum par semaine. Coureurs confirmés et élites : 6 à 7 sorties, volume et séances adaptés (jusqu’à 16 × 400 m, sorties longues de 2 h 30).</p>
+    <label class="f">Temps visé (facultatif, ex. 45:00 ou 1:39:00)<input class="in" id="rpG" value="${esc(c.goal || '')}" placeholder="laisser vide = d’après ta VMA"></label>
+    <p class="mu tiny" style="line-height:1.5">Tu cours actuellement ≈ ${wk} km par semaine : le plan part de là et augmente de 10 % maximum par semaine. Coureurs confirmés et élites : 6 à 7 sorties, volume et séances adaptés (jusqu’à 16 × 400 m, sorties longues de 2 h 30).</p>
     <button class="btn pri w" onclick="runPlanSave()">${ic('check')}Construire mon plan</button>`); window.__rd = c.dist;
 }
 function runPlanSave() { S.runPlan = { dist: +window.__rd || 10, weeks: +$('#rpW').value, days: +$('#rpD').value, goal: $('#rpG').value.trim() }; runPlanInstall(); save(); closeSheet(); openProg('runplan'); }
@@ -59,26 +59,26 @@ function buildRunPlan(c) {
     const ph = w >= N - taper ? 'T' : w < N * .3 ? 'B' : w < N * .7 ? 'D' : 'S', dl = (w + 1) % 4 === 0 && ph !== 'T', prog = Math.min(1, w / Math.max(1, N - taper - 1));
     let vol = ph === 'T' ? peak * (w === N - 1 ? .45 : .7) : wk0 + (peak - wk0) * prog; if (dl) vol *= .8; vol = Math.round(vol);
     const longKm = Math.round(Math.min(longMax * (elite ? 1.15 : 1), Math.max(8, vol * (c.dist >= 40 ? .32 : .28))) * (ph === 'T' ? .6 : 1));
-    const E = (km, t) => ({ t: t || 'Endurance fondamentale', d: `${km} km en Z2 (${P(.7)} – ${P(.65)}/km), vous pouvez parler`, km });
+    const E = (km, t) => ({ t: t || 'Endurance fondamentale', d: `${km} km en Z2 (${P(.7)} – ${P(.65)}/km), tu peux parler`, km });
     const Q1 = ph === 'B' ? { t: 'Fartlek', d: `20 min Z2, puis ${rep(8, 12)} × (1 min vite à ${P(.95)}/km + 1 min trot), 10 min retour au calme`, km: 9 }
       : ph === 'D' ? { t: 'VMA courte', d: `20 min Z2 + gammes, ${rep(8 + Math.floor(w / 2), 12)} × 400 m à ${P(1)}/km (${fmtT(400 / (vma / 3.6))}), récup 1 min 30 trot, 10 min calme`, km: 10 }
       : ph === 'S' ? { t: 'Allure course', d: c.dist <= 5 ? `20 min Z2, 5 × 1000 m à ${RP}/km, récup 2 min, 10 min calme` : c.dist <= 10 ? `20 min Z2, 3 × 3 km à ${RP}/km, récup 3 min, 10 min calme` : c.dist <= 22 ? `20 min Z2, 3 × 5 km à ${RP}/km, récup 3 min` : `15 min Z2, 2 × 8 km à ${RP}/km, récup 5 min trot`, km: c.dist <= 10 ? 11 : 18 }
       : { t: 'Rappel d’allure', d: `15 min Z2, 4 × 1 km à ${RP}/km, récup 2 min : rester frais`, km: 8 };
     const Q2 = ph === 'B' ? { t: 'Côtes', d: `20 min Z2, ${rep(8, 12)} × 30 s en côte à fond, retour en trottinant, 10 min calme`, km: 8 }
       : { t: 'Seuil', d: `20 min Z2, ${ph === 'D' ? rep(3, 4) + ' × 8 min' : rep(2, 3) + ' × 15 min'} à ${P(.87)}/km (Z4), récup 2 min, 10 min calme`, km: 11 };
-    const LG = { t: 'Sortie longue', d: `${longKm} km en Z2${ph === 'S' && c.dist >= 20 ? `, dont les ${Math.round(longKm * .4)} derniers km à ${RP}/km` : ''}. Testez boisson et ravitaillement.`, km: longKm };
+    const LG = { t: 'Sortie longue', d: `${longKm} km en Z2${ph === 'S' && c.dist >= 20 ? `, dont les ${Math.round(longKm * .4)} derniers km à ${RP}/km` : ''}. Teste boisson et ravitaillement.`, km: longKm };
     let S0 = [Q1, E(Math.max(5, Math.round(vol * .15))), LG]; if (c.days >= 4) S0.splice(1, 0, E(Math.max(5, Math.round(vol * .14)), 'Footing')); if (c.days >= 5) S0.splice(2, 0, Q2);
     if (c.days >= 6) S0.push(E(Math.max(5, Math.round(vol * .1)), 'Footing récupération')); if (c.days >= 7) S0.push(E(Math.max(6, Math.round(vol * .1)), 'Footing + 6 lignes droites'));
-    if (ph === 'T' && w === N - 1) S0 = [E(5, 'Footing'), { t: 'Activation', d: `15 min Z2 + 3 × 1 min à ${RP}/km`, km: 6 }, { t: `🏁 ${gn}`, d: `Course ! Allure cible ${RP}/km${gT ? ' (' + c.goal + ')' : ''}. Partez prudemment le premier km.`, km: c.dist }];
+    if (ph === 'T' && w === N - 1) S0 = [E(5, 'Footing'), { t: 'Activation', d: `15 min Z2 + 3 × 1 min à ${RP}/km`, km: 6 }, { t: `🏁 ${gn}`, d: `Course ! Allure cible ${RP}/km${gT ? ' (' + c.goal + ')' : ''}. Pars prudemment le premier km.`, km: c.dist }];
     weeks.push(S0.slice(0, c.days).map((s, i) => ({ nom: `Sem. ${w + 1} · ${s.t}${dl ? ' (allégée)' : ''}`, sport: 'course', dist: s.km, key: `${w}-${i}`, week: w + 1, ph: dl ? 'D' : ph === 'S' ? 'F' : 'V',
       blocks: [{ t: s.t, d: s.d }, { t: 'Après', d: 'Étirements doux 5 min, hydratation.' }] })));
   }
   return { id: 'runplan', nom: `Plan ${planRunName(c)}`, obj: 'endurance', niv: elite ? 4 : 2, sem: N, freq: c.days, mat: 'aucun', ic: '🏃',
     desc: `${N} semaines vers ${gn}${gT ? ' en ' + c.goal : ''} : base aérobie, développement (VMA, seuil), travail spécifique à ${RP}/km puis affûtage. Volume de ≈ ${Math.round(wk0)} à ${Math.round(peak)} km/semaine, semaine allégée toutes les 4 semaines.`,
-    prog: 'Respectez les allures : la plupart des sorties sont lentes. Une douleur qui dure plus de 2 jours = repos et avis médical.', weeks };
+    prog: 'Respecte les allures : la plupart des sorties sont lentes. Une douleur qui dure plus de 2 jours = repos et avis médical.', weeks };
 }
 function runPlanInstall() { if (!S.runPlan) return; const i = PROGRAMS.findIndex(p => p.id === 'runplan'), p = buildRunPlan(S.runPlan); if (i >= 0) PROGRAMS[i] = p; else PROGRAMS.push(p); }
-function ftpTest() { const g = { id: 'ftp', n: 'Test FTP 20 min', ic: '🚴', sp: 'velo', w: 1200, r: 0, k: 1, wu: 900, cd: 600, d: '' }; GUIDES.push(g); guideStart('ftp'); GUIDES.pop(); toast('Après le test : FTP = puissance moyenne des 20 min × 0,95. Notez-la dans votre profil cycliste.', 6000); }
+function ftpTest() { const g = { id: 'ftp', n: 'Test FTP 20 min', ic: '🚴', sp: 'velo', w: 1200, r: 0, k: 1, wu: 900, cd: 600, d: '' }; GUIDES.push(g); guideStart('ftp'); GUIDES.pop(); toast('Après le test : FTP = puissance moyenne des 20 min × 0,95. Note-la dans ton profil cycliste.', 6000); }
 /* objectifs, formulaire et construction du plan vélo : voir v83.js */
 
 // ---------- athlètes très forts : niveau Élite ----------
@@ -157,18 +157,18 @@ function bkBuilder(id, nom) {
     <label class="f">Nom<input class="in" id="bkN" maxlength="50" value="${esc(BK.nom)}" oninput="BK.nom=this.value"></label>
     <div class="mu tiny" style="margin:2px 0 6px;font-weight:700">PARTIR D’UN MODÈLE</div>
     <div class="bk-chips">${BK_PRESETS.map((p, i) => `<button class="chip" onclick="bkPreset(${i})">${esc(p[0])}</button>`).join('')}</div>
-    <label class="f" style="margin-top:10px">Ou écrivez-la comme sur un carnet<textarea class="in bk-tx" id="bkTx" rows="2" oninput="bkFromText()">${esc(bkText(BK.steps))}</textarea></label>
+    <label class="f" style="margin-top:10px">Ou écris-la comme sur un carnet<textarea class="in bk-tx" id="bkTx" rows="2" oninput="bkFromText()">${esc(bkText(BK.steps))}</textarea></label>
     <details class="bk-help"><summary>Comment écrire ? (exemples)</summary><div class="small">
       <code>15min ech</code> échauffement progressif · <code>10min calme</code> retour au calme<br><code>3x12min 95% r4min</code> 3 intervalles, récup 4 min<br>
       <code>5x4' 300w r3' 150w</code> en watts · <code>2x20min seuil</code> par zone : z1, z2, tempo, ss, seuil, vo2, sprint<br>
-      <code>1h30 z2 cad 90</code> cadence · <code>10min 50-80%</code> rampe · séparez les blocs par des virgules</div></details>
+      <code>1h30 z2 cad 90</code> cadence · <code>10min 50-80%</code> rampe · sépare les blocs par des virgules</div></details>
     <div id="bkPv"></div>
     <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="bkStartB()">▶️ Lancer</button><button class="btn" onclick="bkSaveTpl()">💾 Enregistrer</button></div>
     <button class="btn ghost w" style="margin-top:8px" onclick="bkZwo(BK)">⬇️ Exporter pour Zwift (.zwo)</button>`);
   bkPv();
 }
 function bkPreset(i) { BK.steps = bkParse(BK_PRESETS[i][1]); if (!BK.id) { BK.nom = BK_PRESETS[i][0]; $('#bkN').value = BK.nom; } $('#bkTx').value = bkText(BK.steps); bkPv(); haptic(6); }
-function bkFromText() { const s = bkParse($('#bkTx').value); if (s.length) { BK.steps = s; bkPv(true); } else $('#bkPv').innerHTML = '<div class="tip">Écrivez au moins un bloc avec une durée, ex. « 20min z2 ».</div>'; }
+function bkFromText() { const s = bkParse($('#bkTx').value); if (s.length) { BK.steps = s; bkPv(true); } else $('#bkPv').innerHTML = '<div class="tip">Écris au moins un bloc avec une durée, ex. « 20min z2 ».</div>'; }
 function bkSync() { const e = $('#bkTx'); if (e) e.value = bkText(BK.steps); bkPv(); }
 function bkPv(fromText) {
   const el = $('#bkPv'); if (!el || !BK) return; const f = ftpW(), st = bkStats(BK.steps);
@@ -200,12 +200,12 @@ function bkMove(i, d) { const j = i + d; if (j < 0 || j >= BK.steps.length) retu
 function bkDup(i) { BK.steps.splice(i + 1, 0, JSON.parse(JSON.stringify(BK.steps[i]))); bkSync(); }
 function bkDel(i) { if (BK.steps.length < 2) return toast('Il faut au moins un bloc'); BK.steps.splice(i, 1); bkSync(); }
 function bkAdd(t) { const cd = BK.steps.findIndex(x => x.k === 'cd'), n = bkParse(t); BK.steps.splice(cd >= 0 ? cd : BK.steps.length, 0, ...n); bkSync(); }
-function bkFtpAsk() { const v = prompt('Votre FTP en watts (puissance tenue environ 1 h) :', ftpW() || ''); if (v && +v >= 50 && +v <= 600) { S.perf = S.perf || {}; S.perf.ftp = Math.round(+v); save(); bkPv(); toast('FTP enregistrée : ' + Math.round(+v) + ' W'); } }
+function bkFtpAsk() { const v = prompt('Ta FTP en watts (puissance tenue environ 1 h) :', ftpW() || ''); if (v && +v >= 50 && +v <= 600) { S.perf = S.perf || {}; S.perf.ftp = Math.round(+v); save(); bkPv(); toast('FTP enregistrée : ' + Math.round(+v) + ' W'); } }
 function bkSaveTpl() {
   if (!BK.steps.length) return toast('La séance est vide'); const nom = (BK.nom || '').trim() || 'Séance vélo', st = bkStats(BK.steps);
   const t = { id: BK.id || uid(), nom, sport: 'velo', bike: JSON.parse(JSON.stringify(BK.steps)), dur: Math.round(st.sec / 60), created: today() };
   S.templates = S.templates || []; const k = S.templates.findIndex(x => x.id === t.id); if (k >= 0) S.templates[k] = { ...S.templates[k], ...t }; else S.templates.push(t);
-  BK.id = t.id; save(); toast(k >= 0 ? '💾 Séance modifiée' : '💾 Séance enregistrée : retrouvez-la dans Vélo › Séances types');
+  BK.id = t.id; save(); toast(k >= 0 ? '💾 Séance modifiée' : '💾 Séance enregistrée : retrouve-la dans Vélo › Séances types');
 }
 function bkStartB() { if (!BK.steps.length) return; const nom = (BK.nom || '').trim() || 'Séance vélo'; closeSheet(); bkGo({ nom, sport: 'velo', bike: BK.steps, tplId: BK.id }); }
 /* ---------- 3. Export Zwift (.zwo) ---------- */
@@ -272,7 +272,7 @@ async function bkEnd(done) {
   let e = 0, q = 0, T = 0; for (const g of BKL.G) { for (let k = 0; k < g.s && g.t0 + k < BKL.el; k += 5) { const dt = Math.min(5, g.s - k, BKL.el - g.t0 - k), w = BKL.f * (segP(g, k / g.s) + BKL.adj) / 100; e += w * dt; q += w ** 4 * dt; T += dt; } }
   BKL.pAvg = Math.round(e / T); BKL.pNp = Math.round(Math.pow(q / T, .25));
   sheet(`<h2>🏁 Séance terminée</h2><p class="mu small">${esc(BKL.nom)} · ${hmin(Math.round(BKL.el / 60))}${done ? ' · complète ✅' : ` · ${Math.round(BKL.el / BKL.T * 100)} % réalisée`}</p>
-    <p class="mu tiny">Valeurs proposées d’après les cibles : corrigez-les avec celles de votre compteur ou home-trainer si vous les avez.</p>
+    <p class="mu tiny">Valeurs proposées d’après les cibles : corrige-les avec celles de ton compteur ou home-trainer si tu les as.</p>
     <div class="grid2"><label class="f">Puissance moyenne (W)<input class="in" id="beA" inputmode="numeric" value="${BKL.pAvg}"></label><label class="f">Puissance normalisée (W)<input class="in" id="beN" inputmode="numeric" value="${BKL.pNp}"></label>
     <label class="f">Fréquence cardiaque moy.<input class="in" id="beH" inputmode="numeric" placeholder="facultatif"></label><label class="f">Cadence moyenne<input class="in" id="beC" inputmode="numeric" placeholder="facultatif"></label></div>
     <label class="f">Ressenti (effort)</label>${rpeBtns('beR', done ? 7 : 6)}
@@ -355,7 +355,7 @@ function pmc(days = 90, sport) {
   for (let i = 0; i < N; i++) { const d = new Date(d0); d.setDate(d0.getDate() + i); const k = ymd(d), t = by[k] || 0, tsb = ctl - atl; ctl += (t - ctl) / 42; atl += (t - atl) / 7; if (i >= N - days) out.push({ d: k, tss: t, ctl, atl, tsb }); }
   return out;
 }
-function tsbTxt(v) { return v > 25 ? ['Très frais', 'Repos prolongé : la forme commence à baisser.', '#3b82f6'] : v > 5 ? ['Frais', 'Idéal pour une course ou un test.', '#22c55e'] : v > -10 ? ['Équilibré', 'Bonne zone pour s’entraîner normalement.', '#94a3b8'] : v > -30 ? ['Fatigue productive', 'Vous construisez de la forme : récupérez bien.', '#f59e0b'] : ['Surcharge', 'Risque de blessure ou de maladie : levez le pied quelques jours.', '#ef4444']; }
+function tsbTxt(v) { return v > 25 ? ['Très frais', 'Repos prolongé : la forme commence à baisser.', '#3b82f6'] : v > 5 ? ['Frais', 'Idéal pour une course ou un test.', '#22c55e'] : v > -10 ? ['Équilibré', 'Bonne zone pour s’entraîner normalement.', '#94a3b8'] : v > -30 ? ['Fatigue productive', 'Tu construis de la forme : récupère bien.', '#f59e0b'] : ['Surcharge', 'Risque de blessure ou de maladie : lève le pied quelques jours.', '#ef4444']; }
 function pmcSvg(P) {
   const W = 340, H = 150, n = P.length, mx = Math.max(30, ...P.map(p => Math.max(p.ctl, p.atl))), mn = Math.min(-30, ...P.map(p => p.tsb)), y = v => 8 + (mx - v) / (mx - mn) * (H - 16), x = i => i / (n - 1) * W;
   const line = (k, c, w) => `<polyline fill="none" stroke="${c}" stroke-width="${w}" points="${P.map((p, i) => x(i).toFixed(1) + ',' + y(p[k]).toFixed(1)).join(' ')}"/>`;
@@ -368,7 +368,7 @@ function pmcCard() {
   if (!S.sessions.some(s => daysSince(s.date) <= 90)) return '';
   return `<h3 class="sec">Forme · fatigue · fraîcheur</h3><div class="card"><div class="bk-kpis" style="margin-bottom:8px"><div><small>Forme</small><b style="color:#3b82f6">${Math.round(L2.ctl)}</b></div><div><small>Fatigue</small><b style="color:#ec4899">${Math.round(L2.atl)}</b></div><div><small>Fraîcheur</small><b style="color:${T[2]}">${L2.tsb > 0 ? '+' : ''}${Math.round(L2.tsb)}</b></div></div>
     <div class="small" style="margin-bottom:8px"><b style="color:${T[2]}">${T[0]}</b> · ${T[1]}${ramp > 8 ? `<br>⚠️ Forme en hausse de ${Math.round(ramp)} points en 7 jours : progression trop rapide (repère : 5 à 8 max).` : ''}</div>${pmcSvg(P)}
-    <details class="bk-help"><summary>Comment ça se calcule ?</summary><div class="small">Chaque séance vaut un <b>TSS</b> (charge) : avec la puissance quand vous l’avez (100 = 1 h à la FTP), sinon estimé avec la durée et le ressenti. <b>Forme</b> = moyenne sur 42 jours, <b>Fatigue</b> = moyenne sur 7 jours, <b>Fraîcheur</b> = forme − fatigue. Toutes vos activités comptent (la musculation un peu moins).</div></details></div>`;
+    <details class="bk-help"><summary>Comment ça se calcule ?</summary><div class="small">Chaque séance vaut un <b>TSS</b> (charge) : avec la puissance quand tu l’as (100 = 1 h à la FTP), sinon estimé avec la durée et le ressenti. <b>Forme</b> = moyenne sur 42 jours, <b>Fatigue</b> = moyenne sur 7 jours, <b>Fraîcheur</b> = forme − fatigue. Toutes tes activités comptent (la musculation un peu moins).</div></details></div>`;
 }
 /* courbe de puissance : records sur 5 s → 60 min, sur 90 jours et depuis toujours */
 function pwCurve(days) {
@@ -377,11 +377,11 @@ function pwCurve(days) {
   return R;
 }
 function pwCurveCard() {
-  const A = pwCurve(), R = pwCurve(90), w = bodyKg(); if (!Object.keys(A).length) return `<h3 class="sec">Courbe de puissance</h3><div class="card small mu">Importez des sorties avec capteur de puissance (fichier .fit ou Strava) ou saisissez la puissance d’une sortie (⚡ dans la séance) pour voir vos records sur 5 s, 1, 5, 20 et 60 min.</div>`;
+  const A = pwCurve(), R = pwCurve(90), w = bodyKg(); if (!Object.keys(A).length) return `<h3 class="sec">Courbe de puissance</h3><div class="card small mu">Importe des sorties avec capteur de puissance (fichier .fit ou Strava) ou saisis la puissance d’une sortie (⚡ dans la séance) pour voir tes records sur 5 s, 1, 5, 20 et 60 min.</div>`;
   const mx = Math.max(...Object.values(A).map(x => x.w)), r20 = R[1200] ? Math.round(R[1200].w * .95) : 0, f = ftpW();
   return `<h3 class="sec">Courbe de puissance</h3><div class="card"><div class="pwc">${PB_K.map(([k, l]) => { const a = A[k], r = R[k]; return `<div class="pwc-c"><div class="pwc-b"><i style="height:${a ? a.w / mx * 100 : 0}%" class="all"></i><i style="height:${r ? r.w / mx * 100 : 0}%"></i></div><b>${r ? r.w : '—'}</b><small>${l}${w && r ? '<br>' + fr(r.w / w, 1) + ' W/kg' : ''}</small></div>`; }).join('')}</div>
     <div class="mu tiny" style="margin-top:6px">Barre pleine : 90 derniers jours · barre claire : record absolu</div>
-    ${r20 && (!f || r20 > f * 1.03) ? `<div class="tip" style="margin-top:8px">📈 Votre meilleur 20 min récent suggère une FTP d’environ <b>${r20} W</b>${f ? ` (actuelle : ${f} W)` : ''}. <a style="text-decoration:underline" onclick="S.perf=S.perf||{};S.perf.ftp=${r20};save();render();toast('FTP mise à jour : ${r20} W')">Mettre à jour</a></div>` : ''}</div>`;
+    ${r20 && (!f || r20 > f * 1.03) ? `<div class="tip" style="margin-top:8px">📈 Ton meilleur 20 min récent suggère une FTP d’environ <b>${r20} W</b>${f ? ` (actuelle : ${f} W)` : ''}. <a style="text-decoration:underline" onclick="S.perf=S.perf||{};S.perf.ftp=${r20};save();render();toast('FTP mise à jour : ${r20} W')">Mettre à jour</a></div>` : ''}</div>`;
 }
 /* description lisible (watts si FTP connue) pour la liste du programme */
 function bkHuman(steps) {
@@ -455,7 +455,7 @@ function buildBikePlan(c) {
   const G = BIKE_GOAL[g];
   return { id: c.id || 'bikeplan', nom: `${c.id ? '' : 'Mon plan · '}${G[0]} · ${PLV[l]}`, obj: 'endurance', niv: l, sem: N, freq: D, mat: 'velo', ic: '🚴', curve, cfg: { kind: 'bike', goal: g, lvl: l },
     desc: `${N} semaines, ${D} séances par semaine${D < D0 ? ` (${D0} demandées : ${D} au maximum conseillées à ce niveau pour bien récupérer)` : ''}, niveau ${PLV[l].toLowerCase()} : ${G[1].charAt(0).toLowerCase() + G[1].slice(1)}. ${tap ? `Affûtage de ${tap} semaine${tap > 1 ? 's' : ''} avant l’objectif.` : 'Retest FTP à la fin.'}${goal !== g ? ' (Bloc choc réservé aux niveaux confirmé et élite : remplacé ici par le programme VO2max.)' : ''}`,
-    prog: `Cycles de 3 semaines de charge croissante puis 1 semaine allégée (−40 %). Toutes les séances sont guidées en watts et exportables vers Zwift. ${l === 4 ? 'Niveau élite : une séance « Défi » toutes les 4 semaines pour pousser vos limites.' : ''} Si une séance est ratée, ne la rattrapez pas : passez à la suivante.`,
+    prog: `Cycles de 3 semaines de charge croissante puis 1 semaine allégée (−40 %). Toutes les séances sont guidées en watts et exportables vers Zwift. ${l === 4 ? 'Niveau élite : une séance « Défi » toutes les 4 semaines pour pousser tes limites.' : ''} Si une séance est ratée, ne la rattrape pas : passe à la suivante.`,
     sci: G[2], weeks };
 }
 function bpSci() { const g = $('#bpG').value, e = $('#bpSci'); if (e) e.innerHTML = `<b>${esc(BIKE_GOAL[g][1])}</b><br><span class="mu tiny">🔬 ${esc(BIKE_GOAL[g][2])}</span>`; }
@@ -503,7 +503,7 @@ function buildTriPlan(c) {
       ['rk', () => runSess(cph === 'base' ? (l >= 2 ? 'H' : 'E') : cph === 'dev' ? 'T' : 'M', 40, pr)],
       ['sk', () => swimSess('css', Math.max(35, Sw * .4))],
       ['lb', () => bikeSess(cph === 'spe' && d !== 'S' ? `15min ech, ${Math.max(20, Math.round((lb - 25) * .45))}min 68%, ${Math.max(15, Math.round((lb - 25) * .4))}min ${raceP}%, ${Math.max(5, Math.round((lb - 25) * .15))}min 65%, 10min calme` : endTx(lb), 'Vélo · sortie longue')],
-      [cph === 'base' ? 're' : 'br', () => cph === 'base' ? runSess('E', clamp(Math.round(R * .2 / 5) * 5, 30, 60), pr) : bikeSess(`15min ech, ${Math.round(lerp(30, d === 'IM' ? 120 : d === 'H' ? 75 : 40, prK) * (taper ? .6 : 1))}min ${raceP}% cad 88, 5min 65%`, 'Enchaînement vélo → course', { t: '🏃 Juste après le vélo', d: `${Math.round(lerp(10, d === 'IM' ? 45 : d === 'H' ? 30 : 20, prK) * (taper ? .6 : 1))} min à ${sp(rp.M)} (allure triathlon) : changez-vous en moins de 2 min` })],
+      [cph === 'base' ? 're' : 'br', () => cph === 'base' ? runSess('E', clamp(Math.round(R * .2 / 5) * 5, 30, 60), pr) : bikeSess(`15min ech, ${Math.round(lerp(30, d === 'IM' ? 120 : d === 'H' ? 75 : 40, prK) * (taper ? .6 : 1))}min ${raceP}% cad 88, 5min 65%`, 'Enchaînement vélo → course', { t: '🏃 Juste après le vélo', d: `${Math.round(lerp(10, d === 'IM' ? 45 : d === 'H' ? 30 : 20, prK) * (taper ? .6 : 1))} min à ${sp(rp.M)} (allure triathlon) : change-toi en moins de 2 min` })],
       ['lr', () => runSess('L', lr, pr)],
       ['se', () => swimSess(cph === 'spe' ? 'open' : 'end', Math.max(35, Sw * .35))],
       ['be', () => bikeSess(endTx(Math.max(45, Math.round(B * .2 / 5) * 5)), 'Vélo · endurance')],
@@ -523,7 +523,7 @@ function buildTriPlan(c) {
   }
   const IFm = lerp(...TRI_IF[d], .6), lim = { swim: 'natation', bike: 'vélo', run: 'course à pied' }[lv.lim];
   return { id: c.id || 'triplan', nom: `${c.id ? '' : 'Ma préparation · '}Triathlon ${T[0]} · ${PLV[l]}`, obj: 'endurance', niv: l, sem: N, freq: n, mat: 'velo', ic: '🏊', curve, cfg: { kind: 'tri', dist: d },
-    desc: `${c.id ? 'Version type : touchez « Modifier mes temps » pour l’adapter à vos chronos. ' : ''}${N} semaines, ${n} séances par semaine (natation, vélo, course, enchaînements). Niveau ${PLV[l].toLowerCase()}${c.id ? '' : ' d’après vos temps'}${lim ? `, avec une séance de plus en ${lim} (votre point faible)` : ''}. Volume de ${TRI_H[d][l - 1][0]} à ${TRI_H[d][l - 1][1]} h par semaine.`,
+    desc: `${c.id ? 'Version type : touche « Modifier mes temps » pour l’adapter à tes chronos. ' : ''}${N} semaines, ${n} séances par semaine (natation, vélo, course, enchaînements). Niveau ${PLV[l].toLowerCase()}${c.id ? '' : ' d’après tes temps'}${lim ? `, avec une séance de plus en ${lim} (ton point faible)` : ''}. Volume de ${TRI_H[d][l - 1][0]} à ${TRI_H[d][l - 1][1]} h par semaine.`,
     prog: `Fondations (endurance, technique, force) → développement (seuil, VMA) → spécifique (allures de course, enchaînements) → affûtage de ${tap} semaine${tap > 1 ? 's' : ''}. 3 semaines de charge croissante puis 1 semaine allégée.`,
     sci: 'Environ 80 % du temps en endurance facile (Cejuela et al. : ~82 % en zone 1 chez des triathlètes ; Seiler ; méta-analyse Oliveira et al. 2024) ; enchaînements vélo-course en phase spécifique ; affûtage avec volume −41 à −60 % et intensité maintenue (Bosquet et al. 2007 ; méta-analyse sur l’endurance 2023)',
     race: `natation vers ${tPace(css + (d === 'S' || d === 'M' ? 0 : 5))}/100 m · vélo à ${Wb(Math.round(IFm * 100))} (IF ${fr(IFm, 2)}) · course vers ${sp(rp.M)}`, weeks };
@@ -531,7 +531,7 @@ function buildTriPlan(c) {
 function tpCfg() { return { dist: window.__td || 'M', s400: triSec($('#tpS').value), r10: triSec($('#tpR').value), ftp: +$('#tpF').value || 0, v40: +String($('#tpV').value).replace(',', '.') || 0, weeks: clamp(+$('#tpW').value || 12, 6, 30), sess: +$('#tpN').value, lvl: +$('#tpL').value || 0 }; }
 function tpPv() {
   const e = $('#tpPv'); if (!e) return; const c = tpCfg(), v = triLevels(c), p = buildTriPlan(c), nm = { swim: '🏊 Natation', bike: '🚴 Vélo', run: '🏃 Course' };
-  e.innerHTML = `<div class="card" style="margin-top:10px;padding:12px"><div class="row" style="gap:6px;flex-wrap:wrap">${Object.entries(v.L).map(([k, x]) => `<span class="pill">${nm[k]} : ${PLV[x]}</span>`).join('') || '<span class="mu small">Entrez au moins un temps pour estimer votre niveau.</span>'}</div>
+  e.innerHTML = `<div class="card" style="margin-top:10px;padding:12px"><div class="row" style="gap:6px;flex-wrap:wrap">${Object.entries(v.L).map(([k, x]) => `<span class="pill">${nm[k]} : ${PLV[x]}</span>`).join('') || '<span class="mu small">Entre au moins un temps pour estimer ton niveau.</span>'}</div>
     <div class="small" style="margin-top:8px">Niveau du plan : <b>${PLV[p.niv]}</b>${v.lim ? ` · point faible : <b>${nm[v.lim]}</b> (une séance de plus)` : ''}<br>🏁 ${p.race}</div><div style="margin-top:8px">${planCurveSvg(p.curve)}</div></div>`;
 }
 /* le sport d’endurance choisi apparaît tout de suite dans « Mes sports » */

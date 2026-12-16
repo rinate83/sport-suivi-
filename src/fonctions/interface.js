@@ -10,7 +10,7 @@ function kgLab(m) {
 // ---------- Deux séances par jour ----------
 function perDaySetting() {
   const v = +S.profile.perDay || 1;
-  return `<div class="card" style="margin-top:8px"><b>Séances par jour</b><p class="mu tiny" style="margin:4px 0 8px">À 2, l’accueil propose la séance suivante après la première (par exemple muscu le matin, cardio le soir) et vérifie que vous ne retravaillez pas les mêmes muscles.</p>
+  return `<div class="card" style="margin-top:8px"><b>Séances par jour</b><p class="mu tiny" style="margin:4px 0 8px">À 2, l’accueil propose la séance suivante après la première (par exemple muscu le matin, cardio le soir) et vérifie que tu ne retravailles pas les mêmes muscles.</p>
     <div class="seg">${[1, 2].map(n => `<button class="${v === n ? 'on' : ''}" onclick="S.profile.perDay=${n};save();render()">${n} par jour</button>`).join('')}</div></div>`;
 }
 function dayMuscles(items) { const M = new Set(); (items || []).forEach(it => { const m = mvById(it.mv); (m && m.pk || []).forEach(k => M.add(k)); }); return M; }
@@ -32,13 +32,13 @@ function searchHits(q) {
 function searchRun() {
   const el = $('#srchR'); if (!el) return; const R = searchHits(SRCH);
   if (!R) { el.innerHTML = `<div class="mu tiny" style="margin:4px 2px 8px">Raccourcis</div><div class="chips" style="flex-wrap:wrap">${['GPS', 'Pesée', 'Bilan PDF', 'Test', 'Strava', 'Amis', 'Programmes', 'WOD', 'Rappels', 'Sauvegarde'].map(t => `<button class="chip" onclick="SRCH='${t}';$('#srchI').value='${t}';searchRun()">${t}</button>`).join('')}</div>`; return; }
-  el.innerHTML = R.length ? R.slice(0, 24).map(r => `<button class="li" onclick="closeSheet();setTimeout(()=>{${r.a.replace(/"/g, '&quot;')}},180)"><span class="em">${r.e}</span><span class="t"><b>${esc(r.n)}</b><small>${esc(r.d)}</small></span>${ic('right')}</button>`).join('') : `<p class="mu small">Rien trouvé pour « ${esc(SRCH)} ». Essayez un autre mot.</p>`;
+  el.innerHTML = R.length ? R.slice(0, 24).map(r => `<button class="li" onclick="closeSheet();setTimeout(()=>{${r.a.replace(/"/g, '&quot;')}},180)"><span class="em">${r.e}</span><span class="t"><b>${esc(r.n)}</b><small>${esc(r.d)}</small></span>${ic('right')}</button>`).join('') : `<p class="mu small">Rien trouvé pour « ${esc(SRCH)} ». Essaie un autre mot.</p>`;
 }
 // ---------- carte de l’appli ----------
 function whereSheet() {
   const R = (e, t, d, a) => `<button class="li" onclick="closeSheet();setTimeout(()=>{${a}},150)"><span class="em">${e}</span><span class="t"><b>${t}</b><small>${d}</small></span>${ic('right')}</button>`;
   sheet(`<h2>🧭 Où trouver quoi ?</h2><p class="mu small">Les 5 boutons du bas, et la loupe 🔍 en haut pour tout retrouver en tapant un mot.</p>
-    <h3 class="sec">🏠 Accueil</h3>${R('📅', 'Le mois en un coup d’œil', 'Calendrier, puis glissez : par sport, semaines, tendances, mes progrès', "go('home')")}
+    <h3 class="sec">🏠 Accueil</h3>${R('📅', 'Le mois en un coup d’œil', 'Calendrier, puis glisse : par sport, semaines, tendances, mes progrès', "go('home')")}
     <h3 class="sec">＋ Le bouton du milieu</h3>${R('▶️', 'Démarrer ou enregistrer une séance', 'Programme, séance libre, GPS, WOD, séance déjà faite, pesée', 'plusMenu()')}
     <h3 class="sec">🏋️ S’entraîner</h3>${R('▶️', 'Démarrer', 'Séance du programme, séance du jour, mes séances types', "go('programmes',{t:'go'})")}${R('📋', 'Programmes', 'Créer le mien, programmes tout prêts, préparation par sport, rééducation', "go('programmes',{t:'prog'})")}${R('🧰', 'Outils', 'Exercices, chrono, disques, fractionné, cardio guidé, abdos 8 min', "go('programmes',{t:'tools'})")}
     <h3 class="sec">📈 Progrès</h3>${R('📊', 'Aperçu', 'Objectifs, muscles travaillés, mes progrès, charges, bilans PDF', "go('sports',{t:'apercu'})")}${R('📜', 'Historique', 'Toutes mes séances, par mois et par sport, records', "go('sports',{t:'histo'})")}${R('🧪', 'Corps et tests', 'Poids, mensurations, tests de niveau', "go('sports',{t:'corps'})")}${R('👥', 'Amis', 'Classements, défis, coach', "go('sports',{t:'amis'})")}
@@ -49,7 +49,7 @@ function plusRun() { const q = SRCH.trim(), b = $('#plusBody'), r = $('#srchR');
 function plusMenu() {
   const nx = nextProgSession(), G = (e, n, d, a) => `<button onclick="closeSheet();setTimeout(()=>{${a}},120)"><span>${e}</span><b>${n}</b><small>${d}</small></button>`;
   SRCH = '';
-  sheet(`<h2 style="margin-bottom:8px">Que voulez-vous faire ?</h2>
+  sheet(`<h2 style="margin-bottom:8px">Que veux-tu faire ?</h2>
     <input class="in" id="srchI" type="search" placeholder="🔍 Chercher une fonction, un exercice…" oninput="SRCH=this.value;plusRun()" autocomplete="off"><div id="srchR" style="margin-top:6px"></div>
     <div id="plusBody">
     ${nx ? `<button class="li" style="margin-top:8px;border-color:rgba(34,197,94,.55)" onclick="closeSheet();startProgSession()"><span class="em">📋</span><span class="t"><b>Séance du programme</b><small>${esc(nx.s.nom)}</small></span>${ic('play')}</button>` : ''}
@@ -77,7 +77,7 @@ function expressLog() {
 function exlSave(min) {
   const sp = EXL.sp, d = EXL.d ? ymd(new Date(Date.now() - 864e5)) : today();
   closeSheet(); addSession({ id: uid(), date: d, sport: sp, nom: SPORTS[sp].nom, dur: min, quick: 1 });
-  setTimeout(() => toast(`✅ ${SPORTS[sp].nom} · ${hmin(min)} enregistré — touchez la séance dans l’historique pour ajouter des détails`, 4000), 400);
+  setTimeout(() => toast(`✅ ${SPORTS[sp].nom} · ${hmin(min)} enregistré — touche la séance dans l’historique pour ajouter des détails`, 4000), 400);
 }
 function toast(t, ms = 2200) { try { toast0(t, ms); } catch (e) {} }
 function toastAction(t, label, fn, ms = 6000) { try { const bx = document.querySelector('#toasts'), c0 = bx && bx.firstChild; if (c0) { clearTimeout(c0._to); c0.remove(); } toast0(t, ms); const box = document.querySelector('#toasts'), d = box && box.lastChild; if (!d) return; d.classList.add('act'); const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = label; b.onclick = () => { d.remove(); fn(); }; d.appendChild(b); } catch (e) {} }

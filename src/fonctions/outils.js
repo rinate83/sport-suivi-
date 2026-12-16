@@ -1,7 +1,7 @@
 // ===================== Petits outils communs (dates, nombres, calculs) =====================
 // (fonctions rangées par thème — voir src/ORDRE.txt)
 
-function showErr(m) { try { const d = document.createElement('div'); d.className = 'toast'; d.style.background = '#7f1d1d'; d.textContent = '⚠️ Erreur : ' + m + ' — envoyez une capture'; document.body.appendChild(d); setTimeout(() => d.remove(), 7000); } catch (e) {} }
+function showErr(m) { try { const d = document.createElement('div'); d.className = 'toast'; d.style.background = '#7f1d1d'; d.textContent = '⚠️ Erreur : ' + m + ' — envoie une capture'; document.body.appendChild(d); setTimeout(() => d.remove(), 7000); } catch (e) {} }
 // ---- outils communs : texte et nombres ----
 // minuscules sans accents (recherche, comparaisons)
 function norm(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }

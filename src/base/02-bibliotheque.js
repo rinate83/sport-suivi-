@@ -45,7 +45,7 @@ const IMGCACHE = 'apexfit-img-v1';
 const allImgUrls = () => Object.entries(IMG).flatMap(([id, [e, n, d]]) => [...Array(n)].map((_, k) => `img/${d || ''}${id}-${k}.${e}`));
 
 // ---------- plan nutrition selon l’objectif ----------
-const NUT_OBJ = { forme: [0, 1.6, 'Équilibre : assiette ½ légumes, ¼ protéines, ¼ féculents.'], muscle: [.1, 1.8, 'Léger surplus (+10 %) : visez +0,25 à 0,5 % de poids par semaine, pas plus.'],
+const NUT_OBJ = { forme: [0, 1.6, 'Équilibre : assiette ½ légumes, ¼ protéines, ¼ féculents.'], muscle: [.1, 1.8, 'Léger surplus (+10 %) : vise +0,25 à 0,5 % de poids par semaine, pas plus.'],
   force: [.05, 1.8, 'Glucides autour des séances lourdes pour garder l’énergie.'], poids: [-.18, 2, 'Déficit modéré (-15 à -20 %) : protéines hautes pour garder le muscle, ~0,5 à 1 % de poids perdu par semaine.'],
   endurance: [.05, 1.5, 'Glucides en priorité les jours de sorties longues ; collation 1–2 h avant.'], mobilite: [0, 1.4, 'Alimentation variée, hydratation, fruits et légumes à chaque repas.'] };
 

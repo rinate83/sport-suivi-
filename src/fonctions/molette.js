@@ -50,7 +50,7 @@ function kgWheel(i, j) {
   const it = L.items[i], z = it.sets[j], v = +z.kg || +(it.sets.find(q => +q.kg) || {}).kg || 20, bar = (() => { try { return loadEq(it.mv, v) === 'bar'; } catch (e) { return false; } })();
   KW = { i, j, v, bar, max: 300 };
   const labels = [...Array(KW.max / 5 + 1)].map((_, k) => `<span style="left:${k * 10 * KW_PX}px">${k * 5}</span>`).join('');
-  sheet(`<h2 style="margin-bottom:2px">${esc(mvName(it))}</h2><p class="mu small" style="margin:0">Série ${j + 1} · faites tourner la molette</p>
+  sheet(`<h2 style="margin-bottom:2px">${esc(mvName(it))}</h2><p class="mu small" style="margin:0">Série ${j + 1} · fais tourner la molette</p>
     <div class="kw-val"><button class="kw-pm" onclick="kwNudge(-1)" aria-label="Moins lourd">−</button><div><b id="kwV">${kgFmt(v)}</b><span>kg</span></div><button class="kw-pm" onclick="kwNudge(1)" aria-label="Plus lourd">+</button></div>
     <div class="kw" id="kw" role="slider" aria-label="Charge en kilos" aria-valuemin="0" aria-valuemax="${KW.max}" aria-valuenow="${v}" tabindex="0" onkeydown="if(event.key==='ArrowRight')kwNudge(1);if(event.key==='ArrowLeft')kwNudge(-1)">
       <div class="kw-in" style="width:${KW.max * 2 * KW_PX}px">${labels}</div></div>
@@ -82,4 +82,4 @@ function kwOk() {
 }
 
 // astuce montrée une seule fois, à la première séance avec des charges
-function kgTip() { if (S.tipKg || !$('input[data-kg]')) return; S.tipKg = 1; save(); toast('💡 Astuce : glissez le doigt sur un poids vers la droite ou la gauche pour le régler, ou appui long pour la molette', 6000); }
+function kgTip() { if (S.tipKg || !$('input[data-kg]')) return; S.tipKg = 1; save(); toast('💡 Astuce : glisse le doigt sur un poids vers la droite ou la gauche pour le régler, ou appui long pour la molette', 6000); }

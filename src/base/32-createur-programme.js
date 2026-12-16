@@ -25,7 +25,7 @@ const PB_SLOTS = {
   row2: ['rowh', 'tirhoriz', 'sealrow', 'rowmachine', 'rowappui', 'row2h', 'rowinv', 'xalternatingrenegaderow', 'xonearmkettlebellrow', 'superman'],
   shoulder: ['elev', 'elevpoulie', 'elev1bras', 'luraise', 'xkettlebellsumohighpull', 'pikepush'],
   rear: ['facepull', 'oiseau', 'oiseaupoulie', 'oiseaumachine', 'bandpa', 'ytw', 'xkettlebellhalo', 'superman'],
-  biceps: ['curlincl', 'curl', 'curlbarre', 'curlez', 'curlpoulie', 'marteau'],
+  biceps: ['curlincl', 'curl', 'curlbarre', 'curle', 'curlpoulie', 'marteau'],
   biceps2: ['marteau', 'curlpupitre', 'curlpoulie', 'curlconc', 'curl'],
   tri: ['triceps', 'extcorde', 'barrefront', 'exth', 'dips', 'dipsbanc', 'pompediam', 'dipschaise', 'xkettlebelloverheadtric'],
   tri2: ['exth', 'extcorde', 'dcserre', 'dips', 'kickbackh', 'dipschaise', 'pompediam', 'xkettlebelloverheadtric'],

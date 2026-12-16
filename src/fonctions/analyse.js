@@ -40,18 +40,18 @@ function sessAnalyze(sess) {
 
   // 1) volume par muscle
   const hi = Object.entries(Z).filter(([, v]) => v > (debut ? 8 : 10)).sort((a, b) => b[1] - a[1]);
-  if (hi.length) add('warn', `Beaucoup de séries pour ${hi.map(([k]) => ZN[k].toLowerCase()).join(', ')}`, `${hi.map(([k, v]) => `${ZN[k]} : ${anaN(v)} séries`).join(' · ')}. Au-delà d’environ ${debut ? 8 : 10} séries par muscle dans la même séance, chaque série en plus rapporte peu et fatigue beaucoup. Gardez les meilleures ou répartissez sur une autre séance.`);
+  if (hi.length) add('warn', `Beaucoup de séries pour ${hi.map(([k]) => ZN[k].toLowerCase()).join(', ')}`, `${hi.map(([k, v]) => `${ZN[k]} : ${anaN(v)} séries`).join(' · ')}. Au-delà d’environ ${debut ? 8 : 10} séries par muscle dans la même séance, chaque série en plus rapporte peu et fatigue beaucoup. Garde les meilleures ou répartis sur une autre séance.`);
   const worked = Object.entries(Z).filter(([, v]) => v >= 3).map(([k]) => k);
-  if (worked.length >= 7 && sets >= 22) add('warn', `Séance très dispersée : ${worked.length} muscles travaillés`, `Avec ${sets} séries réparties sur ${worked.length} groupes, chaque muscle reçoit peu et la séance s’allonge. Soit vous en faites une séance « corps entier » courte (1 à 2 exercices par grande zone, 2 à 3 séries), soit vous séparez en deux séances (haut / bas, ou pousser / tirer).`);
+  if (worked.length >= 7 && sets >= 22) add('warn', `Séance très dispersée : ${worked.length} muscles travaillés`, `Avec ${sets} séries réparties sur ${worked.length} groupes, chaque muscle reçoit peu et la séance s’allonge. Soit tu en fais une séance « corps entier » courte (1 à 2 exercices par grande zone, 2 à 3 séries), soit tu sépares en deux séances (haut / bas, ou pousser / tirer).`);
   else if (worked.length && worked.length <= 6) add('ok', `${worked.length} groupe${worked.length > 1 ? 's' : ''} musculaire${worked.length > 1 ? 's' : ''} ciblé${worked.length > 1 ? 's' : ''}`, `Séance bien centrée : ${worked.map(k => ZN[k].toLowerCase()).join(', ')}.`);
 
   // 2) volume total et durée
   const maxS = debut ? 16 : 26;
-  if (sets > maxS) add('warn', `${sets} séries au total, c’est beaucoup${debut ? ' pour débuter' : ''}`, `Visez plutôt ${debut ? '10 à 16' : '15 à 25'} séries dures par séance. La qualité des dernières séries baisse nettement au-delà.`);
-  else if (sets < 6) add('info', `Séance courte : ${sets} série${sets > 1 ? 's' : ''}`, 'Parfait pour une séance express ou un jour chargé. Pour progresser, visez au moins 8 à 10 séries par séance, ou plus de séances dans la semaine.');
+  if (sets > maxS) add('warn', `${sets} séries au total, c’est beaucoup${debut ? ' pour débuter' : ''}`, `Vise plutôt ${debut ? '10 à 16' : '15 à 25'} séries dures par séance. La qualité des dernières séries baisse nettement au-delà.`);
+  else if (sets < 6) add('info', `Séance courte : ${sets} série${sets > 1 ? 's' : ''}`, 'Parfait pour une séance express ou un jour chargé. Pour progresser, vise au moins 8 à 10 séries par séance, ou plus de séances dans la semaine.');
   const tgt = +P.min || 0;
-  if (tgt && min > tgt + 15) add('warn', `Durée estimée ${min} min, pour ${tgt} min prévues`, 'Réduisez une ou deux séries par exercice, ou raccourcissez les repos des exercices d’isolation (60–90 s suffisent).');
-  else if (min > 95) add('warn', `Durée estimée ${min} min`, 'Au-delà d’1 h 30, la concentration et la qualité baissent. Coupez la séance en deux ou retirez les exercices les moins utiles.');
+  if (tgt && min > tgt + 15) add('warn', `Durée estimée ${min} min, pour ${tgt} min prévues`, 'Réduis une ou deux séries par exercice, ou raccourcis les repos des exercices d’isolation (60–90 s suffisent).');
+  else if (min > 95) add('warn', `Durée estimée ${min} min`, 'Au-delà d’1 h 30, la concentration et la qualité baissent. Coupe la séance en deux ou retire les exercices les moins utiles.');
 
   // 3) temps de repos
   const restBad = [];
@@ -62,35 +62,35 @@ function sessAnalyze(sess) {
 
   // 4) répétitions et objectif
   const out = items.filter(it => { const r = anaReps(it); return r && (r < O.r[0] - 2 || r > O.r[1] + 5); });
-  if (out.length && out.length >= Math.ceil(items.length / 2)) add('info', `Répétitions un peu loin de votre objectif (${O.n})`, `Pour « ${O.n} », visez surtout ${O.r[0]} à ${O.r[1]} répétitions. Exercices concernés : ${out.map(mvName).join(', ')}.`);
+  if (out.length && out.length >= Math.ceil(items.length / 2)) add('info', `Répétitions un peu loin de ton objectif (${O.n})`, `Pour « ${O.n} », vise surtout ${O.r[0]} à ${O.r[1]} répétitions. Exercices concernés : ${out.map(mvName).join(', ')}.`);
 
   // 5) ordre des exercices
   const isCore = it => { const m = mvById(it.mv) || {}; return ['abdos', 'lombaires'].includes((m.pk || [])[0]) && !(typeof isPoly === 'function' && isPoly(m)); };
   const poly = items.map(it => isCore(it) ? null : typeof isPoly === 'function' && isPoly(mvById(it.mv)));
   const iso = poly.indexOf(false), lastPoly = poly.lastIndexOf(true);
   if (iso >= 0 && lastPoly > iso && items.length >= 3) { const a = items[iso], b = items[lastPoly], ma = mvById(a.mv), mb = mvById(b.mv), same = (ma.pk || []).some(k => (mb.pk || []).concat(mb.sk || []).includes(k));
-    if (same) add('warn', 'Ordre à revoir', `« ${mvName(a)} » (isolation) passe avant « ${mvName(b)} » (gros mouvement) qui sollicite les mêmes muscles : ils arriveront fatigués sur l’exercice le plus important. Mettez les gros mouvements en premier.`, 'orderFix'); }
+    if (same) add('warn', 'Ordre à revoir', `« ${mvName(a)} » (isolation) passe avant « ${mvName(b)} » (gros mouvement) qui sollicite les mêmes muscles : ils arriveront fatigués sur l’exercice le plus important. Mets les gros mouvements en premier.`, 'orderFix'); }
   const coreI = items.findIndex(it => ((mvById(it.mv).pk || [])[0] === 'abdos' || (mvById(it.mv).pk || [])[0] === 'lombaires') && !(typeof isPoly === 'function' && isPoly(mvById(it.mv))));
   const heavyAfter = items.slice(coreI + 1).some(it => /squat|soulevé|sdt|développé|rowing|militaire/i.test(mvName(it)) && Array.isArray(it.sets) && it.sets.some(z => +z.kg > 0));
-  if (coreI >= 0 && heavyAfter) add('warn', 'Abdos / lombaires trop tôt', `« ${mvName(items[coreI])} » fatigue le tronc avant des mouvements chargés qui en ont besoin pour protéger le dos. Placez-le en fin de séance.`, 'orderFix');
+  if (coreI >= 0 && heavyAfter) add('warn', 'Abdos / lombaires trop tôt', `« ${mvName(items[coreI])} » fatigue le tronc avant des mouvements chargés qui en ont besoin pour protéger le dos. Place-le en fin de séance.`, 'orderFix');
 
   // 6) équilibres
   const sum = ks => ks.reduce((a, k) => a + (Z[k] || 0), 0), pu = sum(ANA_PUSH), pl = sum(ANA_PULL), kn = sum(ANA_KNEE), hp = sum(ANA_HIP);
-  if (pu >= 6 && pl < pu / 2) add('warn', 'Beaucoup de « pousser », peu de « tirer »', `Pectoraux / triceps : ${anaN(pu)} séries contre ${anaN(pl)} pour le dos. Sur la durée, ce déséquilibre enroule les épaules. Ajoutez un tirage (rowing, tractions, tirage horizontal) dans cette séance ou la suivante.`);
+  if (pu >= 6 && pl < pu / 2) add('warn', 'Beaucoup de « pousser », peu de « tirer »', `Pectoraux / triceps : ${anaN(pu)} séries contre ${anaN(pl)} pour le dos. Sur la durée, ce déséquilibre enroule les épaules. Ajoute un tirage (rowing, tractions, tirage horizontal) dans cette séance ou la suivante.`);
   if (kn >= 6 && hp < kn / 3) add('info', 'Arrière des jambes peu travaillé', `Quadriceps : ${anaN(kn)} séries, fessiers et ischios : ${anaN(hp)}. Un soulevé de terre jambes tendues, un pont fessier ou un leg curl équilibrerait les genoux.`);
 
   // 7) échauffement
   const first = items[0], fm = mvById(first.mv);
   if (typeof isPoly === 'function' && isPoly(fm) && Array.isArray(first.sets) && first.sets.some(z => +z.kg > 0) && !first.sets.some(z => z.w === 'E'))
-    add('info', 'Pas de série d’échauffement', `« ${mvName(first)} » commence directement à la charge de travail. Ajoutez 2 séries légères (50 % puis 75 %) pour préparer les articulations.`, 'warmFix');
+    add('info', 'Pas de série d’échauffement', `« ${mvName(first)} » commence directement à la charge de travail. Ajoute 2 séries légères (50 % puis 75 %) pour préparer les articulations.`, 'warmFix');
 
   // 8) doublons, matériel, antécédents
   const dup = items.filter((it, i) => items.findIndex(x => x.mv === it.mv) !== i);
-  if (dup.length) add('info', 'Exercice en double', `${[...new Set(dup.map(mvName))].join(', ')} apparaît deux fois. Regroupez les séries, ou remplacez par une variante (autre angle, autre matériel).`);
+  if (dup.length) add('info', 'Exercice en double', `${[...new Set(dup.map(mvName))].join(', ')} apparaît deux fois. Regroupe les séries, ou remplace par une variante (autre angle, autre matériel).`);
   const noMat = items.filter(it => typeof matOk === 'function' && !matOk(mvById(it.mv)));
-  if (noMat.length) add('warn', 'Matériel que vous n’avez pas indiqué', `${noMat.map(mvName).join(', ')} : vérifiez que vous avez le matériel, ou remplacez-les (bouton ⇄ sur l’exercice).`);
+  if (noMat.length) add('warn', 'Matériel que tu n’as pas indiqué', `${noMat.map(mvName).join(', ')} : vérifie que tu as le matériel, ou remplace-les (bouton ⇄ sur l’exercice).`);
   const risk = items.map(it => ({ it, r: typeof mvRisk === 'function' ? mvRisk(it.mv) : null })).filter(x => x.r && x.r.lvl >= 2);
-  if (risk.length) add('bad', 'Attention à vos antécédents', risk.map(x => `${mvName(x.it)} : ${x.r.why}`).join('\n'));
+  if (risk.length) add('bad', 'Attention à tes antécédents', risk.map(x => `${mvName(x.it)} : ${x.r.why}`).join('\n'));
 
   const nb = pts.filter(p => p.lvl === 'bad').length, nw = pts.filter(p => p.lvl === 'warn').length;
   const score = clamp(100 - nb * 18 - nw * 8 - pts.filter(p => p.lvl === 'info').length * 2, 25, 100);
@@ -105,7 +105,7 @@ function anaGet() { if (ANA_SRC === 'live') return L && L.items ? { nom: L.nom, 
 function anaSheet(src) {
   ANA_SRC = src; const sess = anaGet(); if (!sess) return;
   const A = sessAnalyze(sess);
-  if (!A) return sheet(`<h2>🔍 Analyse de la séance</h2><p class="mu">Ajoutez au moins un exercice de musculation pour lancer l’analyse.</p>`);
+  if (!A) return sheet(`<h2>🔍 Analyse de la séance</h2><p class="mu">Ajoute au moins un exercice de musculation pour lancer l’analyse.</p>`);
   const col = A.score >= 85 ? 'var(--ac)' : A.score >= 65 ? 'var(--warn,#f59e0b)' : 'var(--dan,#ef4444)', C = 2 * Math.PI * 30;
   const icon = { bad: '⛔', warn: '⚠️', info: '💡', ok: '✅' };
   const fixBtn = f => f === 'restFix' ? `<button class="btn sm" style="margin-top:8px" onclick="anaFix('rest')">⏱ Appliquer les repos conseillés</button>` : f === 'orderFix' ? `<button class="btn sm" style="margin-top:8px" onclick="anaFix('order')">↕️ Remettre dans le bon ordre</button>` : f === 'warmFix' && ANA_SRC === 'live' && typeof addWarmups === 'function' ? `<button class="btn sm" style="margin-top:8px" onclick="anaFix('warm')">🔥 Ajouter l’échauffement</button>` : '';
@@ -115,7 +115,7 @@ function anaSheet(src) {
       <div><b style="font-size:17px">${A.verdict}</b><div class="mu small">${A.n} exercice${A.n > 1 ? 's' : ''} · ${A.sets} séries · environ ${A.min} min</div></div></div>
     ${A.pts.map(p => `<div class="card ana-p ana-${p.lvl}" style="margin:8px 0;padding:12px 14px"><b>${icon[p.lvl]} ${esc(p.t)}</b><div class="mu small" style="margin-top:4px;white-space:pre-line;line-height:1.45">${esc(p.d)}</div>${p.fix ? fixBtn(p.fix) : ''}</div>`).join('')}
     ${zs.length ? `<h3 class="sec" style="margin-top:14px">Séries par muscle</h3><div class="card" style="padding:10px 14px">${zs.map(([k, v]) => `<div class="ana-z"><span>${ZN[k]}</span><i><b style="width:${Math.round(v / mx * 100)}%;background:${v > 10 ? 'var(--warn,#f59e0b)' : 'var(--ac)'}"></b></i><em>${anaN(v)}</em></div>`).join('')}<div class="mu tiny" style="margin-top:6px">Muscle principal = 1 série, muscle secondaire = ½. Repère : 6 à 10 séries par muscle et par séance.</div></div>` : ''}
-    <p class="mu tiny" style="margin-top:10px">Analyse indicative, basée sur les repères des études en entraînement de force. Écoutez aussi vos sensations.</p>
+    <p class="mu tiny" style="margin-top:10px">Analyse indicative, basée sur les repères des études en entraînement de force. Écoute aussi tes sensations.</p>
     <button class="btn pri w" style="margin-top:6px" onclick="closeSheet()">J’ai compris</button>`);
 }
 // corrections en un toucher
@@ -125,7 +125,7 @@ function anaFix(k) {
   if (k === 'order') {
     const w = it => { const m = mvById(it.mv) || {}, core = ['abdos', 'lombaires'].includes((m.pk || [])[0]) && !(typeof isPoly === 'function' && isPoly(m)); return core ? 2 : typeof isPoly === 'function' && isPoly(m) ? 0 : 1; };
     const sorted = items.map((it, i) => ({ it, i, w: it.ss || (items[i - 1] && items[i - 1].ss) ? null : w(it) }));
-    if (sorted.some(x => x.w === null)) { toast('Superset dans la séance : réorganisez à la main'); return; }
+    if (sorted.some(x => x.w === null)) { toast('Superset dans la séance : réorganise à la main'); return; }
     sorted.sort((a, b) => a.w - b.w || a.i - b.i); items.splice(0, items.length, ...sorted.map(x => x.it));
   }
   if (k === 'warm' && ANA_SRC === 'live') { addWarmups(0); }

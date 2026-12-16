@@ -22,13 +22,13 @@ async function svMirror() {
 // ---------- le coach : analyse des 3 dernières séances du programme ----------
 function coachDiff(pid) {
   const L0 = S.sessions.filter(s => s.prog === pid && s.items).slice(-3), d = diffOf(pid), why = [];
-  if (!L0.length) return { dir: 0, n: 0, why: ['Faites 2 ou 3 séances : le coach pourra alors juger si le niveau vous convient.'] };
+  if (!L0.length) return { dir: 0, n: 0, why: ['Fais 2 ou 3 séances : le coach pourra alors juger si le niveau te convient.'] };
   const plan = L0.reduce((a, s) => a + s.items.reduce((b, it) => b + it.sets.length, 0), 0), done = L0.reduce((a, s) => a + s.items.reduce((b, it) => b + it.sets.filter(z => z.done).length, 0), 0), comp = plan ? done / plan : 1;
   const rpe = L0.filter(s => s.rpe).map(s => +s.rpe), avgR = rpe.length ? rpe.reduce((a, b) => a + b, 0) / rpe.length : null;
   const feels = L0.flatMap(s => s.items.flatMap(it => it.sets.map(z => z.feel).filter(Boolean))), easy = feels.filter(x => x === 'f').length, hard = feels.filter(x => x === 'd').length;
   const pain = L0.filter(s => s.pain != null).map(s => s.pain), maxPain = pain.length ? Math.max(...pain) : null, R = readiness();
   let score = 0;
-  if (comp < .75) { score -= 2; why.push(`Seulement ${Math.round(comp * 100)} % des séries réussies sur les ${L0.length} dernières séances.`); } else if (comp >= .95) { score += 1; why.push(`${Math.round(comp * 100)} % des séries réussies : vous terminez tout.`); }
+  if (comp < .75) { score -= 2; why.push(`Seulement ${Math.round(comp * 100)} % des séries réussies sur les ${L0.length} dernières séances.`); } else if (comp >= .95) { score += 1; why.push(`${Math.round(comp * 100)} % des séries réussies : tu termines tout.`); }
   if (avgR != null) { if (avgR >= 9) { score -= 2; why.push(`Ressenti moyen ${fr(avgR, 1)}/10 : c’est très dur à chaque fois.`); } else if (avgR <= 5.5) { score += 1; why.push(`Ressenti moyen ${fr(avgR, 1)}/10 : il reste de la marge.`); } else why.push(`Ressenti moyen ${fr(avgR, 1)}/10 : zone idéale (6 à 8).`); }
   if (feels.length >= 3) { if (easy / feels.length >= .5) { score += 1; why.push(`Séries notées « facile » ${easy} fois sur ${feels.length}.`); } if (hard / feels.length >= .4) { score -= 1; why.push(`Séries notées « à fond » ${hard} fois sur ${feels.length}.`); } }
   if (maxPain != null && maxPain > 5) { score -= 3; why.push(`Douleur jusqu’à ${maxPain}/10 : on protège la blessure.`); } else if (maxPain != null && maxPain <= 2 && pain.length >= 2) { score += 1; why.push('Aucune douleur notable : la zone tolère bien la charge.'); }
@@ -39,7 +39,7 @@ function coachDiff(pid) {
 }
 function coachLine(pid) {
   const c = coachDiff(pid), d = diffOf(pid);
-  return c.dir > 0 ? `🤖 Le coach conseille de <b>monter d’un cran</b> (vers « ${DIFF[d + 1][1]} ») : le programme semble trop facile.` : c.dir < 0 ? `🤖 Le coach conseille de <b>baisser d’un cran</b> (vers « ${DIFF[d - 1][1]} ») : le programme semble trop dur en ce moment.` : c.n < 2 ? '🤖 Le coach observe vos premières séances.' : '🤖 Le niveau vous convient : gardez ce réglage.';
+  return c.dir > 0 ? `🤖 Le coach conseille de <b>monter d’un cran</b> (vers « ${DIFF[d + 1][1]} ») : le programme semble trop facile.` : c.dir < 0 ? `🤖 Le coach conseille de <b>baisser d’un cran</b> (vers « ${DIFF[d - 1][1]} ») : le programme semble trop dur en ce moment.` : c.n < 2 ? '🤖 Le coach observe tes premières séances.' : '🤖 Le niveau te convient : garde ce réglage.';
 }
 function pushPlan() {
   const P = S.profile, R = S.remind, p = S.prog && PROGRAMS.find(x => x.id === S.prog.id);
@@ -47,11 +47,11 @@ function pushPlan() {
   return { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, md: S.mesOff ? 0 : mesDay(), mt: '07:30', sd: R && R.days ? R.days : null, st }; // rien de personnel : ni nom, ni programme, ni santé
 }
 async function pushOn() {
-  if (!SRV()) return toast('Indiquez d’abord l’adresse du serveur');
+  if (!SRV()) return toast('Indique d’abord l’adresse du serveur');
   if (!(await consentOk('push'))) return;
-  if (!pushOk()) return toast(IOS ? 'Sur iPhone, installez d’abord l’appli sur l’écran d’accueil (Partager › Sur l’écran d’accueil), puis ouvrez-la depuis l’icône.' : 'Ce navigateur ne gère pas les notifications', 6000);
+  if (!pushOk()) return toast(IOS ? 'Sur iPhone, installe d’abord l’appli sur l’écran d’accueil (Partager › Sur l’écran d’accueil), puis ouvre-la depuis l’icône.' : 'Ce navigateur ne gère pas les notifications', 6000);
   try {
-    if (await Notification.requestPermission() !== 'granted') return toast('Notifications refusées : autorisez-les dans les réglages du téléphone', 5000);
+    if (await Notification.requestPermission() !== 'granted') return toast('Notifications refusées : autorise-les dans les réglages du téléphone', 5000);
     const reg = await navigator.serviceWorker.ready, { key } = await (await srv('/vapid')).json();
     let sub = await reg.pushManager.getSubscription(); if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(key) });
     S.pushId = S.pushId || rid(24); await pushSend(sub); S.pushOn = 1; save(); render();
@@ -59,7 +59,7 @@ async function pushOn() {
   } catch (e) { toast('⚠️ ' + e.message, 5000); }
 }
 async function pushSend(sub) {
-  sub = sub || await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (!sub) throw new Error('Abonnement perdu : réactivez les notifications');
+  sub = sub || await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (!sub) throw new Error('Abonnement perdu : réactive les notifications');
   await srv('/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: S.pushId, sub: sub.toJSON(), plan: pushPlan() }) });
   try { const c = await caches.open('apexfit-cfg'); await c.put('cfg', new Response(JSON.stringify({ srv: SRV() + '/api', id: S.pushId }))); } catch (e) {}
   S.pushPlan = JSON.stringify(pushPlan());
@@ -89,7 +89,7 @@ async function syncUp(manual) {
     for (let n = trk.length; ; n = Math.floor(n / 2)) { o._trk = Object.fromEntries(trk.slice(0, n)); body = await seal(o, key); if (body.byteLength <= SYNC_MAX || !n) break; }
     SYNC.nTrk = Object.keys(o._trk).length; SYNC.allTrk = trk.length;
     const r = await srv('/sync/' + sid, { method: 'PUT', headers: { 'X-Stamp': String(S._ts || Date.now()), 'X-Dev': devId() }, body });
-    if (r.status === 429) { if (manual) toast('Patientez 30 secondes entre deux envois'); return; }
+    if (r.status === 429) { if (manual) toast('Patiente 30 secondes entre deux envois'); return; }
     S.syncAt = Date.now(); S.syncT = S._ts; localStorage.setItem(KEY, JSON.stringify(S)); if (manual) { toast('☁️ Sauvegarde en ligne à jour'); render(); }
   } catch (e) { if (manual) toast('⚠️ ' + e.message, 5000); } finally { SYNC.busy = false; }
 }
@@ -104,7 +104,7 @@ async function syncCheck() {
 async function syncDown(code) {
   code = code || S.syncCode; if (!normCode(code) || normCode(code).length < 20) return toast('Code incomplet (20 caractères)');
   try {
-    const { sid, key } = await syncKeys(code), r = await srv('/sync/' + sid); if (r.status === 404) return toast('Aucune sauvegarde pour ce code (vérifiez l’adresse du serveur et le code)', 5000);
+    const { sid, key } = await syncKeys(code), r = await srv('/sync/' + sid); if (r.status === 404) return toast('Aucune sauvegarde pour ce code (vérifie l’adresse du serveur et le code)', 5000);
     let o; try { o = await unseal(await r.arrayBuffer(), key); } catch (e) { return toast('Code incorrect : impossible de déchiffrer'); }
     if (!o || o.v !== 3) return toast('Sauvegarde illisible');
     if (S.sessions.length && !await ask(`Remplacer les données de ce téléphone (${S.sessions.length} séances) par la sauvegarde en ligne (${(o.sessions || []).length} séances, ${fmtDate(new Date(+r.headers.get('X-Stamp') || Date.now()).toISOString().slice(0, 10), { day: 'numeric', month: 'long' })}) ?`)) return;
@@ -121,14 +121,14 @@ function syncNewerCard() {
     <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="syncDown()">Récupérer</button><button class="btn ghost" onclick="SYNC.newer=null;S.syncT=${m.t};save();render()">Garder ce téléphone</button></div></div>`;
 }
 async function syncCreate() {
-  if (!SRV()) return toast('Indiquez d’abord l’adresse du serveur');
+  if (!SRV()) return toast('Indique d’abord l’adresse du serveur');
   if (!(await consentOk('sync'))) return;
   const c = newCode(); S.syncCode = c; save();
-  sheet(`<h2>🔐 Votre code secret</h2><p class="small" style="line-height:1.5">Ce code chiffre vos données <b>sur le téléphone</b> avant l’envoi : le serveur ne reçoit que des données illisibles. <b>Notez-le</b> (gestionnaire de mots de passe, papier) : sans lui, personne, pas même vous, ne pourra les récupérer.</p>
+  sheet(`<h2>🔐 Ton code secret</h2><p class="small" style="line-height:1.5">Ce code chiffre tes données <b>sur le téléphone</b> avant l’envoi : le serveur ne reçoit que des données illisibles. <b>Note-le</b> (gestionnaire de mots de passe, papier) : sans lui, personne, pas même toi, ne pourra les récupérer.</p>
     <div class="card" style="text-align:center;font:800 20px ui-monospace,monospace;letter-spacing:.06em;user-select:all">${c}</div>
     <div class="grid2"><button class="btn" onclick="navigator.clipboard&&navigator.clipboard.writeText('${c}').then(()=>toast('Code copié'))">📋 Copier</button><button class="btn pri" onclick="closeSheet();syncUp(true)">C’est noté, envoyer</button></div>`);
 }
-function syncRestoreForm() { sheet(`<h2>⬇️ Récupérer mes données</h2><p class="mu small">Entrez le code secret affiché sur votre ancien téléphone.</p><label class="f">Code<input class="in" id="syC" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocapitalize="characters" autocorrect="off" spellcheck="false" style="font-family:ui-monospace,monospace"></label><button class="btn pri w" style="margin-top:10px" onclick="syncDown($('#syC').value)">Récupérer</button>`); }
+function syncRestoreForm() { sheet(`<h2>⬇️ Récupérer mes données</h2><p class="mu small">Entre le code secret affiché sur ton ancien téléphone.</p><label class="f">Code<input class="in" id="syC" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocapitalize="characters" autocorrect="off" spellcheck="false" style="font-family:ui-monospace,monospace"></label><button class="btn pri w" style="margin-top:10px" onclick="syncDown($('#syC').value)">Récupérer</button>`); }
 function isoWeek(d = new Date()) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(), w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); return `${y}-W${String(w).padStart(2, '0')}`; }
 function socStats() {
   const m0 = ymd(monday(new Date())), W = S.sessions.filter(s => s.date >= m0 && !(s.ext && s.ext.src === 'strava')); // règles Strava : ses données ne sont pas montrées aux autres
@@ -147,9 +147,9 @@ async function socEnsure(pseudo, quiet) {
 function socSoon(now) { if (!SO().uid || !SRV()) return; clearTimeout(SOC_T); SOC_T = setTimeout(() => { if (JSON.stringify(socStats()) !== SO().pushedSt) socEnsure(null, true).catch(() => {}); }, now ? 1500 : 60000); }
 function amisHtml() {
   const O = SO();
-  if (!SRV()) return `<div class="card"><b>🏆 Classements entre amis</b><p class="mu small">Ils passent par le serveur Bogatyr. Indiquez son adresse dans Profil › Notifications et sauvegarde en ligne.</p></div>`;
-  if (!O.uid) return `<div class="card"><b>🏆 Rejoignez vos amis</b><p class="mu small" style="line-height:1.5">Créez des groupes, comparez votre <b>régularité</b> de la semaine et votre progression. Seuls un pseudo et des chiffres d’entraînement sont partagés : jamais votre santé, votre poids ou votre nom.</p>${socForm()}</div>`;
-  let h = `<div class="card row" style="gap:12px"><span style="font-size:30px">${O.av}</span><div style="flex:1"><b>${esc(O.pseudo)}</b><div class="mu tiny">${O.pub ? 'Visible dans le classement général' : 'Visible seulement dans vos groupes'}</div></div><button class="btn sm" onclick="socEdit()">Modifier</button></div>
+  if (!SRV()) return `<div class="card"><b>🏆 Classements entre amis</b><p class="mu small">Ils passent par le serveur Bogatyr. Indique son adresse dans Profil › Notifications et sauvegarde en ligne.</p></div>`;
+  if (!O.uid) return `<div class="card"><b>🏆 Rejoins tes amis</b><p class="mu small" style="line-height:1.5">Crée des groupes, compare ta <b>régularité</b> de la semaine et ta progression. Seuls un pseudo et des chiffres d’entraînement sont partagés : jamais ta santé, ton poids ou ton nom.</p>${socForm()}</div>`;
+  let h = `<div class="card row" style="gap:12px"><span style="font-size:30px">${O.av}</span><div style="flex:1"><b>${esc(O.pseudo)}</b><div class="mu tiny">${O.pub ? 'Visible dans le classement général' : 'Visible seulement dans tes groupes'}</div></div><button class="btn sm" onclick="socEdit()">Modifier</button></div>
     <div class="seg" style="margin-top:6px"><button class="${SOCT === 'grp' ? 'on' : ''}" onclick="SOCT='grp';render()">Mes groupes</button><button class="${SOCT === 'top' ? 'on' : ''}" onclick="SOCT='top';render()">Général</button></div>`;
   if (SOCT === 'grp') {
     const G = O.groups || [];
@@ -157,26 +157,26 @@ function amisHtml() {
       <div class="seg" style="margin:8px 0"><button class="${tb === 'mois' ? 'on' : ''}" onclick="GTAB['${g.code}']='mois';render()">🏆 Défi du mois</button><button class="${tb === 'sem' ? 'on' : ''}" onclick="GTAB['${g.code}']='sem';render()">📅 Semaine</button></div>
       ${tb === 'mois' ? defiHead() : ''}${v ? (tb === 'mois' ? defiBoard(v.rows) : boardHtml(v.rows, 'week')) : `<div class="mu small" style="padding:10px 0">Chargement…</div>`}
       <div class="grid2" style="margin-top:8px"><button class="btn sm" onclick="grpInvite('${g.code}')">📨 Inviter</button><button class="btn sm ghost" onclick="grpLeave('${g.code}')">Quitter</button></div></div>`; }).join('');
-    h += `<div class="card"><b>${G.length ? 'Un autre groupe' : 'Créez votre premier groupe'}</b><div class="row" style="gap:8px;margin-top:8px"><input class="in" id="gN" placeholder="Nom du groupe (ex. Les potes)" maxlength="20" style="flex:1"><button class="btn pri" onclick="grpCreate()">Créer</button></div>
+    h += `<div class="card"><b>${G.length ? 'Un autre groupe' : 'Crée ton premier groupe'}</b><div class="row" style="gap:8px;margin-top:8px"><input class="in" id="gN" placeholder="Nom du groupe (ex. Les potes)" maxlength="20" style="flex:1"><button class="btn pri" onclick="grpCreate()">Créer</button></div>
       <div class="row" style="gap:8px;margin-top:8px"><input class="in" id="gC" placeholder="Code reçu (6 caractères)" maxlength="6" autocapitalize="characters" style="flex:1;font-family:ui-monospace,monospace;letter-spacing:.1em"><button class="btn" onclick="grpJoin($('#gC').value)">Rejoindre</button></div></div>`;
     setTimeout(() => G.forEach(g => grpLoad(g.code)), 0);
   } else {
     h += `<p class="mu tiny" style="line-height:1.5;margin:6px 2px">Cette semaine : la <b>régularité</b> compte (au-delà de 6 séances ou 6 h, plus de points : on ne récompense pas le surentraînement). Mis à jour toutes les 15 minutes.</p>`;
-    if (!O.pub) h += `<div class="card small">Vous n’apparaissez pas dans le classement général. <a onclick="socEdit()">Y participer</a></div>`;
+    if (!O.pub) h += `<div class="card small">Tu n’apparais pas dans le classement général. <a onclick="socEdit()">Y participer</a></div>`;
     h += TOP ? `${TOP.month ? `<div class="card">${defiHead()}${defiBoard(TOP.month, O.pseudo)}</div>` : ''}<div class="card"><b>📅 Cette semaine</b>${boardHtml(TOP.week, 'week', O.pseudo)}</div><div class="card"><b>⭐ Expérience totale</b>${boardHtml(TOP.xp, 'xp', O.pseudo)}</div><div class="mu tiny" style="text-align:center">${TOP.n || 0} participants</div>` : '<div class="mu small" style="padding:12px">Chargement…</div>';
     if (!TOP) setTimeout(topLoad, 0);
   }
   return h + `<div class="mu tiny" style="text-align:center;margin:14px 0"><a onclick="socDelete()">Supprimer mon profil de classement</a></div>`;
 }
 function boardHtml(rows, mode, mePseudo) {
-  rows = [...(rows || [])]; if (!rows.length) return '<div class="mu small" style="padding:8px 0">Personne pour l’instant : invitez vos amis !</div>';
+  rows = [...(rows || [])]; if (!rows.length) return '<div class="mu small" style="padding:8px 0">Personne pour l’instant : invite tes amis !</div>';
   if (mode === 'week') rows.sort((a, b) => (Math.min(b.s, 6) * 100 + Math.min(b.m, 360) / 3) - (Math.min(a.s, 6) * 100 + Math.min(a.m, 360) / 3)); else rows.sort((a, b) => b.xp - a.xp);
   return rows.map((r, i) => { const me = r.me || (mePseudo && r.p === mePseudo && mode !== 'grp'); return `<div class="lb ${me ? 'me' : ''}"><span class="lb-n">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="lb-a">${r.a || '💪'}</span><span class="lb-p"><b>${esc(r.p)}${r.id && !me && r.id !== SO().uid ? `<button class="lb-rep" onclick="event.stopPropagation();socReport('${esc(r.id)}','${esc(r.p).replace(/'/g, '')}')" aria-label="Signaler ce pseudo" title="Signaler ce pseudo">⚑</button>` : ''}</b><small>${RANKS[r.rk] ? RANKS[r.rk].ic + ' ' + RANKS[r.rk].n : ''}${r.str > 1 ? ' · 🔥 ' + r.str + ' j' : ''}</small></span>
     <span class="lb-v">${mode === 'week' ? `<b>${r.s}</b> séance${r.s > 1 ? 's' : ''}<small>${Math.round(r.m / 60 * 10) / 10} h</small>` : `<b>${r.xp.toLocaleString('fr-FR')}</b> XP<small>${r.b || 0} succès</small>`}</span></div>`; }).join('');
 }
 function socForm() {
   const O = SO();
-  return `<label class="f" style="margin-top:8px">Pseudo (2 à 20 caractères, évitez votre nom complet)<input class="in" id="soP" maxlength="20" value="${esc(O.pseudo || '')}"></label>
+  return `<label class="f" style="margin-top:8px">Pseudo (2 à 20 caractères, évite ton nom complet)<input class="in" id="soP" maxlength="20" value="${esc(O.pseudo || '')}"></label>
     <label class="f">Avatar</label><div class="chips" style="flex-wrap:wrap">${AVATARS.map(a => `<button class="chip ${O.av === a || (!O.av && a === '💪') ? 'on' : ''}" style="font-size:20px" onclick="$$('[data-av]').forEach(b=>b.classList.remove('on'));this.classList.add('on')" data-av="${a}">${a}</button>`).join('')}</div>
     <label class="row tgl" style="margin-top:8px"><span style="flex:1">Apparaître aussi dans le classement général</span><input type="checkbox" id="soPub" ${O.pub ? 'checked' : ''}></label>
     <button class="btn pri w" style="margin-top:10px" onclick="socSave()">Enregistrer</button>`;
@@ -205,7 +205,7 @@ function grpInvite(code) {
   if (navigator.share) navigator.share({ title: 'Bogatyr', text: t, url }).catch(() => {}); else copyTxt(t + ' ' + url, 'Invitation copiée : ' + code);
 }
 async function socDelete() {
-  if (!await ask('Supprimer votre pseudo, vos groupes et votre place au classement sur le serveur ?')) return;
+  if (!await ask('Supprimer ton pseudo, tes groupes et ta place au classement sur le serveur ?')) return;
   try { if (S.myCoach) await api(`/coach/${S.myCoach.id}/leave`, auth()); await api('/me', auth(), 'DELETE'); } catch (e) {} delete S.social; delete S.myCoach; delete S.coach; save(); TOP = null; GVIEW = {}; render(); toast('Profil de classement supprimé');
 }
 async function coachKey(k) {
@@ -217,23 +217,23 @@ async function cPut(path, obj, k, extra) { const r = await cFetch(path, { method
 async function cGet(path, k, extra) { const r = await cFetch(path, {}, extra); if (r.status === 404) return null; if (!r.ok) throw new Error('Erreur ' + r.status); const o = await unseal(await r.arrayBuffer(), await coachKey(k)); o._t = +r.headers.get('X-Stamp') || 0; o._r = +r.headers.get('X-Read') || 0; return o; }
 function myCoachHtml() {
   const M = S.myCoach;
-  if (!M) return `<div class="card"><b>🧑‍🏫 Vous avez un coach ?</b><p class="mu small">Entrez le code qu’il vous a donné. Vous choisirez ensuite ce que vous partagez.</p><div class="row" style="gap:8px"><input class="in" id="cJ" placeholder="XXXXXXXX-XXXXXXXXXXXXXXXXXXXX" autocapitalize="characters" style="flex:1;font-family:ui-monospace,monospace;font-size:13px"><button class="btn pri" onclick="coachJoinForm($('#cJ').value)">OK</button></div></div>`;
+  if (!M) return `<div class="card"><b>🧑‍🏫 Tu as un coach ?</b><p class="mu small">Entre le code qu’il t’a donné. Tu choisiras ensuite ce que tu partages.</p><div class="row" style="gap:8px"><input class="in" id="cJ" placeholder="XXXXXXXX-XXXXXXXXXXXXXXXXXXXX" autocapitalize="characters" style="flex:1;font-family:ui-monospace,monospace;font-size:13px"><button class="btn pri" onclick="coachJoinForm($('#cJ').value)">OK</button></div></div>`;
   return `<div class="card"><div class="row" style="justify-content:space-between"><b>🧑‍🏫 Coach : ${esc(M.n)}</b><span class="mu tiny">partagé ${M.sent ? new Date(M.sent).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'}</span></div>
-    <div class="mu tiny" style="margin:4px 0 8px">Chiffré : seul votre coach peut lire ce que vous partagez.</div>
+    <div class="mu tiny" style="margin:4px 0 8px">Chiffré : seul ton coach peut lire ce que tu partages.</div>
     ${SHARE.map(([k, l]) => `<label class="row tgl"><span style="flex:1" class="small">${l}</span><input type="checkbox" ${M.share[k] ? 'checked' : ''} onchange="S.myCoach.share['${k}']=this.checked;save();coachShare(1)"></label>`).join('')}
     <div class="grid2" style="margin-top:10px"><button class="btn" onclick="coachShare(1,1)">Partager maintenant</button><button class="btn ghost" onclick="coachQuit()">Quitter ce coach</button></div></div>`;
 }
 function coachJoinForm(code) {
   code = normCoach(code); if (!CODE_RE.test(code)) return toast('Code coach incomplet (8 + 20 caractères)');
-  sheet(`<h2>🧑‍🏫 Rejoindre mon coach</h2><p class="mu small" style="line-height:1.5">Choisissez ce que votre coach pourra voir. Tout est <b>chiffré sur votre téléphone</b> : le serveur ne peut pas le lire. Vous pourrez changer d’avis ou quitter à tout moment.</p>
+  sheet(`<h2>🧑‍🏫 Rejoindre mon coach</h2><p class="mu small" style="line-height:1.5">Choisis ce que ton coach pourra voir. Tout est <b>chiffré sur ton téléphone</b> : le serveur ne peut pas le lire. Tu pourras changer d’avis ou quitter à tout moment.</p>
     ${SHARE.map(([k, l, d]) => `<label class="row tgl"><span style="flex:1" class="small">${l}</span><input type="checkbox" data-sh="${k}" ${d ? 'checked' : ''}></label>`).join('')}
-    <label class="f" style="margin-top:8px">Nom affiché pour votre coach<input class="in" id="cNm" value="${esc(S.profile.prenom || '')}" maxlength="30"></label>
+    <label class="f" style="margin-top:8px">Nom affiché pour ton coach<input class="in" id="cNm" value="${esc(S.profile.prenom || '')}" maxlength="30"></label>
     <button class="btn pri w" style="margin-top:10px" onclick="coachJoin('${code}')">Rejoindre et partager</button>`);
 }
 async function coachJoin(code) {
   if (!(await consentOk('coach'))) return; const [, id, k] = code.match(CODE_RE), share = {}; $$('[data-sh]').forEach(i => share[i.dataset.sh] = i.checked);
   try { if (!SO().uid) await socEnsure(null, true); const r = await api(`/coach/${id}/join`, auth());
-    S.myCoach = { id, k, n: r.n, share, name: ($('#cNm') || {}).value.trim() || SO().pseudo }; save(); closeSheet(); await coachShare(1); render(); toast(`✅ Vous êtes suivi par ${r.n}`); } catch (e) { toast('⚠️ ' + e.message, 4000); }
+    S.myCoach = { id, k, n: r.n, share, name: ($('#cNm') || {}).value.trim() || SO().pseudo }; save(); closeSheet(); await coachShare(1); render(); toast(`✅ Tu es suivi par ${r.n}`); } catch (e) { toast('⚠️ ' + e.message, 4000); }
 }
 function coachPayload() {
   const M = S.myCoach, sh = M.share, since = ymd(new Date(Date.now() - 70 * 864e5)), p = S.prog && PROGRAMS.find(x => x.id === S.prog.id), o = { v: 1, name: M.name, t: Date.now(), week: socStats() };
@@ -247,14 +247,14 @@ function coachPayload() {
 }
 async function coachShare(now, manual) {
   const M = S.myCoach; if (!M || !SRV()) return; clearTimeout(CSH_T);
-  const go_ = async () => { try { await cPut(`/coach/${M.id}/data`, coachPayload(), M.k); M.sent = Date.now(); save(); if (manual) { toast('✅ Partagé avec votre coach'); render(); } } catch (e) { if (manual) toast('⚠️ ' + e.message, 4000); } };
+  const go_ = async () => { try { await cPut(`/coach/${M.id}/data`, coachPayload(), M.k); M.sent = Date.now(); save(); if (manual) { toast('✅ Partagé avec ton coach'); render(); } } catch (e) { if (manual) toast('⚠️ ' + e.message, 4000); } };
   if (now) return go_(); CSH_T = setTimeout(go_, 30000);
 }
-async function coachQuit() { if (!await ask('Ne plus être suivi par ce coach ? Vos données partagées seront effacées du serveur.')) return; try { await api(`/coach/${S.myCoach.id}/leave`, auth()); } catch (e) {} delete S.myCoach; save(); render(); }
+async function coachQuit() { if (!await ask('Ne plus être suivi par ce coach ? Tes données partagées seront effacées du serveur.')) return; try { await api(`/coach/${S.myCoach.id}/leave`, auth()); } catch (e) {} delete S.myCoach; save(); render(); }
 async function coachMsgCheck() { const M = S.myCoach; if (!M || !SRV()) return; try { const m = await cGet(`/coach/${M.id}/msg`, M.k); if (m && m._t > (M.seen || 0)) { CMSG = m; if (route.v === 'home') render(); } } catch (e) {} }
 function coachMsgCard() {
   const m = CMSG; if (!m || !S.myCoach) return ''; const p = m.pid && PROGRAMS.find(x => x.id === m.pid);
-  return `<div class="card" style="border-color:rgba(129,140,248,.6)"><b>🧑‍🏫 ${esc(S.myCoach.n)} vous a écrit</b>${m.note ? `<p class="small" style="white-space:pre-wrap;line-height:1.5;margin:8px 0">${esc(m.note)}</p>` : ''}
+  return `<div class="card" style="border-color:rgba(129,140,248,.6)"><b>🧑‍🏫 ${esc(S.myCoach.n)} t’a écrit</b>${m.note ? `<p class="small" style="white-space:pre-wrap;line-height:1.5;margin:8px 0">${esc(m.note)}</p>` : ''}
     ${p ? `<div class="li" style="cursor:default"><span class="em">${p.ic}</span><span class="t"><b>Programme proposé : ${esc(p.nom)}</b><small>${p.sem} semaines · ${p.freq} séances/semaine${m.diff ? ' · difficulté ' + m.diff : ''}</small></span></div>` : ''}
     <div class="grid2" style="margin-top:8px">${p ? `<button class="btn pri" onclick="coachMsgSeen();${m.diff ? `S.diff=S.diff||{};S.diff['${p.id}']=${+m.diff};save();` : ''}openProg('${p.id}')">Voir le programme</button>` : ''}<button class="btn ${p ? 'ghost' : 'pri'}" style="${p ? '' : 'grid-column:1/-1'}" onclick="coachMsgSeen()">${p ? 'Plus tard' : 'Bien reçu 👍'}</button></div></div>`;
 }
@@ -262,21 +262,21 @@ function coachMsgSeen() { if (!CMSG) return; S.myCoach.seen = CMSG._t; save(); a
 function vCoach() {
   const C = (S.coach || {}).space;
   let h = `<h1 class="vt">🧑‍🏫 Espace coach</h1>`;
-  if (!SRV()) h += `<div class="card">Configurez d’abord le serveur (Profil › Notifications et sauvegarde en ligne).</div>`;
-  else if (!C) h += `<div class="card"><b>Suivez vos clients dans Bogatyr</b><p class="mu small" style="line-height:1.5">Vous recevez un code à donner à vos clients. Chacun choisit ce qu’il partage (séances, tests, douleurs…), <b>chiffré de bout en bout</b> : seuls vous et lui pouvez le lire. Vous voyez qui s’entraîne, qui décroche, qui a mal, et vous leur envoyez un programme.</p>
-    <label class="f">Nom affiché à vos clients<input class="in" id="coN" maxlength="20" value="${esc(SO().pseudo || S.profile.prenom || '')}" placeholder="Coach Marc"></label><button class="btn pri w" onclick="coachCreate()">Créer mon espace coach</button></div>`;
+  if (!SRV()) h += `<div class="card">Configure d’abord le serveur (Profil › Notifications et sauvegarde en ligne).</div>`;
+  else if (!C) h += `<div class="card"><b>Suis tes clients dans Bogatyr</b><p class="mu small" style="line-height:1.5">Tu reçois un code à donner à tes clients. Chacun choisit ce qu’il partage (séances, tests, douleurs…), <b>chiffré de bout en bout</b> : seuls toi et lui pouvez le lire. Tu vois qui s’entraîne, qui décroche, qui a mal, et tu leur envoies un programme.</p>
+    <label class="f">Nom affiché à tes clients<input class="in" id="coN" maxlength="20" value="${esc(SO().pseudo || S.profile.prenom || '')}" placeholder="Coach Marc"></label><button class="btn pri w" onclick="coachCreate()">Créer mon espace coach</button></div>`;
   else {
     const code = C.id + '-' + C.k;
-    h += `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(C.n)}</b><button class="btn sm" onclick="coachInvite()">📨 Inviter un client</button></div><div class="mu tiny" style="margin-top:6px">Code client : <b style="font-family:ui-monospace,monospace;user-select:all;word-break:break-all">${code}</b></div><div class="mu tiny" style="margin-top:4px">⚠️ Ce code contient la clé de lecture : ne le donnez qu’à vos clients.</div></div>`;
+    h += `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(C.n)}</b><button class="btn sm" onclick="coachInvite()">📨 Inviter un client</button></div><div class="mu tiny" style="margin-top:6px">Code client : <b style="font-family:ui-monospace,monospace;user-select:all;word-break:break-all">${code}</b></div><div class="mu tiny" style="margin-top:4px">⚠️ Ce code contient la clé de lecture : ne le donne qu’à tes clients.</div></div>`;
     if (!CLIST) { h += '<div class="mu small" style="padding:12px">Chargement des clients…</div>'; setTimeout(coachLoad, 0); }
-    else if (!CLIST.length) h += `<div class="card mu small">Aucun client pour l’instant. Donnez-leur votre code : ils l’entrent dans Progrès › Amis &amp; défis.</div>`;
+    else if (!CLIST.length) h += `<div class="card mu small">Aucun client pour l’instant. Donne-leur ton code : ils l’entrent dans Progrès › Amis &amp; défis.</div>`;
     else {
       const rows = CLIST.map(c => ({ c, d: CDATA[c.id] })).sort((a, b) => coachAlert(b.d) - coachAlert(a.d));
       const act = rows.filter(r => r.d && r.d.week && r.d.week.s > 0).length;
       h += `<div class="grid3" style="margin:10px 0"><div class="card" style="text-align:center;margin:0"><b style="font-size:22px">${rows.length}</b><div class="mu tiny">clients</div></div><div class="card" style="text-align:center;margin:0"><b style="font-size:22px;color:var(--ac2)">${act}</b><div class="mu tiny">actifs cette semaine</div></div><div class="card" style="text-align:center;margin:0"><b style="font-size:22px;color:#f59e0b">${rows.filter(r => coachAlert(r.d) >= 2).length}</b><div class="mu tiny">à surveiller</div></div></div>`;
       h += rows.map(({ c, d }) => coachRow(c, d)).join('');
     }
-    h += `<div class="mu tiny" style="text-align:center;margin:16px 0"><a onclick="CLIST=null;CDATA={};render()">Actualiser</a> · <a onclick="ask('Fermer votre espace coach sur ce téléphone ? (vos clients restent inscrits)').then(o=>{if(o){delete S.coach;save();render()}})">Fermer l’espace sur ce téléphone</a></div>`;
+    h += `<div class="mu tiny" style="text-align:center;margin:16px 0"><a onclick="CLIST=null;CDATA={};render()">Actualiser</a> · <a onclick="ask('Fermer ton espace coach sur ce téléphone ? (tes clients restent inscrits)').then(o=>{if(o){delete S.coach;save();render()}})">Fermer l’espace sur ce téléphone</a></div>`;
   }
   $('#view').innerHTML = h;
 }
@@ -289,12 +289,12 @@ function coachRow(c, d) {
     <small><span style="color:${col}">${ds == null ? 'aucune séance partagée' : ds === 0 ? 'séance aujourd’hui' : `dernière séance il y a ${ds} j`}</span> · ${wk.s || 0} cette semaine (moy. ${four.toFixed(1)})${d.prog ? ` · ${esc(d.prog.nom)} ${d.prog.done}/${d.prog.total}` : ''}${pain.length ? ` · <span style="color:#f43f5e">douleur ${pain.map(p => esc(p.z)).join(', ')}</span>` : ''}${c.mt ? ` · message ${c.mr ? 'lu ✓' : 'non lu'}` : ''}</small></span>${ic('right')}</button>`;
 }
 async function coachCreate() {
-  const n = ($('#coN') || {}).value.trim(); if (n.length < 2) return toast('Indiquez un nom');
+  const n = ($('#coN') || {}).value.trim(); if (n.length < 2) return toast('Indique un nom');
   if (!(await consentOk('social'))) return;
   try { if (!SO().uid) await socEnsure(n, true); const r = await api('/coach', { ...auth(), name: n }); S.coach = { space: { id: r.id, k: [...crypto.getRandomValues(new Uint8Array(20))].map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join(''), n } }; save(); CLIST = []; render(); coachInvite(); } catch (e) { toast('⚠️ ' + e.message, 4000); }
 }
 function coachInvite() {
-  const C = S.coach.space, code = `${C.id}-${C.k}`, url = `${location.origin}${location.pathname}?coach=${code}`, t = `Votre coach ${C.n} vous invite sur Bogatyr. Code : ${code}`;
+  const C = S.coach.space, code = `${C.id}-${C.k}`, url = `${location.origin}${location.pathname}?coach=${code}`, t = `Ton coach ${C.n} t’invite sur Bogatyr. Code : ${code}`;
   if (navigator.share) navigator.share({ title: 'Bogatyr coach', text: t, url }).catch(() => {}); else copyTxt(t + '\n' + url, 'Invitation copiée');
 }
 async function coachLoad() {
@@ -323,14 +323,14 @@ function coachSendForm(id) {
 }
 async function coachSend(id) {
   const C = S.coach.space, o = { v: 1, pid: $('#csP').value || null, diff: +$('#csD').value || null, note: $('#csM').value.trim().slice(0, 1000), from: C.n };
-  if (!o.pid && !o.note) return toast('Choisissez un programme ou écrivez un message');
+  if (!o.pid && !o.note) return toast('Choisis un programme ou écris un message');
   try { await cPut(`/coach/${C.id}/msg`, o, C.k, { 'X-Member': id }); closeSheet(); toast('✅ Envoyé'); CLIST = null; render(); } catch (e) { toast('⚠️ ' + e.message, 4000); }
 }
-async function coachRemove(id) { if (!await ask('Retirer ce client de votre espace ? Ses données partagées seront effacées.')) return; try { await api(`/coach/${S.coach.space.id}/leave`, { ...auth(), member: id }); } catch (e) {} closeSheet(); CLIST = null; render(); }
+async function coachRemove(id) { if (!await ask('Retirer ce client de ton espace ? Ses données partagées seront effacées.')) return; try { await api(`/coach/${S.coach.space.id}/leave`, { ...auth(), member: id }); } catch (e) {} closeSheet(); CLIST = null; render(); }
 // ---------- section Profil : amis et coach ----------
 function socialSection() {
   const O = SO();
-  return `<div class="card row" style="gap:12px">${O.uid ? `<span style="font-size:26px">${O.av}</span><div style="flex:1"><b>${esc(O.pseudo)}</b><div class="mu tiny">${(O.groups || []).length} groupe(s)${O.pub ? ' · classement général' : ''}</div></div><button class="btn sm" onclick="progT='amis';go('sports')">Classements</button>` : `<span style="font-size:26px">🏆</span><div style="flex:1"><b>Classements entre amis</b><div class="mu tiny">Pseudo + chiffres d’entraînement, jamais votre santé</div></div><button class="btn sm pri" onclick="progT='amis';go('sports')">Rejoindre</button>`}</div>
+  return `<div class="card row" style="gap:12px">${O.uid ? `<span style="font-size:26px">${O.av}</span><div style="flex:1"><b>${esc(O.pseudo)}</b><div class="mu tiny">${(O.groups || []).length} groupe(s)${O.pub ? ' · classement général' : ''}</div></div><button class="btn sm" onclick="progT='amis';go('sports')">Classements</button>` : `<span style="font-size:26px">🏆</span><div style="flex:1"><b>Classements entre amis</b><div class="mu tiny">Pseudo + chiffres d’entraînement, jamais ta santé</div></div><button class="btn sm pri" onclick="progT='amis';go('sports')">Rejoindre</button>`}</div>
     ${myCoachHtml()}
     <button class="li" onclick="go('coach')"><span class="em">🧑‍🏫</span><span class="t"><b>Je suis coach</b><small>${(S.coach || {}).space ? 'Ouvrir mon espace : ' + esc(S.coach.space.n) : 'Suivre mes clients et leur envoyer des programmes'}</small></span>${ic('right')}</button>`;
 }
@@ -340,21 +340,21 @@ function inviteLinks() {
   history.replaceState(null, '', location.pathname);
   setTimeout(async () => { if (g && await ask(`Rejoindre le groupe d’amis ${g.toUpperCase()} ?`)) grpJoin(g); if (c) coachJoinForm(c); }, 1200);
 }
-function copyTxt(t, ok) { try { navigator.clipboard.writeText(t).then(() => toast(ok, 3500), () => sheet(`<h2>Copiez ce texte</h2><textarea class="in" rows="4" readonly onclick="this.select()">${esc(t)}</textarea>`)); } catch (e) { sheet(`<h2>Copiez ce texte</h2><textarea class="in" rows="4" readonly>${esc(t)}</textarea>`); } }
+function copyTxt(t, ok) { try { navigator.clipboard.writeText(t).then(() => toast(ok, 3500), () => sheet(`<h2>Copie ce texte</h2><textarea class="in" rows="4" readonly onclick="this.select()">${esc(t)}</textarea>`)); } catch (e) { sheet(`<h2>Copie ce texte</h2><textarea class="in" rows="4" readonly>${esc(t)}</textarea>`); } }
 function shareSheet(id) {
   const s = S.sessions.find(x => x.id === id); if (!s) return; const w = s.wod && WODS.find(x => x.id === s.wod);
   sheet(`<h2>📤 Partager à un ami</h2><p class="mu small">« ${esc(s.nom)} » · ${fmtDate(s.date, { day: 'numeric', month: 'long' })}</p>
     <button class="li" onclick="shareImage('${id}')"><span class="em">🖼️</span><span class="t"><b>Image de ma séance</b><small>Stats${s.trk ? ', parcours' : ''}${w ? ', résultat du WOD' : ''} : pour Messages, WhatsApp, Instagram…</small></span>${ic('right')}</button>
-    ${w ? `<button class="li" onclick="wodChallenge('${id}')"><span class="em">🔥</span><span class="t"><b>Défier un ami sur ${esc(w.n)}</b><small>Il reçoit le WOD et votre score à battre</small></span>${ic('right')}</button>` : ''}
-    ${s.trk ? `<button class="li" onclick="shareRoute('${id}')"><span class="em">🗺️</span><span class="t"><b>Envoyer mon parcours</b><small>Votre ami l’ouvre sur la carte dans Bogatyr</small></span>${ic('right')}</button>` : ''}
+    ${w ? `<button class="li" onclick="wodChallenge('${id}')"><span class="em">🔥</span><span class="t"><b>Défier un ami sur ${esc(w.n)}</b><small>Il reçoit le WOD et ton score à battre</small></span>${ic('right')}</button>` : ''}
+    ${s.trk ? `<button class="li" onclick="shareRoute('${id}')"><span class="em">🗺️</span><span class="t"><b>Envoyer mon parcours</b><small>Ton ami l’ouvre sur la carte dans Bogatyr</small></span>${ic('right')}</button>` : ''}
     ${s.items && s.items.length ? `<button class="li" onclick="closeSheet();shareSession(S.sessions.find(x=>x.id==='${id}'))"><span class="em">🏋️</span><span class="t"><b>« Refais ma séance »</b><small>Lien avec les exercices, il la lance en un geste</small></span>${ic('right')}</button>` : ''}
     <p class="mu tiny" style="margin-top:10px">Rien ne passe par un serveur : tout est contenu dans l’image ou le lien.</p>`);
 }
 async function sendShare(o) {
   try { if (o.file && navigator.canShare && navigator.canShare({ files: [o.file] })) { await navigator.share({ files: [o.file], text: o.text || '' }); return; }
     if (navigator.share && !o.file) { await navigator.share({ title: 'Bogatyr', text: o.text, url: o.url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
-  if (o.file) { const a = document.createElement('a'); a.href = URL.createObjectURL(o.file); a.download = o.file.name; document.body.appendChild(a); a.click(); a.remove(); toast('🖼️ Image enregistrée : envoyez-la depuis vos photos', 4000); return; }
-  copyTxt(o.text + '\n' + o.url, '🔗 Lien copié : collez-le dans un message');
+  if (o.file) { const a = document.createElement('a'); a.href = URL.createObjectURL(o.file); a.download = o.file.name; document.body.appendChild(a); a.click(); a.remove(); toast('🖼️ Image enregistrée : envoie-la depuis tes photos', 4000); return; }
+  copyTxt(o.text + '\n' + o.url, '🔗 Lien copié : colle-le dans un message');
 }
 // ---------- image de la séance ----------
 async function shareImage(id) {
@@ -399,7 +399,7 @@ async function shareImage(id) {
   g.textAlign = 'left';
   // pied
   g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(60, 1130, W_ - 120, 2);
-  g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText('Bogatyr', 70, 1205); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText('Le coach qui s’adapte à votre corps', 70, 1250);
+  g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText('Bogatyr', 70, 1205); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText('Le coach qui s’adapte à ton corps', 70, 1250);
   const r = rankOf(); g.textAlign = 'right'; g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText(`${r.r.ic} ${r.r.n}`, W_ - 70, 1205); if (streak() > 1) { g.fillStyle = '#fb923c'; g.font = F(28, 700); g.fillText(`🔥 ${streak()} jours de suite`, W_ - 70, 1250); } g.textAlign = 'left';
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   const file = new File([blob], `bogatyr-${s.date}.png`, { type: 'image/png' });
@@ -422,7 +422,7 @@ async function friendHash() {
     const w = WODS.find(x => x.id === o.i); if (!w) return;
     const res = o.r ? wodRes(w, o.r) : null; S.wodDefis = S.wodDefis || {}; if (res) { S.wodDefis[w.id] = { f: String(o.f || 'Un ami').slice(0, 30), r: o.r, d: today() }; save(); }
     route = { v: 'wods' }; render(); setTimeout(() => { wodSheet(w.id, o.r && o.r.lv); }, 300);
-    toast(`🔥 ${esc(o.f || 'Un ami')} vous défie sur ${w.n}${res ? ' : ' + res : ''}`, 5000);
+    toast(`🔥 ${esc(o.f || 'Un ami')} te défie sur ${w.n}${res ? ' : ' + res : ''}`, 5000);
   } else {
     o.dist = +o.dist || 0; o.dur = +o.dur || 0; o.dz = +o.dz || 0; o.d = /^\d{4}-\d{2}-\d{2}$/.test(o.d || '') ? o.d : ''; o.sp = SPORTS[o.sp] ? o.sp : 'course'; o.n = String(o.n || '').slice(0, 60); o.f = String(o.f || '').slice(0, 30);
     const P = (o.p || []).filter(p => Array.isArray(p)).map(p => [+p[0] / 1e5, +p[1] / 1e5, p[2] == null ? null : +p[2], +p[3] || 0]).filter(p => isFinite(p[0]) && isFinite(p[1])); if (P.length < 2) return;
@@ -442,7 +442,7 @@ function shareAppNow() { sendShare({ url: APP_LINK, text: APP_PITCH }); }
 async function shareAppQr() {
   try { await loadVendor('vendor/qrgen.min.js'); } catch (e) { return shareAppNow(); }
   const q = qrcode(0, 'M'); q.addData(APP_LINK); q.make();
-  sheet(`<h2>🔳 Scannez pour installer Bogatyr</h2><p class="mu small">Votre proche ouvre l’appareil photo de son téléphone et vise ce code.</p>
+  sheet(`<h2>🔳 Scanne pour installer Bogatyr</h2><p class="mu small">Ton proche ouvre l’appareil photo de son téléphone et vise ce code.</p>
     <div style="background:#fff;border-radius:18px;padding:16px;margin:12px auto;max-width:300px">${q.createSvgTag({ cellSize: 6, margin: 1, scalable: true })}</div>
     <div class="mu small" style="text-align:center;word-break:break-all">${APP_LINK}</div>
     <div class="card small" style="margin-top:12px;line-height:1.6"><b>Ensuite, pour l’avoir comme une vraie appli :</b><br>• <b>iPhone</b> : dans Safari, Partager › <b>Sur l’écran d’accueil</b><br>• <b>Android</b> : menu ⋮ › <b>Installer l’application</b></div>
@@ -466,11 +466,11 @@ function aiKg(id, kg) {
 }
 async function aiTest() {
   const c = { prov: $('#aiProv').value, key: $('#aiKey').value.trim(), base: ($('#aiBase') || {}).value || '', model: ($('#aiModel') || {}).value || '' };
-  if (!c.key) return toast('Collez d’abord une clé');
+  if (!c.key) return toast('Colle d’abord une clé');
   try { localStorage.setItem(AIK, JSON.stringify(c)); } catch (e) {}
   toast('🔌 Test en cours…');
   try { const t = await aiCall('Réponds uniquement par le mot OK.', 'Test de connexion'); toast(`✅ Clé valide · modèle ${AI_USED}${/ok/i.test(t) ? '' : ' (réponse inattendue)'}`, 4000); }
-  catch (e) { toast('❌ ' + (/key|API_KEY|401|403/i.test(e.message) ? 'Clé refusée : vérifiez-la ou recréez-en une' : /quota|429|exhausted/i.test(e.message) ? 'Clé valide mais limite gratuite atteinte pour aujourd’hui' : e.message), 5000); }
+  catch (e) { toast('❌ ' + (/key|API_KEY|401|403/i.test(e.message) ? 'Clé refusée : vérifie-la ou recrées-en une' : /quota|429|exhausted/i.test(e.message) ? 'Clé valide mais limite gratuite atteinte pour aujourd’hui' : e.message), 5000); }
 }
 /* bilan de 2-3 lignes juste après une séance, comparé à la précédente du même type */
 function aiDebriefSoon(s) { if (!aiAutoOn() || !s || s.date !== today() || s.ai) return; setTimeout(() => aiDebrief(s.id).catch(() => {}), 1500); }
@@ -481,7 +481,7 @@ async function aiDebrief(id, force) {
   const txt = await aiCall(AI_SYS, `Contexte (JSON) :\n${aiContext()}\n\nSéance qui vient d’être faite : ${JSON.stringify(d(s))}\nSéance précédente comparable : ${JSON.stringify(d(prev) || null)}\n\nFais un bilan très court (3 lignes maximum, sans titre) : 1 point fort concret, 1 point à surveiller, et quoi faire la prochaine fois (charges ou répétitions précises si c’est de la musculation).`);
   const x = S.sessions.find(y => y.id === id); if (!x) return;
   x.ai = txt.trim().slice(0, 700); save();
-  toast('🤖 Le bilan du coach est prêt : ouvrez la séance', 3500);
+  toast('🤖 Le bilan du coach est prêt : ouvre la séance', 3500);
   if ($('#aiDeb_' + id)) $('#aiDeb_' + id).outerHTML = aiSessBox(x);
 }
 function aiSessBox(s) {
@@ -504,7 +504,7 @@ function aiWeekCard() {
 }
 /* modération : signaler un pseudo insultant ou inapproprié (3 signalements = pseudo remplacé automatiquement) */
 async function socReport(id, p) {
-  if (!SO().uid) return toast('Créez votre profil de classement pour pouvoir signaler');
+  if (!SO().uid) return toast('Crée ton profil de classement pour pouvoir signaler');
   if (!await ask(`Signaler « ${p} » comme insultant ou inapproprié ?\nÀ partir de 3 signalements, le pseudo est remplacé automatiquement.`)) return;
   try { await api('/report', { ...auth(), t: id }); toast('Merci, signalement envoyé'); } catch (e) { toast('⚠️ ' + e.message); }
 }
@@ -512,21 +512,21 @@ async function socReport(id, p) {
 function coachTips() {
   const T = [], L = loadStats(), r = readyToday(), last = S.sessions.slice(-3), t = S.tests.at(-1);
   if (r) T.push([MODE[r.mode][0], MODE[r.mode][2]]);
-  else T.push(['📝', 'Indiquez votre forme du jour : la séance sera ajustée automatiquement.']);
+  else T.push(['📝', 'Indique ta forme du jour : la séance sera ajustée automatiquement.']);
   if (L.ratio != null && L.hist) {
-    if (L.ratio > 1.5) T.push(['⚠️', `Charge de la semaine bien plus haute que d’habitude (×${L.ratio.toFixed(1)}). Allégez les prochains jours pour limiter le risque de blessure.`]);
-    else if (L.ratio < 0.8) T.push(['📉', 'Charge en baisse par rapport à vos 4 dernières semaines : reprenez progressivement votre rythme.']);
-    else T.push(['✅', 'Charge d’entraînement équilibrée par rapport à vos 4 dernières semaines.']);
+    if (L.ratio > 1.5) T.push(['⚠️', `Charge de la semaine bien plus haute que d’habitude (×${L.ratio.toFixed(1)}). Allège les prochains jours pour limiter le risque de blessure.`]);
+    else if (L.ratio < 0.8) T.push(['📉', 'Charge en baisse par rapport à tes 4 dernières semaines : reprends progressivement ton rythme.']);
+    else T.push(['✅', 'Charge d’entraînement équilibrée par rapport à tes 4 dernières semaines.']);
   }
-  if (last.length >= 2 && last.slice(-2).every(x => +x.rpe >= 9)) T.push(['😮‍💨', 'Vos 2 dernières séances étaient très dures (effort 9–10/10). Prévoyez une séance légère ou un jour de repos.']);
+  if (last.length >= 2 && last.slice(-2).every(x => +x.rpe >= 9)) T.push(['😮‍💨', 'Tes 2 dernières séances étaient très dures (effort 9–10/10). Prévois une séance légère ou un jour de repos.']);
   // mouvements qui stagnent : 3 séances sans progrès de charge → décharge de 10 %
   const stall = []; const byMv = {};
   S.sessions.slice(-30).forEach(s => (s.items || []).forEach(it => { const b = Math.max(0, ...it.sets.filter(z => z.done && z.kg).map(z => +z.kg)); if (b) (byMv[it.mv] = byMv[it.mv] || []).push(b); }));
   Object.entries(byMv).forEach(([mv, v]) => { if (v.length >= 4 && Math.max(...v.slice(-3)) <= v[v.length - 4]) stall.push(mv); });
-  if (stall.length) T.push(['🔁', `Stagnation sur ${stall.slice(0, 3).map(m => mvName({ mv: m })).join(', ')} : baissez la charge de 10 % pendant une semaine puis repartez (décharge).`]);
-  if (t) { const days = Math.round((Date.now() - parseD(t.date)) / 864e5); if (days > 42) T.push(['🧪', `Votre dernier test date de ${days} jours : refaites-le pour mettre à jour niveaux et exercices.`]); }
-  else T.push(['🧪', 'Faites le test de capacités : niveaux, exercices et conseils seront personnalisés.']);
-  const imp = S.sessions.filter(x => x.ext).length; if (!imp) T.push(['⌚', 'Importez vos activités Garmin ou Strava pour que le coach tienne compte de tout votre entraînement.']);
+  if (stall.length) T.push(['🔁', `Stagnation sur ${stall.slice(0, 3).map(m => mvName({ mv: m })).join(', ')} : baisse la charge de 10 % pendant une semaine puis repars (décharge).`]);
+  if (t) { const days = Math.round((Date.now() - parseD(t.date)) / 864e5); if (days > 42) T.push(['🧪', `Ton dernier test date de ${days} jours : refais-le pour mettre à jour niveaux et exercices.`]); }
+  else T.push(['🧪', 'Fais le test de capacités : niveaux, exercices et conseils seront personnalisés.']);
+  const imp = S.sessions.filter(x => x.ext).length; if (!imp) T.push(['⌚', 'Importe tes activités Garmin ou Strava pour que le coach tienne compte de tout ton entraînement.']);
   return T;
 }
 function aiSaveCfg() {
@@ -586,12 +586,12 @@ async function aiAsk(kind) {
     const txt = await aiCall(AI_SYS + ' Tu peux rebondir sur les échanges précédents de la conversation.', `Données de l’utilisateur à jour (JSON) :\n${aiContext()}\n\nDemande : ${prompt}`, false, hist);
     C.push({ r: 'm', t: txt.slice(0, 4000), d: today() }); S.aiLast = { date: today(), kind, txt: txt.slice(0, 4000) }; save();
     out.innerHTML = aiThread(); const lm = [...out.querySelectorAll('.aim')].pop(); if (lm) lm.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  } catch (e) { C.pop(); save(); out.innerHTML = aiThread() + `<div class="tip" style="border-color:rgba(244,63,94,.4);color:#fda4af">⚠️ ${esc(e.message)}${/quota|429|rate|exhausted/i.test(e.message) ? '<br>Limite gratuite atteinte : réessayez plus tard.' : /key|API_KEY|401|403/i.test(e.message) ? '<br>Vérifiez votre clé dans les réglages ci-dessous.' : ''}</div>`; }
+  } catch (e) { C.pop(); save(); out.innerHTML = aiThread() + `<div class="tip" style="border-color:rgba(244,63,94,.4);color:#fda4af">⚠️ ${esc(e.message)}${/quota|429|rate|exhausted/i.test(e.message) ? '<br>Limite gratuite atteinte : réessaie plus tard.' : /key|API_KEY|401|403/i.test(e.message) ? '<br>Vérifie ta clé dans les réglages ci-dessous.' : ''}</div>`; }
 }
 // l'IA ajuste la prochaine séance : uniquement des exercices de la bibliothèque, valeurs bornées
 async function aiAdapt() {
   const nx = nextProgSession(), out = $('#aiOut'); if (!out) return;
-  if (!nx || !nx.s.items) { out.innerHTML = '<div class="tip">Aucune séance de musculation à adapter : lancez un programme ou une préparation sportive.</div>'; return; }
+  if (!nx || !nx.s.items) { out.innerHTML = '<div class="tip">Aucune séance de musculation à adapter : lance un programme ou une préparation sportive.</div>'; return; }
   out.innerHTML = '<div class="aiload"><i></i><i></i><i></i> Adaptation de la séance…</div>';
   const ids = LIB.filter(m => SPORTS[m.s].kind === 'force').map(m => m.id);
   const hx = aiPerfHist((nx.s.items || []).map(it => it.mv));
@@ -600,7 +600,7 @@ async function aiAdapt() {
     const raw = await aiCall(AI_SYS, `Données (JSON) :\n${aiContext()}\n\n${prompt}`, true);
     const j = JSON.parse(raw.replace(/^```json|```$/g, '').trim());
     const items = (j.items || []).filter(x => ids.includes(x.id)).slice(0, 10).map(x => { const sec = clamp(Math.round(+x.sec || 0), 0, 600), it = { mv: x.id, sets: clamp(Math.round(+x.series || 3), 1, 8), rest: clamp(Math.round(+x.repos || 60), 0, 300), note: String(x.note || '').slice(0, 140) }; if (sec >= 5) it.sec = sec; else it.reps = clamp(Math.round(+x.reps || 10), 1, 50); it.kg = aiKg(x.id, +x.kg); return it; });
-    if (!items.length) throw new Error('Proposition inutilisable, réessayez.');
+    if (!items.length) throw new Error('Proposition inutilisable, réessaie.');
     window.AI_SESS = { nom: nx.s.nom + ' · adaptée IA', sport: nx.s.sport, items: items.map(it => ({ mv: it.mv, rest: it.rest, note: it.note, sets: Array.from({ length: it.sets }, () => it.sec ? { sec: it.sec, ...(it.kg ? { kg: it.kg } : {}) } : { reps: it.reps, kg: it.kg || '' }) })), key: nx.s.key };
     out.innerHTML = `<div class="aibox"><b>🤖 ${esc(String(j.resume || 'Séance adaptée'))}</b><div class="spl">${items.map(it => `<div class="spi">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${it.sets} × ${it.sec ? it.sec + ' s' : it.reps}${it.kg ? ' à <b>' + frDec(it.kg) + ' kg</b>' : ''} · repos ${it.rest} s${it.note ? ' · ' + esc(it.note) : ''}</small></span></div>`).join('')}</div>
       <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="closeSheet();startLive(AI_SESS,{src:{type:'prog',key:AI_SESS.key}})">${ic('play')}Lancer</button><button class="btn" onclick="aiAdapt()">↻ Autre</button></div></div>`;
@@ -609,7 +609,7 @@ async function aiAdapt() {
 function openCoach() {
   const r = readyToday(), L = loadStats(), c = aiCfg(), tips = coachTips();
   const g = L.ratio == null ? 0 : clamp(L.ratio / 2, 0, 1);
-  let h = `<h2>🤖 Coach</h2><p class="mu small">Adapte vos séances à votre forme, votre charge et votre test.</p>
+  let h = `<h2>🤖 Coach</h2><p class="mu small">Adapte tes séances à ta forme, ta charge et ton test.</p>
     <div class="card" style="margin-top:10px"><div class="row"><div style="font-size:30px">${r ? MODE[r.mode][0] : '📝'}</div><div style="flex:1"><b>Forme du jour</b><div class="mu small">${r ? `${MODE[r.mode][1]} · ${r.avg.toFixed(1)}/5` : 'Pas encore renseignée'}</div></div><button class="btn sm" onclick="readyForm()">${r ? 'Modifier' : 'Renseigner'}</button></div>
     <button class="btn pri w" style="margin-top:12px" onclick="closeSheet();startAdapted()">${ic('play')}Séance adaptée à ma forme</button></div>
     <div class="card"><b>Charge d’entraînement</b><div class="mu tiny" style="margin-top:2px">Effort ressenti × durée · 7 jours comparés à la moyenne de 4 semaines</div>
@@ -621,14 +621,14 @@ function openCoach() {
   if (aiOn()) h += `<div class="card"><div class="grid2"><button class="btn" onclick="aiAsk('week')">📊 Analyser mes 4 semaines</button><button class="btn" onclick="aiAdapt()">🎯 Adapter ma séance</button></div>
       <button class="btn w" style="margin-top:8px" onclick="aiAsk('plan')">🗓️ Ma semaine idéale</button>
       <div id="aiOut" style="margin-top:12px">${(S.aiChat || []).length ? aiThread() : S.aiLast ? `<div class="aibox"><div class="mu tiny">Dernière réponse (${fmtDate(S.aiLast.date, { day: 'numeric', month: 'short' })})</div>${mdLite(S.aiLast.txt)}</div>` : ''}</div>
-      <div class="row" style="margin-top:10px;gap:8px"><input class="in" id="aiQ" placeholder="${(S.aiChat || []).length ? 'Répondez ou posez une autre question…' : 'Posez une question au coach…'}" onkeydown="if(event.key==='Enter')aiAsk('chat')"><button class="btn pri sm" onclick="aiAsk('chat')">${ic('right')}</button></div>
-      <p class="mu tiny" style="margin-top:10px">Un résumé de vos séances, de votre test et de votre forme est envoyé au fournisseur d’IA (sans votre prénom). Les conseils de l’IA peuvent se tromper : en cas de douleur, consultez.</p></div>`;
+      <div class="row" style="margin-top:10px;gap:8px"><input class="in" id="aiQ" placeholder="${(S.aiChat || []).length ? 'Réponds ou pose une autre question…' : 'Pose une question au coach…'}" onkeydown="if(event.key==='Enter')aiAsk('chat')"><button class="btn pri sm" onclick="aiAsk('chat')">${ic('right')}</button></div>
+      <p class="mu tiny" style="margin-top:10px">Un résumé de tes séances, de ton test et de ta forme est envoyé au fournisseur d’IA (sans ton prénom). Les conseils de l’IA peuvent se tromper : en cas de douleur, consulte.</p></div>`;
   else h += `<div class="card"><b>Activer l’IA gratuite (2 minutes)</b><ol class="small" style="padding-left:18px;line-height:1.6;margin:8px 0">
-      <li>Ouvrez <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--ac2)">Google AI Studio</a> avec un compte Google.</li><li>Touchez « Create API key » et copiez la clé.</li><li>Collez-la ci-dessous : elle reste sur cet appareil.</li></ol>
+      <li>Ouvre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--ac2)">Google AI Studio</a> avec un compte Google.</li><li>Touche « Create API key » et copie la clé.</li><li>Colle-la ci-dessous : elle reste sur cet appareil.</li></ol>
       <p class="mu tiny">Gratuit avec des limites d’utilisation. Sur l’offre gratuite, Google peut utiliser les échanges pour améliorer ses produits. Sans clé, le coach ci-dessus fonctionne quand même.</p></div>`;
   h += `<details class="card"${aiOn() ? '' : ' open'}><summary><b>⚙️ Réglages de l’IA</b></summary>
     <label class="f">Fournisseur</label><select class="in" id="aiProv" onchange="$('#aiAdv').style.display=this.value==='openai'?'':'none'"><option value="gemini" ${(c.prov || 'gemini') === 'gemini' ? 'selected' : ''}>Google Gemini (gratuit)</option><option value="openai" ${c.prov === 'openai' ? 'selected' : ''}>Compatible OpenAI (Groq, OpenRouter, Mistral…)</option></select>
-    <label class="f">Clé API</label><input class="in" id="aiKey" type="password" autocomplete="off" value="${esc(c.key || '')}" placeholder="Collez votre clé">
+    <label class="f">Clé API</label><input class="in" id="aiKey" type="password" autocomplete="off" value="${esc(c.key || '')}" placeholder="Colle ta clé">
     <div id="aiAdv" style="${c.prov === 'openai' ? '' : 'display:none'}"><label class="f">Adresse de l’API</label><input class="in" id="aiBase" value="${esc(c.base || 'https://api.groq.com/openai/v1')}"></div>
     <label class="f">Modèle (facultatif)</label><input class="in" id="aiModel" value="${esc(c.model || '')}" placeholder="${c.prov === 'openai' ? 'llama-3.3-70b-versatile' : 'automatique'}">
     <label class="row" style="gap:10px;margin:12px 0 4px;align-items:flex-start"><input type="checkbox" id="aiAuto" ${S.aiAuto !== false ? 'checked' : ''} onchange="S.aiAuto=this.checked;save()" style="margin-top:3px"><span class="small">Bilan automatique après chaque séance et récap le dimanche soir</span></label>
@@ -639,7 +639,7 @@ async function shareSession(s) {
   const o = { v: 1, from: S.profile.prenom || '', nom: s.nom, sport: s.sport, items: s.items ? normItems(s.items) : null, blocks: s.blocks || null };
   const url = appUrl() + '#s=' + await pack(o), text = `💪 ${o.from ? o.from + ' te partage' : 'Séance partagée'} : « ${s.nom} » sur Bogatyr`;
   if (navigator.share) { try { await navigator.share({ title: 'Séance Bogatyr', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(url); toast('🔗 Lien copié : envoyez-le à vos amis'); } catch (e) { prompt('Copiez ce lien :', url); }
+  try { await navigator.clipboard.writeText(url); toast('🔗 Lien copié : envoie-le à tes amis'); } catch (e) { prompt('Copie ce lien :', url); }
 }
 function shareApp() { return shareAppNow(); }
 function syncScrollLock() {

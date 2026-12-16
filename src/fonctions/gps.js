@@ -101,7 +101,7 @@ function trkSvg(P) {
 function gpsSheet() {
   if (!('geolocation' in navigator)) return toast('GPS indisponible sur cet appareil');
   const gr = typeof guideRisk === 'function' ? guideRisk({ sp: 'course' }) : '';
-  sheet(`<h2>🛰️ Sortie GPS</h2><p class="mu small" style="line-height:1.5">Tracé sur carte avec relief, chrono, vitesse, allure, pente et dénivelé en direct. <b>Gardez l’écran allumé et l’appli ouverte</b> : sur iPhone, le GPS s’arrête si l’écran se verrouille (l’appli empêche la mise en veille).</p>
+  sheet(`<h2>🛰️ Sortie GPS</h2><p class="mu small" style="line-height:1.5">Tracé sur carte avec relief, chrono, vitesse, allure, pente et dénivelé en direct. <b>Garde l’écran allumé et l’appli ouverte</b> : sur iPhone, le GPS s’arrête si l’écran se verrouille (l’appli empêche la mise en veille).</p>
     ${gr ? `<div class="tip" style="border-color:rgba(244,63,94,.5)">⚠️ ${esc(gr)}</div>` : ''}
     <div class="grid3" style="margin:12px 0">${Object.entries(GSP).map(([k, v]) => `<button class="btn ${k === 'course' ? 'pri' : ''}" data-gs="${k}" onclick="$$('[data-gs]').forEach(b=>b.classList.remove('pri'));this.classList.add('pri')">${v.ic} ${v.n}</button>`).join('')}</div>
     <label class="row tgl"><span style="flex:1">Pause automatique à l’arrêt</span><input type="checkbox" id="gAP" checked></label>
@@ -126,7 +126,7 @@ function gpsWatch() {
   G.tick = setInterval(gpsUi, 1000);
 }
 // position refusée (ou pas de GPS) : on ne laisse jamais l'utilisateur dans une impasse
-function gpsLocTip() { const ios = /iPhone|iPad|iPod/.test(navigator.userAgent); return ios ? 'Sur iPhone : Réglages › Confidentialité et sécurité › Service de localisation, puis autorisez votre navigateur (ou l’appli Bogatyr) « Lorsque l’app est active ».' : 'Autorisez la position pour ce site dans les réglages de votre navigateur (icône à gauche de l’adresse) ou du téléphone.'; }
+function gpsLocTip() { const ios = /iPhone|iPad|iPod/.test(navigator.userAgent); return ios ? 'Sur iPhone : Réglages › Confidentialité et sécurité › Service de localisation, puis autorise ton navigateur (ou l’appli Bogatyr) « Lorsque l’app est active ».' : 'Autorise la position pour ce site dans les réglages de ton navigateur (icône à gauche de l’adresse) ou du téléphone.'; }
 function gpsDenied(why) {
   if (!G || G.noGps) return; G.denied = true; G.err = 'Position refusée';
   if (G.wid != null) { try { navigator.geolocation.clearWatch(G.wid); } catch (e) {} G.wid = null; }
@@ -213,7 +213,7 @@ async function gpsStop() {
   if (G.noGps || G.dist < 50) {
     if (!G.noGps && !(await ask('Presque aucune distance captée\n\nLe GPS n’a enregistré que ' + Math.round(G.dist) + ' m. Terminer quand même ?', { ok: 'Terminer', no: 'Continuer' }))) return;
     if (!G) return; gpsPause(); gpsEnd(); const sp = G.sp === 'marche' ? 'marche' : G.sp;
-    sheet(`<h2>⏱ ${G.noGps ? 'Sortie au chrono' : 'Sortie sans tracé'}</h2><p class="mu small">Temps : <b>${fmtClock(t)}</b>. ${G.noGps ? 'Pas de GPS : ni parcours ni distance mesurés.' : 'Le GPS n’a pas capté de parcours.'} Vous pouvez enregistrer la durée (et la distance si vous la connaissez), ou ne rien garder.</p>
+    sheet(`<h2>⏱ ${G.noGps ? 'Sortie au chrono' : 'Sortie sans tracé'}</h2><p class="mu small">Temps : <b>${fmtClock(t)}</b>. ${G.noGps ? 'Pas de GPS : ni parcours ni distance mesurés.' : 'Le GPS n’a pas capté de parcours.'} Tu peux enregistrer la durée (et la distance si tu la connais), ou ne rien garder.</p>
       <label class="f">Distance connue (km, facultatif)<input class="in" id="gDk" inputmode="decimal" placeholder="ex. 5"></label>
       <label class="f">Effort ressenti : <b id="gRv">6</b>/10<input type="range" min="1" max="10" value="6" id="gR" oninput="$('#gRv').textContent=this.value" style="width:100%"></label>
       <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="gpsClear();closeSheet();toast('Rien n’a été enregistré')">Ne rien enregistrer</button><button class="btn pri" onclick="gpsSaveTime('${sp}',${Math.round(t)})">Enregistrer la durée</button></div>`);
@@ -260,8 +260,8 @@ function trkFromImport(a) {
 }
 async function stravaConnect() {
   if (!(await consentOk('strava'))) return;
-  if (!SRV()) return toast('Indiquez d’abord le serveur (Profil › Notifications et sauvegarde en ligne)');
-  if (!(S.consent || {}).strava) { if (!await ask('Bogatyr va importer vos activités Strava (parcours, durée, distance, pouls). Le serveur Bogatyr garde un accès en lecture seule à Strava, que vous pouvez retirer à tout moment. Ces données ne sont visibles que par vous.\n\nContinuer ?')) return; S.consent = Object.assign(S.consent || {}, { strava: today() }); }
+  if (!SRV()) return toast('Indique d’abord le serveur (Profil › Notifications et sauvegarde en ligne)');
+  if (!(S.consent || {}).strava) { if (!await ask('Bogatyr va importer tes activités Strava (parcours, durée, distance, pouls). Le serveur Bogatyr garde un accès en lecture seule à Strava, que tu peux retirer à tout moment. Ces données ne sont visibles que par toi.\n\nContinuer ?')) return; S.consent = Object.assign(S.consent || {}, { strava: today() }); }
   S.strava = Object.assign({ k: rid(40) }, S.strava || {}); save();
   try { const r = await api('/strava/init', { k: S.strava.k, r: location.origin + location.pathname }); location.href = r.url; } catch (e) { toast('⚠️ ' + e.message, 5000); }
 }
@@ -297,7 +297,7 @@ async function stravaOff() { if (!await ask('Déconnecter Strava ? Les activité
 function stravaCard() {
   const V = STV();
   if (V.on) return `<div class="card row" style="gap:12px;border-color:rgba(252,82,0,.5)"><span style="font-size:26px">🟧</span><div style="flex:1"><b>Strava connecté${V.n ? ' · ' + esc(V.n) : ''}</b><div class="mu tiny">Import automatique · dernier : ${V.at ? new Date(V.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'}</div></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm" onclick="stravaSync(1)">Synchroniser</button><button class="btn sm ghost" onclick="stravaOff()">Déconnecter</button></div></div>`;
-  return `<div class="card row" style="gap:12px;border-color:rgba(252,82,0,.5)"><span style="font-size:26px">🟧</span><div style="flex:1"><b>Connecter Strava</b><div class="mu tiny">Vos sorties (montre Garmin, Apple Watch, Coros…) arrivent toutes seules, avec parcours et pouls.</div></div><button class="btn sm pri" style="background:#fc5200;border-color:#fc5200" onclick="stravaConnect()">Connecter</button></div>`;
+  return `<div class="card row" style="gap:12px;border-color:rgba(252,82,0,.5)"><span style="font-size:26px">🟧</span><div style="flex:1"><b>Connecter Strava</b><div class="mu tiny">Tes sorties (montre Garmin, Apple Watch, Coros…) arrivent toutes seules, avec parcours et pouls.</div></div><button class="btn sm pri" style="background:#fc5200;border-color:#fc5200" onclick="stravaConnect()">Connecter</button></div>`;
 }
 function stravaBoot() {
   const q = new URLSearchParams(location.search); if (q.get('strava') === 'ok') { history.replaceState(null, '', location.pathname); setTimeout(() => toast('🟧 Strava connecté : import des activités…', 3000), 600); }
@@ -312,11 +312,11 @@ function ivSheet(k) {
   if (!('geolocation' in navigator)) return toast('GPS indisponible sur cet appareil');
   if (k) IVSEL = k; const p = IVP[IVSEL], tg = ivTarget(IVSEL), vma = typeof perf === 'function' ? perf().vma : 0;
   const rep = p.list ? p.list.join('-') + ' m' : `${p.reps} × ${p.on.m ? p.on.m + ' m' : hmin2(p.on.s)}`;
-  sheet(`<h2>⚡ Fractionné GPS guidé</h2><p class="mu small" style="line-height:1.5">L’appli enchaîne échauffement, répétitions et récupérations, et vous <b>annonce à voix haute</b> l’allure à tenir, le temps de chaque répétition et quand accélérer ou ralentir.</p>
+  sheet(`<h2>⚡ Fractionné GPS guidé</h2><p class="mu small" style="line-height:1.5">L’appli enchaîne échauffement, répétitions et récupérations, et <b>t’annonce à voix haute</b> l’allure à tenir, le temps de chaque répétition et quand accélérer ou ralentir.</p>
     <div class="chips" style="margin:10px 0">${Object.entries(IVP).map(([id, x]) => `<button class="chip ${id === IVSEL ? 'on' : ''}" onclick="ivSheet('${id}')">${x.sp === 'velo' ? '🚴' : '🏃'} ${esc(x.n)}</button>`).join('')}</div>
     <div class="card" style="padding:12px"><b>${esc(p.n)}</b><div class="mu small" style="margin-top:4px;line-height:1.6">Échauffement ${Math.round(p.wu / 60)} min · ${rep} · récupération ${hmin2(p.off)} · retour au calme ${Math.round(p.cd / 60)} min</div></div>
     <label class="f">${p.sp === 'velo' ? 'Vitesse cible (km/h, facultatif)' : 'Allure cible par km (min:s)'}<input class="in" id="ivT" inputmode="decimal" placeholder="${p.sp === 'velo' ? 'ex. 32' : 'ex. 4:00'}" value="${tg ? (p.sp === 'velo' ? '' : pace(tg / 60)) : ''}"></label>
-    ${p.sp === 'course' && !vma ? '<p class="mu tiny">Astuce : renseignez votre VMA (Progrès › Sports › Course) et l’allure sera calculée pour vous.</p>' : p.pct ? `<p class="mu tiny">Calculée sur votre VMA de ${String(vma).replace('.', ',')} km/h (${Math.round(p.pct * 100)} %).</p>` : ''}
+    ${p.sp === 'course' && !vma ? '<p class="mu tiny">Astuce : renseigne ta VMA (Progrès › Sports › Course) et l’allure sera calculée pour toi.</p>' : p.pct ? `<p class="mu tiny">Calculée sur ta VMA de ${String(vma).replace('.', ',')} km/h (${Math.round(p.pct * 100)} %).</p>` : ''}
     <button class="btn pri w" style="margin-top:12px;font-size:17px;padding:15px" onclick="ivGo()">▶ Démarrer le fractionné</button>`);
 }
 function ivParse(v, sp) {
@@ -332,10 +332,10 @@ function ivBuild(k, tgt) {
 function ivGo() { const p = IVP[IVSEL], tgt = ivParse($('#ivT').value, p.sp); gpsStart(p.sp, false, true, ivBuild(IVSEL, tgt)); }
 function ivNext() {
   const iv = G.iv; iv.i++; const p = iv.ph[iv.i];
-  if (!p) { iv.done = true; say('Fractionné terminé, bravo ! Appuyez sur Terminer pour enregistrer.'); haptic([60, 80, 60]); return ivUi(); }
+  if (!p) { iv.done = true; say('Fractionné terminé, bravo ! Appuie sur Terminer pour enregistrer.'); haptic([60, 80, 60]); return ivUi(); }
   iv.t = gpsElapsed(); iv.d = G.dist; iv.cue = iv.t; iv.warn = 0; beep(p.k === 'on' ? 1046 : 660, 220); haptic([40, 60, 40]);
   const tg = p.tgt ? `, allure ${ivSay(p.tgt)}` : '';
-  say(p.k === 'on' ? `Répétition ${p.n} sur ${p.of}. ${p.m ? p.m + ' mètres' : hmin2(p.s)}${tg}. Go !` : p.k === 'off' ? `Récupération ${hmin2(p.s)}. Trottinez.` : p.k === 'wu' ? `Échauffement ${Math.round(p.s / 60)} minutes, tranquille.` : `Retour au calme ${Math.round(p.s / 60)} minutes.`);
+  say(p.k === 'on' ? `Répétition ${p.n} sur ${p.of}. ${p.m ? p.m + ' mètres' : hmin2(p.s)}${tg}. Go !` : p.k === 'off' ? `Récupération ${hmin2(p.s)}. Trottine.` : p.k === 'wu' ? `Échauffement ${Math.round(p.s / 60)} minutes, tranquille.` : `Retour au calme ${Math.round(p.s / 60)} minutes.`);
   ivUi();
 }
 function ivSay(sec) { return G.sp === 'velo' ? `${Math.round(3600 / sec)} kilomètres heure` : `${Math.floor(sec / 60)} minutes ${sec % 60 ? sec % 60 : ''}`.trim(); }
@@ -418,7 +418,7 @@ async function demFix(P) {
 async function demFixSession(id, ask) {
   const s = S.sessions.find(x => x.id === id), P = await trkGet(id); if (!s || !P) return;
   if (ask) toast('⛰️ Lecture du relief…');
-  const Q = await demFix(P); if (!Q) { if (ask) toast('Relief indisponible (connexion ?) : réessayez plus tard'); return; }
+  const Q = await demFix(P); if (!Q) { if (ask) toast('Relief indisponible (connexion ?) : réessaie plus tard'); return; }
   const st = trkStats(Q); await trkPut(id, Q); s.altSrc = 'dem'; if (SPORTS[s.sport] && SPORTS[s.sport].deniv || s.deniv != null) s.deniv = Math.round(st.dplus); save();
   if (ask) { toast(`✅ Altitude corrigée : D+ ${Math.round(st.dplus)} m`); openSession(id); }
 }
@@ -448,14 +448,14 @@ function gpsSpeedIn(c) { // vitesse mesurée par le GPS (effet Doppler), plus r�
 function gmUpdate() { gmActive().forEach(k => { const e = $('#gm_' + k); if (e) { let v = '—'; try { v = GM[k].v(); } catch (x) {} e.textContent = v; } }); }
 function gmSheet(sp) {
   sp = sp || (G && G.sp) || 'course'; GMSEL = GMSEL && GMSEL.sp === sp ? GMSEL : { sp, l: gmList(sp).slice() }; const L = GMSEL.l;
-  sheet(`<h2>📊 Indicateurs en direct</h2><p class="mu small">${GSP[sp].ic} ${GSP[sp].n} · choisissez jusqu’à 9 indicateurs, dans l’ordre où vous les touchez.</p>
+  sheet(`<h2>📊 Indicateurs en direct</h2><p class="mu small">${GSP[sp].ic} ${GSP[sp].n} · choisis jusqu’à 9 indicateurs, dans l’ordre où tu les touches.</p>
     <div class="gm-pick">${Object.entries(GM).map(([k, m]) => { const i = L.indexOf(k); return `<button class="${i >= 0 ? 'on' : ''}" onclick="gmPick('${k}')">${i >= 0 ? `<i>${i + 1}</i>` : ''}<b>${m.n}</b><small>${m.u}</small></button>`; }).join('')}</div>
     <button class="btn w" style="margin-top:12px" onclick="vocSheet('${sp}')">🔊 Annonces vocales</button>
     <div class="grid2" style="margin-top:8px"><button class="btn ghost" onclick="GMSEL.l=GM_DEF['${sp}'].slice();gmSheet('${sp}')">Par défaut</button><button class="btn pri" onclick="gmSave()">${ic('check')}Enregistrer</button></div>`);
 }
-function gmPick(k) { const L = GMSEL.l, i = L.indexOf(k); if (i >= 0) L.splice(i, 1); else if (L.length >= 9) return toast('9 indicateurs maximum : retirez-en un'); else L.push(k); gmSheet(GMSEL.sp); }
+function gmPick(k) { const L = GMSEL.l, i = L.indexOf(k); if (i >= 0) L.splice(i, 1); else if (L.length >= 9) return toast('9 indicateurs maximum : retires-en un'); else L.push(k); gmSheet(GMSEL.sp); }
 function gmSave() {
-  if (GMSEL.l.length < 2) return toast('Choisissez au moins 2 indicateurs'); S.gpsMet = S.gpsMet || {}; S.gpsMet[GMSEL.sp] = GMSEL.l.slice(); save(); closeSheet();
+  if (GMSEL.l.length < 2) return toast('Choisis au moins 2 indicateurs'); S.gpsMet = S.gpsMet || {}; S.gpsMet[GMSEL.sp] = GMSEL.l.slice(); save(); closeSheet();
   const g = $('#gpsGrid'); if (g && G) { g.innerHTML = gmGrid(); gmUpdate(); } toast('✅ Indicateurs enregistrés'); GMSEL = null;
 }
 function apxProtocol() {
@@ -497,12 +497,12 @@ async function rtSimilar(s, P) { // sorties sur le même parcours (départ, arri
 async function rtFromSession(id) {
   const s = S.sessions.find(x => x.id === id), P = s && await trkGet(id); if (!P || P.length < 2) return toast('Parcours indisponible');
   const sim = await rtSimilar(s, P), best = sim.filter(x => x.P.at(-1)[3] > 0).sort((a, b) => a.P.at(-1)[3] / a.s.dist - b.P.at(-1)[3] / b.s.dist)[0];
-  RSEL = rtMake(s.nom || 'Mon parcours', P, s.sport, best ? { P: best.P, who: sim.length > 1 ? `votre record (${fmtDate(best.s.date, { day: 'numeric', month: 'short' })})` : 'votre sortie du ' + fmtDate(best.s.date, { day: 'numeric', month: 'short' }) } : null);
+  RSEL = rtMake(s.nom || 'Mon parcours', P, s.sport, best ? { P: best.P, who: sim.length > 1 ? `ton record (${fmtDate(best.s.date, { day: 'numeric', month: 'short' })})` : 'ta sortie du ' + fmtDate(best.s.date, { day: 'numeric', month: 'short' }) } : null);
   closeSheet(); setTimeout(gpsSheet, 250);
 }
 function rtUseShared() {
   const o = window.__sharedRoute; if (!o) return; const P = window.__sharedTrk;
-  RSEL = rtMake(o.n || 'Parcours partagé', P, o.sp, P.at(-1)[3] > 0 ? { P, who: o.f || 'votre ami' } : null); closeSheet(); setTimeout(gpsSheet, 250);
+  RSEL = rtMake(o.n || 'Parcours partagé', P, o.sp, P.at(-1)[3] > 0 ? { P, who: o.f || 'ton ami' } : null); closeSheet(); setTimeout(gpsSheet, 250);
 }
 function rtGpx(inp) {
   const f = inp.files && inp.files[0]; if (!f) return; const rd = new FileReader();
@@ -519,7 +519,7 @@ function rtGpx(inp) {
 }
 async function rtPick() {
   const L = S.sessions.filter(s => s.trk).slice(-30).reverse();
-  sheet(`<h2>🧭 Suivre un parcours</h2><p class="mu small" style="line-height:1.5">L’appli trace le parcours sur la carte, vous prévient (voix + vibration) si vous en sortez et annonce la distance restante. Sur un parcours déjà fait, vous courez contre votre <b>fantôme</b> : votre meilleure sortie sur ce même parcours.</p>
+  sheet(`<h2>🧭 Suivre un parcours</h2><p class="mu small" style="line-height:1.5">L’appli trace le parcours sur la carte, te prévient (voix + vibration) si tu en sors et annonce la distance restante. Sur un parcours déjà fait, tu cours contre ton <b>fantôme</b> : ta meilleure sortie sur ce même parcours.</p>
     <label class="btn w" style="margin:10px 0">📂 Importer un fichier GPX<input type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" style="display:none" onchange="rtGpx(this)"></label>
     ${RSEL ? `<button class="btn ghost w" onclick="RSEL=null;closeSheet();setTimeout(gpsSheet,250)">Retirer le parcours « ${esc(RSEL.n)} »</button>` : ''}
     <h3 class="sec">Refaire une de mes sorties</h3>${L.length ? L.map(s => `<button class="li" onclick="rtFromSession('${s.id}')"><span class="em">${(SPORTS[s.sport] || SPORTS.autre).ic}</span><span class="t"><b>${esc(s.nom || 'Sortie')}</b><small>${fmtDate(s.date, { day: 'numeric', month: 'short' })} · ${String(s.dist || 0).replace('.', ',')} km${s.dur ? ' · ' + hmin(s.dur) : ''}</small></span>${ic('right')}</button>`).join('') : '<p class="mu small">Pas encore de sortie GPS enregistrée.</p>'}`);
@@ -542,9 +542,9 @@ function rtStep(p, acc) {
   const R = G.route; if (!R || R.done) return; const thr = (FAM(G.sp) === 'pied' ? 35 : 50) + Math.min(30, (acc || 10) / 2);
   let b = rtProj(R, p, R.idx - 30, R.idx + 300); if (b.d > thr) { const all = rtProj(R, p, 0, R.P.length); if (all.d < b.d - 10) b = all; }
   R.dOff = b.d; if (b.d <= thr) { R.idx = b.i; R.prog = R.cum[b.i] + b.f * (R.cum[b.i + 1] - R.cum[b.i]); }
-  if (b.d > thr) { if (++R.offN === 2 && !R.off) { R.off = true; haptic([200, 100, 200]); if (G.vo !== false) say(`Attention, vous quittez le parcours. Il est à ${Math.round(b.d / 10) * 10} mètres.`); } }
+  if (b.d > thr) { if (++R.offN === 2 && !R.off) { R.off = true; haptic([200, 100, 200]); if (G.vo !== false) say(`Attention, tu quittes le parcours. Il est à ${Math.round(b.d / 10) * 10} mètres.`); } }
   else { if (R.off && b.d < thr * .7) { R.off = false; if (G.vo !== false) say('De retour sur le parcours'); haptic(40); } R.offN = 0; }
-  if (!R.done && R.tot - R.prog < 30 && R.prog > R.tot * .9) { R.done = true; haptic([60, 60, 60, 60, 200]); const g = rtGhostGap(); say(`Parcours terminé !${g != null ? ` ${Math.abs(Math.round(g))} secondes ${g <= 0 ? 'd’avance sur' : 'de retard sur'} ${R.gh.who}.` : ''} Appuyez sur Terminer pour enregistrer.`); }
+  if (!R.done && R.tot - R.prog < 30 && R.prog > R.tot * .9) { R.done = true; haptic([60, 60, 60, 60, 200]); const g = rtGhostGap(); say(`Parcours terminé !${g != null ? ` ${Math.abs(Math.round(g))} secondes ${g <= 0 ? 'd’avance sur' : 'de retard sur'} ${R.gh.who}.` : ''} Appuie sur Terminer pour enregistrer.`); }
 }
 function ghAt(gh, key, v) { // interpolation sur la trace du fantôme : key 't' (temps → distance) ou 'd' (distance → temps)
   const P = gh.P, C = gh.cum; let lo = 0, hi = P.length - 1; const val = i => key === 't' ? P[i][3] : C[i];
@@ -596,7 +596,7 @@ function vocSheet(sp) {
     <div class="grid2" style="margin-top:8px"><button class="btn ghost" onclick="VOCSEL=null;S.voc&&delete S.voc['${sp}'];save();vocSheet('${sp}')">Par défaut</button><button class="btn pri" onclick="S.voc=S.voc||{};S.voc['${sp}']={f:VOCSEL.f,it:VOCSEL.it.slice()};save();closeSheet();if(G){G.vocN=null}toast('✅ Annonces enregistrées')">${ic('check')}Enregistrer</button></div>`);
 }
 function vocPick(k) { const L = VOCSEL.it, i = L.indexOf(k); if (i >= 0) L.splice(i, 1); else L.push(k); vocSheet(VOCSEL.sp); }
-function vocTest() { const st = VOC_F[VOCSEL.f]; if (!st.m && !st.s) return toast('Annonces désactivées'); say(vocText(VOCSEL, st, { mark: st.m ? st.m * 3 : 0, dist: st.m ? st.m * 3 : 3400, t: 1012, segT: 331, segD: 1100, cur: 318, vit: 3.2, dplus: 42, rest: 2400, gap: -14, who: 'votre record' })); }
+function vocTest() { const st = VOC_F[VOCSEL.f]; if (!st.m && !st.s) return toast('Annonces désactivées'); say(vocText(VOCSEL, st, { mark: st.m ? st.m * 3 : 0, dist: st.m ? st.m * 3 : 3400, t: 1012, segT: 331, segD: 1100, cur: 318, vit: 3.2, dplus: 42, rest: 2400, gap: -14, who: 'ton record' })); }
 function offTiles(bb, z0, z1, tpls) {
   const out = []; for (let z = z0; z <= z1; z++) { const x0 = lon2x(bb[0], z), x1 = lon2x(bb[2], z), y0 = lat2y(bb[3], z), y1 = lat2y(bb[1], z);
     for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) tpls.forEach(t => out.push(t.replace('{z}', z).replace('{x}', x).replace('{y}', y))); }
@@ -618,9 +618,9 @@ async function offUrls(bb) {
 }
 async function offDownload(bb, n) {
   if (typeof caches === 'undefined') return toast('Stockage hors ligne indisponible sur ce navigateur');
-  if (!navigator.onLine) return toast('Connectez-vous à Internet pour télécharger la carte');
-  let L; try { L = await offUrls(bb); } catch (e) { return toast('Carte indisponible : réessayez plus tard'); }
-  const all = [...L.fixed, ...L.tiles]; if (L.tiles.length > 6000) return toast('Zone trop grande : choisissez un rayon plus petit');
+  if (!navigator.onLine) return toast('Connecte-toi à Internet pour télécharger la carte');
+  let L; try { L = await offUrls(bb); } catch (e) { return toast('Carte indisponible : réessaie plus tard'); }
+  const all = [...L.fixed, ...L.tiles]; if (L.tiles.length > 6000) return toast('Zone trop grande : choisis un rayon plus petit');
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
   const c = await caches.open(MAPC); OFFDL = { n: all.length, ok: 0, bytes: 0, stop: false }; offProgress();
   let i = 0; const worker = async () => { while (i < all.length && !OFFDL.stop) { const u = all[i++]; try { if (!(await c.match(u))) { const r = await fetch(u, { mode: 'cors' }); if (r.ok || r.status === 204) { const b = await r.clone().arrayBuffer(); OFFDL.bytes += b.byteLength; await c.put(u, r); } } } catch (e) {} OFFDL.ok++; if (OFFDL.ok % 15 === 0) offProgress(); } };
@@ -638,17 +638,17 @@ async function offDelete(id) {
 async function offSheet() {
   let est = ''; try { const e = await navigator.storage.estimate(); est = `Espace utilisé par l’appli : ${(e.usage / 1048576).toFixed(0)} Mo`; } catch (x) {}
   const Z = S.offMaps || [];
-  sheet(`<h2>📥 Cartes hors ligne</h2><p class="mu small" style="line-height:1.5">Téléchargez une zone avant de partir (trail, montagne, étranger) : la carte, le relief et les courbes de niveau s’afficheront sans réseau. Le GPS, lui, fonctionne toujours sans réseau.</p>
+  sheet(`<h2>📥 Cartes hors ligne</h2><p class="mu small" style="line-height:1.5">Télécharge une zone avant de partir (trail, montagne, étranger) : la carte, le relief et les courbes de niveau s’afficheront sans réseau. Le GPS, lui, fonctionne toujours sans réseau.</p>
     <div id="offP"></div>
     <h3 class="sec">Autour de ma position</h3><div class="grid3">${[5, 10, 20].map(k => `<button class="btn" onclick="offHere(${k})">${k} km</button>`).join('')}</div><p class="mu tiny">≈ ${[5, 10, 20].map(k => `${k} km : ${offEst(k)} Mo`).join(' · ')}</p>
     ${RSEL ? `<button class="btn w" style="margin-top:8px" onclick="offRoute()">🧭 Autour du parcours « ${esc(RSEL.n)} »</button>` : ''}
     <h3 class="sec">Mes zones</h3>${Z.length ? Z.map(z => `<div class="li"><span class="em">🗺️</span><span class="t"><b>${esc(z.n)}</b><small>${fmtDate(z.date, { day: 'numeric', month: 'short' })} · ${fr(z.kb / 1024, 1)} Mo</small></span><button class="btn sm ghost" onclick="offDelete('${z.id}')">Supprimer</button></div>`).join('') : '<p class="mu small">Aucune zone téléchargée.</p>'}
-    <p class="mu tiny" style="margin-top:10px">${est}${est ? ' · ' : ''}Sur iPhone, ouvrez l’appli de temps en temps : iOS peut effacer les données d’un site inutilisé pendant plusieurs semaines.</p>`);
+    <p class="mu tiny" style="margin-top:10px">${est}${est ? ' · ' : ''}Sur iPhone, ouvre l’appli de temps en temps : iOS peut effacer les données d’un site inutilisé pendant plusieurs semaines.</p>`);
   if (OFFDL) offProgress();
 }
 function offHere(km) {
-  toast('📡 Recherche de votre position…');
-  navigator.geolocation.getCurrentPosition(p => offDownload(bbAround(p.coords.latitude, p.coords.longitude, km), `Rayon ${km} km · ${fmtDate(today(), { day: 'numeric', month: 'short' })}`), () => toast('Position introuvable : autorisez la localisation'), { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+  toast('📡 Recherche de ta position…');
+  navigator.geolocation.getCurrentPosition(p => offDownload(bbAround(p.coords.latitude, p.coords.longitude, km), `Rayon ${km} km · ${fmtDate(today(), { day: 'numeric', month: 'short' })}`), () => toast('Position introuvable : autorise la localisation'), { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
   setTimeout(() => { const e = $('#offP'); if (e) e.innerHTML = '<div class="mu small">Préparation…</div>'; }, 50);
 }
 function offRoute() { const P = RSEL.P, bb = P.reduce((b, p) => [Math.min(b[0], p[1]), Math.min(b[1], p[0]), Math.max(b[2], p[1]), Math.max(b[3], p[0])], [180, 90, -180, -90]), m = .015; offDownload([bb[0] - m, bb[1] - m, bb[2] + m, bb[3] + m], RSEL.n); }
@@ -660,11 +660,11 @@ function defiBoard(rows, mePseudo) {
 }
 function defiHead() {
   const [k, n, u, icn] = defiCur(), d = new Date(), end = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate(), me = monthStats();
-  return `<div class="row" style="gap:10px;margin:2px 0 8px"><span style="font-size:26px">${icn}</span><div style="flex:1"><b>Défi de ${d.toLocaleDateString('fr-FR', { month: 'long' })} : ${n.toLowerCase()}</b><div class="mu tiny">${end ? `Encore ${end} jour${end > 1 ? 's' : ''}` : 'Dernier jour !'} · vous : <b>${defiVal(me, k)} ${u}</b> · les sorties Strava ne comptent pas</div></div></div>`;
+  return `<div class="row" style="gap:10px;margin:2px 0 8px"><span style="font-size:26px">${icn}</span><div style="flex:1"><b>Défi de ${d.toLocaleDateString('fr-FR', { month: 'long' })} : ${n.toLowerCase()}</b><div class="mu tiny">${end ? `Encore ${end} jour${end > 1 ? 's' : ''}` : 'Dernier jour !'} · toi : <b>${defiVal(me, k)} ${u}</b> · les sorties Strava ne comptent pas</div></div></div>`;
 }
 function pdfSheet() {
   const d = new Date(), M = [0, 1, 2, 3].map(i => moKey(new Date(d.getFullYear(), d.getMonth() - i, 15)));
-  sheet(`<h2>📄 Bilan mensuel (PDF)</h2><p class="mu small" style="line-height:1.5">Un document clair à garder ou à envoyer à votre coach, kiné ou médecin : séances, sports, régularité, corps, tests et records du mois. Il est créé sur votre téléphone : rien n’est envoyé à un serveur.</p>
+  sheet(`<h2>📄 Bilan mensuel (PDF)</h2><p class="mu small" style="line-height:1.5">Un document clair à garder ou à envoyer à ton coach, kiné ou médecin : séances, sports, régularité, corps, tests et records du mois. Il est créé sur ton téléphone : rien n’est envoyé à un serveur.</p>
     <div class="grid2" style="margin-top:10px">${M.map((m, i) => `<button class="btn ${i === (d.getDate() <= 7 ? 1 : 0) ? 'pri' : ''}" onclick="pdfMake('${m}')">${new Date(m + '-15').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}${i === 0 ? ' (en cours)' : ''}</button>`).join('')}</div>
     <label class="row tgl" style="margin-top:10px"><span style="flex:1">Inclure poids et mensurations</span><input type="checkbox" id="pdfB" checked></label>
     <label class="row tgl"><span style="flex:1">Inclure le profil santé (zones à protéger)</span><input type="checkbox" id="pdfH"></label>`);
@@ -689,7 +689,7 @@ async function pdfMake(mo) {
   K.forEach(([l, v, dv], i) => { const x = M + i * (bw + 3); doc.setFillColor(241, 245, 249); doc.roundedRect(x, y, bw, 22, 2, 2, 'F'); T(String(v).replace('.', ','), x + bw / 2, y + 10, { b: 1, s: 16, al: 'center', c: [15, 23, 42] }); T(l, x + bw / 2, y + 15.5, { s: 8, al: 'center', c: [100, 116, 139] }); if (LP.length) T(`${dv >= 0 ? '+' : ''}${String(dv).replace('.', ',')} vs mois préc.`, x + bw / 2, y + 19.5, { s: 7, al: 'center', c: dv >= 0 ? [5, 150, 105] : [220, 38, 38] }); });
   y += 30;
   const weeks = Math.max(1, (new Date(dEnd) - new Date(d0)) / 864e5 / 7 + 1 / 7), per = ms.ms / weeks, want = wantPerWeek();
-  T(`Régularité : ${fr(per, 1)} séance(s) par semaine en moyenne (objectif : ${want}). ${per >= want * .9 ? 'Objectif tenu, bravo.' : per >= want * .6 ? 'Presque : visez une séance de plus par semaine.' : 'À renforcer : des séances courtes mais régulières valent mieux que rien.'}`, M, y, { s: 9.5 }); y += 4;
+  T(`Régularité : ${fr(per, 1)} séance(s) par semaine en moyenne (objectif : ${want}). ${per >= want * .9 ? 'Objectif tenu, bravo.' : per >= want * .6 ? 'Presque : vise une séance de plus par semaine.' : 'À renforcer : des séances courtes mais régulières valent mieux que rien.'}`, M, y, { s: 9.5 }); y += 4;
   // histogramme par semaine (lundi → dimanche, heure locale)
   function addD(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
   H2('Activité semaine par semaine');
@@ -806,11 +806,11 @@ function trkDP(P, eps) {
 // ---------- calibrage avant le départ ----------
 function gpsWarmStart() {
   G.warm = { t: Date.now(), good: 0, done: false }; gpsWatch();
-  const cd = $('#gpsCd'); if (cd) { cd.classList.add('warm'); cd.innerHTML = `<div class="gw"><div class="gw-i">📡</div><b>Calibrage du GPS</b><div class="gw-a" id="gwA">recherche…</div><div class="gw-t" id="gwT">Restez immobile à l’extérieur, quelques secondes</div><button class="btn sm" onclick="gpsGo()">Partir maintenant</button></div>`; }
+  const cd = $('#gpsCd'); if (cd) { cd.classList.add('warm'); cd.innerHTML = `<div class="gw"><div class="gw-i">📡</div><b>Calibrage du GPS</b><div class="gw-a" id="gwA">recherche…</div><div class="gw-t" id="gwT">Reste immobile à l’extérieur, quelques secondes</div><button class="btn sm" onclick="gpsGo()">Partir maintenant</button></div>`; }
   G.warmT = setInterval(() => { if (!G || G.warm.done) return clearInterval(G && G.warmT); const s = (Date.now() - G.warm.t) / 1000;
     if (G.warm.okAt && Date.now() - G.warm.okAt > 3500) gpsGo(); // signal précis stable (l’iPhone n’envoie pas toujours une position par seconde à l’arrêt)
     else if (s > 20 && G.lastAcc != null && G.lastAcc <= 30) gpsGo();
-    else if (s > 12 && (G.lastAcc == null || G.lastAcc > 80)) { const t = $('#gwT'); if (t) { t.classList.add('gw-err'); t.textContent = 'Signal faible : éloignez-vous des bâtiments, ou vérifiez que la position exacte est autorisée. ' + gpsLocTip(); } } }, 1000);
+    else if (s > 12 && (G.lastAcc == null || G.lastAcc > 80)) { const t = $('#gwT'); if (t) { t.classList.add('gw-err'); t.textContent = 'Signal faible : éloigne-toi des bâtiments, ou vérifie que la position exacte est autorisée. ' + gpsLocTip(); } } }, 1000);
 }
 function gpsWarm(pos) {
   const c = pos.coords; G.lastAcc = c.accuracy; G.err = null; G.here = [c.latitude, c.longitude, null, 0];
@@ -834,11 +834,11 @@ function warmCardioTxt() {
 function heatSheet() {
   const has = S.sessions.filter(s => s.trk).length;
   const chips = (A, key) => A.map(([k, l]) => `<button class="chip ${HEAT[key] === k ? 'on' : ''}" onclick="HEAT.${key}=${typeof k === 'string' ? `'${k}'` : k};heatSheet()">${l}</button>`).join('');
-  sheet(`<h2>🔥 Carte de chaleur</h2><p class="mu small">Toutes vos sorties GPS superposées : plus un trait est vif, plus vous y passez souvent.</p>
+  sheet(`<h2>🔥 Carte de chaleur</h2><p class="mu small">Toutes tes sorties GPS superposées : plus un trait est vif, plus tu y passes souvent.</p>
     ${has ? `<div class="chips" style="margin:8px 0 4px">${chips([['all', 'Tout'], ['course', '🏃 Course'], ['velo', '🚴 Vélo'], ['marche', '🚶 Marche'], ['autre', 'Autres']], 'sp')}</div>
     <div class="chips" style="margin:0 0 8px">${chips([[90, '3 mois'], [365, '1 an'], [0, 'Depuis le début']], 'per')}</div>
-    <div class="trkmap" id="heatMap" style="height:56vh"><div class="mu small" style="padding:40px;text-align:center">Chargement de vos parcours…</div></div><div class="mu tiny" id="heatInfo" style="margin-top:6px"></div>`
-    : `<div class="card mu small" style="text-align:center;padding:24px">Aucune sortie avec tracé GPS pour l’instant.<br>Enregistrez une sortie avec <b>Sortie GPS</b> ou importez-les depuis Strava ou un fichier GPX.</div>`}`);
+    <div class="trkmap" id="heatMap" style="height:56vh"><div class="mu small" style="padding:40px;text-align:center">Chargement de tes parcours…</div></div><div class="mu tiny" id="heatInfo" style="margin-top:6px"></div>`
+    : `<div class="card mu small" style="text-align:center;padding:24px">Aucune sortie avec tracé GPS pour l’instant.<br>Enregistre une sortie avec <b>Sortie GPS</b> ou importe-les depuis Strava ou un fichier GPX.</div>`}`);
   if (has) setTimeout(heatDraw, 60);
 }
 async function heatDraw() {
@@ -852,7 +852,7 @@ async function heatDraw() {
   const home = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0], near = T.filter(t => cell(t.P[0]) === home);
   const bb = near.flatMap(t => t.P).reduce((b, p) => [Math.min(b[0], p[1]), Math.min(b[1], p[0]), Math.max(b[2], p[1]), Math.max(b[3], p[0])], [180, 90, -180, -90]);
   const km = T.reduce((a, t) => a + distKm(t.s), 0);
-  $('#heatInfo').innerHTML = `${T.length} sortie${T.length > 1 ? 's' : ''} · ${Math.round(km).toLocaleString('fr-FR')} km${near.length < T.length ? ` · carte centrée sur votre secteur principal (${near.length} sorties), dézoomez pour voir les autres` : ''}`;
+  $('#heatInfo').innerHTML = `${T.length} sortie${T.length > 1 ? 's' : ''} · ${Math.round(km).toLocaleString('fr-FR')} km${near.length < T.length ? ` · carte centrée sur ton secteur principal (${near.length} sorties), dézoome pour voir les autres` : ''}`;
   const gj = { type: 'FeatureCollection', features: T.map(t => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: t.P.map(ll) } })) };
   try { await loadMap(); } catch (e) { el.innerHTML = heatSvg(near.length ? near : T); return; }
   if (!$('#heatMap')) return; el.innerHTML = '';

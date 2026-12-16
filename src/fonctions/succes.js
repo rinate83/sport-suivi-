@@ -4,7 +4,7 @@ function beginnerCard() {
   const steps = [['Choisir un programme', !!S.prog], ['Faire sa 1re séance', n >= 1], ['3 séances dans la même semaine', weekStats(0).n >= 3 || weeksOk() >= 1], ['Remplir sa forme du jour', Object.keys(S.ready || {}).length > 0], ['Noter son poids ou une photo', (S.body || []).length > 0], ['10 séances', n >= 10]];
   const d = steps.filter(s => s[1]).length;
   return `<div class="card"><div class="row" style="justify-content:space-between"><b>🌱 Mon parcours débutant</b><span class="mu tiny">${d}/${steps.length}</span></div><div class="pbar" style="margin:8px 0"><i style="width:${Math.round(d / steps.length * 100)}%"></i></div>
-    ${steps.map(([l, ok]) => `<div class="small" style="padding:3px 0;${ok ? 'color:var(--ac2)' : ''}">${ok ? '✅' : '⬜'} ${l}</div>`).join('')}<p class="mu tiny" style="margin:6px 0 0">${['Chaque champion a commencé par une première séance.', 'Bravo pour ce premier pas ! Le plus dur est fait.', 'Vous êtes lancé(e) : visez 3 séances cette semaine.', 'La régularité paie : vos progrès arrivent vite au début.'][Math.min(3, Math.floor(n / 3))]}</p></div>`;
+    ${steps.map(([l, ok]) => `<div class="small" style="padding:3px 0;${ok ? 'color:var(--ac2)' : ''}">${ok ? '✅' : '⬜'} ${l}</div>`).join('')}<p class="mu tiny" style="margin:6px 0 0">${['Chaque champion a commencé par une première séance.', 'Bravo pour ce premier pas ! Le plus dur est fait.', 'Tu es lancé(e) : vise 3 séances cette semaine.', 'La régularité paie : tes progrès arrivent vite au début.'][Math.min(3, Math.floor(n / 3))]}</p></div>`;
 }
 // plus facile : échelon précédent de la progression, sinon une alternative de niveau plus bas
 function easierOf(mv) {
@@ -22,14 +22,14 @@ function lexiqueSheet() { sheet(`<h2>❓ Les mots du sport</h2>${LEXIQUE.map(([m
 // ---------- suivi du cycle (facultatif, reste sur le téléphone) ----------
 function cyclePhase() {
   const C = S.cycle; if (!C || !C.start) return null; const len = clamp(+C.len || 28, 21, 40), d = ((Math.floor((Date.now() - parseD(C.start).getTime()) / 864e5) % len) + len) % len + 1;
-  const ph = d <= 5 ? ['🩸', 'Règles', 'Écoutez-vous : séance plus douce si douleurs ou fatigue. Bouger soulage souvent les crampes ; hydratez-vous.'] : d <= 13 ? ['🌱', 'Phase folliculaire', 'Énergie en hausse : bon moment pour les séances intenses et les records.']
-    : d <= 16 ? ['✨', 'Ovulation', 'Force au plus haut, mais ligaments plus souples : échauffement soigné, attention aux changements de direction.'] : ['🌙', 'Phase lutéale', 'Fatigue et chaleur possibles en fin de cycle : privilégiez endurance modérée et techniques, buvez davantage.'];
+  const ph = d <= 5 ? ['🩸', 'Règles', 'Écoute-toi : séance plus douce si douleurs ou fatigue. Bouger soulage souvent les crampes ; hydrate-toi.'] : d <= 13 ? ['🌱', 'Phase folliculaire', 'Énergie en hausse : bon moment pour les séances intenses et les records.']
+    : d <= 16 ? ['✨', 'Ovulation', 'Force au plus haut, mais ligaments plus souples : échauffement soigné, attention aux changements de direction.'] : ['🌙', 'Phase lutéale', 'Fatigue et chaleur possibles en fin de cycle : privilégie endurance modérée et techniques, bois davantage.'];
   return { d, len, e: ph[0], n: ph[1], tip: ph[2] };
 }
 function cycleHtml() { const c = cyclePhase(); return c ? `<div class="tip" style="margin-top:10px">${c.e} <b>${c.n}</b> (jour ${c.d}/${c.len}) : ${c.tip}</div>` : ''; }
 function cycleSheet() {
   const C = S.cycle || {};
-  sheet(`<h2>🌸 Suivi du cycle</h2><p class="mu small" style="line-height:1.5">Facultatif. Indiquez le 1er jour de vos dernières règles : l’appli affiche la phase du cycle et un conseil d’entraînement dans « Forme du jour ». Ces informations restent uniquement sur votre téléphone.</p>
+  sheet(`<h2>🌸 Suivi du cycle</h2><p class="mu small" style="line-height:1.5">Facultatif. Indique le 1er jour de tes dernières règles : l’appli affiche la phase du cycle et un conseil d’entraînement dans « Forme du jour ». Ces informations restent uniquement sur ton téléphone.</p>
     <div class="grid2"><label class="f">1er jour des dernières règles<input class="in" type="date" id="cyS" value="${C.start || ''}"></label><label class="f">Durée du cycle (jours)<input class="in" type="number" id="cyL" value="${C.len || 28}"></label></div>
     <button class="btn pri w" onclick="S.cycle={start:$('#cyS').value,len:+$('#cyL').value||28};save();closeSheet();render();toast('🌸 Enregistré')">${ic('check')}Enregistrer</button>${S.cycle ? `<button class="btn ghost w" style="margin-top:8px" onclick="delete S.cycle;save();closeSheet();render()">Désactiver et effacer</button>` : ''}`);
 }

@@ -13,7 +13,7 @@ const SET_COL = ['#818cf8', '#f59e0b', '#22c55e', '#ef4444', '#38bdf8', '#e879f9
 
 // ---------- tempo : explication animée ----------
 let DEMO = null;
-const TPH = [['Descente', 'freinez la charge', '#38bdf8', '⬇️'], ['Pause en bas', 'immobile, sans rebond', '#f59e0b', '⏸'], ['Montée', 'poussez ou tirez', '#22c55e', '⬆️'], ['Pause en haut', 'bras / jambes tendus', '#f59e0b', '⏸']];
+const TPH = [['Descente', 'freine la charge', '#38bdf8', '⬇️'], ['Pause en bas', 'immobile, sans rebond', '#f59e0b', '⏸'], ['Montée', 'pousse ou tire', '#22c55e', '⬆️'], ['Pause en haut', 'bras / jambes tendus', '#f59e0b', '⏸']];
 
 // ---------- métronome visuel + sonore pendant la série ----------
 let MET = null;
