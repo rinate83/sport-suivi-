@@ -249,6 +249,7 @@ function vHome() {
   // ---- la semaine en une ligne
   h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}"><div><b>${w.n}/${goal}</b></div></div>
     <div class="t"><b>Cette semaine</b><small>${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min) || '0 min'}${w.km ? ' · ' + fr(w.km, 1) + ' km' : ''}${streak() > 1 ? ` · 🔥 ${streak()} j` : ''}</small></div>${ic('right')}</button>`;
+  if (typeof jbHomeCard === 'function') h += jbHomeCard(nx && nx.s);
   // ---- un seul rappel affiché, les autres regroupés
   const N = homeNotices();
   if (N.length) h += N[0] + (N.length > 1 ? `<button class="notice-more" onclick="noticesSheet()">🔔 ${N.length - 1} autre${N.length > 2 ? 's' : ''} rappel${N.length > 2 ? 's' : ''} ›</button>` : '');

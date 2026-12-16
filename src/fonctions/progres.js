@@ -69,7 +69,7 @@ function vProgres() {
   let h = `${objSpot('disque', 'os-t')}<h1 class="vt">Progrès</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
   const P = progT === 'histo' || progT === 'amis' ? null : profilSegs();
   // Aperçu : l’essentiel visible (carrousel du mois, phrase du mois, forme, objectifs), le détail replié
-  if (progT === 'apercu') h += homeCal() + monthLine() + (isNewbie() ? '' : `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`) + overloadCard() + stuckCard() + (typeof vaProgressCard === 'function' ? vaProgressCard() : '')
+  if (progT === 'apercu') h += homeCal() + monthLine() + (isNewbie() ? '' : `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`) + overloadCard() + stuckCard() + (typeof vaProgressCard === 'function' ? vaProgressCard() : '') + (typeof jbProgressCard === 'function' ? jbProgressCard() : '')
     + goalsCard() + P.goals
     + `<div class="grid2 tools2" style="margin:14px 0 4px"><button class="btn" onclick="go('charges')">📈 Mes charges</button><button class="btn" onclick="bilansSheet()">📊 Bilans & PDF</button><button class="btn" onclick="heatSheet()">🔥 Carte de chaleur</button><button class="btn" onclick="go('sports',{t:'histo'})">⚖️ Comparer</button></div>`
     + fold('recup', '🔋 Récupération par muscle', 'Qui est prêt, qui doit souffler', recovHtml()) + fold('mmap', '🫀 Muscles travaillés', 'Cette semaine, sur la silhouette', muscleMapCard())
@@ -367,6 +367,7 @@ function openSession(id) {
   if (s.items) h += doneItems(s).map(it => `<div class="kpi" style="margin-top:8px"><b>${esc(mvName(it))}</b><div class="mu small" style="margin-top:4px">${it.sets.filter(z => z.done).map(z => z.sec ? z.sec + ' s' : (z.w === 'E' ? 'éch. ' : '') + (z.reps || 0) + (z.kg ? ' × ' + z.kg + ' kg' : ' reps')).join(' · ') || 'Aucune série validée'}</div></div>`).join('');
   if (s.blocks) h += s.blocks.map(b => `<div class="kpi" style="margin-top:8px"><b>${esc(b.t)}</b><div class="mu small">${esc(b.d)}</div></div>`).join('');
   h += trkHtml(s) + hrHtml(s);
+  if (typeof jbSessHtml === 'function') h += jbSessHtml(s);
   if (s.notes) h += `<p class="small" style="margin-top:10px">📝 ${esc(s.notes)}</p>`;
   h += `<button class="btn pri w" style="margin-top:14px" onclick="editSession('${s.id}')">✏️ Modifier (séries, charges, date, durée)</button><div class="grid2" style="margin-top:8px"><button class="btn" onclick="saveAsTemplate('${s.id}')">${ic('save')}Séance type</button><button class="btn" onclick="replay('${s.id}')">${ic('play')}Refaire</button></div>
     <button class="btn dan w" style="margin-top:8px" onclick="ask('Supprimer cette séance ?').then(o=>{if(o){S.sessions=S.sessions.filter(x=>x.id!=='${s.id}');save();closeSheet();render();toast('Séance supprimée')}})">${ic('trash')}Supprimer</button>`;

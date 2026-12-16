@@ -69,6 +69,7 @@ fonctions/succes.js
 fonctions/tests.js
 fonctions/wod.js
 fonctions/analyse.js
+fonctions/articulations.js
 video/va-moteur.js
 video/va-ui.js
 # [app] : second <script>

@@ -754,5 +754,26 @@ await t('types de série : échauffement hors volume, dégressive ½ série sans
   assert.ok(setFatigue({ done: 1, w: 'F' }) > setFatigue({ done: 1 }) && setFatigue({ done: 1, w: 'E' }) === 0);
   assert.ok(success({ s: { rpe: 8 }, it: { target: 5, sets: x.items[0].sets } }), 'la dégressive à 8 reps plus légère ne fait pas échouer la séance');
 });
+await t('budget articulaire : fiches, charge, fenêtre glissante, états, correction, version qui décharge', () => {
+  const st = S(), sv = { s: st.sessions, jb: st.jb, pain: st.pain, h: st.health, pr: { ...st.profile } }; st.sessions = []; st.jb = undefined; st.pain = {}; st.health = { done: true, items: [], conds: {} }; st.profile.start = 'regulier'; save();
+  assert.equal(jbFiche('goblet').src, 'fiche'); assert.equal(jbFiche('goblet').z.genou, 3);
+  assert.equal(jbFiche('zzz_inconnu'), null, 'exercice inconnu : pas de charge inventée');
+  const etir = LIB.find(m => m.cat === 'etir'); assert.equal(jbFiche(etir.id).src, 'mobilite');
+  const s1 = { id: 'jb1', date: today(), ts: Date.now() - 3.5 * 864e5, sport: 'muscu', items: [{ mv: 'goblet', sets: Array.from({ length: 4 }, () => ({ reps: 10, done: true })) }, { mv: 'zzz_inconnu', sets: [{ reps: 10, done: true }] }] };
+  const L1 = jbSessLoad(s1); assert.equal(L1.tot.genou, 18, 'goblet 4 × 10 : genoux +18'); assert.deepEqual(L1.non, ['zzz_inconnu'].map(x => mvName({ mv: x })), 'non estimé listé, rien consommé');
+  st.sessions.push(s1); save(); assert.equal(jbUsed('genou'), 9, 'à mi-semaine, la moitié est rechargée');
+  st.sessions.push({ id: 'jb0', date: today(), ts: Date.now() - 8 * 864e5, sport: 'muscu', items: s1.items }); save(); assert.equal(jbUsed('genou'), 9, 'au-delà de 7 jours : plus rien');
+  assert.equal(jbBudget('genou'), 100); assert.equal(jbState('genou', 80).k, 'presque'); assert.equal(jbState('genou', 100).k, 'depasse'); assert.equal(jbState('genou').k, 'dispo'); assert.equal(jbState('genou', 55).k, 'repartir');
+  st.pain = { genou: { lvl: 2, since: today() } }; assert.equal(jbState('genou').k, 'douleur'); st.pain = {};
+  st.health.conds = { surpoids: true }; assert.ok(jbBudget('genou') < 100, 'zone sensible : budget réduit'); st.health.conds = {};
+  st.jb = { corr: { jb1: { genou: .7 } } }; save(); assert.equal(jbSessLoad(s1).tot.genou, Math.round(18 * .7), 'correction prise en compte tout de suite');
+  st.jb = {}; save();
+  const run = { id: 'r1', date: today(), ts: Date.now(), sport: 'course', dur: 40, rpe: 5 }; const LR = jbSessLoad(run); assert.ok(LR.tot.genou > 0 && LR.det[0].est, 'course : estimation marquée comme telle');
+  const plan = { items: [{ mv: 'goblet', sets: 4, reps: 10 }, { mv: 'pompe', sets: 3, reps: 10 }] }, U = jbUnload(plan, 'genou');
+  assert.ok(U.ch.length >= 1 && (jbSessLoad({ ...U.s, id: 'u' }, true).tot.genou || 0) < 18, 'version qui décharge les genoux');
+  assert.ok(typeof jbPrepHtml(plan) === 'string' && typeof jbHomeCard(plan) === 'string' && typeof jbProgressCard() === 'string');
+  const C = jbCoverage(); assert.equal(C.fiche + C.auto + C.mobilite + C.non, C.total);
+  st.sessions = sv.s; st.jb = sv.jb; st.pain = sv.pain; st.health = sv.h; Object.assign(st.profile, sv.pr); save();
+});
 console.log(`\n${ok} tests réussis`);
 
