@@ -28,7 +28,7 @@ function vaRender() {
         <li>La vidéo de ta série est gardée <b>sur ton téléphone</b> pour que tu puisses la revoir avec le squelette (les ${VA_KEEP} dernières). Tu peux la supprimer, ou couper l’enregistrement dans Profil.</li>
         <li>La première fois, Bogatyr télécharge le moteur d’analyse (environ 17 Mo). Ensuite, ça marche hors ligne.</li></ul></div>
       <div class="card"><b>À savoir</b><p class="mu small" style="margin:6px 0 0;line-height:1.5">C’est une aide au mouvement, pas un avis médical : les angles mesurés par la caméra sont approximatifs. Si tu as mal, arrête la série. Fonction en <b>bêta</b> : le comptage est encore en cours de validation.</p></div>
-      <button class="btn pri w big" onclick="S.vaInfo=1;save();VA.step='choix';vaRender()">J’ai compris</button></div>`;
+      <button class="btn pri w big" onclick="S.vaInfo=1;save();if(VA.after)vaPick(VA.after);else{VA.step='choix';vaRender()}">J’ai compris</button></div>`;
     return;
   }
   if (s === 'choix') {
@@ -55,6 +55,7 @@ function vaRender() {
   if (!$('#vaStage')) {
     d.innerHTML = `<div class="vid-stage" id="vaStage"><video id="vaV" playsinline muted autoplay></video><canvas id="vaC"></canvas></div>
       <div class="vid-top"><button class="btn sm vid-op" onclick="vaAskQuit()" aria-label="Abandonner">${ic('x')}</button><div class="vid-msg" id="vaMsg" role="status" aria-live="polite"></div></div>
+      <div class="vid-hud" id="vaHud" aria-hidden="true"></div>
       <div class="vid-gauge" id="vaGauge" aria-hidden="true"><b></b><i></i></div>
       <div class="vid-count" id="vaCount" aria-live="polite"></div>
       <div class="vid-cue" id="vaCue" role="status" aria-live="assertive"></div>
@@ -139,16 +140,24 @@ function vaOnPose(r, t, W, H) {
   const chk = vaChecks(lm2, W, H, pk.multi), mz = lm2 && chk.ok ? vaMeasure(F, lm2, lm3) : { ok: false };
   vaDraw(lm2, W, H, chk.ok);
   if (VA.rec && VA.recT0 && lm2) vaKeep(t - VA.recT0, lm2, W, H, mz);
-  if (VA.step === 'cadrage') { const ok = chk.ok && mz.ok; if (ok && !VA.frameOkSince) VA.frameOkSince = t; if (!ok) VA.frameOkSince = 0; const was = VA.frameOk; VA.frameOk = ok && t - VA.frameOkSince > 900; vaMsg(chk.ok ? (mz.ok ? (VA.frameOk ? '✓ Cadrage bon : touche Démarrer' : 'Ne bouge plus…') : VA.F.consigne) : chk.msg, VA.frameOk ? 'ok' : ''); if (was !== VA.frameOk) vaBar(); vaGauge(mz); return; }
+  if (VA.step === 'cadrage') { const ok = chk.ok && mz.ok; if (ok && !VA.frameOkSince) VA.frameOkSince = t; if (!ok) VA.frameOkSince = 0; const was = VA.frameOk; VA.frameOk = ok && t - VA.frameOkSince > 900; vaMsg(chk.ok ? (mz.ok ? (VA.frameOk ? (S.vaAuto !== false ? '✓ Cadrage bon : ne bouge plus, départ automatique' : '✓ Cadrage bon : touche Démarrer') : 'Ne bouge plus…') : VA.F.consigne) : chk.msg, VA.frameOk ? 'ok' : ''); if (was !== VA.frameOk) vaBar(); vaGauge(mz); if (S.vaAuto !== false) vaAutoCd(VA.frameOk, t); return; }
   if (VA.step === 'calib') return vaCalStep(mz, t, chk);
   if (VA.step !== 'direct') return;
-  const ev = VA.E.step(chk.ok ? mz : { ok: false }, t); vaGauge(mz);
+  if (chk.ok) vaTrack(lm2, t);
+  const ev = VA.E.step(chk.ok ? mz : { ok: false }, t); vaGauge(mz); vaHud(mz, t);
+  if (VA.E.phase === 'descente' || VA.E.phase === 'montee' || !VA.lastAct) { VA.lastAct = t; if (VA.endMsg) { VA.endMsg = 0; vaMsg(''); } }
   ev.forEach(e => {
     if (e.k === 'perdu') { vaMsg('⏸ ' + (chk.msg || 'On ne te voit plus'), 'warn'); haptic(20); }
     else if (e.k === 'position') vaMsg('Mets-toi en position de pompe, de profil', 'warn');
     else if (e.k === 'pret') vaMsg('');
-    else if (e.k === 'rep') { vaCountUi(); const c = VA.C.onRep(e.r); if (c) vaCue(c); haptic(e.r.valid ? 12 : [10, 60, 10]); }
+    else if (e.k === 'rep') {
+      vaRepSpeed(e.r); vaCountUi(); const c = VA.C.onRep(e.r), nv = VA.E.reps.filter(r => r.valid).length; if (c) vaCue(c, true); haptic(e.r.valid ? 12 : [10, 60, 10]);
+      // la voix compte les répétitions validées, et ajoute le conseil s'il y en a un
+      vaSay(S.vaCount !== false ? (e.r.valid ? String(nv) + (c && c.voix ? '. ' + c.voix : '') : (c && c.voix) || 'Pas validée.') : c && c.voix);
+    }
   });
+  // fin automatique : plus de mouvement pendant 8 s après au moins une répétition
+  if (S.vaAuto !== false && VA.E.reps.length && !VA.paused) { const idle = t - VA.lastAct; if (idle > 8000) { vaSay('Série terminée.'); vaEndSet(); return; } if (idle > 4000) { VA.endMsg = 1; vaMsg(`Fin de série dans ${Math.ceil((8000 - idle) / 1000)} s · bouge pour continuer`, 'ok'); } }
   if (VA.E.phase === 'perdu' && chk.msg) vaMsg('⏸ ' + chk.msg, 'warn');
 }
 // contrôles de cadrage : corps entier, distance, lumière, une seule personne, profil (pompes), portrait
@@ -176,15 +185,61 @@ function vaDraw(lm2, W, H, ok) {
   const lw = Math.max(3, W / 120); x.lineCap = 'round'; x.lineWidth = lw; x.strokeStyle = ok ? 'rgba(45,212,191,.9)' : 'rgba(248,113,113,.85)';
   VA_BONES.forEach(([a, b]) => { const p = lm2[a], q = lm2[b]; if (p.v < .4 || q.v < .4) return; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(q.x, q.y); x.stroke(); });
   x.fillStyle = '#f5c451'; [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach(i => { const p = lm2[i]; if (p.v < .4) return; x.beginPath(); x.arc(p.x, p.y, lw * 1.1, 0, 7); x.fill(); });
+  if (VA.step !== 'direct' || !VA.CK) return; // repères numérotés, comme dans « Revoir ma série » (le canvas est en miroir : on retourne le texte)
+  const P = {}; [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach(i => { if (lm2[i].v >= .4) P[i] = lm2[i]; });
+  const rad = Math.max(12, W / 34); x.font = `bold ${Math.round(rad * 1.2)}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  VA.CK.filter(c => c.live).forEach((c, i) => { const q = c.at(P); if (!q) return; const sg = i % 2 ? 1 : -1, ox = q.x + sg * rad * 1.7, oy = q.y - rad * .5; x.strokeStyle = 'rgba(163,230,53,.8)'; x.lineWidth = 2; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(ox, oy); x.stroke(); x.fillStyle = '#a3e635'; x.beginPath(); x.arc(ox, oy, rad, 0, 7); x.fill(); x.save(); x.translate(ox, oy); x.scale(-1, 1); x.fillStyle = '#0b0f0e'; x.fillText(String(i + 1), 0, 1); x.restore(); });
+}
+// tableau de bord en direct : phase, valeurs des repères, vitesse (mis à jour ~6 fois par seconde)
+function vaHud(mz, t) {
+  const e = $('#vaHud'); if (!e || !VA.E || t - (VA.hudT || 0) < 160) return; VA.hudT = t;
+  if (VA.E.heels.length >= 5) { const hb = VA.E.heels.slice().sort((a, b) => a - b); VA.CK.hb = hb[hb.length >> 1]; }
+  const F = VA.F, E = VA.E, ph = F.inv ? ['Départ', 'Aller', 'Cible', 'Retour'] : ['Départ', 'Descente', 'En bas', 'Remontée'];
+  const p = E.phase === 'descente' ? (mz.ok && mz.m <= E.T.basValide ? 2 : 1) : E.phase === 'montee' ? 3 : 0;
+  const f = [0, ...new Array(24).fill(-1), mz.ok ? mz.m : null, mz.tilt ?? null, mz.sym ?? null, mz.sag ?? null, mz.heel ?? null], deg = m => F.inv ? 360 - m : m;
+  const live = VA.CK.filter(c => c.live).map((c, i) => { const lv = c.live(f, deg); return `<div><span class="vd-n">${i + 1}</span><span>${c.nom}</span><b class="${lv && lv.bad ? 'ko' : ''}">${lv ? lv.t : '–'}</b></div>`; }).join('');
+  e.innerHTML = `<div class="vd-ph">${ph.map((x, i) => `<span class="${i === p ? 'on' : ''}">${x}</span>`).join('')}</div><div class="vd-chk">${live}${VA.vNow != null ? `<div><span class="vd-n" style="background:#22d3ee">⚡</span><span>Vitesse</span><b>${String(VA.vNow.toFixed(2)).replace('.', ',')} m/s</b></div>` : ''}</div>`;
+}
+// échelle pixels → mètres d'après ta taille (segments du corps : proportions moyennes), point suivi et vitesse
+const VA_SEG = [['ep', 'ha', .288], ['ha', 'ge', .245], ['ge', 'ch', .246], ['ep', 'co', .186], ['co', 'po', .146]];
+function vaTrack(lm2, t) {
+  const F = VA.F, Hm = (+(S.profile || {}).taille || 0) / 100; if (!lm2 || !F.vp || Hm < 1.2 || Hm > 2.3) { VA.vNow = null; return; }
+  const sides = ['G', 'D'].map(k => VA_SIDES[k]); let px = 0, co = 0;
+  VA_SEG.forEach(([a, b, c]) => { const L = sides.map(S0 => { const p = lm2[S0[a]], q = lm2[S0[b]]; return p.v >= .6 && q.v >= .6 ? vaDist(p, q) : 0; }); const m = Math.max(...L); if (m > 0) { px += m; co += c; } });
+  if (co >= .4) { VA.scl.push(px / co / Hm); if (VA.scl.length > 240) VA.scl.shift(); }
+  if (VA.scl.length < 10) { VA.vNow = null; return; }
+  const sc = VA.scl.slice().sort((a, b) => a - b), pxm = sc[Math.floor(sc.length * .8)]; VA.pxm = pxm;
+  const pts = sides.map(S0 => lm2[S0[F.vp]]).filter(p => p.v >= .5); if (!pts.length) return;
+  const k = { x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: pts.reduce((a, p) => a + p.y, 0) / pts.length };
+  VA.kp.push([t, k.x, k.y]); if (VA.kp.length > 900) VA.kp.shift();
+  const old = VA.kp.find(q => t - q[0] <= 220); VA.vNow = old && t > old[0] ? Math.hypot(k.x - old[1], k.y - old[2]) / pxm / ((t - old[0]) / 1000) : 0;
+}
+// vitesse moyenne et pic pendant la phase de poussée d'une répétition (m/s)
+function vaRepSpeed(r) {
+  if (!VA.pxm || !VA.kp.length) return; const F = VA.F, [a, b] = F.conc === 'montee' ? [r.tMin, r.t1] : [r.t0, r.tMin];
+  const K = VA.kp.filter(q => q[0] >= a - 40 && q[0] <= b + 40); if (K.length < 3 || b <= a) return;
+  const d = Math.hypot(K[K.length - 1][1] - K[0][1], K[K.length - 1][2] - K[0][2]) / VA.pxm, dt = (K[K.length - 1][0] - K[0][0]) / 1000; if (dt <= 0) return;
+  let mx = 0; for (let i = 2; i < K.length; i++) { const u = K[i], w = K[i - 2], s2 = (u[0] - w[0]) / 1000; if (s2 > 0) mx = Math.max(mx, Math.hypot(u[1] - w[1], u[2] - w[2]) / VA.pxm / s2); }
+  r.vm = Math.round(d / dt * 100) / 100; r.vx = Math.round(Math.max(mx, r.vm) * 100) / 100;
+}
+// voix
+function vaSay(t) { if (S.vaVoice === false || !t || !window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = 1.1; const v = speechSynthesis.getVoices().find(x => /^fr/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {} }
+function vaBig(t) { const e = $('#vaCount'); if (!e) return; e.innerHTML = t === '' ? '' : `<b>${t}</b><small>départ automatique</small>`; }
+// départ automatique : cadrage bon et immobile → 3, 2, 1
+function vaAutoCd(ok, t) {
+  if (!ok) { if (VA.cd) { VA.cd = null; vaBig(''); } return; }
+  if (!VA.cd) VA.cd = { t0: t, said: 4 };
+  const left = 3 - Math.floor((t - VA.cd.t0) / 1000);
+  if (left !== VA.cd.said) { VA.cd.said = left; if (left > 0) { vaBig(left); vaSay(String(left)); haptic(10); } else { VA.cd = null; vaBig(''); vaStartSet(true); } }
 }
 function vaMsg(t, k) { const e = $('#vaMsg'); if (!e) return; if (e.textContent !== t) e.textContent = t; e.className = 'vid-msg' + (t ? ' on' : '') + (k ? ' ' + k : ''); }
 function vaGauge(mz) { const g = $('#vaGauge'); if (!g || !VA.F) return; const T = VA.E ? VA.E.T : { haut: (VA.cal || VA.F.seuils).haut || VA.F.seuils.haut, basCible: (VA.cal || {}).basCible || VA.F.seuils.basCible, basValide: (VA.cal || {}).basValide || VA.F.seuils.basValide };
   const p = mz && mz.ok ? vaClamp((T.haut - mz.m) / (T.haut - T.basCible), 0, 1.1) : 0, v = vaClamp((T.haut - T.basValide) / (T.haut - T.basCible), 0, 1);
   g.firstChild.style.height = Math.round(Math.min(1, p) * 100) + '%'; g.firstChild.className = p >= v ? 'ok' : ''; g.lastChild.style.bottom = Math.round(v * 100) + '%'; }
 function vaCountUi() { const e = $('#vaCount'); if (!e || !VA.E) return; const R = VA.E.reps, v = R.filter(r => r.valid).length; e.innerHTML = `<b>${R.length}</b><small>${v} validée${v > 1 ? 's' : ''}${R.length - v ? ` · ${R.length - v} à revoir` : ''}</small>`; }
-function vaCue(c) {
+function vaCue(c, silent) {
   const e = $('#vaCue'); if (!e) return; e.textContent = c.txt; e.className = 'vid-cue on' + (c.k === 'bien' ? ' good' : ''); clearTimeout(VA.cueT); VA.cueT = setTimeout(() => { if (e) e.className = 'vid-cue'; }, 2600);
-  if (S.vaVoice !== false && c.voix && window.speechSynthesis) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(c.voix); u.lang = 'fr-FR'; u.rate = 1.05; speechSynthesis.speak(u); } catch (er) {} }
+  if (!silent) vaSay(c.voix);
 }
 
 // ---------- calibration : position de départ 2 s, puis une répétition lente ----------
@@ -210,7 +265,7 @@ function vaCalSkip() { if (!VA) return; VA.calSkipped = true; VA.cal = null; vaG
 
 // ---------- direct : série en cours ----------
 function vaGo() {
-  if (!VA) return; VA.step = 'direct'; VA.E = vaEngine(VA.F, VA.cal); VA.C = vaCoach(VA.F); VA.paused = false; VA.tl = []; VA.setT0 = Date.now();
+  if (!VA) return; VA.step = 'direct'; VA.E = vaEngine(VA.F, VA.cal); VA.C = vaCoach(VA.F); VA.paused = false; VA.tl = []; VA.setT0 = Date.now(); VA.CK = vaChecks4(VA.F); VA.scl = []; VA.kp = []; VA.pxm = null; VA.vNow = null; VA.lastAct = 0; VA.endMsg = 0; VA.cd = null;
   vaMsg(VA.F.depart || 'Debout, prêt : c’est parti', ''); vaCountUi(); vaBar();
   if (S.vaRec !== false && window.MediaRecorder && VA.stream) {
     const mt = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m));
@@ -236,7 +291,8 @@ async function vaEndSet() {
   const blob = await new Promise(res => { if (!VA.rec || VA.rec.state === 'inactive') return res(null); VA.rec.onstop = () => res(VA.chunks.length ? new Blob(VA.chunks, { type: VA.rec.mimeType || 'video/mp4' }) : null); try { VA.rec.stop(); } catch (e) { res(null); } });
   vaStopStream(); if (typeof awakeOff === 'function') awakeOff();
   const det = vaDetail(F, reps, VA.cal, VA.fk); if (det) det.reps.forEach(x => { x.t0 = Math.round(x.t0 - (VA.recT0 || x.t0)); });
-  const ser = { det, fk: VA.fk, reps: reps.map(r => ({ t0: Math.round(r.t0 - (VA.recT0 || r.t0)), tMin: Math.round(r.tMin - (VA.recT0 || r.t0)), t1: Math.round(r.t1 - (VA.recT0 || r.t0)), d1: r.d1, d2: r.d2, top: r.top, tilt: r.tilt, sym: r.sym, sag: r.sag, heel: r.heel, valid: r.valid, f: r.f, score: r.score, min: r.min })), sum, n: sum.valid, dur: Math.round((Date.now() - VA.setT0) / 1000) };
+  const ser = { det, fk: VA.fk, reps: reps.map(r => ({ t0: Math.round(r.t0 - (VA.recT0 || r.t0)), tMin: Math.round(r.tMin - (VA.recT0 || r.t0)), t1: Math.round(r.t1 - (VA.recT0 || r.t0)), d1: r.d1, d2: r.d2, top: r.top, tilt: r.tilt, sym: r.sym, sag: r.sag, heel: r.heel, vm: r.vm ?? null, vx: r.vx ?? null, valid: r.valid, f: r.f, score: r.score, min: r.min })), sum, n: sum.valid, dur: Math.round((Date.now() - VA.setT0) / 1000) };
+  ser.pxm = VA.pxm || null; ser.W = VA.video ? VA.video.videoWidth : 0; ser.H = VA.video ? VA.video.videoHeight : 0; const V = reps.map(r => r.vm).filter(Boolean); ser.vm = V.length ? Math.round(V.reduce((a, b) => a + b, 0) / V.length * 100) / 100 : null;
   if (blob && reps.length) ser.vid = await vaSaveVideo(blob, ser, VA.tl);
   VA.series.push(ser); VA.step = 'bilan'; VA.rec = null; VA.recT0 = 0; vaRender();
 }
@@ -254,7 +310,7 @@ function vaBilanHtml() {
     : `<div class="card"><b>Aucune répétition comptée</b><p class="mu small" style="margin:6px 0 0;line-height:1.5">Vérifie le placement : ${esc(F.consigne)}</p></div>`}
     <label class="f" style="margin-top:10px">Répétitions à enregistrer (corrige si besoin)<div class="row" style="gap:10px"><button class="btn" onclick="vaAdj(-1)" aria-label="Une répétition de moins">−</button><input class="in" id="vaN" inputmode="numeric" value="${ser.n}" style="text-align:center;font-size:22px;font-weight:800" onchange="vaAdj(0)"><button class="btn" onclick="vaAdj(1)" aria-label="Une répétition de plus">+</button></div></label>
     ${ser.vid ? `<button class="btn w" style="margin-top:4px" onclick="vaReplay('${ser.vid}')">▶ Revoir la vidéo de ma série</button>` : ''}
-    <div class="grid2" style="margin-top:10px"><button class="btn" onclick="vaNext()">Série suivante</button><button class="btn pri" onclick="vaSave()">Terminer et enregistrer</button></div>
+    ${VA.live ? `<button class="btn pri w" style="margin-top:10px" onclick="vaToLive()">✓ Valider la série dans ma séance</button>` : `<div class="grid2" style="margin-top:10px"><button class="btn" onclick="vaNext()">Série suivante</button><button class="btn pri" onclick="vaSave()">Terminer et enregistrer</button></div>`}
     <button class="btn ghost w" style="margin-top:8px" onclick="vaDrop()">Ne pas enregistrer</button></div>`;
 }
 // analyse détaillée (bilan et « revoir ») : critères chiffrés, ce qui va, à corriger (mesure, pourquoi, comment), évolution, répétition par répétition
@@ -278,9 +334,25 @@ function vaSave() {
   const byMv = {}; S0.forEach(s => { const F = VA_FICHES[s.fk], mv = mvById(F.mv) ? F.mv : F.mvAlt; (byMv[mv] = byMv[mv] || []).push(s); });
   const sec = Math.max(1, Math.round((Date.now() - VA.t0) / 1000));
   const sess = { id: uid(), date: today(), sport: 'muscu', nom: 'Analyse vidéo · ' + [...new Set(S0.map(s => VA_FICHES[s.fk].nom))].join(', '), dur: Math.max(1, Math.round(sec / 60)), sec,
-    items: Object.entries(byMv).map(([mv, L]) => ({ mv, rest: 90, sets: L.map(s => ({ reps: s.n, done: true, va: { valid: s.sum.valid, compt: s.sum.n, score: s.sum.score, ampl: s.sum.ampl, corr: !!s.edited } })) })),
+    items: Object.entries(byMv).map(([mv, L]) => ({ mv, rest: 90, sets: L.map(s => ({ reps: s.n, done: true, va: vaSetSum(s) })) })),
     va: { series: S0.map(s => ({ fk: s.fk, n: s.sum.n, valid: s.sum.valid, score: s.sum.score, ampl: s.sum.ampl, vid: s.vid || null })) }, notes: 'Analysée avec la caméra' };
   S.sessions.push(sess); save(); vaClose(); toast(`✅ ${S0.reduce((a, s) => a + s.n, 0)} répétitions enregistrées dans ton historique`, 3200);
+}
+// résumé gardé dans la série (historique et progression)
+function vaSetSum(s) { return { fk: s.fk, valid: s.sum.valid, compt: s.sum.n, score: s.sum.score, ampl: s.sum.ampl, vm: s.vm || null, corr: !!s.edited, vid: s.vid || null }; }
+// ---------- depuis la séance en cours : 📹 sur l'exercice, les répétitions remplissent la série ----------
+const VA_MV = { squat: ['xbodyweightsquat', 'squat', 'goblet', 'squatbox', 'squatfront', 'squatsmith'], squatchaise: ['squatchaise'], fentes: ['fentes', 'fentesarr', 'fentesmarchees', 'bulgare', 'bulgareh'], pont: ['pont', 'pontbarre', 'hipthrust', 'glutepont1', 'hipthrust1'], sdtr: ['sdtr', 'sdtrh', 'goodmorning'], situp: ['x34situp'], curl: ['curl', 'marteau', 'curlbarre', 'curle', 'curlconc', 'curlincl'], devepaules: ['dm', 'dmh', 'dmassis', 'xbarbellshoulderpress'], elev: ['elev', 'elev1bras', 'xlateralraisewithbands'], dips: ['dipschaise', 'dipsbanc', 'dips', 'dipstri', 'xparallelbardip'], tractions: ['tractions', 'tracsup', 'tracneutre', 'traclarge', 'tracassist'], jj: ['jj'], pompe: ['pompe', 'pompeincl', 'pompeleste'], pompegenoux: ['pompegenoux'] };
+function vaFkOf(mv) { return Object.keys(VA_MV).find(k => VA_MV[k].includes(mv)) || null; }
+function vaFromLive(i) {
+  if (typeof L === 'undefined' || !L || !L.items[i]) return; const it = L.items[i], fk = vaFkOf(it.mv); if (!fk) return;
+  let j = it.sets.findIndex(z => !z.done && z.sec == null); if (j < 0) { addSet(i); j = it.sets.length - 1; }
+  vaOpen(); if (!VA) return; VA.live = { i, j }; if (S.vaInfo) vaPick(fk); else VA.after = fk;
+}
+function vaToLive() {
+  if (!VA || !VA.live || !VA.series.length) return; const ser = VA.series[VA.series.length - 1], { i, j } = VA.live;
+  if (!(ser.n >= 1)) return toast('Aucune répétition à valider : corrige le nombre ou refais la série');
+  const it = L && L.items[i]; if (!it) { vaClose(); return; } const z = it.sets[j]; z.reps = ser.n; z.va = vaSetSum(ser); z.done = false;
+  vaClose(); toggleSet(i, j);
 }
 // saisie à la main (caméra refusée ou indisponible) : jamais de cul-de-sac
 function vaManual() {
@@ -291,7 +363,7 @@ function vaManual() {
 
 // ---------- vidéos de séries : enregistrées sur le téléphone, revues avec le squelette ----------
 async function vaSaveVideo(blob, ser, tl) {
-  const F = VA_FICHES[ser.fk], v = { id: uid(), mv: mvById(F.mv) ? F.mv : F.mvAlt, date: today(), key: 'vid_' + uid(), mb: Math.round(blob.size / 1e5) / 10, va: { fk: ser.fk, n: ser.sum.n, valid: ser.sum.valid, score: ser.sum.score, reps: ser.reps, dur: ser.dur, det: ser.det } };
+  const F = VA_FICHES[ser.fk], v = { id: uid(), mv: mvById(F.mv) ? F.mv : F.mvAlt, date: today(), key: 'vid_' + uid(), mb: Math.round(blob.size / 1e5) / 10, va: { fk: ser.fk, n: ser.sum.n, valid: ser.sum.valid, score: ser.sum.score, reps: ser.reps, dur: ser.dur, det: ser.det, pxm: ser.pxm, W: ser.W, H: ser.H } };
   try { await idbPut(v.key, blob); await idbPut(v.key + '_p', JSON.stringify(tl || [])); } catch (e) { toast('Mémoire pleine : la vidéo n’a pas été gardée'); return null; }
   S.videos = S.videos || []; S.videos.push(v);
   const mine = S.videos.filter(x => x.va); while (mine.length > VA_KEEP) { const o = mine.shift(); delPhoto(o.key); delPhoto(o.key + '_p'); S.videos = S.videos.filter(x => x !== o); }
@@ -335,7 +407,7 @@ async function vaReplay(id, at) {
     $('#vdRt').textContent = `Rép. ${k + 1} : chiffres`; $('#vdCt').textContent = `Rép. ${k + 1} : contrôles`; $('#vdSub').textContent = `${F.vue === 'profil' ? 'vue de profil' : F.vue === 'face' ? 'vue de face' : 'vue en diagonale'} · rép. ${k + 1} sur ${R.length}`;
     $('#vdSc').textContent = r.valid ? r.score : '✗';
     const vmax = vaPeakSpeed(tl, r, deg), f2 = n => n == null ? '–' : String(n).replace('.', ',');
-    $('#vdNum').innerHTML = [[F.inv ? 'Aller' : 'Descente', f2(r.d1) + ' s'], [F.inv ? 'Retour' : 'Remontée', f2(r.d2) + ' s'], [F.inv ? 'Angle atteint' : 'Angle au plus bas', Math.round(deg(r.min)) + '°'], ['Vitesse max', vmax ? vmax + ' °/s' : '–']].map(([a, b2]) => `<div><small>${a}</small><b>${b2}</b></div>`).join('');
+    $('#vdNum').innerHTML = [[F.inv ? 'Aller' : 'Descente', f2(r.d1) + ' s'], [F.inv ? 'Retour' : 'Remontée', f2(r.d2) + ' s'], [F.inv ? 'Angle atteint' : 'Angle au plus bas', Math.round(deg(r.min)) + '°'], ['Vitesse angulaire max', vmax ? vmax + ' °/s' : '–'], ...(r.vm ? [['Vitesse moy. de poussée', f2(r.vm) + ' m/s'], ['Pic de vitesse', f2(r.vx) + ' m/s']] : [])].map(([a, b2]) => `<div><small>${a}</small><b>${b2}</b></div>`).join('');
     $('#vdCk').innerHTML = CK.map(c2 => { const o = c2.ok(r); return o == null ? '' : `<div><i class="${o ? 'ok' : 'ko'}"></i><span>${c2.ctrl}</span><b class="mu">${c2.val ? c2.val(r, deg) : ''}</b></div>`; }).join('');
   };
   const drawChart = t => {
@@ -365,10 +437,14 @@ async function vaReplay(id, at) {
         x.fillStyle = '#fff'; Object.values(P).forEach(q => { x.beginPath(); x.arc(q.x, q.y, x.lineWidth * .9, 0, 7); x.fill(); });
         // repères numérotés (même numéro que la liste « En direct »)
         const rad = Math.max(13, W / 32); x.font = `bold ${Math.round(rad * 1.2)}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle';
-        CK.filter(c2 => c2.live).forEach((c2, i) => { const q = c2.at(P); if (!q) return; const ox = q.x + rad * 1.6, oy = q.y - rad * .4; x.strokeStyle = 'rgba(163,230,53,.8)'; x.lineWidth = 2; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(ox, oy); x.stroke(); x.fillStyle = '#a3e635'; x.beginPath(); x.arc(ox, oy, rad, 0, 7); x.fill(); x.fillStyle = '#0b0f0e'; x.fillText(String(i + 1), ox, oy + 1); });
+        CK.filter(c2 => c2.live).forEach((c2, i) => { const q = c2.at(P); if (!q) return; const sg = i % 2 ? -1 : 1, ox = q.x + sg * rad * 1.7, oy = q.y - rad * .5; x.strokeStyle = 'rgba(163,230,53,.8)'; x.lineWidth = 2; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(ox, oy); x.stroke(); x.fillStyle = '#a3e635'; x.beginPath(); x.arc(ox, oy, rad, 0, 7); x.fill(); x.fillStyle = '#0b0f0e'; x.fillText(String(i + 1), ox, oy + 1); });
       }
       // valeurs en direct
-      if (f[25] != null) { const a = Math.round(deg(f[25])), pf = tl[Math.max(0, fi - 2)], sp = pf && pf[25] != null && f[0] > pf[0] ? Math.round((deg(f[25]) - deg(pf[25])) / ((f[0] - pf[0]) / 1000)) : 0; const eA = $('#vdA'), eV = $('#vdV'); if (eA) eA.textContent = a; if (eV) { eV.textContent = Math.abs(sp); $('#vdVa').textContent = '°/s ' + (Math.abs(sp) < 8 ? '·' : (sp < 0) !== !!F.inv ? '▼' : '▲'); } }
+      if (f[25] != null) { const a = Math.round(deg(f[25])), pf = tl[Math.max(0, fi - 2)], sp = pf && pf[25] != null && f[0] > pf[0] ? Math.round((deg(f[25]) - deg(pf[25])) / ((f[0] - pf[0]) / 1000)) : 0; const eA = $('#vdA'), eV = $('#vdV'); if (eA) eA.textContent = a;
+        const ki = { ep: [1, 2], co: [3, 4], po: [5, 6], ha: [7, 8] }[F.vp], pxm = v.va.pxm, W0 = v.va.W, H0 = v.va.H;
+        const kp = fr0 => { if (!ki) return null; const q = ki.map(n => [fr0[1 + (n - 1) * 2], fr0[2 + (n - 1) * 2]]).filter(z => z[0] >= 0); return q.length ? [q.reduce((s0, z) => s0 + z[0], 0) / q.length / 1000 * W0, q.reduce((s0, z) => s0 + z[1], 0) / q.length / 1000 * H0] : null; };
+        const k1 = pxm && W0 && pf ? kp(f) : null, k0 = k1 ? kp(pf) : null, ms = k0 && f[0] > pf[0] ? Math.hypot(k1[0] - k0[0], k1[1] - k0[1]) / pxm / ((f[0] - pf[0]) / 1000) : null;
+        if (eV) { if (ms != null) { eV.textContent = ms.toFixed(2).replace('.', ','); $('#vdVa').textContent = 'm/s ' + (Math.abs(sp) < 8 ? '·' : (sp < 0) !== !!F.inv ? '▼' : '▲'); } else { eV.textContent = Math.abs(sp); $('#vdVa').textContent = '°/s ' + (Math.abs(sp) < 8 ? '·' : (sp < 0) !== !!F.inv ? '▼' : '▲'); } } }
       CK.filter(c2 => c2.live).forEach((c2, i) => { const e = $('#vdL' + i); if (e) { const lv = c2.live(f, deg); e.textContent = lv == null ? '–' : lv.t; e.className = lv && lv.bad ? 'ko' : ''; } });
     }
     drawChart(t); VA_RP.raf = requestAnimationFrame(draw);
@@ -396,10 +472,32 @@ function vaSpeed() { const v = $('#vrV'), b = $('#vrSp'); if (!v) return; v.play
 function vaReplayClose() { if (VA_RP) { cancelAnimationFrame(VA_RP.raf); URL.revokeObjectURL(VA_RP.u); } VA_RP = null; const d = $('#vrp'); if (d) d.remove(); }
 async function vaVidDel(id) { if (!(await ask('Supprimer cette vidéo ?\n\nElle sera effacée de ton téléphone. Le résumé reste dans ton historique.', { ok: 'Supprimer' }))) return; const v = (S.videos || []).find(x => x.id === id); if (v) { delPhoto(v.key); delPhoto(v.key + '_p'); S.videos = S.videos.filter(x => x !== v); save(); } vaReplayClose(); toast('Vidéo supprimée'); }
 
+// ---------- progression (onglet Progrès) : score, amplitude et vitesse par exercice, séance après séance ----------
+function vaHist() {
+  const H = {}; (S.sessions || []).forEach(se => (se.items || []).forEach(it => (it.sets || []).forEach(z => { const a = z.va; if (!a || !a.fk || !VA_FICHES[a.fk]) return; (H[a.fk] = H[a.fk] || []).push({ date: se.date, score: a.score, ampl: a.ampl, vm: a.vm, n: z.reps, vid: a.vid }); })));
+  Object.values(H).forEach(L0 => L0.sort((a, b) => a.date.localeCompare(b.date))); return H;
+}
+function vaSpark(vals, w = 110, h = 30) { const V = vals.filter(x => x != null); if (V.length < 2) return ''; const lo = Math.min(...V) - 2, hi = Math.max(...V) + 2, X = i => 3 + i / (V.length - 1) * (w - 6), Y = x => h - 3 - (x - lo) / (hi - lo || 1) * (h - 6);
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="#2dd4bf" stroke-width="2.5" stroke-linejoin="round" points="${V.map((x, i) => X(i).toFixed(1) + ',' + Y(x).toFixed(1)).join(' ')}"/><circle cx="${X(V.length - 1)}" cy="${Y(V[V.length - 1])}" r="3.5" fill="#f5c451"/></svg>`; }
+function vaProgressCard() {
+  const H = vaHist(), K = Object.keys(H); if (!K.length) return '';
+  return `<div class="card"><b>📹 Analyse vidéo : ta progression</b>${K.map(k => { const L0 = H[k].slice(-12), a = L0[L0.length - 1], b = L0[L0.length - 2], d = b ? a.score - b.score : 0;
+    return `<button class="li" style="margin-top:8px" onclick="vaProgSheet('${k}')"><span class="t"><b>${esc(VA_FICHES[k].nom)}</b><small>score ${a.score}${b ? ` (${d >= 0 ? '+' : ''}${d})` : ''} · amplitude ${a.ampl} %${a.vm ? ' · ' + String(a.vm).replace('.', ',') + ' m/s' : ''} · ${L0.length} série${L0.length > 1 ? 's' : ''}</small></span>${vaSpark(L0.map(x => x.score))}</button>`; }).join('')}</div>`;
+}
+function vaProgSheet(k) {
+  const L0 = (vaHist()[k] || []).slice().reverse(), F = VA_FICHES[k], best = L0.reduce((m, x) => x.score > (m ? m.score : -1) ? x : m, null);
+  const row = (lab, vals, unit) => vals.filter(x => x != null).length >= 2 ? `<div class="row" style="justify-content:space-between;margin-top:8px"><span class="small">${lab}</span>${vaSpark(vals.slice().reverse(), 150, 34)}<b class="small">${vals[0] == null ? '–' : String(vals[0]).replace('.', ',') + unit}</b></div>` : '';
+  sheet(`<h2>${esc(F.nom)}</h2><p class="mu small">Tes séries analysées, de la plus récente à la plus ancienne.</p>
+    <div class="card">${row('Score', L0.map(x => x.score), '/100')}${row('Amplitude', L0.map(x => x.ampl), ' %')}${row('Vitesse de poussée', L0.map(x => x.vm ?? null), ' m/s')}${best ? `<div class="mu tiny" style="margin-top:8px">Meilleure série : ${best.score}/100 le ${fmtDate(best.date, { day: 'numeric', month: 'long' })}.</div>` : ''}</div>
+    ${L0.slice(0, 20).map(x => `<div class="li" ${x.vid && (S.videos || []).some(v => v.id === x.vid) ? `onclick="closeSheet();vaReplay('${x.vid}')" role="button"` : ''}><span class="t"><b>${fmtDate(x.date, { day: 'numeric', month: 'short' })} · ${x.n} rép.</b><small>score ${x.score} · amplitude ${x.ampl} %${x.vm ? ' · ' + String(x.vm).replace('.', ',') + ' m/s' : ''}</small></span>${x.vid && (S.videos || []).some(v => v.id === x.vid) ? ic('play') : ''}</div>`).join('')}`);
+}
+
 // ---------- réglages (Profil) et licences ----------
 function vaSettingsHtml() {
   return `<h3 class="sec">Analyse vidéo <span class="pill">bêta</span></h3><div class="card">
     <label class="row tgl"><span style="flex:1">Conseils à la voix</span><input type="checkbox" ${S.vaVoice !== false ? 'checked' : ''} onchange="S.vaVoice=this.checked;save()"></label>
+    <label class="row tgl"><span style="flex:1">La voix compte mes répétitions</span><input type="checkbox" ${S.vaCount !== false ? 'checked' : ''} onchange="S.vaCount=this.checked;save()"></label>
+    <label class="row tgl"><span style="flex:1">Départ et fin automatiques <small class="mu">(3-2-1 quand tu es en place, fin après 8 s sans bouger)</small></span><input type="checkbox" ${S.vaAuto !== false ? 'checked' : ''} onchange="S.vaAuto=this.checked;save()"></label>
     <label class="row tgl"><span style="flex:1">Afficher le squelette</span><input type="checkbox" ${S.vaSkel !== false ? 'checked' : ''} onchange="S.vaSkel=this.checked;save()"></label>
     <label class="row tgl"><span style="flex:1">Garder la vidéo de la série <small class="mu">(sur ton téléphone, pour la revoir)</small></span><input type="checkbox" ${S.vaRec !== false ? 'checked' : ''} onchange="S.vaRec=this.checked;save()"></label>
     <div class="grid2" style="margin-top:6px"><button class="btn sm" onclick="vaVideos()">Mes séries filmées</button><button class="btn sm" onclick="S.vaCal={};save();toast('Calibrations effacées : elles se referont à la prochaine série')">Refaire les calibrations</button></div>

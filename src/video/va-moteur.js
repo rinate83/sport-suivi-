@@ -373,7 +373,14 @@ function vaDetail(F, reps, cal, fk) {
     if (F.rapide && t1 > .5 && t2 < t1 * .7) serie.push(`Tu accélères en fin de série (descente ${fr(t1)} s → ${fr(t2)} s) : garde le même tempo jusqu’au bout.`);
     if (!serie.length) serie.push('Série régulière du début à la fin : pas de signe de fatigue.');
   }
+  const V = reps.map(r => r.vm).filter(x => x != null && x > 0);
+  if (V.length >= 2) {
+    const vx = Math.max(...reps.map(r => r.vx || 0)); crit.push({ k: 'vitesse', nom: 'Vitesse de poussée', pct: null, txt: `${fr(avg(V))} m/s en moyenne, pic à ${fr(vx)} m/s.` });
+    if (V.length >= 4) { const v0 = Math.max(V[0], V[1]), vl = V[V.length - 1], loss = Math.round((1 - vl / v0) * 100);
+      serie.push(loss >= 30 ? `Vitesse −${loss} % entre le début et la fin : tu étais proche de l’échec. Pour progresser sans t’épuiser, arrête la série vers −20 à −25 %.` : loss >= 15 ? `Vitesse −${loss} % entre le début et la fin : bonne fatigue, série efficace.` : `Vitesse presque stable (${loss > 0 ? '−' + loss : '+' + (-loss)} %) : tu avais encore de la marge, tu peux ajouter des répétitions ou de la charge.`); }
+  }
+  if (n >= 3) { const sc = reps.map(r => r.valid ? r.score : 0), b = sc.indexOf(Math.max(...sc)), w = sc.indexOf(Math.min(...sc)); if (sc[b] - sc[w] >= 8) serie.push(`Meilleure répétition : n° ${b + 1} (${sc[b]}/100). Moins bonne : n° ${w + 1} (${reps[w].valid ? sc[w] + '/100' : 'non validée'}). Revois-les dans la vidéo pour voir la différence.`); }
   crit.filter(c => c.pct != null && c.pct >= 85).forEach(c => bien.push(`${c.nom} : ${c.pct} %`));
-  const R = reps.map((r, i) => ({ i: i + 1, pct: Math.round(r.sc.amplitude * 100), deg: deg(r.min), d1: r.d1, d2: r.d2, f: r.f, valid: r.valid, t0: r.t0 }));
+  const R = reps.map((r, i) => ({ i: i + 1, pct: Math.round(r.sc.amplitude * 100), deg: deg(r.min), d1: r.d1, d2: r.d2, f: r.f, valid: r.valid, t0: r.t0, vm: r.vm ?? null }));
   return { crit, bien, mal, serie, reps: R };
 }
