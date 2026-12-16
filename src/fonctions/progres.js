@@ -345,7 +345,9 @@ function spCard(k) {
 // durée affichée : exacte (secondes) quand la séance est courte et chronométrée
 function durTxt(s) { return +s.sec > 0 && +s.sec < 600 ? (s.sec < 60 ? Math.round(s.sec) + ' s' : fmtClock(s.sec)) : hmin(s.dur); }
 // exercices réellement faits (au moins une série validée) : c'est eux qu'on affiche, pas le programme prévu
-function doneItems(s) { const d = (s.items || []).filter(it => (it.sets || []).some(z => z.done)); return d.length ? d : (s.items || []); }
+// (une séance prévue — programme, modèle — a « sets » en nombre, pas en liste : on montre alors tout le programme)
+const setsArr = it => Array.isArray(it && it.sets) ? it.sets : [];
+function doneItems(s) { const d = (s.items || []).filter(it => setsArr(it).some(z => z && z.done)); return d.length ? d : (s.items || []); }
 function sessDesc(s) { const D = s.items ? doneItems(s) : null; return D ? D.slice(0, 4).map(mvName).join(' · ') + (D.length > 4 ? ' …' : '') : (s.blocks || []).map(b => b.d).join(' · ').slice(0, 90); }
 function sessRow(s) {
   const sp = SPORTS[s.sport], info = [s.dur ? durTxt(s) : '', s.dist ? (sp.dist === 'm' ? s.dist + ' m' : fr(+s.dist, 2) + ' km') : '', s.items ? s.items.length + ' exos' : '', s.rpe ? 'RPE ' + s.rpe : '', kc(s) ? '🔥 ' + kc(s) : ''].filter(Boolean).join(' · ');
@@ -361,7 +363,7 @@ function openSession(id) {
   { const K = kcalOf(s); if (K) h += `<p class="mu small" style="margin-top:8px" onclick="kcalInfo()">🔥 Dépense : <b style="color:var(--tx)">${kcTxt(K.k)}</b> ${K.src === 'puissance' ? '(calculée avec la puissance)' : K.src ? '(mesurée par la montre)' : `(estimation · MET ${String(K.met).replace('.', ',')} · ${K.kg} kg${K.est ? ' par défaut' : ''})`} <span style="color:var(--ac2)">ⓘ</span></p>`; }
   if (s.sport === 'course' && s.dist && s.dur) h += `<p class="mu small">Allure moyenne : <b style="color:var(--tx)">${pace((s.sec ? s.sec / 60 : s.dur) / s.dist)}/km</b>${s.deniv ? ' · D+ ' + s.deniv + ' m' : ''}</p>`;
   if (s.items) { const sx = statsHtml(s); if (sx) h += `<h3 class="sec">Analyse de la séance</h3>` + sx + `<h3 class="sec">Détail des séries</h3>`; }
-  if (s.items) { const skip = s.items.filter(it => !it.sets.some(z => z.done)); if (skip.length && skip.length < s.items.length) h += `<p class="mu small" style="margin:6px 0 0">Non faits : ${skip.map(it => esc(mvName(it))).join(', ')}</p>`; }
+  if (s.items && s.items.every(it => Array.isArray(it.sets))) { const skip = s.items.filter(it => !it.sets.some(z => z.done)); if (skip.length && skip.length < s.items.length) h += `<p class="mu small" style="margin:6px 0 0">Non faits : ${skip.map(it => esc(mvName(it))).join(', ')}</p>`; }
   if (s.items) h += doneItems(s).map(it => `<div class="kpi" style="margin-top:8px"><b>${esc(mvName(it))}</b><div class="mu small" style="margin-top:4px">${it.sets.filter(z => z.done).map(z => z.sec ? z.sec + ' s' : (z.w === 'E' ? 'éch. ' : '') + (z.reps || 0) + (z.kg ? ' × ' + z.kg + ' kg' : ' reps')).join(' · ') || 'Aucune série validée'}</div></div>`).join('');
   if (s.blocks) h += s.blocks.map(b => `<div class="kpi" style="margin-top:8px"><b>${esc(b.t)}</b><div class="mu small">${esc(b.d)}</div></div>`).join('');
   h += trkHtml(s) + hrHtml(s);

@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '15.3', APP_DATE = '2026-12-16';
+const APP_VERSION = '15.4', APP_DATE = '2026-12-16';
 const CHANGELOG = [
+  ['15.4', '16/12/2026', 'Correction : l’accueil affichait « Un problème d’affichage » avec un programme en cours (ex. Haut / bas du corps).'],
   ['15.3', '16/12/2026', 'Le kettlebell rose passe en gris graphite mat.'],
   ['15.2', '16/12/2026', 'Écran « Installer sur mon iPhone » : il ne se superpose plus à la première page, et montre la nouvelle icône.'],
   ['15.1', '16/12/2026', 'Nouveau logo : le casque ornemental (étoiles, frises) devient l’icône de l’appli sur l’écran d’accueil et le logo de la première page.'],
