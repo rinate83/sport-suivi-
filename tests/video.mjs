@@ -2,7 +2,7 @@
 // comptage, répétitions partielles, perte de détection, bruit, vitesse, fautes. Lancer : node tests/video.mjs
 import fs from 'fs'; import vm from 'vm';
 const ctx = { Math, console, isFinite, Number, Object, Array, JSON }; vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(new URL('../src/video/va-moteur.js', import.meta.url), 'utf8') + '\n;this.VA_FICHES=VA_FICHES;this.vaEngine=vaEngine;this.vaMeasure=vaMeasure;this.vaSmoother=vaSmoother;this.vaSummary=vaSummary;this.vaCalib=vaCalib;this.vaCoach=vaCoach;', ctx);
+vm.runInContext(fs.readFileSync(new URL('../src/video/va-moteur.js', import.meta.url), 'utf8') + '\n;this.VA_FICHES=VA_FICHES;this.vaEngine=vaEngine;this.vaFauteTxt=vaFauteTxt;this.vaMeasure=vaMeasure;this.vaSmoother=vaSmoother;this.vaSummary=vaSummary;this.vaCalib=vaCalib;this.vaCoach=vaCoach;', ctx);
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return u - 3; };
 let fails = 0, tests = 0; const ok = (n, c, x = '') => { tests++; if (!c) { fails++; console.log('✗', n, x); } };
 
@@ -81,5 +81,17 @@ ok('comptage ±1 ≥ 95 % sur séquences simulées', near / total >= .95, `${nea
 { const F = ctx.VA_FICHES.squat, C = ctx.vaCoach(F), outs = [1, 2, 3, 4].map(() => C.onRep({ f: ['buste'], valid: true })); ok('anti-répétition des conseils', outs.filter(Boolean).length === 2, JSON.stringify(outs)); }
 // 10) bilan
 { const reps = play('squat', [...R(4, { bas: 85 }), ...R(2, { bas: 135 })], {}), B = ctx.vaSummary(ctx.VA_FICHES.squat, reps); ok('bilan cohérent', B.n === 6 && B.valid === 4 && B.nonValid === 2 && B.axe, JSON.stringify(B)); }
+
+// 11) toutes les fiches (v16.1) : rejeu direct de l'angle mesuré, avec bruit, à 30 images/s
+for (const [k, F] of Object.entries(ctx.VA_FICHES)) {
+  const S = F.seuils, ph = F.rapide === 0 ? .35 : .9, E = ctx.vaEngine(F, null); let t = 0;
+  const run = (from, to, sec) => { const n = Math.round(sec * 30); for (let i = 1; i <= n; i++) { const m = from + (to - from) * (0.5 - Math.cos(Math.PI * i / n) / 2) + gauss() * 1.2; E.step({ ok: true, m }, t += 1000 / 30); } };
+  const rest = S.haut + 12; run(rest, rest, 1);
+  for (let r = 0; r < 8; r++) { run(rest, S.basCible - 3, ph); run(S.basCible - 3, rest, ph); run(rest, rest, .3); }
+  for (let r = 0; r < 2; r++) { const half = S.haut - (S.haut - S.basValide) * .45; run(rest, half, ph); run(half, rest, ph); run(rest, rest, .3); }
+  const v = E.reps.filter(x => x.valid).length;
+  ok('fiche ' + k + ' : 8 validées', v === 8, JSON.stringify({ n: E.reps.length, v, f: E.reps.map(x => x.f.join('+')) }));
+  ok('fiche ' + k + ' : conseils écrits', ['amplitude', 'rapide', 'asym', 'buste'].every(f => typeof ctx.vaFauteTxt(F, f) === 'string') && !!F.place && !!F.cat && !!F.consigne);
+}
 
 console.log(fails ? `${fails}/${tests} tests vidéo en échec` : `${tests} tests vidéo réussis`); process.exit(fails ? 1 : 0);

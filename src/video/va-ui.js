@@ -33,9 +33,10 @@ function vaRender() {
   }
   if (s === 'choix') {
     const Z = typeof healthZones === 'function' ? healthZones() : {}, deb = (S.profile || {}).start === 'debut', recoSq = Z.genou >= 2 || deb ? 'squatchaise' : 'squat', recoPo = Z.poignet >= 2 || Z.epaule >= 2 || deb ? 'pompegenoux' : 'pompe';
-    const card = k => { const F = VA_FICHES[k], cal = (S.vaCal || {})[k], strict = (F.metric === 'genou' && Z.genou >= 3 && k !== 'squatchaise') || (F.metric === 'coude' && (Z.poignet >= 3 || Z.epaule >= 3) && k !== 'pompegenoux');
-      return `<button class="li vid-ex" onclick="vaPick('${k}')" ${strict ? 'aria-describedby="vz"' : ''}><span class="t"><b>${F.nom}${k === recoSq || k === recoPo ? ' <span class="pill">Conseillé pour toi</span>' : ''}</b><small>${F.metric === 'coude' ? 'Téléphone au sol, de profil' : 'Téléphone debout, en diagonale'}${cal ? ' · calibré' : ''}${strict ? ' · ⚠️ zone à protéger' : ''}</small></span>${ic('right')}</button>`; };
-    d.innerHTML = `${head('Choisis ton exercice')}<div class="vid-b">${['squat', 'squatchaise', 'pompe', 'pompegenoux'].map(card).join('')}
+    const card = k => { const F = VA_FICHES[k], cal = (S.vaCal || {})[k], strict = Object.keys(F.zones || {}).some(z => Z[z] >= 3 && F.zones[z].variante);
+      return `<button class="li vid-ex" onclick="vaPick('${k}')" ${strict ? 'aria-describedby="vz"' : ''}><span class="t"><b>${F.nom}${k === recoSq || k === recoPo ? ' <span class="pill">Conseillé pour toi</span>' : ''}</b><small>${F.place}${cal ? ' · calibré' : ''}${strict ? ' · ⚠️ zone à protéger' : ''}</small></span>${ic('right')}</button>`; };
+    const cats = ['Jambes', 'Haut du corps', 'Abdos', 'Cardio'];
+    d.innerHTML = `${head('Choisis ton exercice')}<div class="vid-b">${cats.map(c => { const K = Object.keys(VA_FICHES).filter(k => VA_FICHES[k].cat === c); return K.length ? `<h3 class="sec" style="margin:14px 2px 8px">${c}</h3>${K.map(card).join('')}` : ''; }).join('')}
       ${Object.keys(Z).length ? `<p class="mu small" id="vz" style="line-height:1.5">Tu as indiqué une zone sensible : choisis la variante la plus douce, et arrête au moindre doute. En rééducation, demande d’abord l’accord de ton kiné.</p>` : ''}
       <button class="btn ghost w" onclick="vaVideos()">Revoir mes séries filmées</button></div>`;
     return;
@@ -156,12 +157,12 @@ function vaChecks(lm2, W, H, multi) {
   if (!lm2) return { ok: false, msg: 'On ne te voit pas : place-toi devant la caméra' };
   if (multi) return { ok: false, msg: 'Une seule personne dans le cadre' };
   const F = VA.F, sides = ['G', 'D'].filter(s => F.pts.every(k => lm2[VA_SIDES[s][k]].v >= .5));
-  if (!sides.length) { const feet = [27, 28].every(i => lm2[i].v < .5), head = lm2[0].v < .5; return { ok: false, msg: feet ? 'On ne voit pas tes pieds : recule d’un pas' : head ? 'On ne voit pas ta tête : recule un peu' : F.metric === 'coude' ? 'Mets-toi de profil, bras et jambes visibles' : 'Tout ton corps doit être visible' }; }
-  const S0 = VA_SIDES[sides[0]], pts = [lm2[0], lm2[S0.ep], lm2[S0.ha], lm2[S0.ch] || lm2[S0.ge]].filter(p => p && p.v >= .5);
-  const ys = pts.map(p => p.y), xs = pts.map(p => p.x), span = F.metric === 'coude' ? (Math.max(...xs) - Math.min(...xs)) / W : (Math.max(...ys) - Math.min(...ys)) / H;
+  if (!sides.length) { const feet = [27, 28].every(i => lm2[i].v < .5), head = lm2[0].v < .5; return { ok: false, msg: F.vue === 'profil' ? 'Mets-toi de profil : on doit voir ' + (F.metric === 'coude' ? 'tes bras et ton corps' : 'tes épaules, hanches et genoux') : feet && F.metric === 'genou' ? 'On ne voit pas tes pieds : recule d’un pas' : head ? 'On ne voit pas ta tête : recule un peu' : F.metric === 'genou' ? 'Tout ton corps doit être visible' : 'On doit voir tes épaules, coudes et mains' }; }
+  const S0 = VA_SIDES[sides[0]], pts = [lm2[0], ...F.pts.map(k => lm2[S0[k]])].filter(p => p && p.v >= .5);
+  const ys = pts.map(p => p.y), xs = pts.map(p => p.x), span = Math.max((Math.max(...xs) - Math.min(...xs)) / W, (Math.max(...ys) - Math.min(...ys)) / H);
   if (pts.some(p => p.x < W * .02 || p.x > W * .98 || p.y < H * .015 || p.y > H * .99)) return { ok: false, msg: 'Tu sors du cadre : recule d’un pas' };
   if (span > .95) return { ok: false, msg: 'Trop près : recule d’un pas' };
-  if (span < .32) return { ok: false, msg: 'Trop loin : rapproche-toi un peu' };
+  if (span < (F.metric === 'genou' || F.couche ? .32 : .2)) return { ok: false, msg: 'Trop loin : rapproche-toi un peu' };
   if (VA.dark) return { ok: false, msg: 'Trop sombre : allume la lumière ou tourne-toi vers elle' };
   return { ok: true };
 }
@@ -189,7 +190,7 @@ function vaCue(c) {
 // ---------- calibration : position de départ 2 s, puis une répétition lente ----------
 function vaStartSet(force) {
   if (!VA) return; if (!VA.frameOk && !force) return;
-  if (!VA.cal && !VA.calSkipped) { VA.step = 'calib'; VA.ck = { ph: 'top', s: [], t0: 0, min: Infinity }; vaMsg(VA.F.metric === 'coude' ? 'Calibration : en haut, bras tendus, ne bouge plus 2 secondes' : 'Calibration : debout, immobile 2 secondes', ''); vaBar(); return; }
+  if (!VA.cal && !VA.calSkipped) { VA.step = 'calib'; VA.ck = { ph: 'top', s: [], t0: 0, min: Infinity }; vaMsg(VA.F.calTop || 'Calibration : debout, immobile 2 secondes', ''); vaBar(); return; }
   vaGo();
 }
 function vaCalStep(mz, t, chk) {
@@ -197,10 +198,10 @@ function vaCalStep(mz, t, chk) {
   if (k.ph === 'top') {
     if (!k.t0) k.t0 = t; k.s.push(mz.m); const a = k.s.slice(-40); if (Math.max(...a) - Math.min(...a) > 12) { k.s = []; k.t0 = t; vaMsg('Ne bouge plus…', ''); return; }
     const left = Math.max(0, 2 - (t - k.t0) / 1000); vaMsg(`Calibration : ne bouge plus… ${left.toFixed(1)} s`, ''); if (left > 0) return;
-    k.top = k.s.slice(); k.ph = 'rep'; vaMsg(VA.F.metric === 'coude' ? 'Maintenant : une pompe lente, aussi bas que tu peux sans douleur' : 'Maintenant : un squat lent, aussi bas que tu peux sans douleur', ''); vaCue({ k: 'cal', txt: 'Une répétition lente', voix: 'Maintenant, une répétition lente.' }); return;
+    k.top = k.s.slice(); k.ph = 'rep'; vaMsg(VA.F.calRep || 'Maintenant : une répétition lente, aussi loin que tu peux sans douleur', ''); vaCue({ k: 'cal', txt: 'Une répétition lente', voix: 'Maintenant, une répétition lente.' }); return;
   }
   const topM = k.top[k.top.length >> 1]; k.min = Math.min(k.min, mz.m);
-  if (k.min < topM - 30 && mz.m > topM - 12) { // descendu puis remonté : calibration finie
+  const amp = Math.min(30, VA.F.seuils.haut - VA.F.seuils.basValide); if (k.min < topM - amp && mz.m > topM - Math.min(12, amp * .6)) { // descendu puis remonté : calibration finie
     VA.cal = vaCalib(VA.F, k.top, k.min); S.vaCal = S.vaCal || {}; S.vaCal[VA.fk] = Object.assign({ date: today() }, VA.cal); save();
     vaCue({ k: 'cal', txt: '✓ Calibré à ta mobilité', voix: 'Calibration faite. À toi.' }); setTimeout(() => VA && vaGo(), 900);
   }
@@ -210,7 +211,7 @@ function vaCalSkip() { if (!VA) return; VA.calSkipped = true; VA.cal = null; vaG
 // ---------- direct : série en cours ----------
 function vaGo() {
   if (!VA) return; VA.step = 'direct'; VA.E = vaEngine(VA.F, VA.cal); VA.C = vaCoach(VA.F); VA.paused = false; VA.tl = []; VA.setT0 = Date.now();
-  vaMsg(VA.F.metric === 'coude' ? 'Mets-toi en position, bras tendus : c’est parti' : 'Debout, prêt : c’est parti', ''); vaCountUi(); vaBar();
+  vaMsg(VA.F.depart || 'Debout, prêt : c’est parti', ''); vaCountUi(); vaBar();
   if (S.vaRec !== false && window.MediaRecorder && VA.stream) {
     const mt = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m));
     try { VA.chunks = []; VA.rec = new MediaRecorder(VA.stream, Object.assign({ videoBitsPerSecond: 1200000 }, mt ? { mimeType: mt } : {})); VA.rec.ondataavailable = e => { if (e.data && e.data.size) VA.chunks.push(e.data); }; VA.rec.onstart = () => { VA.recT0 = performance.now(); }; VA.rec.start(1000); } catch (e) { VA.rec = null; }
@@ -246,7 +247,7 @@ function vaBilanHtml() {
   d.innerHTML = `<div class="vid-h"><span style="width:40px"></span><b>Bilan de la série ${VA.series.length}</b><span style="width:40px"></span></div><div class="vid-b">
     ${B.n ? `<div class="vid-sum"><div><b>${B.n}</b><small>répétition${B.n > 1 ? 's' : ''} comptée${B.n > 1 ? 's' : ''}</small></div><div><b>${B.valid}</b><small>validée${B.valid > 1 ? 's' : ''}</small></div><div><b>${B.score}</b><small>score /100</small></div></div>
     ${B.nonValid ? `<p class="small" style="margin:8px 2px">${B.nonValid} non validée${B.nonValid > 1 ? 's' : ''} : amplitude insuffisante.</p>` : ''}
-    <div class="card"><div class="small" style="line-height:1.6">Amplitude moyenne : <b>${B.ampl} %</b> de la cible<br>Rythme : <b>${String(B.d1).replace('.', ',')} s</b> en descente, <b>${String(B.d2).replace('.', ',')} s</b> en montée${why.length ? `<br>À surveiller : ${why.map(k => (VA_FAUTES[k][VA_PTS(F)] || VA_FAUTES[k].txt).split(/[,:]/)[0].toLowerCase()).join(', ')}` : ''}</div></div>
+    <div class="card"><div class="small" style="line-height:1.6">Amplitude moyenne : <b>${B.ampl} %</b> de la cible<br>Rythme : <b>${String(B.d1).replace('.', ',')} s</b> en descente, <b>${String(B.d2).replace('.', ',')} s</b> en montée${why.length ? `<br>À surveiller : ${why.map(k => vaFauteTxt(F, k).split(/[,:]/)[0].toLowerCase()).join(', ')}` : ''}</div></div>
     ${B.fort ? `<div class="card"><b>✓ Point fort</b><p class="mu small" style="margin:4px 0 0">${B.fort}</p></div>` : ''}
     <div class="card"><b>➜ Pour la prochaine série</b><p class="mu small" style="margin:4px 0 0;line-height:1.5">${esc(B.prochaine)}</p></div>
     ${B.calibre ? '' : `<p class="mu tiny" style="margin:6px 2px">Sans calibration : seuils prudents par défaut.</p>`}`
@@ -291,13 +292,13 @@ function vaVideos() {
 async function vaReplay(id) {
   const v = (S.videos || []).find(x => x.id === id); if (!v) return toast('Vidéo introuvable');
   const b = await idbGet(v.key); if (!b) return toast('Vidéo introuvable sur ce téléphone'); let tl = []; try { tl = JSON.parse(await idbGet(v.key + '_p') || '[]'); } catch (e) {}
-  const u = URL.createObjectURL(b), R = v.va.reps || [], kind = VA_PTS(VA_FICHES[v.va.fk] || VA_FICHES.squat);
+  const u = URL.createObjectURL(b), R = v.va.reps || [], FV = VA_FICHES[v.va.fk] || VA_FICHES.squat;
   let d = $('#vrp'); if (!d) { d = document.createElement('div'); d.id = 'vrp'; d.className = 'vid'; d.setAttribute('role', 'dialog'); document.body.appendChild(d); }
   d.innerHTML = `<div class="vid-h"><button class="btn sm ghost" onclick="vaReplayClose()" aria-label="Fermer">${ic('x')}</button><b>Revoir ma série</b><button class="btn sm ghost" id="vrSp" onclick="vaSpeed()">×1</button></div>
     <div class="vid-replay"><video id="vrV" src="${u}" playsinline controls preload="auto"></video><canvas id="vrC"></canvas></div>
     <div class="vid-b" style="padding-top:8px"><div class="mu small">${esc((VA_FICHES[v.va.fk] || {}).nom || '')} · ${v.va.n} répétition${v.va.n > 1 ? 's' : ''} comptée${v.va.n > 1 ? 's' : ''}, ${v.va.valid} validée${v.va.valid > 1 ? 's' : ''} · score ${v.va.score}</div>
     <div class="vid-reps">${R.map((r, i) => `<button class="chip ${r.valid && !r.f.length ? 'on' : ''}" onclick="vaSeek(${Math.max(0, r.t0 - 300)})" aria-label="Aller à la répétition ${i + 1}">${i + 1}${r.valid ? (r.f.length ? ' ⚠️' : ' ✓') : ' ✗'}</button>`).join('')}</div>
-    ${R.some(r => r.f.length) ? `<div class="card small" style="line-height:1.55">${R.map((r, i) => r.f.length ? `<div><b>Rép. ${i + 1}</b> : ${r.f.map(k => (VA_FAUTES[k][kind] || VA_FAUTES[k].txt).split(/[,:]/)[0]).join(' · ')}</div>` : '').join('')}</div>` : ''}
+    ${R.some(r => r.f.length) ? `<div class="card small" style="line-height:1.55">${R.map((r, i) => r.f.length ? `<div><b>Rép. ${i + 1}</b> : ${r.f.map(k => vaFauteTxt(FV, k).split(/[,:]/)[0]).join(' · ')}</div>` : '').join('')}</div>` : ''}
     <div class="grid2" style="margin-top:8px"><button class="btn ghost" onclick="vaVidDel('${v.id}')">Supprimer la vidéo</button><button class="btn" onclick="vaReplayClose()">Fermer</button></div></div>`;
   const vid = $('#vrV'), c = $('#vrC'), x = c.getContext('2d'); VA_RP = { u, tl, vid };
   const draw = () => { if (!VA_RP) return; const W = vid.videoWidth, H = vid.videoHeight; if (W && (c.width !== W || c.height !== H)) { c.width = W; c.height = H; }

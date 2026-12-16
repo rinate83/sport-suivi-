@@ -2600,8 +2600,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '16.0', APP_DATE = '2026-12-16';
+const APP_VERSION = '16.1', APP_DATE = '2026-12-16';
 const CHANGELOG = [
+  ['16.1', '16/12/2026', 'Analyse vidéo : 10 exercices de plus, rangés par catégorie. Jambes : fentes, pont fessier, soulevé de terre roumain. Haut du corps : curl biceps, développé épaules, élévations latérales, dips sur chaise, tractions. Abdos : relevés de buste. Cardio : jumping jacks. Chaque exercice a son placement du téléphone, ses seuils et ses conseils.'],
   ['16.0', '16/12/2026', 'Analyse vidéo du mouvement (bêta) : S’entraîner › Outils › Analyse vidéo. Pose ton téléphone, fais tes squats ou tes pompes : Bogatyr compte tes répétitions, mesure ton amplitude et ton rythme, et te donne un conseil à la fois (à la voix si tu veux). Calibration à ta mobilité, variantes douces si tu as une zone sensible. La vidéo de ta série est gardée sur ton téléphone pour la revoir avec le squelette, répétition par répétition, au ralenti. Tout se fait sur le téléphone : aucune image n’est envoyée. Et Bogatyr te tutoie désormais partout.'],
   ['15.6', '16/12/2026', 'Analyse de séance : quand tu crées ta séance, Bogatyr la vérifie comme un coach (séries par muscle, nombre de muscles, temps de repos, ordre des exercices, équilibre pousser/tirer, durée, matériel, antécédents) avec des conseils et des corrections en un toucher.'],
   ['15.5', '16/12/2026', 'Retour au thème sombre par défaut (Verre et Clair restent au choix dans le profil).'],
@@ -12406,7 +12407,7 @@ const VA_FICHES = {
   squat: {
     id: 'squat-poids-du-corps', nom: 'Squat', mv: 'xbodyweightsquat', mvAlt: 'squat', metric: 'genou', vue: 'diagonale',
     consigne: 'Pose ton téléphone debout, à 2–3 m, un peu en diagonale devant toi. Tout ton corps doit être visible, des pieds à la tête.',
-    pts: ['ha', 'ge', 'ch'], tronc: true,
+    pts: ['ha', 'ge', 'ch'], tronc: true, buste: 58, sym: true, rapide: .55, cat: 'Jambes', place: 'Téléphone debout, en diagonale',
     seuils: { haut: 160, basCible: 95, basValide: 118, hyst: 8, phaseMin: 170, basValideMax: 128 },
     scoring: { amplitude: .4, tempo: .2, symetrie: .2, stabilite: .2 },
     zones: { genou: { variante: 'squatchaise', conseil: 'Descends seulement dans une amplitude sans douleur.' }, dos: { conseil: 'Garde le buste fier, arrête si le dos tire.' } },
@@ -12416,7 +12417,7 @@ const VA_FICHES = {
   squatchaise: {
     id: 'squat-chaise', nom: 'Squat sur chaise (amplitude réduite)', mv: 'squatchaise', metric: 'genou', vue: 'diagonale',
     consigne: 'Place une chaise derrière toi. Téléphone debout à 2–3 m, en diagonale devant toi, corps entier visible.',
-    pts: ['ha', 'ge', 'ch'], tronc: true,
+    pts: ['ha', 'ge', 'ch'], tronc: true, buste: 58, sym: true, rapide: .55, cat: 'Jambes', place: 'Téléphone debout, en diagonale',
     seuils: { haut: 160, basCible: 105, basValide: 125, hyst: 8, phaseMin: 170, basValideMax: 135 },
     scoring: { amplitude: .35, tempo: .25, symetrie: .2, stabilite: .2 },
     zones: {}, securite: ['Arrête la série si une douleur apparaît.', 'Touche la chaise sans t’y laisser tomber.'],
@@ -12425,7 +12426,8 @@ const VA_FICHES = {
   pompe: {
     id: 'pompes', nom: 'Pompes', mv: 'pompe', metric: 'coude', vue: 'profil', horiz: true, ligne: 'ch',
     consigne: 'Pose ton téléphone au sol, à 2 m, sur le côté : on doit te voir de profil, des mains aux pieds.',
-    pts: ['ep', 'co', 'po', 'ha', 'ch'],
+    pts: ['ep', 'co', 'po', 'ha', 'ch'], gainage: true, rapide: .45, cat: 'Haut du corps', place: 'Téléphone au sol, de profil', couche: true,
+    calTop: 'Calibration : en haut, bras tendus, ne bouge plus 2 secondes', calRep: 'Maintenant : une pompe lente, aussi bas que tu peux sans douleur', depart: 'Mets-toi en position, bras tendus : c’est parti',
     seuils: { haut: 150, basCible: 85, basValide: 108, hyst: 8, phaseMin: 150, basValideMax: 118 },
     scoring: { amplitude: .45, tempo: .2, symetrie: 0, stabilite: .35 },
     zones: { poignet: { variante: 'pompegenoux', conseil: 'Mains un peu plus larges, et arrête si le poignet fait mal.' }, epaule: { variante: 'pompegenoux', conseil: 'Coudes à 45° du corps, sans forcer en bas.' } },
@@ -12435,14 +12437,123 @@ const VA_FICHES = {
   pompegenoux: {
     id: 'pompes-genoux', nom: 'Pompes sur les genoux', mv: 'pompegenoux', metric: 'coude', vue: 'profil', horiz: true, ligne: 'ge',
     consigne: 'Pose ton téléphone au sol, à 2 m, sur le côté : on doit te voir de profil, des mains aux genoux.',
-    pts: ['ep', 'co', 'po', 'ha', 'ge'],
+    pts: ['ep', 'co', 'po', 'ha', 'ge'], gainage: true, rapide: .45, cat: 'Haut du corps', place: 'Téléphone au sol, de profil', couche: true,
+    calTop: 'Calibration : en haut, bras tendus, ne bouge plus 2 secondes', calRep: 'Maintenant : une pompe lente, aussi bas que tu peux sans douleur', depart: 'Mets-toi en position, bras tendus : c’est parti',
     seuils: { haut: 150, basCible: 90, basValide: 112, hyst: 8, phaseMin: 150, basValideMax: 122 },
     scoring: { amplitude: .45, tempo: .2, symetrie: 0, stabilite: .35 },
     zones: {}, securite: ['Arrête la série si une douleur apparaît.', 'Pose les genoux sur un tapis ou une serviette.'],
     validation: { statut: 'à valider', precision: null, notes: 'Variante débutant / poignet ou épaule sensible.' }
+  },
+  // ---- v16.1 : nouveaux exercices. inv = le mouvement OUVRE l'angle (mesure m = 360 − angle, pour garder « repos haut → cible basse »)
+  fentes: {
+    id: 'fentes', nom: 'Fentes', mv: 'fentes', metric: 'genou', cote: 'min', vue: 'diagonale', cat: 'Jambes', place: 'Téléphone debout, en diagonale',
+    consigne: 'Pose ton téléphone debout, à 2–3 m, un peu en diagonale. Tout ton corps doit être visible. Alterne les jambes : chaque fente compte.',
+    pts: ['ha', 'ge', 'ch'], tronc: true, buste: 45, rapide: .5,
+    seuils: { haut: 150, basCible: 95, basValide: 120, hyst: 8, phaseMin: 170, basValideMax: 130 },
+    scoring: { amplitude: .45, tempo: .2, symetrie: 0, stabilite: .35 },
+    conseils: { amplitude: 'Descends plus bas : le genou arrière frôle le sol.', buste: 'Garde le buste droit, au-dessus des hanches.' }, voix: { amplitude: 'Genou arrière plus bas.' },
+    zones: { genou: { variante: 'squatchaise', conseil: 'Fais des petites fentes, sans douleur.' } }, securite: ['Arrête la série si une douleur apparaît.', 'Le genou avant reste au-dessus du pied.'],
+    validation: { statut: 'à valider', precision: null, notes: 'Jambe la plus fléchie mesurée (fentes alternées).' }
+  },
+  pont: {
+    id: 'pont-fessier', nom: 'Pont fessier', mv: 'pont', metric: 'hanche', inv: true, vue: 'profil', cat: 'Jambes', place: 'Téléphone au sol, de profil', couche: true,
+    consigne: 'Allonge-toi sur le dos, genoux pliés. Téléphone au sol à 2 m, sur le côté : on doit te voir de profil, des épaules aux genoux.',
+    pts: ['ep', 'ha', 'ge'], rapide: .35,
+    calTop: 'Calibration : allongé, fesses au sol, ne bouge plus 2 secondes', calRep: 'Maintenant : monte lentement les hanches le plus haut possible', depart: 'Allongé, genoux pliés : c’est parti',
+    seuils: { haut: 213, basCible: 188, basValide: 198, hyst: 6, phaseMin: 150, basValideMax: 205 },
+    scoring: { amplitude: .6, tempo: .4, symetrie: 0, stabilite: 0 },
+    conseils: { amplitude: 'Monte les hanches plus haut : épaules, hanches et genoux alignés.', rapide: 'Monte et descends plus lentement, serre les fessiers en haut.' }, voix: { amplitude: 'Hanches plus hautes.', rapide: 'Plus lentement.' },
+    zones: { dos: { conseil: 'Ne cambre pas : ce sont les fessiers qui poussent.' } }, securite: ['Arrête la série si le bas du dos fait mal.'],
+    validation: { statut: 'à valider', precision: null, notes: 'Angle épaule-hanche-genou, ouverture.' }
+  },
+  sdtr: {
+    id: 'souleve-roumain', nom: 'Soulevé de terre roumain', mv: 'sdtrh', metric: 'hanche', vue: 'profil', cat: 'Jambes', place: 'Téléphone debout, de profil',
+    consigne: 'Pose ton téléphone debout, à 2–3 m, sur le côté : on doit te voir de profil, de la tête aux pieds. Sans charge ou avec des haltères légers.',
+    pts: ['ep', 'ha', 'ge'], rapide: .6,
+    seuils: { haut: 160, basCible: 95, basValide: 120, hyst: 8, phaseMin: 200, basValideMax: 130 },
+    scoring: { amplitude: .55, tempo: .45, symetrie: 0, stabilite: 0 },
+    conseils: { amplitude: 'Pousse les fesses plus loin en arrière, dos plat, jusqu’à sentir l’arrière des cuisses.', rapide: 'Descends lentement, dos plat : 2 secondes.' }, voix: { amplitude: 'Fesses en arrière.', rapide: 'Plus lentement.' },
+    zones: { dos: { conseil: 'Descends seulement tant que ton dos reste plat.' } }, securite: ['Dos plat tout le temps : arrête si le dos s’arrondit ou tire.'],
+    validation: { statut: 'à valider', precision: null, notes: 'Charnière de hanche, angle épaule-hanche-genou.' }
+  },
+  situp: {
+    id: 'releves-buste', nom: 'Relevés de buste (sit-up)', mv: 'x34situp', metric: 'hanche', vue: 'profil', cat: 'Abdos', place: 'Téléphone au sol, de profil', couche: true,
+    consigne: 'Allonge-toi sur le dos, genoux pliés. Téléphone au sol à 2 m, sur le côté : on doit te voir de profil, de la tête aux genoux.',
+    pts: ['ep', 'ha', 'ge'], rapide: .35,
+    calTop: 'Calibration : allongé, ne bouge plus 2 secondes', calRep: 'Maintenant : remonte lentement le buste', depart: 'Allongé, genoux pliés : c’est parti',
+    seuils: { haut: 112, basCible: 65, basValide: 82, hyst: 6, phaseMin: 150, basValideMax: 92 },
+    scoring: { amplitude: .6, tempo: .4, symetrie: 0, stabilite: 0 },
+    conseils: { amplitude: 'Remonte le buste plus haut, vers les genoux.', rapide: 'Redescends lentement, sans te laisser tomber.' }, voix: { amplitude: 'Plus haut.', rapide: 'Doucement.' },
+    zones: { dos: { conseil: 'Préfère de petits relevés sans douleur, sans tirer sur la nuque.' }, cou: { conseil: 'Mains sur la poitrine, ne tire pas sur la nuque.' } }, securite: ['Ne tire pas sur ta nuque avec les mains.'],
+    validation: { statut: 'à valider', precision: null, notes: 'Angle épaule-hanche-genou, fermeture.' }
+  },
+  curl: {
+    id: 'curl-biceps', nom: 'Curl biceps', mv: 'curl', metric: 'coude', cote: 'min', vue: 'profil', cat: 'Haut du corps', place: 'Téléphone debout, de profil',
+    consigne: 'Pose ton téléphone debout à 2 m, sur le côté : on doit te voir de profil, de la tête aux hanches. Haltères, bouteilles ou élastique. (De face, la caméra voit mal le coude plié.)',
+    pts: ['ep', 'co', 'po'], tronc: true, buste: 22, rapide: .4,
+    calTop: 'Calibration : bras tendus le long du corps, ne bouge plus 2 secondes', calRep: 'Maintenant : un curl lent, jusqu’en haut', depart: 'Bras tendus : c’est parti',
+    seuils: { haut: 150, basCible: 55, basValide: 80, hyst: 8, phaseMin: 150, basValideMax: 90 },
+    scoring: { amplitude: .45, tempo: .25, symetrie: 0, stabilite: .3 },
+    conseils: { amplitude: 'Monte jusqu’en haut, puis redescends bras presque tendus.', buste: 'Ne balance pas le buste : coudes collés au corps.', rapide: 'Redescends en 2 secondes, sans lâcher.' }, voix: { amplitude: 'Plus haut.', buste: 'Sans balancer.', rapide: 'Doucement.' },
+    zones: { coude: { conseil: 'Charge légère, et arrête si le coude fait mal.' } }, securite: ['Arrête la série si une douleur apparaît.'],
+    validation: { statut: 'à valider', precision: null, notes: 'Bras le plus fléchi (curl alterné possible).' }
+  },
+  devepaules: {
+    id: 'developpe-epaules', nom: 'Développé épaules', mv: 'dmh', metric: 'coude', inv: true, vue: 'face', cat: 'Haut du corps', place: 'Téléphone debout, de face',
+    consigne: 'Pose ton téléphone debout à 2 m, face à toi, de la tête aux hanches, bras levés compris. Haltères ou bouteilles.',
+    pts: ['ep', 'co', 'po'], sym: true, rapide: .4,
+    calTop: 'Calibration : haltères à hauteur des épaules, ne bouge plus 2 secondes', calRep: 'Maintenant : pousse lentement au-dessus de la tête', depart: 'Haltères aux épaules : c’est parti',
+    seuils: { haut: 250, basCible: 195, basValide: 210, hyst: 8, phaseMin: 150, basValideMax: 218 },
+    scoring: { amplitude: .45, tempo: .25, symetrie: .3, stabilite: 0 },
+    conseils: { amplitude: 'Tends complètement les bras au-dessus de la tête.', asym: 'Pousse les deux bras à la même hauteur.', rapide: 'Redescends lentement jusqu’aux épaules.' }, voix: { amplitude: 'Bras tendus en haut.', asym: 'Les deux bras pareil.', rapide: 'Doucement.' },
+    zones: { epaule: { conseil: 'Charge légère et amplitude sans douleur.' }, dos: { conseil: 'Ne cambre pas : serre le ventre.' } }, securite: ['Arrête la série si l’épaule fait mal.'],
+    validation: { statut: 'à valider', precision: null, notes: 'Extension du coude depuis les épaules.' }
+  },
+  elev: {
+    id: 'elevations-laterales', nom: 'Élévations latérales', mv: 'elev', metric: 'epaule', inv: true, vue: 'face', cat: 'Haut du corps', place: 'Téléphone debout, de face',
+    consigne: 'Pose ton téléphone debout à 2 m, face à toi, de la tête aux hanches, bras écartés compris. Haltères légers ou bouteilles.',
+    pts: ['ha', 'ep', 'co'], sym: true, rapide: .4,
+    calTop: 'Calibration : bras le long du corps, ne bouge plus 2 secondes', calRep: 'Maintenant : monte lentement les bras sur les côtés', depart: 'Bras le long du corps : c’est parti',
+    seuils: { haut: 320, basCible: 280, basValide: 292, hyst: 6, phaseMin: 150, basValideMax: 300 },
+    scoring: { amplitude: .4, tempo: .3, symetrie: .3, stabilite: 0 },
+    conseils: { amplitude: 'Monte les bras jusqu’à l’horizontale, pas plus.', asym: 'Monte les deux bras à la même hauteur.', rapide: 'Redescends lentement, sans laisser tomber.' }, voix: { amplitude: 'Jusqu’à l’horizontale.', asym: 'Les deux bras pareil.', rapide: 'Doucement.' },
+    zones: { epaule: { conseil: 'Monte moins haut, sans douleur.' } }, securite: ['Charge légère : c’est l’épaule qui travaille, pas l’élan.'],
+    validation: { statut: 'à valider', precision: null, notes: 'Angle hanche-épaule-coude.' }
+  },
+  dips: {
+    id: 'dips-chaise', nom: 'Dips sur chaise', mv: 'dipschaise', metric: 'coude', vue: 'profil', cat: 'Haut du corps', place: 'Téléphone debout, de profil',
+    consigne: 'Mains sur une chaise stable derrière toi. Téléphone à 2 m sur le côté : on doit te voir de profil, des épaules aux pieds.',
+    pts: ['ep', 'co', 'po'], rapide: .45,
+    calTop: 'Calibration : bras tendus, ne bouge plus 2 secondes', calRep: 'Maintenant : descends lentement, sans douleur', depart: 'Bras tendus : c’est parti',
+    seuils: { haut: 152, basCible: 92, basValide: 112, hyst: 8, phaseMin: 150, basValideMax: 120 },
+    scoring: { amplitude: .55, tempo: .45, symetrie: 0, stabilite: 0 },
+    conseils: { amplitude: 'Descends jusqu’à avoir les coudes à angle droit.' }, voix: { amplitude: 'Coudes à angle droit.' },
+    zones: { epaule: { variante: 'pompegenoux', conseil: 'Descends moins bas : l’épaule ne doit pas tirer.' }, poignet: { conseil: 'Arrête si le poignet fait mal.' } }, securite: ['Chaise calée contre un mur.', 'Arrête si l’avant de l’épaule fait mal.'],
+    validation: { statut: 'à valider', precision: null, notes: 'Angle du coude, vue de profil.' }
+  },
+  tractions: {
+    id: 'tractions', nom: 'Tractions', mv: 'tractions', metric: 'coude', vue: 'face', cat: 'Haut du corps', place: 'Téléphone au sol, face à toi',
+    consigne: 'Pose ton téléphone à 2–3 m, face à la barre, incliné vers le haut : on doit voir tes mains, tes bras et ton buste.',
+    pts: ['ep', 'co', 'po'], sym: true, rapide: .35, debout: true,
+    calTop: 'Calibration : suspendu, bras tendus, ne bouge plus 2 secondes', calRep: 'Maintenant : une traction lente', depart: 'Suspendu, bras tendus : c’est parti',
+    seuils: { haut: 150, basCible: 65, basValide: 90, hyst: 8, phaseMin: 150, basValideMax: 100 },
+    scoring: { amplitude: .5, tempo: .2, symetrie: .3, stabilite: 0 },
+    conseils: { amplitude: 'Monte le menton au-dessus de la barre, puis redescends bras tendus.', asym: 'Tire autant avec les deux bras.', rapide: 'Redescends en contrôlant, sans te laisser tomber.' }, voix: { amplitude: 'Menton au-dessus.', asym: 'Les deux bras pareil.', rapide: 'Contrôle la descente.' },
+    zones: { epaule: { conseil: 'Tractions assistées (élastique) et amplitude sans douleur.' }, coude: { conseil: 'Arrête si le coude fait mal.' } }, securite: ['Barre bien fixée.', 'Arrête si l’épaule fait mal.'],
+    validation: { statut: 'à valider', precision: null, notes: 'Angle du coude ; jambes pas obligatoires dans le cadre.' }
+  },
+  jj: {
+    id: 'jumping-jacks', nom: 'Jumping jacks', mv: 'jj', metric: 'epaule', inv: true, vue: 'face', cat: 'Cardio', place: 'Téléphone debout, de face',
+    consigne: 'Pose ton téléphone debout à 2–3 m, face à toi. Tout ton corps doit être visible, bras levés compris.',
+    pts: ['ha', 'ep', 'co'], sym: true, rapide: 0,
+    calTop: 'Calibration : bras le long du corps, ne bouge plus 2 secondes', calRep: 'Maintenant : un jumping jack lent, bras au-dessus de la tête', depart: 'Bras le long du corps : c’est parti',
+    seuils: { haut: 310, basCible: 215, basValide: 245, hyst: 8, phaseMin: 90, basValideMax: 255 },
+    scoring: { amplitude: .7, tempo: 0, symetrie: .3, stabilite: 0 },
+    conseils: { amplitude: 'Monte les bras jusqu’au-dessus de la tête.', asym: 'Monte les deux bras ensemble.' }, voix: { amplitude: 'Bras plus hauts.', asym: 'Les deux bras ensemble.' },
+    zones: { genou: { conseil: 'Fais-les sans sauter : un pied après l’autre.' }, cheville: { conseil: 'Fais-les sans sauter : un pied après l’autre.' } }, securite: ['Atterris en douceur, genoux souples.'],
+    validation: { statut: 'à valider', precision: null, notes: 'Angle hanche-épaule-coude ; rythme rapide accepté.' }
   }
-};
-// fautes détectées (seulement celles mesurables de façon répétable) et conseils, au tutoiement
+};// fautes détectées (seulement celles mesurables de façon répétable) et conseils, au tutoiement
 const VA_FAUTES = {
   amplitude: { sev: 2, txt: 'Descends un peu plus bas', squat: 'Descends un peu plus bas, hanches vers l’arrière.', pompe: 'Descends la poitrine plus près du sol.', voix: 'Un peu plus bas.' },
   buste: { sev: 2, txt: 'Redresse le buste', squat: 'Redresse le buste, regard devant toi.', voix: 'Buste fier.' },
@@ -12451,15 +12562,21 @@ const VA_FAUTES = {
   hanches: { sev: 3, txt: 'Gaine-toi, hanches dans l’alignement', pompe: 'Serre les fessiers et le ventre : les hanches ne doivent pas tomber.', voix: 'Gaine, hanches alignées.' },
   fesses: { sev: 2, txt: 'Descends un peu les fesses', pompe: 'Descends les fesses : le corps forme une planche bien droite.', voix: 'Fesses plus basses.' }
 };
-const VA_PTS = (F) => F.metric === 'coude' ? 'pompe' : 'squat';
+const VA_PTS = (F) => F.gainage ? 'pompe' : F.metric === 'genou' ? 'squat' : 'autre';
+// angle mesuré pour chaque type : [point, sommet, point]
+const VA_METRIC = { genou: ['ha', 'ge', 'ch'], coude: ['ep', 'co', 'po'], hanche: ['ep', 'ha', 'ge'], epaule: ['ha', 'ep', 'co'] };
+// texte et voix d'une faute, adaptés à l'exercice
+const vaFauteTxt = (F, k) => (F.conseils && F.conseils[k]) || VA_FAUTES[k][VA_PTS(F)] || VA_FAUTES[k].txt;
+const vaFauteVoix = (F, k) => (F.voix && F.voix[k]) || VA_FAUTES[k].voix;
 
 // ---------- lecture d'une image : points lissés → mesures ----------
 // lm2 : points image (x,y en pixels), lm3 : points « monde » (mètres) ; chacun avec v = visibilité 0–1
 function vaMeasure(F, lm2, lm3, vis = 0.5) {
   const ok = s => F.pts.every(k => lm2[VA_SIDES[s][k]] && lm2[VA_SIDES[s][k]].v >= vis), sides = ['G', 'D'].filter(ok);
   if (!sides.length) return { ok: false };
-  const ang = s => { const S = VA_SIDES[s], P = lm3 && lm3[S.ha] ? lm3 : lm2; return F.metric === 'genou' ? vaAng(P[S.ha], P[S.ge], P[S.ch]) : vaAng(P[S.ep], P[S.co], P[S.po]); };
+  const K = VA_METRIC[F.metric], ang = s => { const S = VA_SIDES[s], P = lm3 && lm3[S[K[1]]] ? lm3 : lm2, a = vaAng(P[S[K[0]]], P[S[K[1]]], P[S[K[2]]]); return F.inv ? 360 - a : a; };
   const A = sides.map(ang).filter(isFinite); if (!A.length) return { ok: false };
+  if (F.cote === 'min') { const j = A.indexOf(Math.min(...A)); const out = { ok: true, m: A[j], side: sides[j], sym: null }, S = VA_SIDES[sides[j]], ep = lm2[S.ep], ha = lm2[S.ha]; if (F.tronc && ep && ha && ep.v >= vis && ha.v >= vis) out.tilt = vaTilt(ha, ep); return out; }
   const best = sides.length === 2 ? (lm2[VA_SIDES.G.ha].v + lm2[VA_SIDES.G[F.pts[1]]].v >= lm2[VA_SIDES.D.ha].v + lm2[VA_SIDES.D[F.pts[1]]].v ? 'G' : 'D') : sides[0];
   // deux côtés bien vus et cohérents : on fait la moyenne ; sinon le côté le mieux vu (l'autre est souvent caché)
   const m = A.length === 2 && Math.abs(A[0] - A[1]) < 25 ? (A[0] + A[1]) / 2 : ang(best);
@@ -12506,7 +12623,7 @@ function vaEngine(F, cal) {
       if (m >= T.haut - T.H) {
         E.phase = 'haut'; E.cur = null;
         const depth = T.haut - c.min, d1 = c.tMin - c.t0, d2 = t - c.tMin;
-        if (depth < 22 || d1 < T.pm || d2 < T.pm * .8) return ev; // petit mouvement ou bruit : ni compté ni signalé
+        if (depth < Math.min(22, (T.haut - T.basValide) * .8) || d1 < T.pm || d2 < T.pm * .8) return ev; // petit mouvement ou bruit : ni compté ni signalé
         const r = vaRep(F, T, c, t); E.reps.push(r); E.lockUntil = t + 250; ev.push({ k: 'rep', r });
       }
     }
@@ -12516,18 +12633,18 @@ function vaEngine(F, cal) {
 }
 // bilan d'une répétition : validité, fautes, sous-scores
 function vaRep(F, T, c, tEnd) {
-  const kind = VA_PTS(F), f = [], d1 = (c.tMin - c.t0) / 1000, d2 = (tEnd - c.tMin) / 1000;
+  const f = [], d1 = (c.tMin - c.t0) / 1000, d2 = (tEnd - c.tMin) / 1000;
   const valid = c.min <= T.basValide;
   if (!valid) f.push('amplitude');
-  if (kind === 'squat' && c.tilt > 58) f.push('buste');
-  if (d1 < (kind === 'squat' ? .55 : .45)) f.push('rapide');
-  const sb = c.sym.slice(-3).sort((a, b) => a - b), sym = sb.length ? sb[sb.length >> 1] : null; if (kind === 'squat' && sym != null && sym > 28) f.push('asym'); // médiane près du bas : un point isolé ne suffit pas
-  if (kind === 'pompe') { if (c.sagMax > .16) f.push('hanches'); else if (c.sagMin < -.2) f.push('fesses'); }
+  if (F.buste && c.tilt > F.buste) f.push('buste');
+  if (F.rapide && d1 < F.rapide) f.push('rapide');
+  const sb = c.sym.slice(-3).sort((a, b) => a - b), sym = sb.length ? sb[sb.length >> 1] : null; if (F.sym && sym != null && sym > 28) f.push('asym'); // médiane près du bas : un point isolé ne suffit pas
+  if (F.gainage) { if (c.sagMax > .16) f.push('hanches'); else if (c.sagMin < -.2) f.push('fesses'); }
   const W = F.scoring, sc = {};
   sc.amplitude = vaClamp((T.haut - c.min) / Math.max(10, T.haut - T.basCible), 0, 1);
-  sc.tempo = d1 >= 1 ? 1 : d1 <= .4 ? .35 : .35 + (d1 - .4) / .6 * .65;
+  sc.tempo = !F.rapide ? null : d1 >= 1 ? 1 : d1 <= .4 ? .35 : .35 + (d1 - .4) / .6 * .65;
   if (W.symetrie) sc.symetrie = sym == null ? null : vaClamp(1 - (sym - 8) / 25, 0, 1);
-  sc.stabilite = kind === 'squat' ? vaClamp(1 - (c.tilt - 45) / 25, 0, 1) : vaClamp(1 - (Math.max(c.sagMax, -c.sagMin) - .08) / .2, 0, 1);
+  sc.stabilite = F.buste ? vaClamp(1 - (c.tilt - (F.buste - 13)) / 25, 0, 1) : F.gainage ? vaClamp(1 - (Math.max(c.sagMax, -c.sagMin) - .08) / .2, 0, 1) : null;
   let tot = 0, w = 0; Object.keys(sc).forEach(k => { if (sc[k] != null && W[k]) { tot += W[k] * sc[k]; w += W[k]; } });
   const score = Math.round(w ? tot / w * 100 : 0);
   return { t0: c.t0, tMin: c.tMin, t1: tEnd, min: Math.round(c.min), valid, f, sc, score, d1: +d1.toFixed(2), d2: +d2.toFixed(2), tilt: Math.round(c.tilt), sym: sym == null ? null : Math.round(sym) };
@@ -12545,27 +12662,27 @@ function vaCalib(F, topSamples, trialMin) {
 
 // ---------- conseils : un seul à la fois, le plus important, sans répéter ----------
 function vaCoach(F) {
-  const C = { said: {}, n: 0, good: 0 }, kind = VA_PTS(F);
+  const C = { said: {}, n: 0, good: 0 };
   C.onRep = (r) => {
     C.n++; if (!r.f.length) { C.good++; return C.good % 4 === 0 ? { k: 'bien', txt: 'Belle répétition', voix: 'Bien.' } : null; }
     C.good = 0; const top = r.f.slice().sort((a, b) => VA_FAUTES[b].sev - VA_FAUTES[a].sev)[0], FA = VA_FAUTES[top];
     if (FA.sev < 3 && C.said[top] != null && C.n - C.said[top] < 3) return null; // même conseil au plus toutes les 3 répétitions (sauf sécurité)
-    C.said[top] = C.n; return { k: top, txt: FA[kind] || FA.txt, voix: FA.voix };
+    C.said[top] = C.n; return { k: top, txt: vaFauteTxt(F, top), voix: vaFauteVoix(F, top) };
   };
   return C;
 }
 
 // ---------- bilan d'une série ----------
 function vaSummary(F, reps, cal) {
-  const kind = VA_PTS(F), v = reps.filter(r => r.valid), n = reps.length;
+  const v = reps.filter(r => r.valid), n = reps.length;
   if (!n) return { n: 0, valid: 0, nonValid: 0, reasons: {}, score: 0 };
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, reasons = {};
   reps.filter(r => !r.valid).forEach(r => reasons.amplitude = (reasons.amplitude || 0) + 1);
   const cnt = {}; reps.forEach(r => r.f.forEach(k => cnt[k] = (cnt[k] || 0) + 1));
   const subs = {}; ['amplitude', 'tempo', 'symetrie', 'stabilite'].forEach(k => { const a = reps.map(r => r.sc[k]).filter(x => x != null); if (a.length) subs[k] = avg(a); });
-  const fortN = { amplitude: 'Amplitude régulière', tempo: 'Tempo contrôlé', symetrie: 'Bon équilibre gauche / droite', stabilite: kind === 'squat' ? 'Buste stable' : 'Corps bien gainé' };
+  const fortN = { amplitude: 'Amplitude régulière', tempo: 'Tempo contrôlé', symetrie: 'Bon équilibre gauche / droite', stabilite: F.gainage ? 'Corps bien gainé' : 'Buste stable' };
   const best = Object.entries(subs).sort((a, b) => b[1] - a[1])[0], worstF = Object.entries(cnt).sort((a, b) => VA_FAUTES[b[0]].sev * b[1] - VA_FAUTES[a[0]].sev * a[1])[0];
-  const axe = worstF ? (VA_FAUTES[worstF[0]][kind] || VA_FAUTES[worstF[0]].txt) : null;
+  const axe = worstF ? vaFauteTxt(F, worstF[0]) : null;
   return {
     n, valid: v.length, nonValid: n - v.length, reasons, fautes: cnt, subs,
     ampl: Math.round(avg(reps.map(r => r.sc.amplitude)) * 100), d1: +avg(reps.map(r => r.d1)).toFixed(1), d2: +avg(reps.map(r => r.d2)).toFixed(1),
@@ -12609,9 +12726,10 @@ function vaRender() {
   }
   if (s === 'choix') {
     const Z = typeof healthZones === 'function' ? healthZones() : {}, deb = (S.profile || {}).start === 'debut', recoSq = Z.genou >= 2 || deb ? 'squatchaise' : 'squat', recoPo = Z.poignet >= 2 || Z.epaule >= 2 || deb ? 'pompegenoux' : 'pompe';
-    const card = k => { const F = VA_FICHES[k], cal = (S.vaCal || {})[k], strict = (F.metric === 'genou' && Z.genou >= 3 && k !== 'squatchaise') || (F.metric === 'coude' && (Z.poignet >= 3 || Z.epaule >= 3) && k !== 'pompegenoux');
-      return `<button class="li vid-ex" onclick="vaPick('${k}')" ${strict ? 'aria-describedby="vz"' : ''}><span class="t"><b>${F.nom}${k === recoSq || k === recoPo ? ' <span class="pill">Conseillé pour toi</span>' : ''}</b><small>${F.metric === 'coude' ? 'Téléphone au sol, de profil' : 'Téléphone debout, en diagonale'}${cal ? ' · calibré' : ''}${strict ? ' · ⚠️ zone à protéger' : ''}</small></span>${ic('right')}</button>`; };
-    d.innerHTML = `${head('Choisis ton exercice')}<div class="vid-b">${['squat', 'squatchaise', 'pompe', 'pompegenoux'].map(card).join('')}
+    const card = k => { const F = VA_FICHES[k], cal = (S.vaCal || {})[k], strict = Object.keys(F.zones || {}).some(z => Z[z] >= 3 && F.zones[z].variante);
+      return `<button class="li vid-ex" onclick="vaPick('${k}')" ${strict ? 'aria-describedby="vz"' : ''}><span class="t"><b>${F.nom}${k === recoSq || k === recoPo ? ' <span class="pill">Conseillé pour toi</span>' : ''}</b><small>${F.place}${cal ? ' · calibré' : ''}${strict ? ' · ⚠️ zone à protéger' : ''}</small></span>${ic('right')}</button>`; };
+    const cats = ['Jambes', 'Haut du corps', 'Abdos', 'Cardio'];
+    d.innerHTML = `${head('Choisis ton exercice')}<div class="vid-b">${cats.map(c => { const K = Object.keys(VA_FICHES).filter(k => VA_FICHES[k].cat === c); return K.length ? `<h3 class="sec" style="margin:14px 2px 8px">${c}</h3>${K.map(card).join('')}` : ''; }).join('')}
       ${Object.keys(Z).length ? `<p class="mu small" id="vz" style="line-height:1.5">Tu as indiqué une zone sensible : choisis la variante la plus douce, et arrête au moindre doute. En rééducation, demande d’abord l’accord de ton kiné.</p>` : ''}
       <button class="btn ghost w" onclick="vaVideos()">Revoir mes séries filmées</button></div>`;
     return;
@@ -12732,12 +12850,12 @@ function vaChecks(lm2, W, H, multi) {
   if (!lm2) return { ok: false, msg: 'On ne te voit pas : place-toi devant la caméra' };
   if (multi) return { ok: false, msg: 'Une seule personne dans le cadre' };
   const F = VA.F, sides = ['G', 'D'].filter(s => F.pts.every(k => lm2[VA_SIDES[s][k]].v >= .5));
-  if (!sides.length) { const feet = [27, 28].every(i => lm2[i].v < .5), head = lm2[0].v < .5; return { ok: false, msg: feet ? 'On ne voit pas tes pieds : recule d’un pas' : head ? 'On ne voit pas ta tête : recule un peu' : F.metric === 'coude' ? 'Mets-toi de profil, bras et jambes visibles' : 'Tout ton corps doit être visible' }; }
-  const S0 = VA_SIDES[sides[0]], pts = [lm2[0], lm2[S0.ep], lm2[S0.ha], lm2[S0.ch] || lm2[S0.ge]].filter(p => p && p.v >= .5);
-  const ys = pts.map(p => p.y), xs = pts.map(p => p.x), span = F.metric === 'coude' ? (Math.max(...xs) - Math.min(...xs)) / W : (Math.max(...ys) - Math.min(...ys)) / H;
+  if (!sides.length) { const feet = [27, 28].every(i => lm2[i].v < .5), head = lm2[0].v < .5; return { ok: false, msg: F.vue === 'profil' ? 'Mets-toi de profil : on doit voir ' + (F.metric === 'coude' ? 'tes bras et ton corps' : 'tes épaules, hanches et genoux') : feet && F.metric === 'genou' ? 'On ne voit pas tes pieds : recule d’un pas' : head ? 'On ne voit pas ta tête : recule un peu' : F.metric === 'genou' ? 'Tout ton corps doit être visible' : 'On doit voir tes épaules, coudes et mains' }; }
+  const S0 = VA_SIDES[sides[0]], pts = [lm2[0], ...F.pts.map(k => lm2[S0[k]])].filter(p => p && p.v >= .5);
+  const ys = pts.map(p => p.y), xs = pts.map(p => p.x), span = Math.max((Math.max(...xs) - Math.min(...xs)) / W, (Math.max(...ys) - Math.min(...ys)) / H);
   if (pts.some(p => p.x < W * .02 || p.x > W * .98 || p.y < H * .015 || p.y > H * .99)) return { ok: false, msg: 'Tu sors du cadre : recule d’un pas' };
   if (span > .95) return { ok: false, msg: 'Trop près : recule d’un pas' };
-  if (span < .32) return { ok: false, msg: 'Trop loin : rapproche-toi un peu' };
+  if (span < (F.metric === 'genou' || F.couche ? .32 : .2)) return { ok: false, msg: 'Trop loin : rapproche-toi un peu' };
   if (VA.dark) return { ok: false, msg: 'Trop sombre : allume la lumière ou tourne-toi vers elle' };
   return { ok: true };
 }
@@ -12765,7 +12883,7 @@ function vaCue(c) {
 // ---------- calibration : position de départ 2 s, puis une répétition lente ----------
 function vaStartSet(force) {
   if (!VA) return; if (!VA.frameOk && !force) return;
-  if (!VA.cal && !VA.calSkipped) { VA.step = 'calib'; VA.ck = { ph: 'top', s: [], t0: 0, min: Infinity }; vaMsg(VA.F.metric === 'coude' ? 'Calibration : en haut, bras tendus, ne bouge plus 2 secondes' : 'Calibration : debout, immobile 2 secondes', ''); vaBar(); return; }
+  if (!VA.cal && !VA.calSkipped) { VA.step = 'calib'; VA.ck = { ph: 'top', s: [], t0: 0, min: Infinity }; vaMsg(VA.F.calTop || 'Calibration : debout, immobile 2 secondes', ''); vaBar(); return; }
   vaGo();
 }
 function vaCalStep(mz, t, chk) {
@@ -12773,10 +12891,10 @@ function vaCalStep(mz, t, chk) {
   if (k.ph === 'top') {
     if (!k.t0) k.t0 = t; k.s.push(mz.m); const a = k.s.slice(-40); if (Math.max(...a) - Math.min(...a) > 12) { k.s = []; k.t0 = t; vaMsg('Ne bouge plus…', ''); return; }
     const left = Math.max(0, 2 - (t - k.t0) / 1000); vaMsg(`Calibration : ne bouge plus… ${left.toFixed(1)} s`, ''); if (left > 0) return;
-    k.top = k.s.slice(); k.ph = 'rep'; vaMsg(VA.F.metric === 'coude' ? 'Maintenant : une pompe lente, aussi bas que tu peux sans douleur' : 'Maintenant : un squat lent, aussi bas que tu peux sans douleur', ''); vaCue({ k: 'cal', txt: 'Une répétition lente', voix: 'Maintenant, une répétition lente.' }); return;
+    k.top = k.s.slice(); k.ph = 'rep'; vaMsg(VA.F.calRep || 'Maintenant : une répétition lente, aussi loin que tu peux sans douleur', ''); vaCue({ k: 'cal', txt: 'Une répétition lente', voix: 'Maintenant, une répétition lente.' }); return;
   }
   const topM = k.top[k.top.length >> 1]; k.min = Math.min(k.min, mz.m);
-  if (k.min < topM - 30 && mz.m > topM - 12) { // descendu puis remonté : calibration finie
+  const amp = Math.min(30, VA.F.seuils.haut - VA.F.seuils.basValide); if (k.min < topM - amp && mz.m > topM - Math.min(12, amp * .6)) { // descendu puis remonté : calibration finie
     VA.cal = vaCalib(VA.F, k.top, k.min); S.vaCal = S.vaCal || {}; S.vaCal[VA.fk] = Object.assign({ date: today() }, VA.cal); save();
     vaCue({ k: 'cal', txt: '✓ Calibré à ta mobilité', voix: 'Calibration faite. À toi.' }); setTimeout(() => VA && vaGo(), 900);
   }
@@ -12786,7 +12904,7 @@ function vaCalSkip() { if (!VA) return; VA.calSkipped = true; VA.cal = null; vaG
 // ---------- direct : série en cours ----------
 function vaGo() {
   if (!VA) return; VA.step = 'direct'; VA.E = vaEngine(VA.F, VA.cal); VA.C = vaCoach(VA.F); VA.paused = false; VA.tl = []; VA.setT0 = Date.now();
-  vaMsg(VA.F.metric === 'coude' ? 'Mets-toi en position, bras tendus : c’est parti' : 'Debout, prêt : c’est parti', ''); vaCountUi(); vaBar();
+  vaMsg(VA.F.depart || 'Debout, prêt : c’est parti', ''); vaCountUi(); vaBar();
   if (S.vaRec !== false && window.MediaRecorder && VA.stream) {
     const mt = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m));
     try { VA.chunks = []; VA.rec = new MediaRecorder(VA.stream, Object.assign({ videoBitsPerSecond: 1200000 }, mt ? { mimeType: mt } : {})); VA.rec.ondataavailable = e => { if (e.data && e.data.size) VA.chunks.push(e.data); }; VA.rec.onstart = () => { VA.recT0 = performance.now(); }; VA.rec.start(1000); } catch (e) { VA.rec = null; }
@@ -12822,7 +12940,7 @@ function vaBilanHtml() {
   d.innerHTML = `<div class="vid-h"><span style="width:40px"></span><b>Bilan de la série ${VA.series.length}</b><span style="width:40px"></span></div><div class="vid-b">
     ${B.n ? `<div class="vid-sum"><div><b>${B.n}</b><small>répétition${B.n > 1 ? 's' : ''} comptée${B.n > 1 ? 's' : ''}</small></div><div><b>${B.valid}</b><small>validée${B.valid > 1 ? 's' : ''}</small></div><div><b>${B.score}</b><small>score /100</small></div></div>
     ${B.nonValid ? `<p class="small" style="margin:8px 2px">${B.nonValid} non validée${B.nonValid > 1 ? 's' : ''} : amplitude insuffisante.</p>` : ''}
-    <div class="card"><div class="small" style="line-height:1.6">Amplitude moyenne : <b>${B.ampl} %</b> de la cible<br>Rythme : <b>${String(B.d1).replace('.', ',')} s</b> en descente, <b>${String(B.d2).replace('.', ',')} s</b> en montée${why.length ? `<br>À surveiller : ${why.map(k => (VA_FAUTES[k][VA_PTS(F)] || VA_FAUTES[k].txt).split(/[,:]/)[0].toLowerCase()).join(', ')}` : ''}</div></div>
+    <div class="card"><div class="small" style="line-height:1.6">Amplitude moyenne : <b>${B.ampl} %</b> de la cible<br>Rythme : <b>${String(B.d1).replace('.', ',')} s</b> en descente, <b>${String(B.d2).replace('.', ',')} s</b> en montée${why.length ? `<br>À surveiller : ${why.map(k => vaFauteTxt(F, k).split(/[,:]/)[0].toLowerCase()).join(', ')}` : ''}</div></div>
     ${B.fort ? `<div class="card"><b>✓ Point fort</b><p class="mu small" style="margin:4px 0 0">${B.fort}</p></div>` : ''}
     <div class="card"><b>➜ Pour la prochaine série</b><p class="mu small" style="margin:4px 0 0;line-height:1.5">${esc(B.prochaine)}</p></div>
     ${B.calibre ? '' : `<p class="mu tiny" style="margin:6px 2px">Sans calibration : seuils prudents par défaut.</p>`}`
@@ -12867,13 +12985,13 @@ function vaVideos() {
 async function vaReplay(id) {
   const v = (S.videos || []).find(x => x.id === id); if (!v) return toast('Vidéo introuvable');
   const b = await idbGet(v.key); if (!b) return toast('Vidéo introuvable sur ce téléphone'); let tl = []; try { tl = JSON.parse(await idbGet(v.key + '_p') || '[]'); } catch (e) {}
-  const u = URL.createObjectURL(b), R = v.va.reps || [], kind = VA_PTS(VA_FICHES[v.va.fk] || VA_FICHES.squat);
+  const u = URL.createObjectURL(b), R = v.va.reps || [], FV = VA_FICHES[v.va.fk] || VA_FICHES.squat;
   let d = $('#vrp'); if (!d) { d = document.createElement('div'); d.id = 'vrp'; d.className = 'vid'; d.setAttribute('role', 'dialog'); document.body.appendChild(d); }
   d.innerHTML = `<div class="vid-h"><button class="btn sm ghost" onclick="vaReplayClose()" aria-label="Fermer">${ic('x')}</button><b>Revoir ma série</b><button class="btn sm ghost" id="vrSp" onclick="vaSpeed()">×1</button></div>
     <div class="vid-replay"><video id="vrV" src="${u}" playsinline controls preload="auto"></video><canvas id="vrC"></canvas></div>
     <div class="vid-b" style="padding-top:8px"><div class="mu small">${esc((VA_FICHES[v.va.fk] || {}).nom || '')} · ${v.va.n} répétition${v.va.n > 1 ? 's' : ''} comptée${v.va.n > 1 ? 's' : ''}, ${v.va.valid} validée${v.va.valid > 1 ? 's' : ''} · score ${v.va.score}</div>
     <div class="vid-reps">${R.map((r, i) => `<button class="chip ${r.valid && !r.f.length ? 'on' : ''}" onclick="vaSeek(${Math.max(0, r.t0 - 300)})" aria-label="Aller à la répétition ${i + 1}">${i + 1}${r.valid ? (r.f.length ? ' ⚠️' : ' ✓') : ' ✗'}</button>`).join('')}</div>
-    ${R.some(r => r.f.length) ? `<div class="card small" style="line-height:1.55">${R.map((r, i) => r.f.length ? `<div><b>Rép. ${i + 1}</b> : ${r.f.map(k => (VA_FAUTES[k][kind] || VA_FAUTES[k].txt).split(/[,:]/)[0]).join(' · ')}</div>` : '').join('')}</div>` : ''}
+    ${R.some(r => r.f.length) ? `<div class="card small" style="line-height:1.55">${R.map((r, i) => r.f.length ? `<div><b>Rép. ${i + 1}</b> : ${r.f.map(k => vaFauteTxt(FV, k).split(/[,:]/)[0]).join(' · ')}</div>` : '').join('')}</div>` : ''}
     <div class="grid2" style="margin-top:8px"><button class="btn ghost" onclick="vaVidDel('${v.id}')">Supprimer la vidéo</button><button class="btn" onclick="vaReplayClose()">Fermer</button></div></div>`;
   const vid = $('#vrV'), c = $('#vrC'), x = c.getContext('2d'); VA_RP = { u, tl, vid };
   const draw = () => { if (!VA_RP) return; const W = vid.videoWidth, H = vid.videoHeight; if (W && (c.width !== W || c.height !== H)) { c.width = W; c.height = H; }
