@@ -725,7 +725,7 @@ body.verre .t-l button{color:var(--ac2)}
 body.verre .live,body.verre #live,body.verre .bk-live,body.verre .met-bar{background:linear-gradient(170deg,#E3F1EB,#F7E6DA)}
 body.verre .live .lh{background:rgba(240,246,242,.7);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 body.verre #toasts .toast{background:rgba(30,43,42,.92);color:#fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-body.verre #igate{background:transparent}
+body.verre #igate{background:linear-gradient(170deg,#E3F1EB,#F1ECE4 45%,#F7E6DA)} /* opaque : la première page ne doit pas apparaître dessous */
 /* carte « séance du jour » : image qui dépasse du cadre */
 body.verre .card.today.min{position:relative;overflow:visible;margin-top:30px;background:linear-gradient(130deg,rgba(255,255,255,.86),rgba(225,244,237,.62));padding-right:16px}
 .t-art{display:none}
@@ -2566,8 +2566,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '15.1', APP_DATE = '2026-12-16';
+const APP_VERSION = '15.2', APP_DATE = '2026-12-16';
 const CHANGELOG = [
+  ['15.2', '16/12/2026', 'Écran « Installer sur mon iPhone » : il ne se superpose plus à la première page, et montre la nouvelle icône.'],
   ['15.1', '16/12/2026', 'Nouveau logo : le casque ornemental (étoiles, frises) devient l’icône de l’appli sur l’écran d’accueil et le logo de la première page.'],
   ['15.0', '15/12/2026', 'Corrections du test qualité : confirmations dans l’appli (Quitter, Terminer, Abandonner répondent toujours), GPS refusé → message clair et mode « chrono seul », historique basé sur les séries vraiment faites, durée réelle des WOD, un seul compteur de séances (2/3 partout), calendrier à partir de la création du profil, score pondéré par le volume, sexe demandé (« Ne pas préciser » possible) sans programme au féminin imposé, matériel respecté (« Rien » exclusif, pas de banc ni de charge, WOD filtrés), WOD allégés complets avec pause, test de capacités plus juste (récupération verrouillée, cardio et tractions facultatifs, bonne image de planche), en-tête et barre plus lisibles, ✕ sur chaque feuille, Échap et retour qui ramènent à l’écran précédent, rééducation en un toucher, accords corrigés (1 série, 1 tour), vouvoiement partout, jours fériés évités au planning.'],
   ['14.9', '13/12/2026', 'Nouveau logo noir et blanc façon emblème spartiate : casque bogatyr à bulbe, bandeau ajouré, visage en T. Il devient l’icône de l’écran d’accueil, le logo en haut à gauche et l’icône de l’onglet. Sur iPhone, supprimez puis réinstallez l’appli pour voir la nouvelle icône.'],
@@ -7728,7 +7729,7 @@ function installGate(next) {
     <button class="btn pri w" style="min-height:58px;font-size:18px" onclick="igInstall()">📲 Installer maintenant</button>`;
   else body = `${step(1, 'Touchez le menu <b>⋮</b> en haut à droite de Chrome.')}${step(2, 'Choisissez <b>« Installer l’application »</b> ou <b>« Ajouter à l’écran d’accueil »</b>.')}${step(3, 'Ouvrez Bogatyr depuis sa nouvelle icône.')}
     <p class="mu small">Samsung Internet : menu ☰ › « Ajouter la page à » › « Écran d’accueil ».</p>`;
-  el.innerHTML = `<div class="ig"><div style="text-align:center">${helmIcon(64)}</div><h1>📲 Installez Bogatyr sur votre écran d’accueil</h1>
+  el.innerHTML = `<div class="ig"><div style="text-align:center"><img src="icons/icon-192.png?v=bog4" width="72" height="72" alt="Icône Bogatyr" style="border-radius:17px;box-shadow:0 4px 14px rgba(0,0,0,.18)"></div><h1>📲 Installez Bogatyr sur votre écran d’accueil</h1>
     <p class="mu">Comme une vraie appli : plein écran, hors ligne, rappels, et vos données à l’abri sur le téléphone.</p>${body}
     <button class="btn ghost w" style="margin-top:14px" onclick="igDone('${next || ''}')">Continuer sans installer</button></div>`;
   igNext = next;

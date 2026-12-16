@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '15.1', APP_DATE = '2026-12-16';
+const APP_VERSION = '15.2', APP_DATE = '2026-12-16';
 const CHANGELOG = [
+  ['15.2', '16/12/2026', 'Écran « Installer sur mon iPhone » : il ne se superpose plus à la première page, et montre la nouvelle icône.'],
   ['15.1', '16/12/2026', 'Nouveau logo : le casque ornemental (étoiles, frises) devient l’icône de l’appli sur l’écran d’accueil et le logo de la première page.'],
   ['15.0', '15/12/2026', 'Corrections du test qualité : confirmations dans l’appli (Quitter, Terminer, Abandonner répondent toujours), GPS refusé → message clair et mode « chrono seul », historique basé sur les séries vraiment faites, durée réelle des WOD, un seul compteur de séances (2/3 partout), calendrier à partir de la création du profil, score pondéré par le volume, sexe demandé (« Ne pas préciser » possible) sans programme au féminin imposé, matériel respecté (« Rien » exclusif, pas de banc ni de charge, WOD filtrés), WOD allégés complets avec pause, test de capacités plus juste (récupération verrouillée, cardio et tractions facultatifs, bonne image de planche), en-tête et barre plus lisibles, ✕ sur chaque feuille, Échap et retour qui ramènent à l’écran précédent, rééducation en un toucher, accords corrigés (1 série, 1 tour), vouvoiement partout, jours fériés évités au planning.'],
   ['14.9', '13/12/2026', 'Nouveau logo noir et blanc façon emblème spartiate : casque bogatyr à bulbe, bandeau ajouré, visage en T. Il devient l’icône de l’écran d’accueil, le logo en haut à gauche et l’icône de l’onglet. Sur iPhone, supprimez puis réinstallez l’appli pour voir la nouvelle icône.'],

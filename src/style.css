@@ -704,7 +704,7 @@ body.verre .t-l button{color:var(--ac2)}
 body.verre .live,body.verre #live,body.verre .bk-live,body.verre .met-bar{background:linear-gradient(170deg,#E3F1EB,#F7E6DA)}
 body.verre .live .lh{background:rgba(240,246,242,.7);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 body.verre #toasts .toast{background:rgba(30,43,42,.92);color:#fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-body.verre #igate{background:transparent}
+body.verre #igate{background:linear-gradient(170deg,#E3F1EB,#F1ECE4 45%,#F7E6DA)} /* opaque : la première page ne doit pas apparaître dessous */
 /* carte « séance du jour » : image qui dépasse du cadre */
 body.verre .card.today.min{position:relative;overflow:visible;margin-top:30px;background:linear-gradient(130deg,rgba(255,255,255,.86),rgba(225,244,237,.62));padding-right:16px}
 .t-art{display:none}

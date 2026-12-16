@@ -24,7 +24,7 @@ function installGate(next) {
     <button class="btn pri w" style="min-height:58px;font-size:18px" onclick="igInstall()">📲 Installer maintenant</button>`;
   else body = `${step(1, 'Touchez le menu <b>⋮</b> en haut à droite de Chrome.')}${step(2, 'Choisissez <b>« Installer l’application »</b> ou <b>« Ajouter à l’écran d’accueil »</b>.')}${step(3, 'Ouvrez Bogatyr depuis sa nouvelle icône.')}
     <p class="mu small">Samsung Internet : menu ☰ › « Ajouter la page à » › « Écran d’accueil ».</p>`;
-  el.innerHTML = `<div class="ig"><div style="text-align:center">${helmIcon(64)}</div><h1>📲 Installez Bogatyr sur votre écran d’accueil</h1>
+  el.innerHTML = `<div class="ig"><div style="text-align:center"><img src="icons/icon-192.png?v=bog4" width="72" height="72" alt="Icône Bogatyr" style="border-radius:17px;box-shadow:0 4px 14px rgba(0,0,0,.18)"></div><h1>📲 Installez Bogatyr sur votre écran d’accueil</h1>
     <p class="mu">Comme une vraie appli : plein écran, hors ligne, rappels, et vos données à l’abri sur le téléphone.</p>${body}
     <button class="btn ghost w" style="margin-top:14px" onclick="igDone('${next || ''}')">Continuer sans installer</button></div>`;
   igNext = next;
