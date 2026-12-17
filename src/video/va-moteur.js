@@ -182,15 +182,37 @@ const VA_FICHES = {
     zones: { genou: { conseil: 'Fais-les sans sauter : un pied après l’autre.' }, cheville: { conseil: 'Fais-les sans sauter : un pied après l’autre.' } }, securite: ['Atterris en douceur, genoux souples.'],
     validation: { statut: 'à valider', precision: null, notes: 'Angle hanche-épaule-coude ; rythme rapide accepté.' }
   }
-};// fautes détectées (seulement celles mesurables de façon répétable) et conseils, au tutoiement
+};
+// phase de poussée (concentrique) et point du corps suivi pour la vitesse en m/s
+VA_FICHES.squat.conc = 'montee'; VA_FICHES.squat.vp = 'ha';
+VA_FICHES.squatchaise.conc = 'montee'; VA_FICHES.squatchaise.vp = 'ha';
+VA_FICHES.pompe.conc = 'montee'; VA_FICHES.pompe.vp = 'ep';
+VA_FICHES.pompegenoux.conc = 'montee'; VA_FICHES.pompegenoux.vp = 'ep';
+VA_FICHES.fentes.conc = 'montee'; VA_FICHES.fentes.vp = 'ha';
+VA_FICHES.pont.conc = 'descente'; VA_FICHES.pont.vp = 'ha';
+VA_FICHES.sdtr.conc = 'montee'; VA_FICHES.sdtr.vp = 'ep';
+VA_FICHES.situp.conc = 'descente'; VA_FICHES.situp.vp = 'ep';
+VA_FICHES.curl.conc = 'descente'; VA_FICHES.curl.vp = 'po';
+VA_FICHES.devepaules.conc = 'descente'; VA_FICHES.devepaules.vp = 'po';
+VA_FICHES.elev.conc = 'descente'; VA_FICHES.elev.vp = 'co';
+VA_FICHES.dips.conc = 'montee'; VA_FICHES.dips.vp = 'ep';
+VA_FICHES.tractions.conc = 'descente'; VA_FICHES.tractions.vp = 'ep';
+VA_FICHES.jj.conc = 'descente'; VA_FICHES.jj.vp = 'po';
+// v17.5 : amplitude validée plus proche de la cible (une demi-répétition ne passe plus)
+Object.values(VA_FICHES).forEach(F => { const s0 = F.seuils; s0.basValide = Math.round(s0.basCible + (s0.basValide - s0.basCible) * .65); s0.basValideMax = Math.round(s0.basCible + (s0.basValideMax - s0.basCible) * .75); });
+VA_FICHES.curl.coudes = true;
+// fautes détectées (seulement celles mesurables de façon répétable) et conseils, au tutoiement
 const VA_FAUTES = {
-  amplitude: { sev: 2, txt: 'Descends un peu plus bas', squat: 'Descends un peu plus bas, hanches vers l’arrière.', pompe: 'Descends la poitrine plus près du sol.', voix: 'Un peu plus bas.' },
-  buste: { sev: 2, txt: 'Redresse le buste', squat: 'Redresse le buste, regard devant toi.', voix: 'Buste fier.' },
-  rapide: { sev: 1, txt: 'Ralentis la descente', squat: 'Ralentis la descente : compte 2 secondes en descendant.', pompe: 'Ralentis la descente : 2 secondes jusqu’en bas.', voix: 'Ralentis la descente.' },
-  asym: { sev: 1, txt: 'Répartis le poids sur les deux jambes', squat: 'Répartis le poids sur les deux jambes, genoux dans l’axe des pieds.', voix: 'Les deux jambes pareil.' },
-  hanches: { sev: 3, txt: 'Gaine-toi, hanches dans l’alignement', pompe: 'Serre les fessiers et le ventre : les hanches ne doivent pas tomber.', voix: 'Gaine, hanches alignées.' },
-  talons: { sev: 1, txt: 'Garde les talons au sol', squat: 'Garde les talons au sol : pousse le poids vers l’arrière du pied.', voix: 'Talons au sol.' },
-  fesses: { sev: 2, txt: 'Descends un peu les fesses', pompe: 'Descends les fesses : le corps forme une planche bien droite.', voix: 'Fesses plus basses.' }
+  amplitude: { court: 'PLUS BAS', sev: 2, txt: 'Descends un peu plus bas', squat: 'Descends un peu plus bas, hanches vers l’arrière.', pompe: 'Descends la poitrine plus près du sol.', voix: 'Un peu plus bas.' },
+  buste: { court: 'BUSTE DROIT', sev: 2, txt: 'Redresse le buste', squat: 'Redresse le buste, regard devant toi.', voix: 'Buste fier.' },
+  rapide: { court: 'PLUS LENT', sev: 1, txt: 'Ralentis la descente', squat: 'Ralentis la descente : compte 2 secondes en descendant.', pompe: 'Ralentis la descente : 2 secondes jusqu’en bas.', voix: 'Ralentis la descente.' },
+  asym: { court: 'ÉQUILIBRE', sev: 1, txt: 'Répartis le poids sur les deux jambes', squat: 'Répartis le poids sur les deux jambes, genoux dans l’axe des pieds.', voix: 'Les deux jambes pareil.' },
+  hanches: { court: 'GAINE !', sev: 3, txt: 'Gaine-toi, hanches dans l’alignement', pompe: 'Serre les fessiers et le ventre : les hanches ne doivent pas tomber.', voix: 'Gaine, hanches alignées.' },
+  talons: { court: 'TALONS AU SOL', sev: 1, txt: 'Garde les talons au sol', squat: 'Garde les talons au sol : pousse le poids vers l’arrière du pied.', voix: 'Talons au sol.' },
+  verrou: { sev: 2, txt: 'Reviens complètement à la position de départ', squat: 'Relève-toi complètement entre les répétitions.', pompe: 'Tends complètement les bras en haut.', voix: 'Reviens complètement.', court: 'JUSQU’AU BOUT' },
+  genoux: { sev: 2, txt: 'Genoux qui rentrent', squat: 'Genoux qui rentrent : pousse-les vers l’extérieur, dans l’axe des pieds.', voix: 'Genoux vers l’extérieur.', court: 'GENOUX DEHORS' },
+  coudes: { sev: 2, txt: 'Coudes qui avancent', txt2: '', voix: 'Coudes collés.', court: 'COUDES COLLÉS' },
+  fesses: { court: 'FESSES BASSES', sev: 2, txt: 'Descends un peu les fesses', pompe: 'Descends les fesses : le corps forme une planche bien droite.', voix: 'Fesses plus basses.' }
 };
 const VA_PTS = (F) => F.gainage ? 'pompe' : F.metric === 'genou' ? 'squat' : 'autre';
 // angle mesuré pour chaque type : [point, sommet, point]
@@ -198,21 +220,31 @@ const VA_METRIC = { genou: ['ha', 'ge', 'ch'], coude: ['ep', 'co', 'po'], hanche
 // texte et voix d'une faute, adaptés à l'exercice
 const vaFauteTxt = (F, k) => (F.conseils && F.conseils[k]) || VA_FAUTES[k][VA_PTS(F)] || VA_FAUTES[k].txt;
 const vaFauteVoix = (F, k) => (F.voix && F.voix[k]) || VA_FAUTES[k].voix;
+// mot court, en capitales, lisible à 3 m
+const vaCourt = (F, k) => (F.court && F.court[k]) || VA_FAUTES[k].court || 'CORRIGE';
 
 // ---------- lecture d'une image : points lissés → mesures ----------
 // lm2 : points image (x,y en pixels), lm3 : points « monde » (mètres) ; chacun avec v = visibilité 0–1
 function vaMeasure(F, lm2, lm3, vis = 0.5) {
   const ok = s => F.pts.every(k => lm2[VA_SIDES[s][k]] && lm2[VA_SIDES[s][k]].v >= vis), sides = ['G', 'D'].filter(ok);
   if (!sides.length) return { ok: false };
-  const K = VA_METRIC[F.metric], ang = s => { const S = VA_SIDES[s], P = lm3 && lm3[S[K[1]]] ? lm3 : lm2, a = vaAng(P[S[K[0]]], P[S[K[1]]], P[S[K[2]]]); return F.inv ? 360 - a : a; };
+  // v17.5 : de profil, l'angle dans l'image est l'angle réel (plan du mouvement) et plus stable que la profondeur estimée ;
+  // de face ou en diagonale, la 3D corrige la perspective
+  const prof = F.vue === 'profil', K = VA_METRIC[F.metric], ang = s => { const S = VA_SIDES[s], P = !prof && lm3 && lm3[S[K[1]]] ? lm3 : lm2, a = vaAng(P[S[K[0]]], P[S[K[1]]], P[S[K[2]]]); return F.inv ? 360 - a : a; };
+  const visOf = s => F.pts.reduce((a, k) => a + lm2[VA_SIDES[s][k]].v, 0);
   const A = sides.map(ang).filter(isFinite); if (!A.length) return { ok: false };
-  if (F.cote === 'min') { const j = A.indexOf(Math.min(...A)); const out = { ok: true, m: A[j], side: sides[j], sym: null }, S = VA_SIDES[sides[j]], ep = lm2[S.ep], ha = lm2[S.ha]; if (F.tronc && ep && ha && ep.v >= vis && ha.v >= vis) out.tilt = vaTilt(ha, ep); return out; }
-  const best = sides.length === 2 ? (lm2[VA_SIDES.G.ha].v + lm2[VA_SIDES.G[F.pts[1]]].v >= lm2[VA_SIDES.D.ha].v + lm2[VA_SIDES.D[F.pts[1]]].v ? 'G' : 'D') : sides[0];
-  // deux côtés bien vus et cohérents : on fait la moyenne ; sinon le côté le mieux vu (l'autre est souvent caché)
-  const m = A.length === 2 && Math.abs(A[0] - A[1]) < 25 ? (A[0] + A[1]) / 2 : ang(best);
+  if (F.cote === 'min' && !prof) { const j = A.indexOf(Math.min(...A)); const out = { ok: true, m: A[j], side: sides[j], sym: null }, S = VA_SIDES[sides[j]], ep = lm2[S.ep], ha = lm2[S.ha]; if (F.tronc && ep && ha && ep.v >= vis && ha.v >= vis) out.tilt = vaTilt(ha, ep); return out; }
+  const best = sides.length === 2 ? (visOf('G') >= visOf('D') ? 'G' : 'D') : sides[0];
+  // de profil : seulement le côté vers la caméra (l'autre est caché et bruité) ; sinon moyenne si les deux côtés sont cohérents
+  const m = !prof && A.length === 2 && Math.abs(A[0] - A[1]) < 25 ? (A[0] + A[1]) / 2 : ang(best);
   const out = { ok: true, m, side: best, sym: A.length === 2 ? Math.abs(A[0] - A[1]) : null };
   const S = VA_SIDES[best], ep = lm2[S.ep], ha = lm2[S.ha];
   if (F.tronc && ep && ha && ep.v >= vis) out.tilt = vaTilt(ha, ep);
+  // genoux qui rentrent (vue de face ou diagonale) : écart des genoux comparé à celui des chevilles
+  if (F.metric === 'genou' && !prof) { const G = VA_SIDES.G, D = VA_SIDES.D, kg = lm2[G.ge], kd = lm2[D.ge], cg = lm2[G.ch], cd = lm2[D.ch], hg = lm2[G.ha], hd = lm2[D.ha];
+    if ([kg, kd, cg, cd, hg, hd].every(p => p && p.v >= vis)) { const aw = Math.abs(cg.x - cd.x), hw = Math.abs(hg.x - hd.x), tl = vaDist(vaMid(lm2[G.ep], lm2[D.ep]), vaMid(hg, hd)); if (aw > 8 && hw > tl * .25) out.valg = Math.abs(kg.x - kd.x) / aw; } }
+  // coudes qui avancent (curl) : angle hanche-épaule-coude
+  if (F.coudes) { const co = lm2[S.co]; if (ep && ha && co && co.v >= vis) out.sh = vaAng(ha, ep, co); }
   if (F.metric === 'genou') { const he = lm2[S.ch + 2], pi = lm2[S.pi]; if (he && pi && he.v >= vis && pi.v >= vis) { const L = vaDist(he, pi); if (L > 4) out.heel = (pi.y - he.y) / L; } }
   if (F.horiz) {
     const bout = lm2[S[F.ligne]]; if (ep && ha && bout && bout.v >= vis * .8) { out.sag = vaSag(ep, ha, bout); out.flat = Math.atan2(Math.abs(bout.y - ep.y), Math.abs(bout.x - ep.x)) * 180 / Math.PI; }
@@ -238,12 +270,14 @@ function vaEngine(F, cal) {
     if (E.phase === 'attente' || E.phase === 'perdu') { if (m >= T.haut - T.H) { E.phase = 'haut'; E.peak = m; ev.push({ k: 'pret' }); } return ev; }
     if (E.phase === 'haut') {
       E.peak = Math.max(E.peak ?? -1e9, m); if (mz.heel != null) { E.heels.push(mz.heel); if (E.heels.length > 60) E.heels.shift(); }
-      if (m < T.haut - T.H - 2 && t >= E.lockUntil) { const hb = E.heels.slice().sort((a, b) => a - b); E.phase = 'descente'; E.cur = { t0: t, min: m, tMin: t, tilt: mz.tilt || 0, sagMax: -1, sagMin: 1, sym: [], top: E.peak, heel0: hb.length ? hb[hb.length >> 1] : null, heelMax: -1e9 }; E.peak = -1e9; }
+      if (m < T.haut - T.H - 2 && t >= E.lockUntil) { const hb = E.heels.slice().sort((a, b) => a - b); E.phase = 'descente'; const ref = E.refTop; E.refTop = Math.max(E.refTop ?? -1e9, E.peak); E.cur = { t0: t, min: m, tMin: t, tilt: mz.tilt || 0, sagMax: -1, sagMin: 1, sym: [], top: E.peak, ref, heel0: hb.length ? hb[hb.length >> 1] : null, heelMax: -1e9 }; E.peak = -1e9; }
       return ev;
     }
     const c = E.cur; if (!c) { E.phase = 'haut'; return ev; }
     if (mz.tilt != null) c.tilt = Math.max(c.tilt, mz.tilt);
     if (mz.heel != null) c.heelMax = Math.max(c.heelMax, mz.heel);
+    if (mz.valg != null && m <= T.basValide + 10) c.valg = Math.min(c.valg ?? 9, mz.valg);
+    if (mz.sh != null) { c.shMin = Math.min(c.shMin ?? 999, mz.sh); c.shMax = Math.max(c.shMax ?? -1, mz.sh); }
     if (mz.sag != null) { c.sagMax = Math.max(c.sagMax, mz.sag); c.sagMin = Math.min(c.sagMin, mz.sag); }
     if (E.phase === 'descente') {
       if (m < c.min) { c.min = m; c.tMin = t; if (mz.sym != null) c.sym.push(mz.sym); }
@@ -271,17 +305,23 @@ function vaRep(F, T, c, tEnd) {
   if (!valid) f.push('amplitude');
   if (F.buste && c.tilt > F.buste) f.push('buste');
   if (F.rapide && d1 < F.rapide) f.push('rapide');
-  const sb = c.sym.slice(-3).sort((a, b) => a - b), sym = sb.length ? sb[sb.length >> 1] : null; if (F.sym && sym != null && sym > 28) f.push('asym'); // médiane près du bas : un point isolé ne suffit pas
+  const sb = c.sym.slice(-3).sort((a, b) => a - b), sym = sb.length ? sb[sb.length >> 1] : null; if (F.sym && F.vue === 'face' && sym != null && sym > 28) f.push('asym'); // de biais, la profondeur estimée fausse l'écart gauche/droite // médiane près du bas : un point isolé ne suffit pas
   const heel = c.heel0 != null && c.heelMax > -1e8 ? c.heelMax - c.heel0 : null; if (heel != null && heel > .5) f.push('talons');
-  if (F.gainage) { if (c.sagMax > .16) f.push('hanches'); else if (c.sagMin < -.2) f.push('fesses'); }
+  if (F.gainage) { if (c.sagMax > .13) f.push('hanches'); else if (c.sagMin < -.17) f.push('fesses'); }
+  if (!F.inv && c.ref != null && c.ref > -1e8 && c.top < c.ref - 12) f.push('verrou');
+  if (c.valg != null && c.valg < .78) f.push('genoux');
+  if (c.shMax != null && c.shMax - c.shMin > 32) f.push('coudes');
   const W = F.scoring, sc = {};
   sc.amplitude = vaClamp((T.haut - c.min) / Math.max(10, T.haut - T.basCible), 0, 1);
   sc.tempo = !F.rapide ? null : d1 >= 1 ? 1 : d1 <= .4 ? .35 : .35 + (d1 - .4) / .6 * .65;
   if (W.symetrie) sc.symetrie = sym == null ? null : vaClamp(1 - (sym - 8) / 25, 0, 1);
   sc.stabilite = F.buste ? vaClamp(1 - (c.tilt - (F.buste - 13)) / 25, 0, 1) : F.gainage ? vaClamp(1 - (Math.max(c.sagMax, -c.sagMin) - .08) / .2, 0, 1) : null;
   let tot = 0, w = 0; Object.keys(sc).forEach(k => { if (sc[k] != null && W[k]) { tot += W[k] * sc[k]; w += W[k]; } });
-  const score = Math.round(w ? tot / w * 100 : 0);
-  return { t0: c.t0, tMin: c.tMin, t1: tEnd, min: Math.round(c.min), valid, f, sc, score, d1: +d1.toFixed(2), d2: +d2.toFixed(2), tilt: Math.round(c.tilt), sym: sym == null ? null : Math.round(sym), top: Math.round(c.top), sag: c.sagMax > -1 ? +Math.max(c.sagMax, -c.sagMin).toFixed(2) : null, sagSens: c.sagMax >= -c.sagMin ? 'bas' : 'haut', heel: heel == null ? null : +heel.toFixed(2) };
+  // chaque défaut coûte des points : une répétition « moyenne » ne peut plus avoir une bonne note
+  const pen = f.filter(k => k !== 'amplitude').reduce((a, k) => a + [0, 7, 14, 22][VA_FAUTES[k].sev], 0);
+  const score = Math.max(0, Math.round((w ? tot / w * 100 : 0) - pen));
+  const q = !valid || score < 60 || f.some(k => VA_FAUTES[k].sev >= 3) ? 'mauvais' : f.length || score < 85 || sc.amplitude < .9 ? 'moyen' : 'bien';
+  return { t0: c.t0, tMin: c.tMin, t1: tEnd, min: Math.round(c.min), valid, f, sc, score, q, d1: +d1.toFixed(2), d2: +d2.toFixed(2), tilt: Math.round(c.tilt), sym: sym == null ? null : Math.round(sym), top: Math.round(c.top), sag: c.sagMax > -1 ? +Math.max(c.sagMax, -c.sagMin).toFixed(2) : null, sagSens: c.sagMax >= -c.sagMin ? 'bas' : 'haut', heel: heel == null ? null : +heel.toFixed(2) };
 }
 
 // ---------- calibration personnelle : position de départ tenue 2 s, puis 1 répétition lente ----------
@@ -298,17 +338,19 @@ function vaCalib(F, topSamples, trialMin) {
 function vaCoach(F) {
   const C = { said: {}, n: 0, good: 0 };
   C.onRep = (r) => {
-    C.n++; if (!r.f.length) { C.good++; return C.good % 4 === 0 ? { k: 'bien', txt: 'Belle répétition', voix: 'Bien.' } : null; }
-    C.good = 0; const top = r.f.slice().sort((a, b) => VA_FAUTES[b].sev - VA_FAUTES[a].sev)[0], FA = VA_FAUTES[top];
-    if (FA.sev < 3 && C.said[top] != null && C.n - C.said[top] < 3) return null; // même conseil au plus toutes les 3 répétitions (sauf sécurité)
-    C.said[top] = C.n; return { k: top, txt: vaFauteTxt(F, top), voix: vaFauteVoix(F, top) };
+    C.n++;
+    if (r.q === 'bien') { C.good++; return { k: 'bien', q: 'bien', court: C.good % 3 === 0 ? 'PARFAIT' : 'BIEN', txt: 'Belle répétition', voix: C.good % 3 === 0 ? 'Parfait.' : null }; }
+    C.good = 0; const top = r.f.slice().sort((a, b) => VA_FAUTES[b].sev - VA_FAUTES[a].sev)[0];
+    if (!top) return { k: 'moyen', q: r.q, court: 'PLUS PROPRE', txt: 'Répétition correcte, mais pas encore propre', voix: null };
+    const rep = C.said[top] != null && C.n - C.said[top] < 3 && VA_FAUTES[top].sev < 3; if (!rep) C.said[top] = C.n; // la voix ne répète le même conseil qu'une répétition sur trois ; l'écran, lui, l'affiche à chaque fois
+    return { k: top, q: r.q, court: vaCourt(F, top), txt: vaFauteTxt(F, top), voix: rep ? null : vaFauteVoix(F, top) };
   };
   return C;
 }
 
 // ---------- bilan d'une série ----------
 function vaSummary(F, reps, cal) {
-  const v = reps.filter(r => r.valid), n = reps.length;
+  const v = reps.filter(r => r.valid), n = reps.length, qn = { bien: reps.filter(r => r.q === 'bien').length, moyen: reps.filter(r => r.q === 'moyen').length, mauvais: reps.filter(r => r.q === 'mauvais').length };
   if (!n) return { n: 0, valid: 0, nonValid: 0, reasons: {}, score: 0 };
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, reasons = {};
   reps.filter(r => !r.valid).forEach(r => reasons.amplitude = (reasons.amplitude || 0) + 1);
@@ -318,7 +360,7 @@ function vaSummary(F, reps, cal) {
   const best = Object.entries(subs).sort((a, b) => b[1] - a[1])[0], worstF = Object.entries(cnt).sort((a, b) => VA_FAUTES[b[0]].sev * b[1] - VA_FAUTES[a[0]].sev * a[1])[0];
   const axe = worstF ? vaFauteTxt(F, worstF[0]) : null;
   return {
-    n, valid: v.length, nonValid: n - v.length, reasons, fautes: cnt, subs,
+    n, qn, valid: v.length, nonValid: n - v.length, reasons, fautes: cnt, subs,
     ampl: Math.round(avg(reps.map(r => r.sc.amplitude)) * 100), d1: +avg(reps.map(r => r.d1)).toFixed(1), d2: +avg(reps.map(r => r.d2)).toFixed(1),
     score: Math.round(avg(reps.map(r => r.score))), fort: best && best[1] >= .7 ? fortN[best[0]] : null,
     axe, prochaine: axe ? axe : 'Garde ce rythme, et ajoute une ou deux répétitions à la prochaine série.', calibre: !!(cal && !cal.partial)

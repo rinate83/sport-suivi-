@@ -2,7 +2,7 @@
 // comptage, répétitions partielles, perte de détection, bruit, vitesse, fautes. Lancer : node tests/video.mjs
 import fs from 'fs'; import vm from 'vm';
 const ctx = { Math, console, isFinite, Number, Object, Array, JSON }; vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(new URL('../src/video/va-moteur.js', import.meta.url), 'utf8') + '\n;this.VA_FICHES=VA_FICHES;this.vaEngine=vaEngine;this.vaFauteTxt=vaFauteTxt;this.vaMeasure=vaMeasure;this.vaSmoother=vaSmoother;this.vaSummary=vaSummary;this.vaCalib=vaCalib;this.vaCoach=vaCoach;', ctx);
+vm.runInContext(fs.readFileSync(new URL('../src/video/va-moteur.js', import.meta.url), 'utf8') + '\n;this.VA_FICHES=VA_FICHES;this.vaEngine=vaEngine;this.vaRep=vaRep;this.vaFauteTxt=vaFauteTxt;this.vaMeasure=vaMeasure;this.vaSmoother=vaSmoother;this.vaSummary=vaSummary;this.vaCalib=vaCalib;this.vaCoach=vaCoach;', ctx);
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return u - 3; };
 let fails = 0, tests = 0; const ok = (n, c, x = '') => { tests++; if (!c) { fails++; console.log('✗', n, x); } };
 
@@ -77,8 +77,12 @@ ok('comptage ±1 ≥ 95 % sur séquences simulées', near / total >= .95, `${nea
 // 8) calibration : mobilité réduite → seuil assoupli, dans la borne de sécurité
 { const F = ctx.VA_FICHES.squat, c = ctx.vaCalib(F, [168, 170, 169, 171], 112); ok('calibration assouplit le seuil', c.basValide >= 118 && c.basValide <= F.seuils.basValideMax, JSON.stringify(c));
   const c2 = ctx.vaCalib(F, [168, 170], 150); ok('calibration bornée (sécurité)', c2.basValide === F.seuils.basValideMax, JSON.stringify(c2)); }
-// 9) conseils : un seul à la fois, pas de répétition immédiate
-{ const F = ctx.VA_FICHES.squat, C = ctx.vaCoach(F), outs = [1, 2, 3, 4].map(() => C.onRep({ f: ['buste'], valid: true })); ok('anti-répétition des conseils', outs.filter(Boolean).length === 2, JSON.stringify(outs)); }
+// 9) conseils : affichés à chaque répétition imparfaite, voix sans répétition immédiate
+{ const F = ctx.VA_FICHES.squat, C = ctx.vaCoach(F), outs = [1, 2, 3, 4].map(() => C.onRep({ f: ['buste'], valid: true, q: 'moyen' })); ok('conseil visible à chaque rép., voix 1 fois sur 3', outs.every(o => o && o.court === 'BUSTE DROIT') && outs.filter(o => o.voix).length === 2, JSON.stringify(outs)); }
+// 9b) jugement : une répétition moyenne n'est pas « bien »
+{ const F = ctx.VA_FICHES.squat, T = { haut: 160, basCible: 95, basValide: F.seuils.basValide }, base = { t0: 0, tMin: 1100, min: 96, tilt: 30, sagMax: -1, sagMin: 1, sym: [6, 6, 6], top: 168, ref: 170, heelMax: -1e9 };
+  const good = ctx.vaRep(F, T, { ...base }, 2100), lean = ctx.vaRep(F, T, { ...base, tilt: 64 }, 2100), half = ctx.vaRep(F, T, { ...base, min: 118 }, 2100), knees = ctx.vaRep(F, T, { ...base, valg: .6 }, 2100), lock = ctx.vaRep(F, T, { ...base, top: 150 }, 2100);
+  ok('qualité : bien / moyen / mauvais', good.q === 'bien' && lean.q === 'moyen' && half.q === 'mauvais' && knees.f.includes('genoux') && lock.f.includes('verrou') && lean.score < good.score, JSON.stringify([good.q, good.score, lean.q, lean.score, half.q, knees.f, lock.f])); }
 // 10) bilan
 { const reps = play('squat', [...R(4, { bas: 85 }), ...R(2, { bas: 135 })], {}), B = ctx.vaSummary(ctx.VA_FICHES.squat, reps); ok('bilan cohérent', B.n === 6 && B.valid === 4 && B.nonValid === 2 && B.axe, JSON.stringify(B)); }
 
@@ -91,6 +95,7 @@ for (const [k, F] of Object.entries(ctx.VA_FICHES)) {
   for (let r = 0; r < 2; r++) { const half = S.haut - (S.haut - S.basValide) * .45; run(rest, half, ph); run(half, rest, ph); run(rest, rest, .3); }
   const v = E.reps.filter(x => x.valid).length;
   ok('fiche ' + k + ' : 8 validées', v === 8, JSON.stringify({ n: E.reps.length, v, f: E.reps.map(x => x.f.join('+')) }));
+  ok('fiche ' + k + ' : vitesse définie', !!F.vp && !!F.conc);
   ok('fiche ' + k + ' : conseils écrits', ['amplitude', 'rapide', 'asym', 'buste'].every(f => typeof ctx.vaFauteTxt(F, f) === 'string') && !!F.place && !!F.cat && !!F.consigne);
 }
 

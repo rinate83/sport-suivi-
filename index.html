@@ -1043,6 +1043,21 @@ body:not(.light) .land-logo .land-logo-img{filter:invert(1)}
 @media (orientation:landscape) and (max-height:520px){.met2 .m2-cv{grid-column:2;grid-row:2/5}.met2 .m2-now,.met2 .m2-sub{grid-column:1}}
 @media (orientation:landscape) and (max-height:520px){.met2 .m2-btns .btn{min-height:44px;font-size:15px}.met2 .m2-rep b{font-size:min(16vh,72px)}.met2 .m2-now .m2-sec{font-size:min(22vh,90px)}.met2{gap:4px}}
 .rpe-range.unset{opacity:.45}
+/* v17.5 analyse vidéo lisible de loin */
+.vid-halo{position:absolute;inset:0;z-index:1;pointer-events:none;--hc:rgba(255,255,255,.25);box-shadow:inset 0 0 0 10px var(--hc);transition:box-shadow .2s,background .2s}
+.vid-halo.bien,.vid-halo.moyen,.vid-halo.mauvais{box-shadow:inset 0 0 0 22px var(--hc);background:color-mix(in srgb,var(--hc) 32%,transparent)}
+.vid-halo.perdu,.vid-halo.attente,.vid-halo.cadre,.vid-halo.go{box-shadow:inset 0 0 0 16px var(--hc);animation:vidPulse 1.2s ease-in-out infinite}
+@keyframes vidPulse{50%{box-shadow:inset 0 0 0 6px var(--hc)}}
+.vid-count{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 150px);right:0!important;left:0;text-align:center!important}
+.vid-count b{font-size:min(34vw,26vh)!important;line-height:.9!important;text-shadow:0 4px 24px rgba(0,0,0,.85)}
+.vid-count small{font-size:18px!important;font-weight:700}
+.vid-dots{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 118px);z-index:2;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:0 20px}
+.vid-dots i{width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+.vid-cue{top:38%!important;bottom:auto!important;background:var(--hc,#f59e0b)!important;color:#08100c}
+.vid-cue b{display:block;font-family:'Russo One',system-ui;font-size:min(11vw,52px);line-height:1.05;letter-spacing:.02em}
+.vid-cue small{display:block;font-size:15px;font-weight:700;margin-top:4px;opacity:.85}
+.vid-cue.bien b{font-size:min(14vw,64px)}
+.vid-q{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}.vid-q span{border-radius:12px;padding:10px 6px;text-align:center;background:color-mix(in srgb,var(--hc) 22%,#111);border:2px solid var(--hc);font-size:13px}.vid-q b{display:block;font-size:28px}
 
 </style>
 </head>
@@ -2669,8 +2684,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '17.4', APP_DATE = '2026-12-16';
+const APP_VERSION = '17.5', APP_DATE = '2026-12-16';
 const CHANGELOG = [
+  ['17.5', '17/12/2026', 'Analyse vidéo plus exigeante et lisible de loin. Suivi du corps « précis » (modèle plus complet, au choix « rapide » pour les vieux téléphones) ; de profil, l’angle est mesuré sur le côté face à la caméra (plus stable). Chaque répétition est jugée parfaite, à améliorer ou ratée : une demi-répétition n’est plus comptée, chaque défaut coûte des points, et de nouveaux défauts sont repérés (genoux qui rentrent, retour incomplet à la position de départ, coudes qui avancent au curl). Tout l’écran se colore en vert, orange ou rouge à chaque répétition, avec un mot d’ordre géant (PLUS BAS, GENOUX DEHORS, BUSTE DROIT…), un compteur géant et une pastille de couleur par répétition. « Démarrer » marche même si tu n’es pas encore devant la caméra : la série part en 3, 2, 1 dès que tu es en place. Correction : la vitesse en m/s n’était pas calculée depuis la 16.3.'],
   ['17.4', '17/12/2026', 'Plus cohérent. Le tempo (et le RIR, les soins) restent dans tes séances types et « Refaire ». Tous les sports comptent dans le budget articulaire (foot, rugby, basket, tennis, combat, escalade, ski…). L’effort ressenti n’est plus pré-rempli à 7. Un seul bouton 🎥 par exercice : analyser ton mouvement ou juste filmer. Une analyse vidéo faite seule peut s’ajouter à ta séance du jour au lieu d’en créer une. Bogatyr te propose de changer de niveau quand tu t’entraînes régulièrement depuis 2 à 3 mois. Une seule carte « Charge de la semaine » réunit global, muscles et articulations, avec des messages alignés (et « Ma forme » en tient compte). « Analyser ma séance » devient « Vérifier ma séance ». Une douleur notée en fin de séance met à jour le mode douleur et le budget articulaire.'],
   ['17.3', '17/12/2026', 'Budget articulaire plus juste et plus honnête : la charge lourde et les séries proches de l’échec comptent davantage, les longues séries légères un peu moins (pour les tendons, c’est l’intensité qui compte le plus). L’appli apprend de tes retours : 2 corrections « Moins » ou « Plus » sur une zone ajustent toutes ses charges, et chaque séance notée douloureuse baisse son budget de 5 % (jusqu’à −20 %). Nouvel écran « Sur quoi c’est basé » : ce qui vient de la recherche, ce qui est discuté, ce qui est estimé par Bogatyr.'],
   ['17.2', '17/12/2026', 'Métronome : une courbe du mouvement (descente, pause en bas, montée, pause en haut) avec une boule qui la suit en temps réel, comme sur les écrans de salle ; même courbe dans « Comprendre le tempo ». Budget articulaire adapté à ton profil : 75 points si tu débutes, 90 si tu bouges un peu, 115 si tu t’entraînes régulièrement, 140 si tu es très entraîné(e), un peu plus si tu t’entraînes 4 fois ou plus par semaine, un peu moins à partir de 50 ans ; puis le budget suit ce que tes articulations ont l’habitude d’encaisser (jusqu’à +30 % au-dessus de ta moyenne des 4 semaines précédentes). Le détail du calcul est affiché dans chaque zone.'],
@@ -13094,15 +13110,37 @@ const VA_FICHES = {
     zones: { genou: { conseil: 'Fais-les sans sauter : un pied après l’autre.' }, cheville: { conseil: 'Fais-les sans sauter : un pied après l’autre.' } }, securite: ['Atterris en douceur, genoux souples.'],
     validation: { statut: 'à valider', precision: null, notes: 'Angle hanche-épaule-coude ; rythme rapide accepté.' }
   }
-};// fautes détectées (seulement celles mesurables de façon répétable) et conseils, au tutoiement
+};
+// phase de poussée (concentrique) et point du corps suivi pour la vitesse en m/s
+VA_FICHES.squat.conc = 'montee'; VA_FICHES.squat.vp = 'ha';
+VA_FICHES.squatchaise.conc = 'montee'; VA_FICHES.squatchaise.vp = 'ha';
+VA_FICHES.pompe.conc = 'montee'; VA_FICHES.pompe.vp = 'ep';
+VA_FICHES.pompegenoux.conc = 'montee'; VA_FICHES.pompegenoux.vp = 'ep';
+VA_FICHES.fentes.conc = 'montee'; VA_FICHES.fentes.vp = 'ha';
+VA_FICHES.pont.conc = 'descente'; VA_FICHES.pont.vp = 'ha';
+VA_FICHES.sdtr.conc = 'montee'; VA_FICHES.sdtr.vp = 'ep';
+VA_FICHES.situp.conc = 'descente'; VA_FICHES.situp.vp = 'ep';
+VA_FICHES.curl.conc = 'descente'; VA_FICHES.curl.vp = 'po';
+VA_FICHES.devepaules.conc = 'descente'; VA_FICHES.devepaules.vp = 'po';
+VA_FICHES.elev.conc = 'descente'; VA_FICHES.elev.vp = 'co';
+VA_FICHES.dips.conc = 'montee'; VA_FICHES.dips.vp = 'ep';
+VA_FICHES.tractions.conc = 'descente'; VA_FICHES.tractions.vp = 'ep';
+VA_FICHES.jj.conc = 'descente'; VA_FICHES.jj.vp = 'po';
+// v17.5 : amplitude validée plus proche de la cible (une demi-répétition ne passe plus)
+Object.values(VA_FICHES).forEach(F => { const s0 = F.seuils; s0.basValide = Math.round(s0.basCible + (s0.basValide - s0.basCible) * .65); s0.basValideMax = Math.round(s0.basCible + (s0.basValideMax - s0.basCible) * .75); });
+VA_FICHES.curl.coudes = true;
+// fautes détectées (seulement celles mesurables de façon répétable) et conseils, au tutoiement
 const VA_FAUTES = {
-  amplitude: { sev: 2, txt: 'Descends un peu plus bas', squat: 'Descends un peu plus bas, hanches vers l’arrière.', pompe: 'Descends la poitrine plus près du sol.', voix: 'Un peu plus bas.' },
-  buste: { sev: 2, txt: 'Redresse le buste', squat: 'Redresse le buste, regard devant toi.', voix: 'Buste fier.' },
-  rapide: { sev: 1, txt: 'Ralentis la descente', squat: 'Ralentis la descente : compte 2 secondes en descendant.', pompe: 'Ralentis la descente : 2 secondes jusqu’en bas.', voix: 'Ralentis la descente.' },
-  asym: { sev: 1, txt: 'Répartis le poids sur les deux jambes', squat: 'Répartis le poids sur les deux jambes, genoux dans l’axe des pieds.', voix: 'Les deux jambes pareil.' },
-  hanches: { sev: 3, txt: 'Gaine-toi, hanches dans l’alignement', pompe: 'Serre les fessiers et le ventre : les hanches ne doivent pas tomber.', voix: 'Gaine, hanches alignées.' },
-  talons: { sev: 1, txt: 'Garde les talons au sol', squat: 'Garde les talons au sol : pousse le poids vers l’arrière du pied.', voix: 'Talons au sol.' },
-  fesses: { sev: 2, txt: 'Descends un peu les fesses', pompe: 'Descends les fesses : le corps forme une planche bien droite.', voix: 'Fesses plus basses.' }
+  amplitude: { court: 'PLUS BAS', sev: 2, txt: 'Descends un peu plus bas', squat: 'Descends un peu plus bas, hanches vers l’arrière.', pompe: 'Descends la poitrine plus près du sol.', voix: 'Un peu plus bas.' },
+  buste: { court: 'BUSTE DROIT', sev: 2, txt: 'Redresse le buste', squat: 'Redresse le buste, regard devant toi.', voix: 'Buste fier.' },
+  rapide: { court: 'PLUS LENT', sev: 1, txt: 'Ralentis la descente', squat: 'Ralentis la descente : compte 2 secondes en descendant.', pompe: 'Ralentis la descente : 2 secondes jusqu’en bas.', voix: 'Ralentis la descente.' },
+  asym: { court: 'ÉQUILIBRE', sev: 1, txt: 'Répartis le poids sur les deux jambes', squat: 'Répartis le poids sur les deux jambes, genoux dans l’axe des pieds.', voix: 'Les deux jambes pareil.' },
+  hanches: { court: 'GAINE !', sev: 3, txt: 'Gaine-toi, hanches dans l’alignement', pompe: 'Serre les fessiers et le ventre : les hanches ne doivent pas tomber.', voix: 'Gaine, hanches alignées.' },
+  talons: { court: 'TALONS AU SOL', sev: 1, txt: 'Garde les talons au sol', squat: 'Garde les talons au sol : pousse le poids vers l’arrière du pied.', voix: 'Talons au sol.' },
+  verrou: { sev: 2, txt: 'Reviens complètement à la position de départ', squat: 'Relève-toi complètement entre les répétitions.', pompe: 'Tends complètement les bras en haut.', voix: 'Reviens complètement.', court: 'JUSQU’AU BOUT' },
+  genoux: { sev: 2, txt: 'Genoux qui rentrent', squat: 'Genoux qui rentrent : pousse-les vers l’extérieur, dans l’axe des pieds.', voix: 'Genoux vers l’extérieur.', court: 'GENOUX DEHORS' },
+  coudes: { sev: 2, txt: 'Coudes qui avancent', txt2: '', voix: 'Coudes collés.', court: 'COUDES COLLÉS' },
+  fesses: { court: 'FESSES BASSES', sev: 2, txt: 'Descends un peu les fesses', pompe: 'Descends les fesses : le corps forme une planche bien droite.', voix: 'Fesses plus basses.' }
 };
 const VA_PTS = (F) => F.gainage ? 'pompe' : F.metric === 'genou' ? 'squat' : 'autre';
 // angle mesuré pour chaque type : [point, sommet, point]
@@ -13110,21 +13148,31 @@ const VA_METRIC = { genou: ['ha', 'ge', 'ch'], coude: ['ep', 'co', 'po'], hanche
 // texte et voix d'une faute, adaptés à l'exercice
 const vaFauteTxt = (F, k) => (F.conseils && F.conseils[k]) || VA_FAUTES[k][VA_PTS(F)] || VA_FAUTES[k].txt;
 const vaFauteVoix = (F, k) => (F.voix && F.voix[k]) || VA_FAUTES[k].voix;
+// mot court, en capitales, lisible à 3 m
+const vaCourt = (F, k) => (F.court && F.court[k]) || VA_FAUTES[k].court || 'CORRIGE';
 
 // ---------- lecture d'une image : points lissés → mesures ----------
 // lm2 : points image (x,y en pixels), lm3 : points « monde » (mètres) ; chacun avec v = visibilité 0–1
 function vaMeasure(F, lm2, lm3, vis = 0.5) {
   const ok = s => F.pts.every(k => lm2[VA_SIDES[s][k]] && lm2[VA_SIDES[s][k]].v >= vis), sides = ['G', 'D'].filter(ok);
   if (!sides.length) return { ok: false };
-  const K = VA_METRIC[F.metric], ang = s => { const S = VA_SIDES[s], P = lm3 && lm3[S[K[1]]] ? lm3 : lm2, a = vaAng(P[S[K[0]]], P[S[K[1]]], P[S[K[2]]]); return F.inv ? 360 - a : a; };
+  // v17.5 : de profil, l'angle dans l'image est l'angle réel (plan du mouvement) et plus stable que la profondeur estimée ;
+  // de face ou en diagonale, la 3D corrige la perspective
+  const prof = F.vue === 'profil', K = VA_METRIC[F.metric], ang = s => { const S = VA_SIDES[s], P = !prof && lm3 && lm3[S[K[1]]] ? lm3 : lm2, a = vaAng(P[S[K[0]]], P[S[K[1]]], P[S[K[2]]]); return F.inv ? 360 - a : a; };
+  const visOf = s => F.pts.reduce((a, k) => a + lm2[VA_SIDES[s][k]].v, 0);
   const A = sides.map(ang).filter(isFinite); if (!A.length) return { ok: false };
-  if (F.cote === 'min') { const j = A.indexOf(Math.min(...A)); const out = { ok: true, m: A[j], side: sides[j], sym: null }, S = VA_SIDES[sides[j]], ep = lm2[S.ep], ha = lm2[S.ha]; if (F.tronc && ep && ha && ep.v >= vis && ha.v >= vis) out.tilt = vaTilt(ha, ep); return out; }
-  const best = sides.length === 2 ? (lm2[VA_SIDES.G.ha].v + lm2[VA_SIDES.G[F.pts[1]]].v >= lm2[VA_SIDES.D.ha].v + lm2[VA_SIDES.D[F.pts[1]]].v ? 'G' : 'D') : sides[0];
-  // deux côtés bien vus et cohérents : on fait la moyenne ; sinon le côté le mieux vu (l'autre est souvent caché)
-  const m = A.length === 2 && Math.abs(A[0] - A[1]) < 25 ? (A[0] + A[1]) / 2 : ang(best);
+  if (F.cote === 'min' && !prof) { const j = A.indexOf(Math.min(...A)); const out = { ok: true, m: A[j], side: sides[j], sym: null }, S = VA_SIDES[sides[j]], ep = lm2[S.ep], ha = lm2[S.ha]; if (F.tronc && ep && ha && ep.v >= vis && ha.v >= vis) out.tilt = vaTilt(ha, ep); return out; }
+  const best = sides.length === 2 ? (visOf('G') >= visOf('D') ? 'G' : 'D') : sides[0];
+  // de profil : seulement le côté vers la caméra (l'autre est caché et bruité) ; sinon moyenne si les deux côtés sont cohérents
+  const m = !prof && A.length === 2 && Math.abs(A[0] - A[1]) < 25 ? (A[0] + A[1]) / 2 : ang(best);
   const out = { ok: true, m, side: best, sym: A.length === 2 ? Math.abs(A[0] - A[1]) : null };
   const S = VA_SIDES[best], ep = lm2[S.ep], ha = lm2[S.ha];
   if (F.tronc && ep && ha && ep.v >= vis) out.tilt = vaTilt(ha, ep);
+  // genoux qui rentrent (vue de face ou diagonale) : écart des genoux comparé à celui des chevilles
+  if (F.metric === 'genou' && !prof) { const G = VA_SIDES.G, D = VA_SIDES.D, kg = lm2[G.ge], kd = lm2[D.ge], cg = lm2[G.ch], cd = lm2[D.ch], hg = lm2[G.ha], hd = lm2[D.ha];
+    if ([kg, kd, cg, cd, hg, hd].every(p => p && p.v >= vis)) { const aw = Math.abs(cg.x - cd.x), hw = Math.abs(hg.x - hd.x), tl = vaDist(vaMid(lm2[G.ep], lm2[D.ep]), vaMid(hg, hd)); if (aw > 8 && hw > tl * .25) out.valg = Math.abs(kg.x - kd.x) / aw; } }
+  // coudes qui avancent (curl) : angle hanche-épaule-coude
+  if (F.coudes) { const co = lm2[S.co]; if (ep && ha && co && co.v >= vis) out.sh = vaAng(ha, ep, co); }
   if (F.metric === 'genou') { const he = lm2[S.ch + 2], pi = lm2[S.pi]; if (he && pi && he.v >= vis && pi.v >= vis) { const L = vaDist(he, pi); if (L > 4) out.heel = (pi.y - he.y) / L; } }
   if (F.horiz) {
     const bout = lm2[S[F.ligne]]; if (ep && ha && bout && bout.v >= vis * .8) { out.sag = vaSag(ep, ha, bout); out.flat = Math.atan2(Math.abs(bout.y - ep.y), Math.abs(bout.x - ep.x)) * 180 / Math.PI; }
@@ -13150,12 +13198,14 @@ function vaEngine(F, cal) {
     if (E.phase === 'attente' || E.phase === 'perdu') { if (m >= T.haut - T.H) { E.phase = 'haut'; E.peak = m; ev.push({ k: 'pret' }); } return ev; }
     if (E.phase === 'haut') {
       E.peak = Math.max(E.peak ?? -1e9, m); if (mz.heel != null) { E.heels.push(mz.heel); if (E.heels.length > 60) E.heels.shift(); }
-      if (m < T.haut - T.H - 2 && t >= E.lockUntil) { const hb = E.heels.slice().sort((a, b) => a - b); E.phase = 'descente'; E.cur = { t0: t, min: m, tMin: t, tilt: mz.tilt || 0, sagMax: -1, sagMin: 1, sym: [], top: E.peak, heel0: hb.length ? hb[hb.length >> 1] : null, heelMax: -1e9 }; E.peak = -1e9; }
+      if (m < T.haut - T.H - 2 && t >= E.lockUntil) { const hb = E.heels.slice().sort((a, b) => a - b); E.phase = 'descente'; const ref = E.refTop; E.refTop = Math.max(E.refTop ?? -1e9, E.peak); E.cur = { t0: t, min: m, tMin: t, tilt: mz.tilt || 0, sagMax: -1, sagMin: 1, sym: [], top: E.peak, ref, heel0: hb.length ? hb[hb.length >> 1] : null, heelMax: -1e9 }; E.peak = -1e9; }
       return ev;
     }
     const c = E.cur; if (!c) { E.phase = 'haut'; return ev; }
     if (mz.tilt != null) c.tilt = Math.max(c.tilt, mz.tilt);
     if (mz.heel != null) c.heelMax = Math.max(c.heelMax, mz.heel);
+    if (mz.valg != null && m <= T.basValide + 10) c.valg = Math.min(c.valg ?? 9, mz.valg);
+    if (mz.sh != null) { c.shMin = Math.min(c.shMin ?? 999, mz.sh); c.shMax = Math.max(c.shMax ?? -1, mz.sh); }
     if (mz.sag != null) { c.sagMax = Math.max(c.sagMax, mz.sag); c.sagMin = Math.min(c.sagMin, mz.sag); }
     if (E.phase === 'descente') {
       if (m < c.min) { c.min = m; c.tMin = t; if (mz.sym != null) c.sym.push(mz.sym); }
@@ -13183,17 +13233,23 @@ function vaRep(F, T, c, tEnd) {
   if (!valid) f.push('amplitude');
   if (F.buste && c.tilt > F.buste) f.push('buste');
   if (F.rapide && d1 < F.rapide) f.push('rapide');
-  const sb = c.sym.slice(-3).sort((a, b) => a - b), sym = sb.length ? sb[sb.length >> 1] : null; if (F.sym && sym != null && sym > 28) f.push('asym'); // médiane près du bas : un point isolé ne suffit pas
+  const sb = c.sym.slice(-3).sort((a, b) => a - b), sym = sb.length ? sb[sb.length >> 1] : null; if (F.sym && F.vue === 'face' && sym != null && sym > 28) f.push('asym'); // de biais, la profondeur estimée fausse l'écart gauche/droite // médiane près du bas : un point isolé ne suffit pas
   const heel = c.heel0 != null && c.heelMax > -1e8 ? c.heelMax - c.heel0 : null; if (heel != null && heel > .5) f.push('talons');
-  if (F.gainage) { if (c.sagMax > .16) f.push('hanches'); else if (c.sagMin < -.2) f.push('fesses'); }
+  if (F.gainage) { if (c.sagMax > .13) f.push('hanches'); else if (c.sagMin < -.17) f.push('fesses'); }
+  if (!F.inv && c.ref != null && c.ref > -1e8 && c.top < c.ref - 12) f.push('verrou');
+  if (c.valg != null && c.valg < .78) f.push('genoux');
+  if (c.shMax != null && c.shMax - c.shMin > 32) f.push('coudes');
   const W = F.scoring, sc = {};
   sc.amplitude = vaClamp((T.haut - c.min) / Math.max(10, T.haut - T.basCible), 0, 1);
   sc.tempo = !F.rapide ? null : d1 >= 1 ? 1 : d1 <= .4 ? .35 : .35 + (d1 - .4) / .6 * .65;
   if (W.symetrie) sc.symetrie = sym == null ? null : vaClamp(1 - (sym - 8) / 25, 0, 1);
   sc.stabilite = F.buste ? vaClamp(1 - (c.tilt - (F.buste - 13)) / 25, 0, 1) : F.gainage ? vaClamp(1 - (Math.max(c.sagMax, -c.sagMin) - .08) / .2, 0, 1) : null;
   let tot = 0, w = 0; Object.keys(sc).forEach(k => { if (sc[k] != null && W[k]) { tot += W[k] * sc[k]; w += W[k]; } });
-  const score = Math.round(w ? tot / w * 100 : 0);
-  return { t0: c.t0, tMin: c.tMin, t1: tEnd, min: Math.round(c.min), valid, f, sc, score, d1: +d1.toFixed(2), d2: +d2.toFixed(2), tilt: Math.round(c.tilt), sym: sym == null ? null : Math.round(sym), top: Math.round(c.top), sag: c.sagMax > -1 ? +Math.max(c.sagMax, -c.sagMin).toFixed(2) : null, sagSens: c.sagMax >= -c.sagMin ? 'bas' : 'haut', heel: heel == null ? null : +heel.toFixed(2) };
+  // chaque défaut coûte des points : une répétition « moyenne » ne peut plus avoir une bonne note
+  const pen = f.filter(k => k !== 'amplitude').reduce((a, k) => a + [0, 7, 14, 22][VA_FAUTES[k].sev], 0);
+  const score = Math.max(0, Math.round((w ? tot / w * 100 : 0) - pen));
+  const q = !valid || score < 60 || f.some(k => VA_FAUTES[k].sev >= 3) ? 'mauvais' : f.length || score < 85 || sc.amplitude < .9 ? 'moyen' : 'bien';
+  return { t0: c.t0, tMin: c.tMin, t1: tEnd, min: Math.round(c.min), valid, f, sc, score, q, d1: +d1.toFixed(2), d2: +d2.toFixed(2), tilt: Math.round(c.tilt), sym: sym == null ? null : Math.round(sym), top: Math.round(c.top), sag: c.sagMax > -1 ? +Math.max(c.sagMax, -c.sagMin).toFixed(2) : null, sagSens: c.sagMax >= -c.sagMin ? 'bas' : 'haut', heel: heel == null ? null : +heel.toFixed(2) };
 }
 
 // ---------- calibration personnelle : position de départ tenue 2 s, puis 1 répétition lente ----------
@@ -13210,17 +13266,19 @@ function vaCalib(F, topSamples, trialMin) {
 function vaCoach(F) {
   const C = { said: {}, n: 0, good: 0 };
   C.onRep = (r) => {
-    C.n++; if (!r.f.length) { C.good++; return C.good % 4 === 0 ? { k: 'bien', txt: 'Belle répétition', voix: 'Bien.' } : null; }
-    C.good = 0; const top = r.f.slice().sort((a, b) => VA_FAUTES[b].sev - VA_FAUTES[a].sev)[0], FA = VA_FAUTES[top];
-    if (FA.sev < 3 && C.said[top] != null && C.n - C.said[top] < 3) return null; // même conseil au plus toutes les 3 répétitions (sauf sécurité)
-    C.said[top] = C.n; return { k: top, txt: vaFauteTxt(F, top), voix: vaFauteVoix(F, top) };
+    C.n++;
+    if (r.q === 'bien') { C.good++; return { k: 'bien', q: 'bien', court: C.good % 3 === 0 ? 'PARFAIT' : 'BIEN', txt: 'Belle répétition', voix: C.good % 3 === 0 ? 'Parfait.' : null }; }
+    C.good = 0; const top = r.f.slice().sort((a, b) => VA_FAUTES[b].sev - VA_FAUTES[a].sev)[0];
+    if (!top) return { k: 'moyen', q: r.q, court: 'PLUS PROPRE', txt: 'Répétition correcte, mais pas encore propre', voix: null };
+    const rep = C.said[top] != null && C.n - C.said[top] < 3 && VA_FAUTES[top].sev < 3; if (!rep) C.said[top] = C.n; // la voix ne répète le même conseil qu'une répétition sur trois ; l'écran, lui, l'affiche à chaque fois
+    return { k: top, q: r.q, court: vaCourt(F, top), txt: vaFauteTxt(F, top), voix: rep ? null : vaFauteVoix(F, top) };
   };
   return C;
 }
 
 // ---------- bilan d'une série ----------
 function vaSummary(F, reps, cal) {
-  const v = reps.filter(r => r.valid), n = reps.length;
+  const v = reps.filter(r => r.valid), n = reps.length, qn = { bien: reps.filter(r => r.q === 'bien').length, moyen: reps.filter(r => r.q === 'moyen').length, mauvais: reps.filter(r => r.q === 'mauvais').length };
   if (!n) return { n: 0, valid: 0, nonValid: 0, reasons: {}, score: 0 };
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, reasons = {};
   reps.filter(r => !r.valid).forEach(r => reasons.amplitude = (reasons.amplitude || 0) + 1);
@@ -13230,7 +13288,7 @@ function vaSummary(F, reps, cal) {
   const best = Object.entries(subs).sort((a, b) => b[1] - a[1])[0], worstF = Object.entries(cnt).sort((a, b) => VA_FAUTES[b[0]].sev * b[1] - VA_FAUTES[a[0]].sev * a[1])[0];
   const axe = worstF ? vaFauteTxt(F, worstF[0]) : null;
   return {
-    n, valid: v.length, nonValid: n - v.length, reasons, fautes: cnt, subs,
+    n, qn, valid: v.length, nonValid: n - v.length, reasons, fautes: cnt, subs,
     ampl: Math.round(avg(reps.map(r => r.sc.amplitude)) * 100), d1: +avg(reps.map(r => r.d1)).toFixed(1), d2: +avg(reps.map(r => r.d2)).toFixed(1),
     score: Math.round(avg(reps.map(r => r.score))), fort: best && best[1] >= .7 ? fortN[best[0]] : null,
     axe, prochaine: axe ? axe : 'Garde ce rythme, et ajoute une ou deux répétitions à la prochaine série.', calibre: !!(cal && !cal.partial)
@@ -13301,8 +13359,10 @@ function vaDetail(F, reps, cal, fk) {
    Le moteur de pose (MediaPipe 0.10.35, Apache 2.0) est auto-hébergé dans /mp/ et téléchargé seulement à la première utilisation.
    La vidéo de la série est enregistrée SUR LE TÉLÉPHONE (IndexedDB) pour la revoir avec le squelette ; jamais envoyée. */
 
-const VA_MP = 'mp/0.10.35/', VA_MODEL = 'mp/pose_landmarker_lite.task';
-const VA_FILES = [[VA_MP + 'vision_wasm_internal.wasm', 11153617], [VA_MODEL, 5777746], [VA_MP + 'vision_wasm_internal.js', 322044], [VA_MP + 'vision_bundle.mjs', 136993]];
+const VA_MP = 'mp/0.10.35/', VA_MODELS = { precis: ['mp/pose_landmarker_full.task', 9398198], rapide: ['mp/pose_landmarker_lite.task', 5777746] };
+// v17.5 : modèle « précis » par défaut (suivi du corps plus juste), « rapide » pour les téléphones anciens
+const vaModel = () => VA_MODELS[S.vaModel === 'rapide' ? 'rapide' : 'precis'];
+const vaFiles = () => [[VA_MP + 'vision_wasm_internal.wasm', 11153617], vaModel(), [VA_MP + 'vision_wasm_internal.js', 322044], [VA_MP + 'vision_bundle.mjs', 136993]];
 const VA_KEEP = 12; // vidéos d'analyse gardées sur le téléphone (les plus anciennes s'effacent)
 let VA = null, VA_PL = null, VA_LIB = null;
 
@@ -13325,7 +13385,7 @@ function vaRender() {
       <div class="card"><b>Tout reste sur ton téléphone</b><ul class="small" style="margin:6px 0 0 18px;line-height:1.55;padding:0">
         <li>L’analyse se fait sur le téléphone : aucune image, aucune vidéo, aucun point du corps n’est envoyé.</li>
         <li>La vidéo de ta série est gardée <b>sur ton téléphone</b> pour que tu puisses la revoir avec le squelette (les ${VA_KEEP} dernières). Tu peux la supprimer, ou couper l’enregistrement dans Profil.</li>
-        <li>La première fois, Bogatyr télécharge le moteur d’analyse (environ 17 Mo). Ensuite, ça marche hors ligne.</li></ul></div>
+        <li>La première fois, Bogatyr télécharge le moteur d’analyse (environ 21 Mo). Ensuite, ça marche hors ligne.</li></ul></div>
       <div class="card"><b>À savoir</b><p class="mu small" style="margin:6px 0 0;line-height:1.5">C’est une aide au mouvement, pas un avis médical : les angles mesurés par la caméra sont approximatifs. Si tu as mal, arrête la série. Fonction en <b>bêta</b> : le comptage est encore en cours de validation.</p></div>
       <button class="btn pri w big" onclick="S.vaInfo=1;save();if(VA.after)vaPick(VA.after);else{VA.step='choix';vaRender()}">J’ai compris</button></div>`;
     return;
@@ -13356,7 +13416,9 @@ function vaRender() {
       <div class="vid-top"><button class="btn sm vid-op" onclick="vaAskQuit()" aria-label="Abandonner">${ic('x')}</button><div class="vid-msg" id="vaMsg" role="status" aria-live="polite"></div></div>
       <div class="vid-hud" id="vaHud" aria-hidden="true"></div>
       <div class="vid-gauge" id="vaGauge" aria-hidden="true"><b></b><i></i></div>
+      <div class="vid-halo" id="vaHalo" aria-hidden="true"></div>
       <div class="vid-count" id="vaCount" aria-live="polite"></div>
+      <div class="vid-dots" id="vaDots" aria-hidden="true"></div>
       <div class="vid-cue" id="vaCue" role="status" aria-live="assertive"></div>
       <div class="vid-bar" id="vaBar"></div>`;
   }
@@ -13364,7 +13426,7 @@ function vaRender() {
 }
 function vaBar() {
   const b = $('#vaBar'); if (!b || !VA) return; const s = VA.step;
-  if (s === 'cadrage') b.innerHTML = `<button class="btn vid-op" onclick="VA.step='choix';vaStopAll();vaRender()">Retour</button><button class="btn pri" id="vaGo" ${VA.frameOk ? '' : 'disabled aria-disabled="true"'} onclick="vaStartSet()">Démarrer</button>${VA.force ? `<button class="btn ghost vid-op w" style="grid-column:1/-1" onclick="vaStartSet(true)">Démarrer quand même</button>` : ''}`;
+  if (s === 'cadrage') b.innerHTML = `<button class="btn vid-op" onclick="VA.step='choix';vaStopAll();vaRender()">Retour</button><button class="btn pri" id="vaGo" onclick="vaArm()">${VA.armed ? '⏳ En attente…' : 'Démarrer'}</button>${VA.force && !VA.frameOk ? `<button class="btn ghost vid-op w" style="grid-column:1/-1" onclick="vaStartSet(true)">Démarrer sans attendre le cadrage</button>` : ''}`;
   else if (s === 'calib') b.innerHTML = `<button class="btn vid-op" onclick="vaCalSkip()">Passer la calibration</button><span></span>`;
   else if (s === 'direct') b.innerHTML = `<button class="btn vid-op" onclick="vaPause()">${VA.paused ? '▶ Reprendre' : '⏸ Pause'}</button><button class="btn pri" onclick="vaEndSet()">Terminer la série</button>`;
 }
@@ -13376,22 +13438,22 @@ async function vaPick(fk) {
   if (z && F.zones[z].variante && F.zones[z].variante !== fk && Z[z] >= 3 && !(await ask(`${ZONES[z] || z} : zone à protéger\n\nLa variante « ${VA_FICHES[F.zones[z].variante].nom} » est plus douce. Continuer quand même avec « ${F.nom} » ?`, { ok: 'Continuer', no: 'Choisir la variante' }))) return vaPick(F.zones[z].variante);
   if (!VA) return; VA.step = 'charge'; VA.prog = 0; vaRender();
   try { await vaLoad(p => { if (!VA) return; VA.prog = p; const e = $('#vaProg'), t = $('#vaProgT'); if (e) e.style.width = Math.round(p * 100) + '%'; if (t) t.textContent = Math.round(p * 100) + ' %'; }); }
-  catch (e) { if (!VA) return; VA.err = navigator.onLine === false ? { t: 'Pas de connexion', d: 'La première fois, il faut Internet pour télécharger le moteur d’analyse (environ 17 Mo). Ensuite, ça marche hors ligne.', retry: `vaPick('${fk}')` } : { t: 'Le moteur d’analyse n’a pas pu démarrer', d: 'Ton téléphone n’a pas réussi à le charger (' + String(e && e.message || e).slice(0, 80) + '). Réessaie, ou note ta série à la main.', retry: `vaPick('${fk}')` }; VA.step = 'erreur'; return vaRender(); }
+  catch (e) { if (!VA) return; VA.err = navigator.onLine === false ? { t: 'Pas de connexion', d: 'La première fois, il faut Internet pour télécharger le moteur d’analyse (environ 21 Mo). Ensuite, ça marche hors ligne.', retry: `vaPick('${fk}')` } : { t: 'Le moteur d’analyse n’a pas pu démarrer', d: 'Ton téléphone n’a pas réussi à le charger (' + String(e && e.message || e).slice(0, 80) + '). Réessaie, ou note ta série à la main.', retry: `vaPick('${fk}')` }; VA.step = 'erreur'; return vaRender(); }
   if (!VA) return; VA.step = 'cadrage'; vaRender(); vaCamera();
 }
 // téléchargement avec progression (remplit le cache hors ligne), puis démarrage du modèle sur le téléphone
 async function vaLoad(prog) {
-  if (VA_PL) return VA_PL;
-  const tot = VA_FILES.reduce((a, f) => a + f[1], 0); let got = 0;
-  for (const [u, sz] of VA_FILES) {
+  const M = vaModel()[0]; if (VA_PL && VA_PL.m === M) return VA_PL; if (VA_PL) { try { VA_PL.close(); } catch (e) {} VA_PL = null; }
+  const FL = vaFiles(), tot = FL.reduce((a, f) => a + f[1], 0); let got = 0;
+  for (const [u, sz] of FL) {
     const r = await fetch(u, { cache: 'force-cache' }); if (!r.ok) throw new Error('fichier ' + u.split('/').pop() + ' introuvable');
     if (r.body && r.body.getReader) { const rd = r.body.getReader(); let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; n += value.length; prog(Math.min(.97, (got + n) / tot)); } got += sz; } else { await r.arrayBuffer(); got += sz; prog(got / tot); }
   }
   VA_LIB = VA_LIB || await import(new URL(VA_MP + 'vision_bundle.mjs', location.href).href);
   const fs = await VA_LIB.FilesetResolver.forVisionTasks(new URL(VA_MP.replace(/\/$/, ''), location.href).href);
-  const mk = del => VA_LIB.PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: new URL(VA_MODEL, location.href).href, delegate: del }, runningMode: 'VIDEO', numPoses: 2, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5 });
+  const mk = del => VA_LIB.PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: new URL(M, location.href).href, delegate: del }, runningMode: 'VIDEO', numPoses: 2, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5 });
   try { VA_PL = await mk('GPU'); } catch (e) { VA_PL = await mk('CPU'); }
-  prog(1); return VA_PL;
+  VA_PL.m = M; prog(1); return VA_PL;
 }
 async function vaCamera() {
   const v = $('#vaV'); if (!v || !VA) return;
@@ -13425,7 +13487,7 @@ function vaLoop() {
   if (++VA.n % VA.every) return; // appareil lent : on analyse une image sur deux, l'affichage reste fluide
   const t = performance.now(); let r; try { r = VA_PL.detectForVideo(v, t); } catch (e) { return; }
   const ms = performance.now() - t; VA.dms = VA.dms * .9 + ms * .1; VA.every = VA.dms > 55 ? 3 : VA.dms > 34 ? 2 : 1;
-  if (VA.dms > 180 && !VA.slowWarn && VA.n > 60) { VA.slowWarn = 1; toast('Ton téléphone analyse lentement : fais tes répétitions calmement, le comptage sera plus fiable', 4500); }
+  if (VA.dms > (S.vaModel === 'rapide' ? 180 : 90) && !VA.slowWarn && VA.n > 60) { VA.slowWarn = 1; toast(S.vaModel === 'rapide' ? 'Ton téléphone analyse lentement : fais tes répétitions calmement, le comptage sera plus fiable' : 'Ton téléphone analyse lentement : passe en mode « rapide » dans Profil › Analyse vidéo', 5000); }
   vaOnPose(r, t, v.videoWidth, v.videoHeight);
 }
 function vaPick1(r, W, H) { // plusieurs personnes : on suit la plus grande, et on prévient
@@ -13439,20 +13501,20 @@ function vaOnPose(r, t, W, H) {
   const chk = vaChecks(lm2, W, H, pk.multi), mz = lm2 && chk.ok ? vaMeasure(F, lm2, lm3) : { ok: false };
   vaDraw(lm2, W, H, chk.ok);
   if (VA.rec && VA.recT0 && lm2) vaKeep(t - VA.recT0, lm2, W, H, mz);
-  if (VA.step === 'cadrage') { const ok = chk.ok && mz.ok; if (ok && !VA.frameOkSince) VA.frameOkSince = t; if (!ok) VA.frameOkSince = 0; const was = VA.frameOk; VA.frameOk = ok && t - VA.frameOkSince > 900; vaMsg(chk.ok ? (mz.ok ? (VA.frameOk ? (S.vaAuto !== false ? '✓ Cadrage bon : ne bouge plus, départ automatique' : '✓ Cadrage bon : touche Démarrer') : 'Ne bouge plus…') : VA.F.consigne) : chk.msg, VA.frameOk ? 'ok' : ''); if (was !== VA.frameOk) vaBar(); vaGauge(mz); if (S.vaAuto !== false) vaAutoCd(VA.frameOk, t); return; }
+  if (VA.step === 'cadrage') { const ok = chk.ok && mz.ok; if (ok && !VA.frameOkSince) VA.frameOkSince = t; if (!ok) VA.frameOkSince = 0; const was = VA.frameOk; VA.frameOk = ok && t - VA.frameOkSince > 900; vaMsg(chk.ok ? (mz.ok ? (VA.frameOk ? (S.vaAuto !== false ? '✓ Cadrage bon : ne bouge plus, départ automatique' : '✓ Cadrage bon : touche Démarrer') : 'Ne bouge plus…') : VA.F.consigne) : chk.msg, VA.frameOk ? 'ok' : ''); if (was !== VA.frameOk) vaBar(); vaGauge(mz); if (S.vaAuto !== false || VA.armed) vaAutoCd(VA.frameOk, t); if (!VA.frameOk) vaHalo(VA.armed ? 'attente' : 'cadre'); return; }
   if (VA.step === 'calib') return vaCalStep(mz, t, chk);
   if (VA.step !== 'direct') return;
   if (chk.ok) vaTrack(lm2, t);
   const ev = VA.E.step(chk.ok ? mz : { ok: false }, t); vaGauge(mz); vaHud(mz, t);
   if (VA.E.phase === 'descente' || VA.E.phase === 'montee' || !VA.lastAct) { VA.lastAct = t; if (VA.endMsg) { VA.endMsg = 0; vaMsg(''); } }
   ev.forEach(e => {
-    if (e.k === 'perdu') { vaMsg('⏸ ' + (chk.msg || 'On ne te voit plus'), 'warn'); haptic(20); }
+    if (e.k === 'perdu') { vaMsg('⏸ ' + (chk.msg || 'On ne te voit plus'), 'warn'); vaHalo('perdu'); haptic(20); }
     else if (e.k === 'position') vaMsg('Mets-toi en position de pompe, de profil', 'warn');
-    else if (e.k === 'pret') vaMsg('');
+    else if (e.k === 'pret') { vaMsg(''); vaHalo('suivi'); }
     else if (e.k === 'rep') {
-      vaRepSpeed(e.r); vaCountUi(); const c = VA.C.onRep(e.r), nv = VA.E.reps.filter(r => r.valid).length; if (c) vaCue(c, true); haptic(e.r.valid ? 12 : [10, 60, 10]);
+      vaRepSpeed(e.r); vaCountUi(); const c = VA.C.onRep(e.r), nv = VA.E.reps.filter(r => r.valid).length; vaHalo(e.r.q || (e.r.valid ? 'bien' : 'mauvais'), 2200); if (c) vaCue(c, true); haptic(e.r.valid ? 12 : [10, 60, 10]);
       // la voix compte les répétitions validées, et ajoute le conseil s'il y en a un
-      vaSay(S.vaCount !== false ? (e.r.valid ? String(nv) + (c && c.voix ? '. ' + c.voix : '') : (c && c.voix) || 'Pas validée.') : c && c.voix);
+      vaSay(S.vaCount !== false ? (e.r.valid ? String(nv) + (c && c.voix ? '. ' + c.voix : '') : (c && c.voix) || 'Pas comptée.') : c && c.voix);
     }
   });
   // fin automatique : plus de mouvement pendant 8 s après au moins une répétition
@@ -13523,21 +13585,32 @@ function vaRepSpeed(r) {
 }
 // voix
 function vaSay(t) { if (S.vaVoice === false || !t || !window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = 1.1; const v = speechSynthesis.getVoices().find(x => /^fr/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {} }
-function vaBig(t) { const e = $('#vaCount'); if (!e) return; e.innerHTML = t === '' ? '' : `<b>${t}</b><small>départ automatique</small>`; }
+function vaBig(t) { const e = $('#vaCount'); if (!e) return; e.innerHTML = t === '' ? '' : `<b>${t}</b><small>prêt ?</small>`; if (t !== '') vaHalo('go'); }
 // départ automatique : cadrage bon et immobile → 3, 2, 1
+// « Démarrer » quand tu n'es pas encore devant la caméra : la série attend que tu sois en place, puis 3, 2, 1
+function vaArm() { if (!VA) return; if (VA.frameOk) { VA.armed = false; return vaStartSet(); } VA.armed = true; vaSay('Place-toi devant la caméra. Je démarre dès que je te vois en entier.'); vaBar(); vaHalo('attente');
+  const e = $('#vaCue'); if (e) { clearTimeout(VA.cueT); e.innerHTML = '<b>PLACE-TOI</b><small>Je démarre dès que je te vois en entier</small>'; e.className = 'vid-cue on attente'; e.style.setProperty('--hc', VA_HALO.attente); } }
 function vaAutoCd(ok, t) {
   if (!ok) { if (VA.cd) { VA.cd = null; vaBig(''); } return; }
-  if (!VA.cd) VA.cd = { t0: t, said: 4 };
+  if (!VA.cd) { VA.cd = { t0: t, said: 4 }; const e = $('#vaCue'); if (e && VA.armed) e.className = 'vid-cue'; }
   const left = 3 - Math.floor((t - VA.cd.t0) / 1000);
-  if (left !== VA.cd.said) { VA.cd.said = left; if (left > 0) { vaBig(left); vaSay(String(left)); haptic(10); } else { VA.cd = null; vaBig(''); vaStartSet(true); } }
+  if (left !== VA.cd.said) { VA.cd.said = left; if (left > 0) { vaBig(left); vaSay(String(left)); haptic(10); } else { VA.cd = null; VA.armed = false; vaBig(''); vaStartSet(true); } }
 }
 function vaMsg(t, k) { const e = $('#vaMsg'); if (!e) return; if (e.textContent !== t) e.textContent = t; e.className = 'vid-msg' + (t ? ' on' : '') + (k ? ' ' + k : ''); }
 function vaGauge(mz) { const g = $('#vaGauge'); if (!g || !VA.F) return; const T = VA.E ? VA.E.T : { haut: (VA.cal || VA.F.seuils).haut || VA.F.seuils.haut, basCible: (VA.cal || {}).basCible || VA.F.seuils.basCible, basValide: (VA.cal || {}).basValide || VA.F.seuils.basValide };
   const p = mz && mz.ok ? vaClamp((T.haut - mz.m) / (T.haut - T.basCible), 0, 1.1) : 0, v = vaClamp((T.haut - T.basValide) / (T.haut - T.basCible), 0, 1);
   g.firstChild.style.height = Math.round(Math.min(1, p) * 100) + '%'; g.firstChild.className = p >= v ? 'ok' : ''; g.lastChild.style.bottom = Math.round(v * 100) + '%'; }
-function vaCountUi() { const e = $('#vaCount'); if (!e || !VA.E) return; const R = VA.E.reps, v = R.filter(r => r.valid).length; e.innerHTML = `<b>${R.length}</b><small>${v} validée${v > 1 ? 's' : ''}${R.length - v ? ` · ${R.length - v} à revoir` : ''}</small>`; }
+// couleur de tout l'écran : vert = bonne rép., orange = à améliorer, rouge = ratée ; bleu = en attente ; gris = hors cadre
+const VA_HALO = { bien: '#22c55e', moyen: '#f59e0b', mauvais: '#ef4444', attente: '#38bdf8', go: '#38bdf8', cadre: '#94a3b8', perdu: '#ef4444', suivi: 'rgba(255,255,255,.25)' };
+function vaHalo(k, ms) {
+  const e = $('#vaHalo'); if (!e || !VA) return; clearTimeout(VA.haloT); e.style.setProperty('--hc', VA_HALO[k] || VA_HALO.suivi); e.className = 'vid-halo on ' + k;
+  if (ms) VA.haloT = setTimeout(() => { if (e) e.className = 'vid-halo on suivi'; e.style.setProperty('--hc', VA_HALO.suivi); }, ms);
+}
+function vaDotsUi() { const e = $('#vaDots'); if (!e || !VA.E) return; e.innerHTML = VA.E.reps.slice(-15).map(r => `<i style="background:${VA_HALO[r.q || (r.valid ? 'bien' : 'mauvais')]}"></i>`).join(''); }
+function vaCountUi() { const e = $('#vaCount'); if (!e || !VA.E) return; const R = VA.E.reps, v = R.filter(r => r.valid).length, b = R.filter(r => r.q === 'bien').length; e.innerHTML = `<b>${v}</b><small>${b} parfaite${b > 1 ? 's' : ''}${R.length - v ? ` · ${R.length - v} non comptée${R.length - v > 1 ? 's' : ''}` : ''}</small>`; vaDotsUi(); }
 function vaCue(c, silent) {
-  const e = $('#vaCue'); if (!e) return; e.textContent = c.txt; e.className = 'vid-cue on' + (c.k === 'bien' ? ' good' : ''); clearTimeout(VA.cueT); VA.cueT = setTimeout(() => { if (e) e.className = 'vid-cue'; }, 2600);
+  const e = $('#vaCue'); if (!e) return; const q = c.q || (c.k === 'bien' ? 'bien' : 'moyen');
+  e.innerHTML = c.court ? `<b>${esc(c.court)}</b><small>${esc(c.txt)}</small>` : esc(c.txt); e.className = 'vid-cue on ' + q; e.style.setProperty('--hc', VA_HALO[q] || VA_HALO.moyen); clearTimeout(VA.cueT); VA.cueT = setTimeout(() => { if (e) e.className = 'vid-cue'; }, 2600);
   if (!silent) vaSay(c.voix);
 }
 
@@ -13564,7 +13637,7 @@ function vaCalSkip() { if (!VA) return; VA.calSkipped = true; VA.cal = null; vaG
 
 // ---------- direct : série en cours ----------
 function vaGo() {
-  if (!VA) return; VA.step = 'direct'; VA.E = vaEngine(VA.F, VA.cal); VA.C = vaCoach(VA.F); VA.paused = false; VA.tl = []; VA.setT0 = Date.now(); VA.CK = vaChecks4(VA.F); VA.scl = []; VA.kp = []; VA.pxm = null; VA.vNow = null; VA.lastAct = 0; VA.endMsg = 0; VA.cd = null;
+  if (!VA) return; VA.step = 'direct'; VA.E = vaEngine(VA.F, VA.cal); VA.C = vaCoach(VA.F); VA.paused = false; VA.tl = []; VA.setT0 = Date.now(); VA.CK = vaChecks4(VA.F); VA.scl = []; VA.kp = []; VA.pxm = null; VA.vNow = null; VA.lastAct = 0; VA.endMsg = 0; VA.cd = null; VA.armed = false; setTimeout(() => vaHalo('suivi'), 50);
   vaMsg(VA.F.depart || 'Debout, prêt : c’est parti', ''); vaCountUi(); vaBar();
   if (S.vaRec !== false && window.MediaRecorder && VA.stream) {
     const mt = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m));
@@ -13590,7 +13663,7 @@ async function vaEndSet() {
   const blob = await new Promise(res => { if (!VA.rec || VA.rec.state === 'inactive') return res(null); VA.rec.onstop = () => res(VA.chunks.length ? new Blob(VA.chunks, { type: VA.rec.mimeType || 'video/mp4' }) : null); try { VA.rec.stop(); } catch (e) { res(null); } });
   vaStopStream(); if (typeof awakeOff === 'function') awakeOff();
   const det = vaDetail(F, reps, VA.cal, VA.fk); if (det) det.reps.forEach(x => { x.t0 = Math.round(x.t0 - (VA.recT0 || x.t0)); });
-  const ser = { det, fk: VA.fk, reps: reps.map(r => ({ t0: Math.round(r.t0 - (VA.recT0 || r.t0)), tMin: Math.round(r.tMin - (VA.recT0 || r.t0)), t1: Math.round(r.t1 - (VA.recT0 || r.t0)), d1: r.d1, d2: r.d2, top: r.top, tilt: r.tilt, sym: r.sym, sag: r.sag, heel: r.heel, vm: r.vm ?? null, vx: r.vx ?? null, valid: r.valid, f: r.f, score: r.score, min: r.min })), sum, n: sum.valid, dur: Math.round((Date.now() - VA.setT0) / 1000) };
+  const ser = { det, fk: VA.fk, reps: reps.map(r => ({ t0: Math.round(r.t0 - (VA.recT0 || r.t0)), tMin: Math.round(r.tMin - (VA.recT0 || r.t0)), t1: Math.round(r.t1 - (VA.recT0 || r.t0)), d1: r.d1, d2: r.d2, top: r.top, tilt: r.tilt, sym: r.sym, sag: r.sag, heel: r.heel, vm: r.vm ?? null, vx: r.vx ?? null, valid: r.valid, q: r.q, f: r.f, score: r.score, min: r.min })), sum, n: sum.valid, dur: Math.round((Date.now() - VA.setT0) / 1000) };
   ser.pxm = VA.pxm || null; ser.W = VA.video ? VA.video.videoWidth : 0; ser.H = VA.video ? VA.video.videoHeight : 0; const V = reps.map(r => r.vm).filter(Boolean); ser.vm = V.length ? Math.round(V.reduce((a, b) => a + b, 0) / V.length * 100) / 100 : null;
   if (blob && reps.length) ser.vid = await vaSaveVideo(blob, ser, VA.tl);
   VA.series.push(ser); VA.step = 'bilan'; VA.rec = null; VA.recT0 = 0; vaRender();
@@ -13602,7 +13675,8 @@ function vaBilanHtml() {
   const why = Object.keys(B.fautes || {}).filter(k => k !== 'amplitude');
   d.innerHTML = `<div class="vid-h"><span style="width:40px"></span><b>Bilan de la série ${VA.series.length}</b><span style="width:40px"></span></div><div class="vid-b">
     ${B.n ? `<div class="vid-sum"><div><b>${B.n}</b><small>répétition${B.n > 1 ? 's' : ''} comptée${B.n > 1 ? 's' : ''}</small></div><div><b>${B.valid}</b><small>validée${B.valid > 1 ? 's' : ''}</small></div><div><b>${B.score}</b><small>score /100</small></div></div>
-    ${B.nonValid ? `<p class="small" style="margin:8px 2px">${B.nonValid} non validée${B.nonValid > 1 ? 's' : ''} : amplitude insuffisante.</p>` : ''}
+    ${B.qn ? `<div class="vid-q"><span style="--hc:${VA_HALO.bien}"><b>${B.qn.bien}</b>parfaite${B.qn.bien > 1 ? 's' : ''}</span><span style="--hc:${VA_HALO.moyen}"><b>${B.qn.moyen}</b>à améliorer</span><span style="--hc:${VA_HALO.mauvais}"><b>${B.qn.mauvais}</b>ratée${B.qn.mauvais > 1 ? 's' : ''}</span></div>` : ''}
+    ${B.nonValid ? `<p class="small" style="margin:8px 2px">${B.nonValid} non comptée${B.nonValid > 1 ? 's' : ''} : amplitude insuffisante.</p>` : ''}
     <div class="card" style="border-color:#2dd4bf55"><b>➜ Priorité pour la prochaine série</b><p class="small" style="margin:4px 0 0;line-height:1.5">${esc(B.prochaine)}</p></div>
     ${vaDetailHtml(ser.det && Object.assign(ser.det, { fk: ser.fk }), ser.vid)}
     ${B.calibre ? '' : `<p class="mu tiny" style="margin:6px 2px">Sans calibration : seuils prudents par défaut.</p>`}`
@@ -13803,6 +13877,8 @@ function vaSettingsHtml() {
     <label class="row tgl"><span style="flex:1">Conseils à la voix</span><input type="checkbox" ${S.vaVoice !== false ? 'checked' : ''} onchange="S.vaVoice=this.checked;save()"></label>
     <label class="row tgl"><span style="flex:1">La voix compte mes répétitions</span><input type="checkbox" ${S.vaCount !== false ? 'checked' : ''} onchange="S.vaCount=this.checked;save()"></label>
     <label class="row tgl"><span style="flex:1">Départ et fin automatiques <small class="mu">(3-2-1 quand tu es en place, fin après 8 s sans bouger)</small></span><input type="checkbox" ${S.vaAuto !== false ? 'checked' : ''} onchange="S.vaAuto=this.checked;save()"></label>
+    <div class="row" style="justify-content:space-between;margin:8px 0"><span class="small" style="flex:1">Suivi du corps</span><div class="chips"><button class="chip ${S.vaModel !== 'rapide' ? 'on' : ''}" onclick="S.vaModel='precis';save();render()">Précis</button><button class="chip ${S.vaModel === 'rapide' ? 'on' : ''}" onclick="S.vaModel='rapide';save();render()">Rapide</button></div></div>
+    <div class="mu tiny" style="margin:-4px 0 6px">« Précis » suit mieux le corps ; « Rapide » pour les téléphones anciens.</div>
     <label class="row tgl"><span style="flex:1">Afficher le squelette</span><input type="checkbox" ${S.vaSkel !== false ? 'checked' : ''} onchange="S.vaSkel=this.checked;save()"></label>
     <label class="row tgl"><span style="flex:1">Garder la vidéo de la série <small class="mu">(sur ton téléphone, pour la revoir)</small></span><input type="checkbox" ${S.vaRec !== false ? 'checked' : ''} onchange="S.vaRec=this.checked;save()"></label>
     <div class="grid2" style="margin-top:6px"><button class="btn sm" onclick="vaVideos()">Mes séries filmées</button><button class="btn sm" onclick="S.vaCal={};save();toast('Calibrations effacées : elles se referont à la prochaine série')">Refaire les calibrations</button></div>

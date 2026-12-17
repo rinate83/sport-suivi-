@@ -2,8 +2,10 @@
    Le moteur de pose (MediaPipe 0.10.35, Apache 2.0) est auto-hébergé dans /mp/ et téléchargé seulement à la première utilisation.
    La vidéo de la série est enregistrée SUR LE TÉLÉPHONE (IndexedDB) pour la revoir avec le squelette ; jamais envoyée. */
 
-const VA_MP = 'mp/0.10.35/', VA_MODEL = 'mp/pose_landmarker_lite.task';
-const VA_FILES = [[VA_MP + 'vision_wasm_internal.wasm', 11153617], [VA_MODEL, 5777746], [VA_MP + 'vision_wasm_internal.js', 322044], [VA_MP + 'vision_bundle.mjs', 136993]];
+const VA_MP = 'mp/0.10.35/', VA_MODELS = { precis: ['mp/pose_landmarker_full.task', 9398198], rapide: ['mp/pose_landmarker_lite.task', 5777746] };
+// v17.5 : modèle « précis » par défaut (suivi du corps plus juste), « rapide » pour les téléphones anciens
+const vaModel = () => VA_MODELS[S.vaModel === 'rapide' ? 'rapide' : 'precis'];
+const vaFiles = () => [[VA_MP + 'vision_wasm_internal.wasm', 11153617], vaModel(), [VA_MP + 'vision_wasm_internal.js', 322044], [VA_MP + 'vision_bundle.mjs', 136993]];
 const VA_KEEP = 12; // vidéos d'analyse gardées sur le téléphone (les plus anciennes s'effacent)
 let VA = null, VA_PL = null, VA_LIB = null;
 
@@ -26,7 +28,7 @@ function vaRender() {
       <div class="card"><b>Tout reste sur ton téléphone</b><ul class="small" style="margin:6px 0 0 18px;line-height:1.55;padding:0">
         <li>L’analyse se fait sur le téléphone : aucune image, aucune vidéo, aucun point du corps n’est envoyé.</li>
         <li>La vidéo de ta série est gardée <b>sur ton téléphone</b> pour que tu puisses la revoir avec le squelette (les ${VA_KEEP} dernières). Tu peux la supprimer, ou couper l’enregistrement dans Profil.</li>
-        <li>La première fois, Bogatyr télécharge le moteur d’analyse (environ 17 Mo). Ensuite, ça marche hors ligne.</li></ul></div>
+        <li>La première fois, Bogatyr télécharge le moteur d’analyse (environ 21 Mo). Ensuite, ça marche hors ligne.</li></ul></div>
       <div class="card"><b>À savoir</b><p class="mu small" style="margin:6px 0 0;line-height:1.5">C’est une aide au mouvement, pas un avis médical : les angles mesurés par la caméra sont approximatifs. Si tu as mal, arrête la série. Fonction en <b>bêta</b> : le comptage est encore en cours de validation.</p></div>
       <button class="btn pri w big" onclick="S.vaInfo=1;save();if(VA.after)vaPick(VA.after);else{VA.step='choix';vaRender()}">J’ai compris</button></div>`;
     return;
@@ -57,7 +59,9 @@ function vaRender() {
       <div class="vid-top"><button class="btn sm vid-op" onclick="vaAskQuit()" aria-label="Abandonner">${ic('x')}</button><div class="vid-msg" id="vaMsg" role="status" aria-live="polite"></div></div>
       <div class="vid-hud" id="vaHud" aria-hidden="true"></div>
       <div class="vid-gauge" id="vaGauge" aria-hidden="true"><b></b><i></i></div>
+      <div class="vid-halo" id="vaHalo" aria-hidden="true"></div>
       <div class="vid-count" id="vaCount" aria-live="polite"></div>
+      <div class="vid-dots" id="vaDots" aria-hidden="true"></div>
       <div class="vid-cue" id="vaCue" role="status" aria-live="assertive"></div>
       <div class="vid-bar" id="vaBar"></div>`;
   }
@@ -65,7 +69,7 @@ function vaRender() {
 }
 function vaBar() {
   const b = $('#vaBar'); if (!b || !VA) return; const s = VA.step;
-  if (s === 'cadrage') b.innerHTML = `<button class="btn vid-op" onclick="VA.step='choix';vaStopAll();vaRender()">Retour</button><button class="btn pri" id="vaGo" ${VA.frameOk ? '' : 'disabled aria-disabled="true"'} onclick="vaStartSet()">Démarrer</button>${VA.force ? `<button class="btn ghost vid-op w" style="grid-column:1/-1" onclick="vaStartSet(true)">Démarrer quand même</button>` : ''}`;
+  if (s === 'cadrage') b.innerHTML = `<button class="btn vid-op" onclick="VA.step='choix';vaStopAll();vaRender()">Retour</button><button class="btn pri" id="vaGo" onclick="vaArm()">${VA.armed ? '⏳ En attente…' : 'Démarrer'}</button>${VA.force && !VA.frameOk ? `<button class="btn ghost vid-op w" style="grid-column:1/-1" onclick="vaStartSet(true)">Démarrer sans attendre le cadrage</button>` : ''}`;
   else if (s === 'calib') b.innerHTML = `<button class="btn vid-op" onclick="vaCalSkip()">Passer la calibration</button><span></span>`;
   else if (s === 'direct') b.innerHTML = `<button class="btn vid-op" onclick="vaPause()">${VA.paused ? '▶ Reprendre' : '⏸ Pause'}</button><button class="btn pri" onclick="vaEndSet()">Terminer la série</button>`;
 }
@@ -77,22 +81,22 @@ async function vaPick(fk) {
   if (z && F.zones[z].variante && F.zones[z].variante !== fk && Z[z] >= 3 && !(await ask(`${ZONES[z] || z} : zone à protéger\n\nLa variante « ${VA_FICHES[F.zones[z].variante].nom} » est plus douce. Continuer quand même avec « ${F.nom} » ?`, { ok: 'Continuer', no: 'Choisir la variante' }))) return vaPick(F.zones[z].variante);
   if (!VA) return; VA.step = 'charge'; VA.prog = 0; vaRender();
   try { await vaLoad(p => { if (!VA) return; VA.prog = p; const e = $('#vaProg'), t = $('#vaProgT'); if (e) e.style.width = Math.round(p * 100) + '%'; if (t) t.textContent = Math.round(p * 100) + ' %'; }); }
-  catch (e) { if (!VA) return; VA.err = navigator.onLine === false ? { t: 'Pas de connexion', d: 'La première fois, il faut Internet pour télécharger le moteur d’analyse (environ 17 Mo). Ensuite, ça marche hors ligne.', retry: `vaPick('${fk}')` } : { t: 'Le moteur d’analyse n’a pas pu démarrer', d: 'Ton téléphone n’a pas réussi à le charger (' + String(e && e.message || e).slice(0, 80) + '). Réessaie, ou note ta série à la main.', retry: `vaPick('${fk}')` }; VA.step = 'erreur'; return vaRender(); }
+  catch (e) { if (!VA) return; VA.err = navigator.onLine === false ? { t: 'Pas de connexion', d: 'La première fois, il faut Internet pour télécharger le moteur d’analyse (environ 21 Mo). Ensuite, ça marche hors ligne.', retry: `vaPick('${fk}')` } : { t: 'Le moteur d’analyse n’a pas pu démarrer', d: 'Ton téléphone n’a pas réussi à le charger (' + String(e && e.message || e).slice(0, 80) + '). Réessaie, ou note ta série à la main.', retry: `vaPick('${fk}')` }; VA.step = 'erreur'; return vaRender(); }
   if (!VA) return; VA.step = 'cadrage'; vaRender(); vaCamera();
 }
 // téléchargement avec progression (remplit le cache hors ligne), puis démarrage du modèle sur le téléphone
 async function vaLoad(prog) {
-  if (VA_PL) return VA_PL;
-  const tot = VA_FILES.reduce((a, f) => a + f[1], 0); let got = 0;
-  for (const [u, sz] of VA_FILES) {
+  const M = vaModel()[0]; if (VA_PL && VA_PL.m === M) return VA_PL; if (VA_PL) { try { VA_PL.close(); } catch (e) {} VA_PL = null; }
+  const FL = vaFiles(), tot = FL.reduce((a, f) => a + f[1], 0); let got = 0;
+  for (const [u, sz] of FL) {
     const r = await fetch(u, { cache: 'force-cache' }); if (!r.ok) throw new Error('fichier ' + u.split('/').pop() + ' introuvable');
     if (r.body && r.body.getReader) { const rd = r.body.getReader(); let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; n += value.length; prog(Math.min(.97, (got + n) / tot)); } got += sz; } else { await r.arrayBuffer(); got += sz; prog(got / tot); }
   }
   VA_LIB = VA_LIB || await import(new URL(VA_MP + 'vision_bundle.mjs', location.href).href);
   const fs = await VA_LIB.FilesetResolver.forVisionTasks(new URL(VA_MP.replace(/\/$/, ''), location.href).href);
-  const mk = del => VA_LIB.PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: new URL(VA_MODEL, location.href).href, delegate: del }, runningMode: 'VIDEO', numPoses: 2, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5 });
+  const mk = del => VA_LIB.PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: new URL(M, location.href).href, delegate: del }, runningMode: 'VIDEO', numPoses: 2, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5 });
   try { VA_PL = await mk('GPU'); } catch (e) { VA_PL = await mk('CPU'); }
-  prog(1); return VA_PL;
+  VA_PL.m = M; prog(1); return VA_PL;
 }
 async function vaCamera() {
   const v = $('#vaV'); if (!v || !VA) return;
@@ -126,7 +130,7 @@ function vaLoop() {
   if (++VA.n % VA.every) return; // appareil lent : on analyse une image sur deux, l'affichage reste fluide
   const t = performance.now(); let r; try { r = VA_PL.detectForVideo(v, t); } catch (e) { return; }
   const ms = performance.now() - t; VA.dms = VA.dms * .9 + ms * .1; VA.every = VA.dms > 55 ? 3 : VA.dms > 34 ? 2 : 1;
-  if (VA.dms > 180 && !VA.slowWarn && VA.n > 60) { VA.slowWarn = 1; toast('Ton téléphone analyse lentement : fais tes répétitions calmement, le comptage sera plus fiable', 4500); }
+  if (VA.dms > (S.vaModel === 'rapide' ? 180 : 90) && !VA.slowWarn && VA.n > 60) { VA.slowWarn = 1; toast(S.vaModel === 'rapide' ? 'Ton téléphone analyse lentement : fais tes répétitions calmement, le comptage sera plus fiable' : 'Ton téléphone analyse lentement : passe en mode « rapide » dans Profil › Analyse vidéo', 5000); }
   vaOnPose(r, t, v.videoWidth, v.videoHeight);
 }
 function vaPick1(r, W, H) { // plusieurs personnes : on suit la plus grande, et on prévient
@@ -140,20 +144,20 @@ function vaOnPose(r, t, W, H) {
   const chk = vaChecks(lm2, W, H, pk.multi), mz = lm2 && chk.ok ? vaMeasure(F, lm2, lm3) : { ok: false };
   vaDraw(lm2, W, H, chk.ok);
   if (VA.rec && VA.recT0 && lm2) vaKeep(t - VA.recT0, lm2, W, H, mz);
-  if (VA.step === 'cadrage') { const ok = chk.ok && mz.ok; if (ok && !VA.frameOkSince) VA.frameOkSince = t; if (!ok) VA.frameOkSince = 0; const was = VA.frameOk; VA.frameOk = ok && t - VA.frameOkSince > 900; vaMsg(chk.ok ? (mz.ok ? (VA.frameOk ? (S.vaAuto !== false ? '✓ Cadrage bon : ne bouge plus, départ automatique' : '✓ Cadrage bon : touche Démarrer') : 'Ne bouge plus…') : VA.F.consigne) : chk.msg, VA.frameOk ? 'ok' : ''); if (was !== VA.frameOk) vaBar(); vaGauge(mz); if (S.vaAuto !== false) vaAutoCd(VA.frameOk, t); return; }
+  if (VA.step === 'cadrage') { const ok = chk.ok && mz.ok; if (ok && !VA.frameOkSince) VA.frameOkSince = t; if (!ok) VA.frameOkSince = 0; const was = VA.frameOk; VA.frameOk = ok && t - VA.frameOkSince > 900; vaMsg(chk.ok ? (mz.ok ? (VA.frameOk ? (S.vaAuto !== false ? '✓ Cadrage bon : ne bouge plus, départ automatique' : '✓ Cadrage bon : touche Démarrer') : 'Ne bouge plus…') : VA.F.consigne) : chk.msg, VA.frameOk ? 'ok' : ''); if (was !== VA.frameOk) vaBar(); vaGauge(mz); if (S.vaAuto !== false || VA.armed) vaAutoCd(VA.frameOk, t); if (!VA.frameOk) vaHalo(VA.armed ? 'attente' : 'cadre'); return; }
   if (VA.step === 'calib') return vaCalStep(mz, t, chk);
   if (VA.step !== 'direct') return;
   if (chk.ok) vaTrack(lm2, t);
   const ev = VA.E.step(chk.ok ? mz : { ok: false }, t); vaGauge(mz); vaHud(mz, t);
   if (VA.E.phase === 'descente' || VA.E.phase === 'montee' || !VA.lastAct) { VA.lastAct = t; if (VA.endMsg) { VA.endMsg = 0; vaMsg(''); } }
   ev.forEach(e => {
-    if (e.k === 'perdu') { vaMsg('⏸ ' + (chk.msg || 'On ne te voit plus'), 'warn'); haptic(20); }
+    if (e.k === 'perdu') { vaMsg('⏸ ' + (chk.msg || 'On ne te voit plus'), 'warn'); vaHalo('perdu'); haptic(20); }
     else if (e.k === 'position') vaMsg('Mets-toi en position de pompe, de profil', 'warn');
-    else if (e.k === 'pret') vaMsg('');
+    else if (e.k === 'pret') { vaMsg(''); vaHalo('suivi'); }
     else if (e.k === 'rep') {
-      vaRepSpeed(e.r); vaCountUi(); const c = VA.C.onRep(e.r), nv = VA.E.reps.filter(r => r.valid).length; if (c) vaCue(c, true); haptic(e.r.valid ? 12 : [10, 60, 10]);
+      vaRepSpeed(e.r); vaCountUi(); const c = VA.C.onRep(e.r), nv = VA.E.reps.filter(r => r.valid).length; vaHalo(e.r.q || (e.r.valid ? 'bien' : 'mauvais'), 2200); if (c) vaCue(c, true); haptic(e.r.valid ? 12 : [10, 60, 10]);
       // la voix compte les répétitions validées, et ajoute le conseil s'il y en a un
-      vaSay(S.vaCount !== false ? (e.r.valid ? String(nv) + (c && c.voix ? '. ' + c.voix : '') : (c && c.voix) || 'Pas validée.') : c && c.voix);
+      vaSay(S.vaCount !== false ? (e.r.valid ? String(nv) + (c && c.voix ? '. ' + c.voix : '') : (c && c.voix) || 'Pas comptée.') : c && c.voix);
     }
   });
   // fin automatique : plus de mouvement pendant 8 s après au moins une répétition
@@ -224,21 +228,32 @@ function vaRepSpeed(r) {
 }
 // voix
 function vaSay(t) { if (S.vaVoice === false || !t || !window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = 1.1; const v = speechSynthesis.getVoices().find(x => /^fr/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {} }
-function vaBig(t) { const e = $('#vaCount'); if (!e) return; e.innerHTML = t === '' ? '' : `<b>${t}</b><small>départ automatique</small>`; }
+function vaBig(t) { const e = $('#vaCount'); if (!e) return; e.innerHTML = t === '' ? '' : `<b>${t}</b><small>prêt ?</small>`; if (t !== '') vaHalo('go'); }
 // départ automatique : cadrage bon et immobile → 3, 2, 1
+// « Démarrer » quand tu n'es pas encore devant la caméra : la série attend que tu sois en place, puis 3, 2, 1
+function vaArm() { if (!VA) return; if (VA.frameOk) { VA.armed = false; return vaStartSet(); } VA.armed = true; vaSay('Place-toi devant la caméra. Je démarre dès que je te vois en entier.'); vaBar(); vaHalo('attente');
+  const e = $('#vaCue'); if (e) { clearTimeout(VA.cueT); e.innerHTML = '<b>PLACE-TOI</b><small>Je démarre dès que je te vois en entier</small>'; e.className = 'vid-cue on attente'; e.style.setProperty('--hc', VA_HALO.attente); } }
 function vaAutoCd(ok, t) {
   if (!ok) { if (VA.cd) { VA.cd = null; vaBig(''); } return; }
-  if (!VA.cd) VA.cd = { t0: t, said: 4 };
+  if (!VA.cd) { VA.cd = { t0: t, said: 4 }; const e = $('#vaCue'); if (e && VA.armed) e.className = 'vid-cue'; }
   const left = 3 - Math.floor((t - VA.cd.t0) / 1000);
-  if (left !== VA.cd.said) { VA.cd.said = left; if (left > 0) { vaBig(left); vaSay(String(left)); haptic(10); } else { VA.cd = null; vaBig(''); vaStartSet(true); } }
+  if (left !== VA.cd.said) { VA.cd.said = left; if (left > 0) { vaBig(left); vaSay(String(left)); haptic(10); } else { VA.cd = null; VA.armed = false; vaBig(''); vaStartSet(true); } }
 }
 function vaMsg(t, k) { const e = $('#vaMsg'); if (!e) return; if (e.textContent !== t) e.textContent = t; e.className = 'vid-msg' + (t ? ' on' : '') + (k ? ' ' + k : ''); }
 function vaGauge(mz) { const g = $('#vaGauge'); if (!g || !VA.F) return; const T = VA.E ? VA.E.T : { haut: (VA.cal || VA.F.seuils).haut || VA.F.seuils.haut, basCible: (VA.cal || {}).basCible || VA.F.seuils.basCible, basValide: (VA.cal || {}).basValide || VA.F.seuils.basValide };
   const p = mz && mz.ok ? vaClamp((T.haut - mz.m) / (T.haut - T.basCible), 0, 1.1) : 0, v = vaClamp((T.haut - T.basValide) / (T.haut - T.basCible), 0, 1);
   g.firstChild.style.height = Math.round(Math.min(1, p) * 100) + '%'; g.firstChild.className = p >= v ? 'ok' : ''; g.lastChild.style.bottom = Math.round(v * 100) + '%'; }
-function vaCountUi() { const e = $('#vaCount'); if (!e || !VA.E) return; const R = VA.E.reps, v = R.filter(r => r.valid).length; e.innerHTML = `<b>${R.length}</b><small>${v} validée${v > 1 ? 's' : ''}${R.length - v ? ` · ${R.length - v} à revoir` : ''}</small>`; }
+// couleur de tout l'écran : vert = bonne rép., orange = à améliorer, rouge = ratée ; bleu = en attente ; gris = hors cadre
+const VA_HALO = { bien: '#22c55e', moyen: '#f59e0b', mauvais: '#ef4444', attente: '#38bdf8', go: '#38bdf8', cadre: '#94a3b8', perdu: '#ef4444', suivi: 'rgba(255,255,255,.25)' };
+function vaHalo(k, ms) {
+  const e = $('#vaHalo'); if (!e || !VA) return; clearTimeout(VA.haloT); e.style.setProperty('--hc', VA_HALO[k] || VA_HALO.suivi); e.className = 'vid-halo on ' + k;
+  if (ms) VA.haloT = setTimeout(() => { if (e) e.className = 'vid-halo on suivi'; e.style.setProperty('--hc', VA_HALO.suivi); }, ms);
+}
+function vaDotsUi() { const e = $('#vaDots'); if (!e || !VA.E) return; e.innerHTML = VA.E.reps.slice(-15).map(r => `<i style="background:${VA_HALO[r.q || (r.valid ? 'bien' : 'mauvais')]}"></i>`).join(''); }
+function vaCountUi() { const e = $('#vaCount'); if (!e || !VA.E) return; const R = VA.E.reps, v = R.filter(r => r.valid).length, b = R.filter(r => r.q === 'bien').length; e.innerHTML = `<b>${v}</b><small>${b} parfaite${b > 1 ? 's' : ''}${R.length - v ? ` · ${R.length - v} non comptée${R.length - v > 1 ? 's' : ''}` : ''}</small>`; vaDotsUi(); }
 function vaCue(c, silent) {
-  const e = $('#vaCue'); if (!e) return; e.textContent = c.txt; e.className = 'vid-cue on' + (c.k === 'bien' ? ' good' : ''); clearTimeout(VA.cueT); VA.cueT = setTimeout(() => { if (e) e.className = 'vid-cue'; }, 2600);
+  const e = $('#vaCue'); if (!e) return; const q = c.q || (c.k === 'bien' ? 'bien' : 'moyen');
+  e.innerHTML = c.court ? `<b>${esc(c.court)}</b><small>${esc(c.txt)}</small>` : esc(c.txt); e.className = 'vid-cue on ' + q; e.style.setProperty('--hc', VA_HALO[q] || VA_HALO.moyen); clearTimeout(VA.cueT); VA.cueT = setTimeout(() => { if (e) e.className = 'vid-cue'; }, 2600);
   if (!silent) vaSay(c.voix);
 }
 
@@ -265,7 +280,7 @@ function vaCalSkip() { if (!VA) return; VA.calSkipped = true; VA.cal = null; vaG
 
 // ---------- direct : série en cours ----------
 function vaGo() {
-  if (!VA) return; VA.step = 'direct'; VA.E = vaEngine(VA.F, VA.cal); VA.C = vaCoach(VA.F); VA.paused = false; VA.tl = []; VA.setT0 = Date.now(); VA.CK = vaChecks4(VA.F); VA.scl = []; VA.kp = []; VA.pxm = null; VA.vNow = null; VA.lastAct = 0; VA.endMsg = 0; VA.cd = null;
+  if (!VA) return; VA.step = 'direct'; VA.E = vaEngine(VA.F, VA.cal); VA.C = vaCoach(VA.F); VA.paused = false; VA.tl = []; VA.setT0 = Date.now(); VA.CK = vaChecks4(VA.F); VA.scl = []; VA.kp = []; VA.pxm = null; VA.vNow = null; VA.lastAct = 0; VA.endMsg = 0; VA.cd = null; VA.armed = false; setTimeout(() => vaHalo('suivi'), 50);
   vaMsg(VA.F.depart || 'Debout, prêt : c’est parti', ''); vaCountUi(); vaBar();
   if (S.vaRec !== false && window.MediaRecorder && VA.stream) {
     const mt = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m));
@@ -291,7 +306,7 @@ async function vaEndSet() {
   const blob = await new Promise(res => { if (!VA.rec || VA.rec.state === 'inactive') return res(null); VA.rec.onstop = () => res(VA.chunks.length ? new Blob(VA.chunks, { type: VA.rec.mimeType || 'video/mp4' }) : null); try { VA.rec.stop(); } catch (e) { res(null); } });
   vaStopStream(); if (typeof awakeOff === 'function') awakeOff();
   const det = vaDetail(F, reps, VA.cal, VA.fk); if (det) det.reps.forEach(x => { x.t0 = Math.round(x.t0 - (VA.recT0 || x.t0)); });
-  const ser = { det, fk: VA.fk, reps: reps.map(r => ({ t0: Math.round(r.t0 - (VA.recT0 || r.t0)), tMin: Math.round(r.tMin - (VA.recT0 || r.t0)), t1: Math.round(r.t1 - (VA.recT0 || r.t0)), d1: r.d1, d2: r.d2, top: r.top, tilt: r.tilt, sym: r.sym, sag: r.sag, heel: r.heel, vm: r.vm ?? null, vx: r.vx ?? null, valid: r.valid, f: r.f, score: r.score, min: r.min })), sum, n: sum.valid, dur: Math.round((Date.now() - VA.setT0) / 1000) };
+  const ser = { det, fk: VA.fk, reps: reps.map(r => ({ t0: Math.round(r.t0 - (VA.recT0 || r.t0)), tMin: Math.round(r.tMin - (VA.recT0 || r.t0)), t1: Math.round(r.t1 - (VA.recT0 || r.t0)), d1: r.d1, d2: r.d2, top: r.top, tilt: r.tilt, sym: r.sym, sag: r.sag, heel: r.heel, vm: r.vm ?? null, vx: r.vx ?? null, valid: r.valid, q: r.q, f: r.f, score: r.score, min: r.min })), sum, n: sum.valid, dur: Math.round((Date.now() - VA.setT0) / 1000) };
   ser.pxm = VA.pxm || null; ser.W = VA.video ? VA.video.videoWidth : 0; ser.H = VA.video ? VA.video.videoHeight : 0; const V = reps.map(r => r.vm).filter(Boolean); ser.vm = V.length ? Math.round(V.reduce((a, b) => a + b, 0) / V.length * 100) / 100 : null;
   if (blob && reps.length) ser.vid = await vaSaveVideo(blob, ser, VA.tl);
   VA.series.push(ser); VA.step = 'bilan'; VA.rec = null; VA.recT0 = 0; vaRender();
@@ -303,7 +318,8 @@ function vaBilanHtml() {
   const why = Object.keys(B.fautes || {}).filter(k => k !== 'amplitude');
   d.innerHTML = `<div class="vid-h"><span style="width:40px"></span><b>Bilan de la série ${VA.series.length}</b><span style="width:40px"></span></div><div class="vid-b">
     ${B.n ? `<div class="vid-sum"><div><b>${B.n}</b><small>répétition${B.n > 1 ? 's' : ''} comptée${B.n > 1 ? 's' : ''}</small></div><div><b>${B.valid}</b><small>validée${B.valid > 1 ? 's' : ''}</small></div><div><b>${B.score}</b><small>score /100</small></div></div>
-    ${B.nonValid ? `<p class="small" style="margin:8px 2px">${B.nonValid} non validée${B.nonValid > 1 ? 's' : ''} : amplitude insuffisante.</p>` : ''}
+    ${B.qn ? `<div class="vid-q"><span style="--hc:${VA_HALO.bien}"><b>${B.qn.bien}</b>parfaite${B.qn.bien > 1 ? 's' : ''}</span><span style="--hc:${VA_HALO.moyen}"><b>${B.qn.moyen}</b>à améliorer</span><span style="--hc:${VA_HALO.mauvais}"><b>${B.qn.mauvais}</b>ratée${B.qn.mauvais > 1 ? 's' : ''}</span></div>` : ''}
+    ${B.nonValid ? `<p class="small" style="margin:8px 2px">${B.nonValid} non comptée${B.nonValid > 1 ? 's' : ''} : amplitude insuffisante.</p>` : ''}
     <div class="card" style="border-color:#2dd4bf55"><b>➜ Priorité pour la prochaine série</b><p class="small" style="margin:4px 0 0;line-height:1.5">${esc(B.prochaine)}</p></div>
     ${vaDetailHtml(ser.det && Object.assign(ser.det, { fk: ser.fk }), ser.vid)}
     ${B.calibre ? '' : `<p class="mu tiny" style="margin:6px 2px">Sans calibration : seuils prudents par défaut.</p>`}`
@@ -504,6 +520,8 @@ function vaSettingsHtml() {
     <label class="row tgl"><span style="flex:1">Conseils à la voix</span><input type="checkbox" ${S.vaVoice !== false ? 'checked' : ''} onchange="S.vaVoice=this.checked;save()"></label>
     <label class="row tgl"><span style="flex:1">La voix compte mes répétitions</span><input type="checkbox" ${S.vaCount !== false ? 'checked' : ''} onchange="S.vaCount=this.checked;save()"></label>
     <label class="row tgl"><span style="flex:1">Départ et fin automatiques <small class="mu">(3-2-1 quand tu es en place, fin après 8 s sans bouger)</small></span><input type="checkbox" ${S.vaAuto !== false ? 'checked' : ''} onchange="S.vaAuto=this.checked;save()"></label>
+    <div class="row" style="justify-content:space-between;margin:8px 0"><span class="small" style="flex:1">Suivi du corps</span><div class="chips"><button class="chip ${S.vaModel !== 'rapide' ? 'on' : ''}" onclick="S.vaModel='precis';save();render()">Précis</button><button class="chip ${S.vaModel === 'rapide' ? 'on' : ''}" onclick="S.vaModel='rapide';save();render()">Rapide</button></div></div>
+    <div class="mu tiny" style="margin:-4px 0 6px">« Précis » suit mieux le corps ; « Rapide » pour les téléphones anciens.</div>
     <label class="row tgl"><span style="flex:1">Afficher le squelette</span><input type="checkbox" ${S.vaSkel !== false ? 'checked' : ''} onchange="S.vaSkel=this.checked;save()"></label>
     <label class="row tgl"><span style="flex:1">Garder la vidéo de la série <small class="mu">(sur ton téléphone, pour la revoir)</small></span><input type="checkbox" ${S.vaRec !== false ? 'checked' : ''} onchange="S.vaRec=this.checked;save()"></label>
     <div class="grid2" style="margin-top:6px"><button class="btn sm" onclick="vaVideos()">Mes séries filmées</button><button class="btn sm" onclick="S.vaCal={};save();toast('Calibrations effacées : elles se referont à la prochaine série')">Refaire les calibrations</button></div>
