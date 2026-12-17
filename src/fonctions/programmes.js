@@ -56,7 +56,7 @@ function recordsHtml(mv) {
 }
 function slot(k, used) { const c = (SLOTS[k] || []).map(mvById).filter(m => m && matOk(m) && !used.includes(m.id)); return c[0] ? c[0].id : null; }
 function buildCustomProg() {
-  const P = S.profile, t = S.tests.at(-1), lvl = t ? t.level : 1, days = clamp(+P.jours || 3, 1, 7), O = RX_OBJ[P.obj] || RX_OBJ.forme;
+  const P = S.profile, t = S.tests.at(-1), lvl = userLvl(), days = clamp(+P.jours || 3, 1, 7), O = RX_OBJ[P.obj] || RX_OBJ.forme;
   const sem = lvl === 1 ? 8 : lvl === 2 ? 10 : 12;
   const splits = days <= 3 ? [['Corps entier A', ['squat', 'push', 'row', 'ham', 'core']], ['Corps entier B', ['hinge', 'pushv', 'pull', 'legs2', 'core']], ['Corps entier C', ['legs2', 'push', 'pull', 'shoulder', 'arms']]].slice(0, days)
     : days === 4 ? [['Haut du corps A', ['push', 'row', 'pushv', 'arms', 'tri']], ['Bas du corps A', ['squat', 'ham', 'legs2', 'calf', 'core']], ['Haut du corps B', ['pull', 'push', 'shoulder', 'tri', 'arms']], ['Bas du corps B', ['hinge', 'legs2', 'squat', 'calf', 'core']]]
@@ -510,7 +510,7 @@ function volHtml(sessions, lvl) {
 }
 function pbOpen() {
   const P = S.profile, t = S.tests.at(-1), kn = ['squat', 'dc', 'sdt', 'dm'].reduce((o, mv) => { const b = bestE1(mv); if (b) o[mv] = Math.round(b); return o; }, {});
-  PBQ = (S.pb && S.pb.A) ? JSON.parse(JSON.stringify(S.pb.A)) : { obj: ['muscle', 'force'].includes(P.obj) ? P.obj : P.obj === 'poids' ? 'seche' : 'muscle', lvl: t ? Math.min(4, t.level) : 2, rm: kn,
+  PBQ = (S.pb && S.pb.A) ? JSON.parse(JSON.stringify(S.pb.A)) : { obj: ['muscle', 'force'].includes(P.obj) ? P.obj : P.obj === 'poids' ? 'seche' : 'muscle', lvl: userLvl(), rm: kn,
     days: [0, 1, 3, 4].slice(0, clamp(+P.jours || 4, 2, 6)).concat([2, 5].slice(0, Math.max(0, (+P.jours || 4) - 4))), sportk: '', min: +P.min || 60, split: 'auto', prio: [], fav: [], avoid: [], sport: { k: '', days: [] }, weeks: 12, style: 'wave', mat: (P.mat || ['aucun']).slice(), inj: Object.entries(healthZones()).filter(([z, l]) => l >= 2 && PB_INJ[z]).map(([z]) => z) };
   PBQ.sportk = (PBQ.sport && PBQ.sport.k) || ''; PB_I = 0; pbDraw();
 }
@@ -613,7 +613,7 @@ function progAdapt(s, p) {
   if (!s || !s.items || !p) return s;
   const sw = (S.swaps || {})[p.id]; if (sw) s.items = s.items.map(it => sw[it.mv] && mvById(sw[it.mv]) ? { ...it, mv: sw[it.mv], n: undefined } : it);
   if (p.id === 'pb' || p.reh || s.sport !== 'muscu' || !Array.isArray(s.items) || s.items.some(it => Array.isArray(it.sets))) return s;
-  const lvl = (S.pb && S.pb.A && S.pb.A.lvl) || ((S.tests.at(-1) || {}).level) || 2, target = +S.profile.min || 0, its = s.items, notes = [];
+  const lvl = (S.pb && S.pb.A && S.pb.A.lvl) || userLvl(), target = +S.profile.min || 0, its = s.items, notes = [];
   const poly = it => { const m = mvById(it.mv); return m && isPoly(m); };
   // confirmé / avancé : une série de plus sur les mouvements de base (sans dépasser 5)
   if (lvl >= 3) its.forEach(it => { if (typeof it.sets === 'number' && !it.sec && poly(it) && it.sets < 5) { it.sets++; notes.push('+1 série (niveau)'); } });

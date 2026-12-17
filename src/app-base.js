@@ -40,7 +40,8 @@ const sessionsOf = sp => S.sessions.filter(x => !sp || x.sport === sp);
 const practiced = () => { const set = new Set([...(S.profile.sports || []), ...S.sessions.map(x => x.sport)]); return Object.keys(SPORTS).filter(k => set.has(k)); };
 const distKm = x => !x.dist ? 0 : (SPORTS[x.sport] && SPORTS[x.sport].dist === 'm' ? x.dist / 1000 : x.dist);
 const volKg = x => (x.items || []).reduce((a, it) => a + it.sets.filter(s => s.done && s.w !== 'E').reduce((b, s) => b + (+s.reps || 0) * (+s.kg || 0), 0), 0);
-const e1rm = (kg, r) => kg * (1 + r / 30);
+// 1RM estimé (Epley) : au-delà de 12 répétitions la formule surestime, on plafonne ; 1 répétition = la charge elle-même
+const e1rm = (kg, r) => +r <= 1 ? +kg : kg * (1 + Math.min(+r, 12) / 30);
 
 // ===================== NAVIGATION =====================
 let route = { v: 'home' }, calMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();

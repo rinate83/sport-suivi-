@@ -56,9 +56,29 @@ function bwMax(mv) {
   if (/dips/i.test(m.n || '')) return Math.max(3, maxFor('pompe') * .5);
   return 0;
 }
+// ===================== v17.7 : une seule source pour le niveau et le 1RM =====================
+// niveau 1 à 4 : le dernier test de capacités (s'il a moins de 8 mois), sinon le niveau déclaré ;
+// si tu as changé de niveau après ton test (« Tu as progressé »), c'est le plus haut des deux qui compte
+const START_LVL = { debut: 1, peu: 1, regulier: 2, athlete: 3 };
+function userLvl() {
+  const t = (S.tests || []).at(-1), sl = START_LVL[(S.profile || {}).start] || 0, tl = t && t.level && daysSince(t.date) <= 240 ? t.level : 0;
+  const up = (S.lvlLog || []).at(-1), after = up && t && up.t > (Date.parse(t.date) || 0);
+  return Math.max(1, Math.min(4, tl ? (after ? Math.max(tl, sl) : tl) : sl || (t && t.level) || 1));
+}
+// exercice qui se fait sans charge (poids du corps, tapis, élastique…)
+function noKgOf(m) { return !m || /^aucun|tapis|mur|chaise|barre fixe|barres parallèles|élastique|mini-bande|sol\b/i.test(m.mat || ''); }
+// 1RM estimé : ton historique (séries de 12 rép. max, 5 derniers mois, test de force) ; sinon une estimation selon ton poids, ton niveau et ton sexe
+function estE1(mv) {
+  const b = typeof bestE1 === 'function' ? bestE1(mv) : 0; if (b) return { e1: b, src: 'hist' };
+  const m = mvById(mv), bw = bodyKg(); if (!m || !RM_BW[mv] || !bw) return { e1: 0, src: '' };
+  const lvl = userLvl(), up = (m.pk || []).some(k => ['pecs', 'epaules', 'biceps', 'triceps', 'dorsaux', 'milieudos'].includes(k)), fem = (S.profile || {}).sexe === 'f';
+  return { e1: bw * RM_BW[mv][Math.min(lvl, 3) - 1] * (lvl >= 4 ? 1.2 : 1) * (fem ? (up ? .6 : .75) : 1), src: 'estim' };
+}
+// charge pour un nombre de répétitions en gardant « rir » répétitions en réserve (formule d'Epley inversée)
+function kgFor(mv, e1, reps, rir) { return e1 && reps ? Math.max(1, roundStep(mv, e1 / (1 + (reps + (rir ?? 2)) / 30))) : 0; }
 function prescribe(mv) {
   const m = mvById(mv); if (!m) return null;
-  const P = S.profile, t = S.tests.at(-1), lvl = t ? t.level : 1, O = RX_OBJ[P.obj] || RX_OBJ.forme, poly = isPoly(m), fem = P.sexe === 'f';
+  const P = S.profile, t = S.tests.at(-1), lvl = userLvl(), O = RX_OBJ[P.obj] || RX_OBJ.forme, poly = isPoly(m), fem = P.sexe === 'f';
   const timed = m.t || (/(\d+)\s*s\b/.test(m.dose || '') && !/rép|rep/.test(m.dose || '')), noKg = /^aucun|tapis|mur|chaise|barre fixe|barres parallèles|élastique|mini-bande|sol\b/i.test(m.mat || '');
   let sets = lvl >= 3 ? O.s[1] : lvl === 2 ? Math.round((O.s[0] + O.s[1]) / 2) : O.s[0], reps = poly ? O.r[0] + (lvl === 1 ? 2 : 0) : O.r[1] + 2, rest = poly ? O.rest : Math.max(45, Math.round(O.rest * .6 / 15) * 15), kg = '', src = '', sec = null;
   if (m.cat === 'etir') return { sets: 2, sec: 30, rest: 20, why: `2 × 30 s, sans forcer, repos 20 s : étirement en fin de séance.` };
@@ -72,11 +92,9 @@ function prescribe(mv) {
     if (mx) { const f = { force: .8, muscle: .7, forme: .6, poids: .6, endurance: .65, mobilite: .5 }[P.obj] || .6; reps = Math.max(1, Math.round(mx * f)); src = ` (${Math.round(f * 100)} % de ton maximum estimé : ${Math.round(mx)})`; }
     if (mx && mx < 3 && /trac/i.test(mv)) return { sets: 4, reps: 1, rest: 120, why: 'Maximum inférieur à 3 tractions : 4 × 1 traction (ou négatives de 5 s), repos 2 min. Le programme « Objectif tractions » est fait pour toi.' };
   } else {
-    // charge : d’abord ton historique, sinon une estimation selon le poids de corps et le niveau
-    let best = 0; S.sessions.forEach(s => (s.items || []).forEach(it => { if (it.mv === mv) it.sets.forEach(z => { if (z.done && +z.kg && +z.reps && z.w !== 'E') best = Math.max(best, e1rm(+z.kg, +z.reps)); }); })); if (typeof tmodE1 === 'function') best = Math.max(best, tmodE1(mv));
-    const bw = bodyKg(), up = (m.pk || []).some(k => ['pecs', 'epaules', 'biceps', 'triceps', 'dorsaux', 'milieudos'].includes(k));
-    if (!best && RM_BW[mv] && bw) { best = bw * RM_BW[mv][Math.min(lvl, 3) - 1] * (lvl >= 4 ? 1.2 : 1) * (fem ? (up ? .6 : .75) : 1); src = ' (charge estimée d’après ton poids et ton niveau : fais une 1re série prudente et ajuste)'; }
-    else if (best) src = ` (d’après ta meilleure série : 1RM ≈ ${Math.round(best)} kg)`;
+    // charge : d’abord ton historique, sinon une estimation selon le poids de corps et le niveau (même calcul partout : estE1)
+    const E = estE1(mv), best = E.e1;
+    if (E.src === 'estim') src = ' (charge estimée d’après ton poids et ton niveau : fais une 1re série prudente et ajuste)'; else if (best) src = ` (d’après ta meilleure série : 1RM ≈ ${Math.round(best)} kg)`;
     if (best) { const step = /haltère|kettlebell/i.test(m.mat) ? 1 : 2.5; kg = rnd(best / (1 + (reps + O.rir) / 30), step); }
   }
   const pz = S.health && S.health.done ? prudZones().filter(z => mvZones(mv).includes(z)) : []; if (pz.length) { if (kg) kg = rnd(kg * .85, /haltère|kettlebell/i.test(m.mat) ? 1 : 2.5); reps = Math.max(reps, poly ? 8 : 12); src += ` (charge réduite : ${pz.map(z => ZONES[z].toLowerCase()).join(', ')} à ménager)`; }
@@ -501,7 +519,7 @@ function showTest(i) { const t = S.tests[i]; sheet(`<h2>Test du ${fmtDate(t.date
 function compareTests(a, b) { const R = ['pompes', 'squats', 'gainage', 'tractions', 'cooper']; const rows = R.filter(k => a.res[k] != null && b.res[k] != null).map(k => { const d = b.res[k] - a.res[k]; return `<div class="row" style="justify-content:space-between;padding:4px 0"><span class="mu small">${TESTS.find(t => t.id === k)?.nom || 'Cooper (m)'}</span><b>${a.res[k]} → ${b.res[k]} <span style="color:${d >= 0 ? 'var(--ac2)' : '#fb7185'}">${d >= 0 ? '+' : ''}${d}</span></b></div>`; }); return rows.length ? `<h3 class="sec">Évolution depuis le test précédent</h3><div class="card">${rows.join('')}</div>` : ''; }
 // recommandation : objectif, niveau, matériel et disponibilité
 function recommend(r) {
-  const t = r || S.tests.at(-1), P = S.profile, lvl = t ? t.level : 1, mat = P.mat || ['aucun'];
+  const t = r || S.tests.at(-1), P = S.profile, lvl = r ? r.level || 1 : userLvl(), mat = P.mat || ['aucun'];
   const ok = p => p.mat === 'aucun' || (p.mat === 'kb' && (mat.includes('kb') || mat.includes('salle'))) || (p.mat === 'salle' && mat.includes('salle')) || (p.mat === 'piscine' && mat.includes('piscine')) || (p.mat === 'velo' && mat.includes('velo'));
   const weakCardio = t && t.scores && t.scores.cardio && t.scores.cardio <= 2;
   const pr = P.pratique || [];

@@ -796,5 +796,17 @@ await t('cohérence v17.4 : tempo gardé, sports collectifs comptés, niveau qui
   st.sessions = sv.s; st.profile.start = sv.start; st.lvlAsk = sv.la; save();
   assert.ok(typeof chargeCard() === 'string');
 });
+await t('toile test → niveau → 1RM → charges → progression', () => {
+  const st = S(), sv = { s: st.sessions, t: st.tests, p: { ...st.profile }, ll: st.lvlLog };
+  st.sessions = []; st.lvlLog = []; Object.assign(st.profile, { poids: 80, sexe: 'h', obj: 'muscle', mat: ['salle'], start: 'regulier' }); st.tests = [{ date: today(), res: { pompes: 25 }, level: 3 }]; save();
+  assert.equal(userLvl(), 3, 'test récent : son niveau compte'); st.tests = [{ date: '2025-01-01', res: {}, level: 3 }]; assert.equal(userLvl(), 2, 'test trop ancien : niveau déclaré');
+  st.tests = [{ date: today(), res: {}, level: 2 }]; save();
+  assert.equal(e1rm(100, 1), 100); assert.equal(Math.round(e1rm(40, 30)), Math.round(e1rm(40, 12)), '1RM plafonné à 12 répétitions');
+  const E = estE1('squat'); assert.equal(E.src, 'estim'); assert.equal(Math.round(E.e1), 100, '80 kg × 1,25 (intermédiaire)');
+  const it = { mv: 'squat', target: 8, sets: [{ reps: 8, kg: '' }, { reps: 8, kg: '' }] }; applySuggestions([it]); assert.equal(it.sets[0].kg, 75, '1re séance de programme : 100 / (1 + (8 + 2) / 30) = 75 kg'); assert.ok(it.sug.first);
+  st.sessions.push({ id: 'h1', date: today(), sport: 'muscu', items: [{ mv: 'squat', target: 8, sets: [1, 2, 3].map(() => ({ reps: 8, kg: 75, done: true })) }] }); save();
+  assert.equal(Math.round(estE1('squat').e1), 95, 'ensuite le 1RM vient de l’historique'); const nx = suggest('squat', 8); assert.ok(nx.up, 'séance réussie : on progresse');
+  st.sessions = sv.s; st.tests = sv.t; Object.assign(st.profile, sv.p); st.lvlLog = sv.ll; save();
+});
 console.log(`\n${ok} tests réussis`);
 

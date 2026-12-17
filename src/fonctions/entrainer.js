@@ -124,7 +124,7 @@ function qsSheet() {
 // matériel choisi le temps du calcul seulement
 function qsWithMat(fn) { const M0 = S.profile.mat; if (QS.mat !== 'mine') S.profile.mat = QS.mat === 'salle' ? ['salle'] : [QS.mat]; try { return fn(); } finally { S.profile.mat = M0; } }
 function qsPlan() {
-  const lvl = isNewbie() ? 1 : ((S.tests.at(-1) || {}).level || 2);
+  const lvl = isNewbie() ? 1 : userLvl();
   if (QS.obj === 'renfo') {
     const D = qsWithMat(() => { const a = DAY.alt, pg = S.prog; DAY.alt = 0; delete S.prog; try { return dayPlan(QS.min); } finally { DAY.alt = a; if (pg) S.prog = pg; } }); QS_S = D.s;
     return `<div class="card"><b>${esc(D.s.nom)}</b><div class="mu small" style="margin:4px 0 8px">${D.s.items.length} exercices · ~${QS.min} min</div>${D.s.items.map(it => `<div class="small" style="padding:3px 0">• ${esc(mvName(it))} <span class="mu">${it.sets}×${it.sec ? it.sec + ' s' : it.reps}</span></div>`).join('')}</div>

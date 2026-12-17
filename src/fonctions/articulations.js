@@ -141,7 +141,8 @@ function jbOn() { return !(S.jb && S.jb.off); }
 // puis à ce que tes articulations ont l'habitude d'encaisser (4 semaines avant la semaine en cours)
 const JB_NIV = { debut: [75, 'tu débutes ou reprends'], peu: [90, 'tu bouges un peu'], regulier: [115, 'tu t’entraînes régulièrement'], athlete: [140, 'tu es très entraîné(e)'] };
 function jbProfil(z) {
-  const P = S.profile || {}, niv = JB_NIV[P.start] || [100, 'niveau non renseigné'], parts = [[`Niveau : ${niv[1]}`, niv[0]]];
+  const P = S.profile || {}, ul = typeof userLvl === 'function' ? userLvl() : 0, sk = ul >= 3 && !['athlete'].includes(P.start) ? 'athlete' : ul === 2 && ['debut', 'peu'].includes(P.start) ? 'regulier' : P.start; // le niveau mesuré au test compte s'il est plus haut que le niveau déclaré
+  const niv = JB_NIV[sk] || [100, 'niveau non renseigné'], parts = [[`Niveau : ${niv[1]}${sk !== P.start && P.start ? ' (d’après ton test)' : ''}`, niv[0]]];
   let b = niv[0];
   const j = +P.jours || (Array.isArray(P.perDay) ? P.perDay.length : 0); if (j >= 4) { const f = Math.min(1.15, 1 + .05 * (j - 3)); b *= f; parts.push([`${j} entraînements prévus par semaine`, '×' + fr(f, 2)]); }
   const age = +P.age || (P.naissance ? Math.floor((Date.now() - Date.parse(P.naissance)) / 31557600000) : 0); if (age >= 50) { const f = age >= 65 ? .8 : .9; b *= f; parts.push([`${age} ans : récupération un peu plus lente`, '×' + fr(f, 2)]); }

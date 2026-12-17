@@ -197,7 +197,8 @@ function rmApply(items) {
       if (it.rir == null || it.sug || it.sets.some(z => z.sec != null)) return; const b = bestE1(it.mv), reps = it.target || +it.sets[0].reps || 0; if (!b || !reps) return;
       const kg = Math.max(1, roundStep(it.mv, b / (1 + (reps + it.rir) / 30))); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; }); it.sug = { kg, why: `🎯 ${reps} répétitions en gardant ${it.rir} en réserve ≈ ${String(kg).replace('.', ',')} kg (1RM estimé ${Math.round(b)} kg)` }; return; }
     const b = bestE1(it.mv);
-    if (!b) { it.sug = { why: `📊 ${Math.round(it.rm * 100)} % du 1RM : pas encore de record : fais le test de force (Progrès › Corps et tests) ou choisis une charge où il te reste 2 répétitions` }; return; }
+    if (!b) { const E = estE1(it.mv); if (E.e1) { const kg = Math.max(1, roundStep(it.mv, E.e1 * it.rm)); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; }); it.sug = { kg, why: `📊 ${Math.round(it.rm * 100)} % d’un 1RM estimé (${Math.round(E.e1)} kg, d’après ton poids et ton niveau) = ${kgTxt(kg)} kg. Pas encore de record : sois prudent, le test de force affinera.` }; return; }
+      it.sug = { why: `📊 ${Math.round(it.rm * 100)} % du 1RM : pas encore de record : fais le test de force (Progrès › Corps et tests) ou choisis une charge où il te reste 2 répétitions` }; return; }
     const kg = Math.max(loadEq(it.mv, 20) === 'bar' ? 20 : 1, roundStep(it.mv, b * it.rm)); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; });
     it.sug = { kg, why: `📊 ${Math.round(it.rm * 100)} % de ton 1RM estimé (${Math.round(b)} kg) = ${String(kg).replace('.', ',')} kg` };
   });
@@ -551,7 +552,7 @@ function suggest(mv, targetReps, isTimed) {
   // le nombre de répétitions demandé change (nouvelle phase) : charge recalculée sur le 1RM estimé
   const prevTg = +last.target || med;
   if (tg && Math.abs(prevTg - tg) >= 3) {
-    const e1 = Math.max(...done.map(z => e1rm(+z.kg || 0, +z.reps || 0))), nk = roundStep(mv, e1 / (1 + (tg + (ok ? 1 : 2)) / 30));
+    const e1 = Math.max(...done.map(z => e1rm(+z.kg || 0, Math.min(12, +z.reps || 0)))), rirO = (RX_OBJ[S.profile.obj] || RX_OBJ.forme).rir, nk = roundStep(mv, e1 / (1 + (tg + (ok ? rirO : rirO + 1)) / 30));
     return { kg: nk, reps: tg, why: `↻ ${tg} répétitions au lieu de ${prevTg} : charge recalculée sur ton 1RM estimé (${Math.round(e1)} kg) = ${kgTxt(nk)} kg`, up: nk > kg ? 1 : 0, down: nk < kg ? 1 : 0 };
   }
   const step = loadStep(mv, kg);
@@ -579,7 +580,13 @@ function applySuggestions(items) {
   items.forEach(it => {
     if (it.pyr || it.test) return;
     const timed = it.sets.some(z => z.sec != null), tg = it.target || (timed ? 0 : Math.max(...it.sets.map(z => +z.reps || 0)));
-    it.target = tg || it.target; const sg = suggest(it.mv, tg, timed); if (!sg) return; it.sug = sg;
+    it.target = tg || it.target; let sg = suggest(it.mv, tg, timed);
+    // v17.7 : jamais fait cet exercice → charge de départ estimée (1RM de l'historique ou d'après ton test, ton poids et ton niveau)
+    if (!sg && !timed && tg && !noKgOf(mvById(it.mv)) && it.rir == null && !it.rm && it.sets.every(z => z.kg === '' || z.kg == null)) {
+      const E = estE1(it.mv), rir = (RX_OBJ[S.profile.obj] || RX_OBJ.forme).rir, kg = kgFor(it.mv, E.e1, tg, rir);
+      if (kg) sg = { kg, why: E.src === 'hist' ? `🎯 ${tg} répétitions en gardant ${rir} en réserve, d’après ton 1RM estimé (${Math.round(E.e1)} kg) : ${kgTxt(kg)} kg` : `🎯 1re fois : ${kgTxt(kg)} kg estimés d’après ton poids, ton niveau (${NIV[userLvl()].toLowerCase()}) et ton objectif. Fais la 1re série prudemment et ajuste : la suite progressera toute seule.`, first: 1 };
+    }
+    if (!sg) return; it.sug = sg;
     it.sets.forEach(z => { if (z.w === 'E') return; if (sg.kg != null) z.kg = sg.kg; if (sg.sec != null && z.sec != null) z.sec = sg.sec; if (sg.reps != null && !timed) z.reps = sg.kg != null ? sg.reps : Math.max(+z.reps || 0, sg.reps); });
   });
   return items;

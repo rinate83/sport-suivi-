@@ -2684,8 +2684,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '17.6', APP_DATE = '2026-12-16';
+const APP_VERSION = '17.7', APP_DATE = '2026-12-16';
 const CHANGELOG = [
+  ['17.7', '17/12/2026', 'Tout est mieux relié, du test de départ à la progression. La 1re séance d’un programme propose maintenant une charge pour chaque exercice avec poids (avant : case vide), calculée comme partout ailleurs : d’après ton historique, sinon d’après ton poids, ton niveau et ton objectif. Un seul niveau pour toute l’appli : ton test récent, ou ton niveau déclaré si le test a plus de 8 mois, ou le plus haut des deux si tu as changé de niveau depuis. Le 1RM estimé ne s’emballe plus sur les longues séries (plafonné à 12 répétitions). Les séances au % du 1RM sans record utilisent aussi une estimation prudente. Le budget articulaire tient compte de ton niveau mesuré au test.'],
   ['17.6', '17/12/2026', 'Amis : nouvel onglet « Fil d’amis » dans Progrès › Amis. Trouve tes amis par leur pseudo (seulement ceux qui ont choisi d’être trouvables) ou envoie ton lien d’ami ; une amitié se fait quand les deux acceptent. Si tu le choisis, tes séances sont partagées avec tes amis acceptés : sport, nom, durée, exercices (séries, répétitions, charge max) et records — jamais ta santé, tes douleurs, ton poids, ta position GPS, tes vidéos ni tes activités Strava. Réactions 👏🔥💪, retrait d’une activité, blocage et signalement. Les activités sont effacées du serveur au bout de 30 jours.'],
   ['17.5', '17/12/2026', 'Analyse vidéo plus exigeante et lisible de loin. Suivi du corps « précis » (modèle plus complet, au choix « rapide » pour les vieux téléphones) ; de profil, l’angle est mesuré sur le côté face à la caméra (plus stable). Chaque répétition est jugée parfaite, à améliorer ou ratée : une demi-répétition n’est plus comptée, chaque défaut coûte des points, et de nouveaux défauts sont repérés (genoux qui rentrent, retour incomplet à la position de départ, coudes qui avancent au curl). Tout l’écran se colore en vert, orange ou rouge à chaque répétition, avec un mot d’ordre géant (PLUS BAS, GENOUX DEHORS, BUSTE DROIT…), un compteur géant et une pastille de couleur par répétition. « Démarrer » marche même si tu n’es pas encore devant la caméra : la série part en 3, 2, 1 dès que tu es en place. Correction : la vitesse en m/s n’était pas calculée depuis la 16.3.'],
   ['17.4', '17/12/2026', 'Plus cohérent. Le tempo (et le RIR, les soins) restent dans tes séances types et « Refaire ». Tous les sports comptent dans le budget articulaire (foot, rugby, basket, tennis, combat, escalade, ski…). L’effort ressenti n’est plus pré-rempli à 7. Un seul bouton 🎥 par exercice : analyser ton mouvement ou juste filmer. Une analyse vidéo faite seule peut s’ajouter à ta séance du jour au lieu d’en créer une. Bogatyr te propose de changer de niveau quand tu t’entraînes régulièrement depuis 2 à 3 mois. Une seule carte « Charge de la semaine » réunit global, muscles et articulations, avec des messages alignés (et « Ma forme » en tient compte). « Analyser ma séance » devient « Vérifier ma séance ». Une douleur notée en fin de séance met à jour le mode douleur et le budget articulaire.'],
@@ -7051,7 +7052,7 @@ function qsSheet() {
 // matériel choisi le temps du calcul seulement
 function qsWithMat(fn) { const M0 = S.profile.mat; if (QS.mat !== 'mine') S.profile.mat = QS.mat === 'salle' ? ['salle'] : [QS.mat]; try { return fn(); } finally { S.profile.mat = M0; } }
 function qsPlan() {
-  const lvl = isNewbie() ? 1 : ((S.tests.at(-1) || {}).level || 2);
+  const lvl = isNewbie() ? 1 : userLvl();
   if (QS.obj === 'renfo') {
     const D = qsWithMat(() => { const a = DAY.alt, pg = S.prog; DAY.alt = 0; delete S.prog; try { return dayPlan(QS.min); } finally { DAY.alt = a; if (pg) S.prog = pg; } }); QS_S = D.s;
     return `<div class="card"><b>${esc(D.s.nom)}</b><div class="mu small" style="margin:4px 0 8px">${D.s.items.length} exercices · ~${QS.min} min</div>${D.s.items.map(it => `<div class="small" style="padding:3px 0">• ${esc(mvName(it))} <span class="mu">${it.sets}×${it.sec ? it.sec + ' s' : it.reps}</span></div>`).join('')}</div>
@@ -8840,7 +8841,7 @@ function recordsHtml(mv) {
 }
 function slot(k, used) { const c = (SLOTS[k] || []).map(mvById).filter(m => m && matOk(m) && !used.includes(m.id)); return c[0] ? c[0].id : null; }
 function buildCustomProg() {
-  const P = S.profile, t = S.tests.at(-1), lvl = t ? t.level : 1, days = clamp(+P.jours || 3, 1, 7), O = RX_OBJ[P.obj] || RX_OBJ.forme;
+  const P = S.profile, t = S.tests.at(-1), lvl = userLvl(), days = clamp(+P.jours || 3, 1, 7), O = RX_OBJ[P.obj] || RX_OBJ.forme;
   const sem = lvl === 1 ? 8 : lvl === 2 ? 10 : 12;
   const splits = days <= 3 ? [['Corps entier A', ['squat', 'push', 'row', 'ham', 'core']], ['Corps entier B', ['hinge', 'pushv', 'pull', 'legs2', 'core']], ['Corps entier C', ['legs2', 'push', 'pull', 'shoulder', 'arms']]].slice(0, days)
     : days === 4 ? [['Haut du corps A', ['push', 'row', 'pushv', 'arms', 'tri']], ['Bas du corps A', ['squat', 'ham', 'legs2', 'calf', 'core']], ['Haut du corps B', ['pull', 'push', 'shoulder', 'tri', 'arms']], ['Bas du corps B', ['hinge', 'legs2', 'squat', 'calf', 'core']]]
@@ -9294,7 +9295,7 @@ function volHtml(sessions, lvl) {
 }
 function pbOpen() {
   const P = S.profile, t = S.tests.at(-1), kn = ['squat', 'dc', 'sdt', 'dm'].reduce((o, mv) => { const b = bestE1(mv); if (b) o[mv] = Math.round(b); return o; }, {});
-  PBQ = (S.pb && S.pb.A) ? JSON.parse(JSON.stringify(S.pb.A)) : { obj: ['muscle', 'force'].includes(P.obj) ? P.obj : P.obj === 'poids' ? 'seche' : 'muscle', lvl: t ? Math.min(4, t.level) : 2, rm: kn,
+  PBQ = (S.pb && S.pb.A) ? JSON.parse(JSON.stringify(S.pb.A)) : { obj: ['muscle', 'force'].includes(P.obj) ? P.obj : P.obj === 'poids' ? 'seche' : 'muscle', lvl: userLvl(), rm: kn,
     days: [0, 1, 3, 4].slice(0, clamp(+P.jours || 4, 2, 6)).concat([2, 5].slice(0, Math.max(0, (+P.jours || 4) - 4))), sportk: '', min: +P.min || 60, split: 'auto', prio: [], fav: [], avoid: [], sport: { k: '', days: [] }, weeks: 12, style: 'wave', mat: (P.mat || ['aucun']).slice(), inj: Object.entries(healthZones()).filter(([z, l]) => l >= 2 && PB_INJ[z]).map(([z]) => z) };
   PBQ.sportk = (PBQ.sport && PBQ.sport.k) || ''; PB_I = 0; pbDraw();
 }
@@ -9397,7 +9398,7 @@ function progAdapt(s, p) {
   if (!s || !s.items || !p) return s;
   const sw = (S.swaps || {})[p.id]; if (sw) s.items = s.items.map(it => sw[it.mv] && mvById(sw[it.mv]) ? { ...it, mv: sw[it.mv], n: undefined } : it);
   if (p.id === 'pb' || p.reh || s.sport !== 'muscu' || !Array.isArray(s.items) || s.items.some(it => Array.isArray(it.sets))) return s;
-  const lvl = (S.pb && S.pb.A && S.pb.A.lvl) || ((S.tests.at(-1) || {}).level) || 2, target = +S.profile.min || 0, its = s.items, notes = [];
+  const lvl = (S.pb && S.pb.A && S.pb.A.lvl) || userLvl(), target = +S.profile.min || 0, its = s.items, notes = [];
   const poly = it => { const m = mvById(it.mv); return m && isPoly(m); };
   // confirmé / avancé : une série de plus sur les mouvements de base (sans dépasser 5)
   if (lvl >= 3) its.forEach(it => { if (typeof it.sets === 'number' && !it.sec && poly(it) && it.sets < 5) { it.sets++; notes.push('+1 série (niveau)'); } });
@@ -10848,7 +10849,8 @@ function rmApply(items) {
       if (it.rir == null || it.sug || it.sets.some(z => z.sec != null)) return; const b = bestE1(it.mv), reps = it.target || +it.sets[0].reps || 0; if (!b || !reps) return;
       const kg = Math.max(1, roundStep(it.mv, b / (1 + (reps + it.rir) / 30))); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; }); it.sug = { kg, why: `🎯 ${reps} répétitions en gardant ${it.rir} en réserve ≈ ${String(kg).replace('.', ',')} kg (1RM estimé ${Math.round(b)} kg)` }; return; }
     const b = bestE1(it.mv);
-    if (!b) { it.sug = { why: `📊 ${Math.round(it.rm * 100)} % du 1RM : pas encore de record : fais le test de force (Progrès › Corps et tests) ou choisis une charge où il te reste 2 répétitions` }; return; }
+    if (!b) { const E = estE1(it.mv); if (E.e1) { const kg = Math.max(1, roundStep(it.mv, E.e1 * it.rm)); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; }); it.sug = { kg, why: `📊 ${Math.round(it.rm * 100)} % d’un 1RM estimé (${Math.round(E.e1)} kg, d’après ton poids et ton niveau) = ${kgTxt(kg)} kg. Pas encore de record : sois prudent, le test de force affinera.` }; return; }
+      it.sug = { why: `📊 ${Math.round(it.rm * 100)} % du 1RM : pas encore de record : fais le test de force (Progrès › Corps et tests) ou choisis une charge où il te reste 2 répétitions` }; return; }
     const kg = Math.max(loadEq(it.mv, 20) === 'bar' ? 20 : 1, roundStep(it.mv, b * it.rm)); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; });
     it.sug = { kg, why: `📊 ${Math.round(it.rm * 100)} % de ton 1RM estimé (${Math.round(b)} kg) = ${String(kg).replace('.', ',')} kg` };
   });
@@ -11202,7 +11204,7 @@ function suggest(mv, targetReps, isTimed) {
   // le nombre de répétitions demandé change (nouvelle phase) : charge recalculée sur le 1RM estimé
   const prevTg = +last.target || med;
   if (tg && Math.abs(prevTg - tg) >= 3) {
-    const e1 = Math.max(...done.map(z => e1rm(+z.kg || 0, +z.reps || 0))), nk = roundStep(mv, e1 / (1 + (tg + (ok ? 1 : 2)) / 30));
+    const e1 = Math.max(...done.map(z => e1rm(+z.kg || 0, Math.min(12, +z.reps || 0)))), rirO = (RX_OBJ[S.profile.obj] || RX_OBJ.forme).rir, nk = roundStep(mv, e1 / (1 + (tg + (ok ? rirO : rirO + 1)) / 30));
     return { kg: nk, reps: tg, why: `↻ ${tg} répétitions au lieu de ${prevTg} : charge recalculée sur ton 1RM estimé (${Math.round(e1)} kg) = ${kgTxt(nk)} kg`, up: nk > kg ? 1 : 0, down: nk < kg ? 1 : 0 };
   }
   const step = loadStep(mv, kg);
@@ -11230,7 +11232,13 @@ function applySuggestions(items) {
   items.forEach(it => {
     if (it.pyr || it.test) return;
     const timed = it.sets.some(z => z.sec != null), tg = it.target || (timed ? 0 : Math.max(...it.sets.map(z => +z.reps || 0)));
-    it.target = tg || it.target; const sg = suggest(it.mv, tg, timed); if (!sg) return; it.sug = sg;
+    it.target = tg || it.target; let sg = suggest(it.mv, tg, timed);
+    // v17.7 : jamais fait cet exercice → charge de départ estimée (1RM de l'historique ou d'après ton test, ton poids et ton niveau)
+    if (!sg && !timed && tg && !noKgOf(mvById(it.mv)) && it.rir == null && !it.rm && it.sets.every(z => z.kg === '' || z.kg == null)) {
+      const E = estE1(it.mv), rir = (RX_OBJ[S.profile.obj] || RX_OBJ.forme).rir, kg = kgFor(it.mv, E.e1, tg, rir);
+      if (kg) sg = { kg, why: E.src === 'hist' ? `🎯 ${tg} répétitions en gardant ${rir} en réserve, d’après ton 1RM estimé (${Math.round(E.e1)} kg) : ${kgTxt(kg)} kg` : `🎯 1re fois : ${kgTxt(kg)} kg estimés d’après ton poids, ton niveau (${NIV[userLvl()].toLowerCase()}) et ton objectif. Fais la 1re série prudemment et ajuste : la suite progressera toute seule.`, first: 1 };
+    }
+    if (!sg) return; it.sug = sg;
     it.sets.forEach(z => { if (z.w === 'E') return; if (sg.kg != null) z.kg = sg.kg; if (sg.sec != null && z.sec != null) z.sec = sg.sec; if (sg.reps != null && !timed) z.reps = sg.kg != null ? sg.reps : Math.max(+z.reps || 0, sg.reps); });
   });
   return items;
@@ -11842,9 +11850,29 @@ function bwMax(mv) {
   if (/dips/i.test(m.n || '')) return Math.max(3, maxFor('pompe') * .5);
   return 0;
 }
+// ===================== v17.7 : une seule source pour le niveau et le 1RM =====================
+// niveau 1 à 4 : le dernier test de capacités (s'il a moins de 8 mois), sinon le niveau déclaré ;
+// si tu as changé de niveau après ton test (« Tu as progressé »), c'est le plus haut des deux qui compte
+const START_LVL = { debut: 1, peu: 1, regulier: 2, athlete: 3 };
+function userLvl() {
+  const t = (S.tests || []).at(-1), sl = START_LVL[(S.profile || {}).start] || 0, tl = t && t.level && daysSince(t.date) <= 240 ? t.level : 0;
+  const up = (S.lvlLog || []).at(-1), after = up && t && up.t > (Date.parse(t.date) || 0);
+  return Math.max(1, Math.min(4, tl ? (after ? Math.max(tl, sl) : tl) : sl || (t && t.level) || 1));
+}
+// exercice qui se fait sans charge (poids du corps, tapis, élastique…)
+function noKgOf(m) { return !m || /^aucun|tapis|mur|chaise|barre fixe|barres parallèles|élastique|mini-bande|sol\b/i.test(m.mat || ''); }
+// 1RM estimé : ton historique (séries de 12 rép. max, 5 derniers mois, test de force) ; sinon une estimation selon ton poids, ton niveau et ton sexe
+function estE1(mv) {
+  const b = typeof bestE1 === 'function' ? bestE1(mv) : 0; if (b) return { e1: b, src: 'hist' };
+  const m = mvById(mv), bw = bodyKg(); if (!m || !RM_BW[mv] || !bw) return { e1: 0, src: '' };
+  const lvl = userLvl(), up = (m.pk || []).some(k => ['pecs', 'epaules', 'biceps', 'triceps', 'dorsaux', 'milieudos'].includes(k)), fem = (S.profile || {}).sexe === 'f';
+  return { e1: bw * RM_BW[mv][Math.min(lvl, 3) - 1] * (lvl >= 4 ? 1.2 : 1) * (fem ? (up ? .6 : .75) : 1), src: 'estim' };
+}
+// charge pour un nombre de répétitions en gardant « rir » répétitions en réserve (formule d'Epley inversée)
+function kgFor(mv, e1, reps, rir) { return e1 && reps ? Math.max(1, roundStep(mv, e1 / (1 + (reps + (rir ?? 2)) / 30))) : 0; }
 function prescribe(mv) {
   const m = mvById(mv); if (!m) return null;
-  const P = S.profile, t = S.tests.at(-1), lvl = t ? t.level : 1, O = RX_OBJ[P.obj] || RX_OBJ.forme, poly = isPoly(m), fem = P.sexe === 'f';
+  const P = S.profile, t = S.tests.at(-1), lvl = userLvl(), O = RX_OBJ[P.obj] || RX_OBJ.forme, poly = isPoly(m), fem = P.sexe === 'f';
   const timed = m.t || (/(\d+)\s*s\b/.test(m.dose || '') && !/rép|rep/.test(m.dose || '')), noKg = /^aucun|tapis|mur|chaise|barre fixe|barres parallèles|élastique|mini-bande|sol\b/i.test(m.mat || '');
   let sets = lvl >= 3 ? O.s[1] : lvl === 2 ? Math.round((O.s[0] + O.s[1]) / 2) : O.s[0], reps = poly ? O.r[0] + (lvl === 1 ? 2 : 0) : O.r[1] + 2, rest = poly ? O.rest : Math.max(45, Math.round(O.rest * .6 / 15) * 15), kg = '', src = '', sec = null;
   if (m.cat === 'etir') return { sets: 2, sec: 30, rest: 20, why: `2 × 30 s, sans forcer, repos 20 s : étirement en fin de séance.` };
@@ -11858,11 +11886,9 @@ function prescribe(mv) {
     if (mx) { const f = { force: .8, muscle: .7, forme: .6, poids: .6, endurance: .65, mobilite: .5 }[P.obj] || .6; reps = Math.max(1, Math.round(mx * f)); src = ` (${Math.round(f * 100)} % de ton maximum estimé : ${Math.round(mx)})`; }
     if (mx && mx < 3 && /trac/i.test(mv)) return { sets: 4, reps: 1, rest: 120, why: 'Maximum inférieur à 3 tractions : 4 × 1 traction (ou négatives de 5 s), repos 2 min. Le programme « Objectif tractions » est fait pour toi.' };
   } else {
-    // charge : d’abord ton historique, sinon une estimation selon le poids de corps et le niveau
-    let best = 0; S.sessions.forEach(s => (s.items || []).forEach(it => { if (it.mv === mv) it.sets.forEach(z => { if (z.done && +z.kg && +z.reps && z.w !== 'E') best = Math.max(best, e1rm(+z.kg, +z.reps)); }); })); if (typeof tmodE1 === 'function') best = Math.max(best, tmodE1(mv));
-    const bw = bodyKg(), up = (m.pk || []).some(k => ['pecs', 'epaules', 'biceps', 'triceps', 'dorsaux', 'milieudos'].includes(k));
-    if (!best && RM_BW[mv] && bw) { best = bw * RM_BW[mv][Math.min(lvl, 3) - 1] * (lvl >= 4 ? 1.2 : 1) * (fem ? (up ? .6 : .75) : 1); src = ' (charge estimée d’après ton poids et ton niveau : fais une 1re série prudente et ajuste)'; }
-    else if (best) src = ` (d’après ta meilleure série : 1RM ≈ ${Math.round(best)} kg)`;
+    // charge : d’abord ton historique, sinon une estimation selon le poids de corps et le niveau (même calcul partout : estE1)
+    const E = estE1(mv), best = E.e1;
+    if (E.src === 'estim') src = ' (charge estimée d’après ton poids et ton niveau : fais une 1re série prudente et ajuste)'; else if (best) src = ` (d’après ta meilleure série : 1RM ≈ ${Math.round(best)} kg)`;
     if (best) { const step = /haltère|kettlebell/i.test(m.mat) ? 1 : 2.5; kg = rnd(best / (1 + (reps + O.rir) / 30), step); }
   }
   const pz = S.health && S.health.done ? prudZones().filter(z => mvZones(mv).includes(z)) : []; if (pz.length) { if (kg) kg = rnd(kg * .85, /haltère|kettlebell/i.test(m.mat) ? 1 : 2.5); reps = Math.max(reps, poly ? 8 : 12); src += ` (charge réduite : ${pz.map(z => ZONES[z].toLowerCase()).join(', ')} à ménager)`; }
@@ -12287,7 +12313,7 @@ function showTest(i) { const t = S.tests[i]; sheet(`<h2>Test du ${fmtDate(t.date
 function compareTests(a, b) { const R = ['pompes', 'squats', 'gainage', 'tractions', 'cooper']; const rows = R.filter(k => a.res[k] != null && b.res[k] != null).map(k => { const d = b.res[k] - a.res[k]; return `<div class="row" style="justify-content:space-between;padding:4px 0"><span class="mu small">${TESTS.find(t => t.id === k)?.nom || 'Cooper (m)'}</span><b>${a.res[k]} → ${b.res[k]} <span style="color:${d >= 0 ? 'var(--ac2)' : '#fb7185'}">${d >= 0 ? '+' : ''}${d}</span></b></div>`; }); return rows.length ? `<h3 class="sec">Évolution depuis le test précédent</h3><div class="card">${rows.join('')}</div>` : ''; }
 // recommandation : objectif, niveau, matériel et disponibilité
 function recommend(r) {
-  const t = r || S.tests.at(-1), P = S.profile, lvl = t ? t.level : 1, mat = P.mat || ['aucun'];
+  const t = r || S.tests.at(-1), P = S.profile, lvl = r ? r.level || 1 : userLvl(), mat = P.mat || ['aucun'];
   const ok = p => p.mat === 'aucun' || (p.mat === 'kb' && (mat.includes('kb') || mat.includes('salle'))) || (p.mat === 'salle' && mat.includes('salle')) || (p.mat === 'piscine' && mat.includes('piscine')) || (p.mat === 'velo' && mat.includes('velo'));
   const weakCardio = t && t.scores && t.scores.cardio && t.scores.cardio <= 2;
   const pr = P.pratique || [];
@@ -12751,7 +12777,8 @@ function jbOn() { return !(S.jb && S.jb.off); }
 // puis à ce que tes articulations ont l'habitude d'encaisser (4 semaines avant la semaine en cours)
 const JB_NIV = { debut: [75, 'tu débutes ou reprends'], peu: [90, 'tu bouges un peu'], regulier: [115, 'tu t’entraînes régulièrement'], athlete: [140, 'tu es très entraîné(e)'] };
 function jbProfil(z) {
-  const P = S.profile || {}, niv = JB_NIV[P.start] || [100, 'niveau non renseigné'], parts = [[`Niveau : ${niv[1]}`, niv[0]]];
+  const P = S.profile || {}, ul = typeof userLvl === 'function' ? userLvl() : 0, sk = ul >= 3 && !['athlete'].includes(P.start) ? 'athlete' : ul === 2 && ['debut', 'peu'].includes(P.start) ? 'regulier' : P.start; // le niveau mesuré au test compte s'il est plus haut que le niveau déclaré
+  const niv = JB_NIV[sk] || [100, 'niveau non renseigné'], parts = [[`Niveau : ${niv[1]}${sk !== P.start && P.start ? ' (d’après ton test)' : ''}`, niv[0]]];
   let b = niv[0];
   const j = +P.jours || (Array.isArray(P.perDay) ? P.perDay.length : 0); if (j >= 4) { const f = Math.min(1.15, 1 + .05 * (j - 3)); b *= f; parts.push([`${j} entraînements prévus par semaine`, '×' + fr(f, 2)]); }
   const age = +P.age || (P.naissance ? Math.floor((Date.now() - Date.parse(P.naissance)) / 31557600000) : 0); if (age >= 50) { const f = age >= 65 ? .8 : .9; b *= f; parts.push([`${age} ans : récupération un peu plus lente`, '×' + fr(f, 2)]); }
@@ -14029,7 +14056,8 @@ const sessionsOf = sp => S.sessions.filter(x => !sp || x.sport === sp);
 const practiced = () => { const set = new Set([...(S.profile.sports || []), ...S.sessions.map(x => x.sport)]); return Object.keys(SPORTS).filter(k => set.has(k)); };
 const distKm = x => !x.dist ? 0 : (SPORTS[x.sport] && SPORTS[x.sport].dist === 'm' ? x.dist / 1000 : x.dist);
 const volKg = x => (x.items || []).reduce((a, it) => a + it.sets.filter(s => s.done && s.w !== 'E').reduce((b, s) => b + (+s.reps || 0) * (+s.kg || 0), 0), 0);
-const e1rm = (kg, r) => kg * (1 + r / 30);
+// 1RM estimé (Epley) : au-delà de 12 répétitions la formule surestime, on plafonne ; 1 répétition = la charge elle-même
+const e1rm = (kg, r) => +r <= 1 ? +kg : kg * (1 + Math.min(+r, 12) / 30);
 
 // ===================== NAVIGATION =====================
 let route = { v: 'home' }, calMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
