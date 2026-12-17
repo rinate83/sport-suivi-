@@ -466,4 +466,16 @@ function lvlUpCard() {
   return `<div class="card" style="border-color:var(--ac)"><b>📈 Tu as progressé</b><div class="small" style="margin-top:4px;line-height:1.5">${u.txt}. Passer au niveau « ${STARTS[u.nxt][1]} » ? Tes programmes et ton budget articulaire s’adapteront.</div>
     <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="lvlUp('${u.nxt}')">Oui, je change</button><button class="btn ghost" onclick="S.lvlAsk=Date.now();save();render()">Plus tard</button></div></div>`;
 }
-function lvlUp(k) { const old = S.profile.start; S.profile.start = k; S.lvlAsk = Date.now(); (S.lvlLog = S.lvlLog || []).push({ t: Date.now(), de: old, a: k }); save(); render(); toast(`✓ Niveau : ${STARTS[k][1]}`); }
+function lvlUp(k) { const old = S.profile.start; S.profile.start = k; S.lvlAsk = Date.now(); S.pbLvlAsk = 0; (S.lvlLog = S.lvlLog || []).push({ t: Date.now(), de: old, a: k }); save(); render(); toast(`✓ Niveau : ${STARTS[k][1]}`); }
+
+// v17.8 : ton programme personnalisé suit ton niveau (proposé, jamais imposé) — la répartition des séances reste la même
+function pbLvlCard() {
+  const A = S.pb && S.pb.A; if (!A || !A.lvl || typeof userLvl !== 'function') return ''; const ul = userLvl();
+  if (ul <= A.lvl || (S.pbLvlAsk && Date.now() - S.pbLvlAsk < 21 * 864e5)) return '';
+  return `<div class="card" style="border-color:var(--ac)"><b>🏗️ Ton programme peut suivre ton niveau</b><div class="small" style="margin-top:4px;line-height:1.5">Il a été créé au niveau ${NIV[A.lvl].toLowerCase()} ; tu es maintenant ${NIV[ul].toLowerCase()}. Mettre à jour : un peu plus de séries sur les mouvements de base et un volume par muscle adapté. Tes jours et tes séances restent les mêmes.</div>
+    <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="pbLvlUp()">Mettre à jour</button><button class="btn ghost" onclick="S.pbLvlAsk=Date.now();save();render()">Plus tard</button></div></div>`;
+}
+function pbLvlUp() {
+  const A = S.pb.A, old = A.lvl, n = (A.days || []).length; if (A.split === 'auto' || !A.split) A.split = pbAuto(n, old); // on garde la même répartition (haut/bas, corps entier…)
+  A.lvl = userLvl(); (S.lvlLog = S.lvlLog || []).push({ t: Date.now(), prog: 1, de: old, a: A.lvl }); S.pbLvlAsk = Date.now(); save(); render(); toast(`✓ Programme mis à jour : niveau ${NIV[A.lvl].toLowerCase()}`);
+}

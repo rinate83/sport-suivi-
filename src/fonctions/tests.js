@@ -62,7 +62,7 @@ function bwMax(mv) {
 const START_LVL = { debut: 1, peu: 1, regulier: 2, athlete: 3 };
 function userLvl() {
   const t = (S.tests || []).at(-1), sl = START_LVL[(S.profile || {}).start] || 0, tl = t && t.level && daysSince(t.date) <= 240 ? t.level : 0;
-  const up = (S.lvlLog || []).at(-1), after = up && t && up.t > (Date.parse(t.date) || 0);
+  const up = (S.lvlLog || []).filter(x => !x.prog).at(-1), after = up && t && up.t > (Date.parse(t.date) || 0);
   return Math.max(1, Math.min(4, tl ? (after ? Math.max(tl, sl) : tl) : sl || (t && t.level) || 1));
 }
 // exercice qui se fait sans charge (poids du corps, tapis, élastique…)

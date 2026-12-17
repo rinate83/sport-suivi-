@@ -556,6 +556,18 @@ function suggest(mv, targetReps, isTimed) {
     return { kg: nk, reps: tg, why: `↻ ${tg} répétitions au lieu de ${prevTg} : charge recalculée sur ton 1RM estimé (${Math.round(e1)} kg) = ${kgTxt(nk)} kg`, up: nk > kg ? 1 : 0, down: nk < kg ? 1 : 0 };
   }
   const step = loadStep(mv, kg);
+  // v17.8 : ton ressenti sur les séries faites à la charge la plus lourde (facile / dur, ou répétitions en réserve) règle la vitesse de progression
+  const atTop = done.filter(z => +z.kg === kg), rated = atTop.filter(z => z.feel || z.rir != null), easyN = rated.filter(z => z.feel === 'f' || +z.rir >= 4).length, hardN = rated.filter(z => z.feel === 'd' || z.w === 'F' || (z.rir != null && +z.rir <= 0)).length;
+  const easy = rated.length && easyN / rated.length >= .5 && !hardN, hard = rated.length && hardN / rated.length >= .5;
+  if (ok && easy) {
+    const nk = Math.min(roundStep(mv, kg * 1.1), roundStep(mv, kg + 2 * step)), big = nk > roundStep(mv, kg + step);
+    return { kg: Math.max(nk, roundStep(mv, kg + step)), reps: tg || undefined, why: `↑↑ +${kgTxt(+(Math.max(nk, roundStep(mv, kg + step)) - kg).toFixed(2))} kg : séance réussie et notée facile${big ? ', on monte d’un cran de plus' : ''}`, up: 1 };
+  }
+  if (ok && hard) {
+    const top = repTop(tg), dbl = tg >= 6 && (step / kg > .05 || tg >= 12);
+    if (dbl && minR < top) return { kg, reps: Math.min(top, minR + 1), why: `↑ +1 répétition seulement : réussi, mais noté dur, on consolide avant d’ajouter du poids`, up: 1 };
+    return { kg, reps: tg || undefined, why: '= même charge : réussi mais noté dur, encore une séance à ce poids pour qu’il devienne facile' };
+  }
   if (ok) {
     // retour vers le niveau d’avant (après une pause, une baisse ou une semaine allégée) : on remonte plus vite
     const ref = tg ? bestKgAt(mv, tg) : 0;

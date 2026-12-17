@@ -808,5 +808,14 @@ await t('toile test → niveau → 1RM → charges → progression', () => {
   assert.equal(Math.round(estE1('squat').e1), 95, 'ensuite le 1RM vient de l’historique'); const nx = suggest('squat', 8); assert.ok(nx.up, 'séance réussie : on progresse');
   st.sessions = sv.s; st.tests = sv.t; Object.assign(st.profile, sv.p); st.lvlLog = sv.ll; save();
 });
+await t('progression selon le ressenti, programme qui suit le niveau', () => {
+  const st = S(), sv = { s: st.sessions, pb: st.pb, t: st.tests, ll: st.lvlLog, p: { ...st.profile } };
+  const mk = feel => ({ id: 'f' + feel, date: today(), sport: 'muscu', items: [{ mv: 'squat', target: 5, sets: [1, 2, 3].map(() => ({ reps: 5, kg: 100, done: true, feel })) }] });
+  st.sessions = [mk('m')]; save(); const n0 = suggest('squat', 5); st.sessions = [mk('f')]; save(); const nf = suggest('squat', 5); st.sessions = [mk('d')]; save(); const nd = suggest('squat', 5);
+  assert.ok(nf.kg > n0.kg, `noté facile : progression plus rapide (${nf.kg} > ${n0.kg})`); assert.ok(nf.kg <= 110, 'jamais plus de +10 %'); assert.equal(nd.kg, 100, 'noté dur : on consolide');
+  st.tests = [{ date: today(), res: {}, level: 3 }]; st.lvlLog = []; st.pb = { A: { lvl: 2, days: [1, 3, 5, 6], split: 'auto' } }; st.pbLvlAsk = 0; save();
+  assert.ok(pbLvlCard().includes('pbLvlUp')); const r0 = globalThis.render; globalThis.render = () => {}; try { pbLvlUp(); } finally { globalThis.render = r0; } assert.equal(st.pb.A.lvl, 3); assert.equal(st.pb.A.split, 'ul', 'la répartition reste celle d’origine'); assert.equal(pbLvlCard(), '');
+  st.sessions = sv.s; st.pb = sv.pb; st.tests = sv.t; st.lvlLog = sv.ll; Object.assign(st.profile, sv.p); save();
+});
 console.log(`\n${ok} tests réussis`);
 

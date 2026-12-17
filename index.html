@@ -2684,8 +2684,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '17.7', APP_DATE = '2026-12-16';
+const APP_VERSION = '17.8', APP_DATE = '2026-12-16';
 const CHANGELOG = [
+  ['17.8', '17/12/2026', 'Ton ressenti fait progresser : quand tu notes tes séries « facile » (ou 4 répétitions en réserve) sur ta charge la plus lourde, la séance suivante monte d’un cran de plus (jamais plus de +10 %) ; notées « dur », même réussies, on consolide encore une séance avant d’ajouter du poids. Ton programme personnalisé peut suivre ton niveau : quand tu progresses, Bogatyr te propose de le mettre à jour (un peu plus de séries sur les mouvements de base, volume adapté), en gardant tes jours et la même répartition des séances.'],
   ['17.7', '17/12/2026', 'Tout est mieux relié, du test de départ à la progression. La 1re séance d’un programme propose maintenant une charge pour chaque exercice avec poids (avant : case vide), calculée comme partout ailleurs : d’après ton historique, sinon d’après ton poids, ton niveau et ton objectif. Un seul niveau pour toute l’appli : ton test récent, ou ton niveau déclaré si le test a plus de 8 mois, ou le plus haut des deux si tu as changé de niveau depuis. Le 1RM estimé ne s’emballe plus sur les longues séries (plafonné à 12 répétitions). Les séances au % du 1RM sans record utilisent aussi une estimation prudente. Le budget articulaire tient compte de ton niveau mesuré au test.'],
   ['17.6', '17/12/2026', 'Amis : nouvel onglet « Fil d’amis » dans Progrès › Amis. Trouve tes amis par leur pseudo (seulement ceux qui ont choisi d’être trouvables) ou envoie ton lien d’ami ; une amitié se fait quand les deux acceptent. Si tu le choisis, tes séances sont partagées avec tes amis acceptés : sport, nom, durée, exercices (séries, répétitions, charge max) et records — jamais ta santé, tes douleurs, ton poids, ta position GPS, tes vidéos ni tes activités Strava. Réactions 👏🔥💪, retrait d’une activité, blocage et signalement. Les activités sont effacées du serveur au bout de 30 jours.'],
   ['17.5', '17/12/2026', 'Analyse vidéo plus exigeante et lisible de loin. Suivi du corps « précis » (modèle plus complet, au choix « rapide » pour les vieux téléphones) ; de profil, l’angle est mesuré sur le côté face à la caméra (plus stable). Chaque répétition est jugée parfaite, à améliorer ou ratée : une demi-répétition n’est plus comptée, chaque défaut coûte des points, et de nouveaux défauts sont repérés (genoux qui rentrent, retour incomplet à la position de départ, coudes qui avancent au curl). Tout l’écran se colore en vert, orange ou rouge à chaque répétition, avec un mot d’ordre géant (PLUS BAS, GENOUX DEHORS, BUSTE DROIT…), un compteur géant et une pastille de couleur par répétition. « Démarrer » marche même si tu n’es pas encore devant la caméra : la série part en 3, 2, 1 dès que tu es en place. Correction : la vitesse en m/s n’était pas calculée depuis la 16.3.'],
@@ -4545,7 +4546,7 @@ function vHome() {
   // ---- la semaine en une ligne
   h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}"><div><b>${w.n}/${goal}</b></div></div>
     <div class="t"><b>Cette semaine</b><small>${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min) || '0 min'}${w.km ? ' · ' + fr(w.km, 1) + ' km' : ''}${streak() > 1 ? ` · 🔥 ${streak()} j` : ''}</small></div>${ic('right')}</button>`;
-  if (typeof lvlUpCard === 'function') h += lvlUpCard();
+  if (typeof lvlUpCard === 'function') h += lvlUpCard() || (typeof pbLvlCard === 'function' ? pbLvlCard() : '');
   if (typeof jbHomeCard === 'function') h += jbHomeCard(nx && nx.s);
   // ---- un seul rappel affiché, les autres regroupés
   const N = homeNotices();
@@ -8781,7 +8782,19 @@ function lvlUpCard() {
   return `<div class="card" style="border-color:var(--ac)"><b>📈 Tu as progressé</b><div class="small" style="margin-top:4px;line-height:1.5">${u.txt}. Passer au niveau « ${STARTS[u.nxt][1]} » ? Tes programmes et ton budget articulaire s’adapteront.</div>
     <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="lvlUp('${u.nxt}')">Oui, je change</button><button class="btn ghost" onclick="S.lvlAsk=Date.now();save();render()">Plus tard</button></div></div>`;
 }
-function lvlUp(k) { const old = S.profile.start; S.profile.start = k; S.lvlAsk = Date.now(); (S.lvlLog = S.lvlLog || []).push({ t: Date.now(), de: old, a: k }); save(); render(); toast(`✓ Niveau : ${STARTS[k][1]}`); }
+function lvlUp(k) { const old = S.profile.start; S.profile.start = k; S.lvlAsk = Date.now(); S.pbLvlAsk = 0; (S.lvlLog = S.lvlLog || []).push({ t: Date.now(), de: old, a: k }); save(); render(); toast(`✓ Niveau : ${STARTS[k][1]}`); }
+
+// v17.8 : ton programme personnalisé suit ton niveau (proposé, jamais imposé) — la répartition des séances reste la même
+function pbLvlCard() {
+  const A = S.pb && S.pb.A; if (!A || !A.lvl || typeof userLvl !== 'function') return ''; const ul = userLvl();
+  if (ul <= A.lvl || (S.pbLvlAsk && Date.now() - S.pbLvlAsk < 21 * 864e5)) return '';
+  return `<div class="card" style="border-color:var(--ac)"><b>🏗️ Ton programme peut suivre ton niveau</b><div class="small" style="margin-top:4px;line-height:1.5">Il a été créé au niveau ${NIV[A.lvl].toLowerCase()} ; tu es maintenant ${NIV[ul].toLowerCase()}. Mettre à jour : un peu plus de séries sur les mouvements de base et un volume par muscle adapté. Tes jours et tes séances restent les mêmes.</div>
+    <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="pbLvlUp()">Mettre à jour</button><button class="btn ghost" onclick="S.pbLvlAsk=Date.now();save();render()">Plus tard</button></div></div>`;
+}
+function pbLvlUp() {
+  const A = S.pb.A, old = A.lvl, n = (A.days || []).length; if (A.split === 'auto' || !A.split) A.split = pbAuto(n, old); // on garde la même répartition (haut/bas, corps entier…)
+  A.lvl = userLvl(); (S.lvlLog = S.lvlLog || []).push({ t: Date.now(), prog: 1, de: old, a: A.lvl }); S.pbLvlAsk = Date.now(); save(); render(); toast(`✓ Programme mis à jour : niveau ${NIV[A.lvl].toLowerCase()}`);
+}
 
 // ===================== Programmes (prêts, créateur, plans vélo/tri, tempo) =====================
 // (fonctions rangées par thème — voir src/ORDRE.txt)
@@ -11208,6 +11221,18 @@ function suggest(mv, targetReps, isTimed) {
     return { kg: nk, reps: tg, why: `↻ ${tg} répétitions au lieu de ${prevTg} : charge recalculée sur ton 1RM estimé (${Math.round(e1)} kg) = ${kgTxt(nk)} kg`, up: nk > kg ? 1 : 0, down: nk < kg ? 1 : 0 };
   }
   const step = loadStep(mv, kg);
+  // v17.8 : ton ressenti sur les séries faites à la charge la plus lourde (facile / dur, ou répétitions en réserve) règle la vitesse de progression
+  const atTop = done.filter(z => +z.kg === kg), rated = atTop.filter(z => z.feel || z.rir != null), easyN = rated.filter(z => z.feel === 'f' || +z.rir >= 4).length, hardN = rated.filter(z => z.feel === 'd' || z.w === 'F' || (z.rir != null && +z.rir <= 0)).length;
+  const easy = rated.length && easyN / rated.length >= .5 && !hardN, hard = rated.length && hardN / rated.length >= .5;
+  if (ok && easy) {
+    const nk = Math.min(roundStep(mv, kg * 1.1), roundStep(mv, kg + 2 * step)), big = nk > roundStep(mv, kg + step);
+    return { kg: Math.max(nk, roundStep(mv, kg + step)), reps: tg || undefined, why: `↑↑ +${kgTxt(+(Math.max(nk, roundStep(mv, kg + step)) - kg).toFixed(2))} kg : séance réussie et notée facile${big ? ', on monte d’un cran de plus' : ''}`, up: 1 };
+  }
+  if (ok && hard) {
+    const top = repTop(tg), dbl = tg >= 6 && (step / kg > .05 || tg >= 12);
+    if (dbl && minR < top) return { kg, reps: Math.min(top, minR + 1), why: `↑ +1 répétition seulement : réussi, mais noté dur, on consolide avant d’ajouter du poids`, up: 1 };
+    return { kg, reps: tg || undefined, why: '= même charge : réussi mais noté dur, encore une séance à ce poids pour qu’il devienne facile' };
+  }
   if (ok) {
     // retour vers le niveau d’avant (après une pause, une baisse ou une semaine allégée) : on remonte plus vite
     const ref = tg ? bestKgAt(mv, tg) : 0;
@@ -11856,7 +11881,7 @@ function bwMax(mv) {
 const START_LVL = { debut: 1, peu: 1, regulier: 2, athlete: 3 };
 function userLvl() {
   const t = (S.tests || []).at(-1), sl = START_LVL[(S.profile || {}).start] || 0, tl = t && t.level && daysSince(t.date) <= 240 ? t.level : 0;
-  const up = (S.lvlLog || []).at(-1), after = up && t && up.t > (Date.parse(t.date) || 0);
+  const up = (S.lvlLog || []).filter(x => !x.prog).at(-1), after = up && t && up.t > (Date.parse(t.date) || 0);
   return Math.max(1, Math.min(4, tl ? (after ? Math.max(tl, sl) : tl) : sl || (t && t.level) || 1));
 }
 // exercice qui se fait sans charge (poids du corps, tapis, élastique…)
