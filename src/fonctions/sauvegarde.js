@@ -303,7 +303,7 @@ function saveLive() {
   if (typeof jbFinishPainSave === 'function') jbFinishPainSave(s);
   if (L.src && L.src.type === 'prog' && S.prog) { s.prog = S.prog.id; S.prog.done.push(L.src.key); }
   if ($('#fiTpl').checked) { const tp = toTemplate(s, s.nom); tp.items && tp.items.forEach(it => it.sets.forEach(z => delete z.done)); S.templates.push(tp); }
-  duoSave(); closeSheet(); endLive(); addSession(s); rehAfterSave(s); diffAfterSave(s); confetti(140); haptic([20, 50, 20]);
+  duoSave(); closeSheet(); endLive(); addSession(s); if (typeof actShare === 'function') actShare(s, true); rehAfterSave(s); diffAfterSave(s); confetti(140); haptic([20, 50, 20]);
   if (s.prog) { const nx = nextProgSession(); if (!nx) { S.progFinished = (S.progFinished || 0) + 1; S.progDone = (S.progDone || []).concat(s.prog); save(); } if (!nx) toast('🏆 Programme terminé ! Refais le test pour mesurer tes progrès.', 5000); }
 }
 function saveTestProfile() {

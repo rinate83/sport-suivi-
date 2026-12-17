@@ -2684,8 +2684,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '17.5', APP_DATE = '2026-12-16';
+const APP_VERSION = '17.6', APP_DATE = '2026-12-16';
 const CHANGELOG = [
+  ['17.6', '17/12/2026', 'Amis : nouvel onglet « Fil d’amis » dans Progrès › Amis. Trouve tes amis par leur pseudo (seulement ceux qui ont choisi d’être trouvables) ou envoie ton lien d’ami ; une amitié se fait quand les deux acceptent. Si tu le choisis, tes séances sont partagées avec tes amis acceptés : sport, nom, durée, exercices (séries, répétitions, charge max) et records — jamais ta santé, tes douleurs, ton poids, ta position GPS, tes vidéos ni tes activités Strava. Réactions 👏🔥💪, retrait d’une activité, blocage et signalement. Les activités sont effacées du serveur au bout de 30 jours.'],
   ['17.5', '17/12/2026', 'Analyse vidéo plus exigeante et lisible de loin. Suivi du corps « précis » (modèle plus complet, au choix « rapide » pour les vieux téléphones) ; de profil, l’angle est mesuré sur le côté face à la caméra (plus stable). Chaque répétition est jugée parfaite, à améliorer ou ratée : une demi-répétition n’est plus comptée, chaque défaut coûte des points, et de nouveaux défauts sont repérés (genoux qui rentrent, retour incomplet à la position de départ, coudes qui avancent au curl). Tout l’écran se colore en vert, orange ou rouge à chaque répétition, avec un mot d’ordre géant (PLUS BAS, GENOUX DEHORS, BUSTE DROIT…), un compteur géant et une pastille de couleur par répétition. « Démarrer » marche même si tu n’es pas encore devant la caméra : la série part en 3, 2, 1 dès que tu es en place. Correction : la vitesse en m/s n’était pas calculée depuis la 16.3.'],
   ['17.4', '17/12/2026', 'Plus cohérent. Le tempo (et le RIR, les soins) restent dans tes séances types et « Refaire ». Tous les sports comptent dans le budget articulaire (foot, rugby, basket, tennis, combat, escalade, ski…). L’effort ressenti n’est plus pré-rempli à 7. Un seul bouton 🎥 par exercice : analyser ton mouvement ou juste filmer. Une analyse vidéo faite seule peut s’ajouter à ta séance du jour au lieu d’en créer une. Bogatyr te propose de changer de niveau quand tu t’entraînes régulièrement depuis 2 à 3 mois. Une seule carte « Charge de la semaine » réunit global, muscles et articulations, avec des messages alignés (et « Ma forme » en tient compte). « Analyser ma séance » devient « Vérifier ma séance ». Une douleur notée en fin de séance met à jour le mode douleur et le budget articulaire.'],
   ['17.3', '17/12/2026', 'Budget articulaire plus juste et plus honnête : la charge lourde et les séries proches de l’échec comptent davantage, les longues séries légères un peu moins (pour les tendons, c’est l’intensité qui compte le plus). L’appli apprend de tes retours : 2 corrections « Moins » ou « Plus » sur une zone ajustent toutes ses charges, et chaque séance notée douloureuse baisse son budget de 5 % (jusqu’à −20 %). Nouvel écran « Sur quoi c’est basé » : ce qui vient de la recherche, ce qui est discuté, ce qui est estimé par Bogatyr.'],
@@ -3172,7 +3173,7 @@ const auth = () => ({ uid: SO().uid, key: SO().key });
 let SOC_T = null;
 
 // ---------- écran Amis (dans Progrès) ----------
-let SOCT = 'grp', GVIEW = {}, TOP = null;
+let SOCT = 'fil', GVIEW = {}, TOP = null;
 
 // ---------- chiffrement du mode coach (clé contenue dans le code d’invitation, jamais envoyée au serveur) ----------
 const CK = {};
@@ -4812,15 +4813,16 @@ async function socEnsure(pseudo, quiet) {
   if (!SRV()) throw new Error('Aucun serveur configuré (Profil › Notifications et sauvegarde en ligne)');
   S.social = S.social || {}; const O = S.social; if (!O.uid) { O.uid = rid(24); O.key = rid(40); }
   O.pseudo = pseudo || O.pseudo || (S.profile.prenom || 'Sportif'); O.av = O.av || '💪';
-  const r = await api('/me', { ...auth(), pseudo: O.pseudo, av: O.av, pub: !!O.pub, st: socStats() }); O.groupsSrv = r.groups; O.pushedAt = Date.now(); O.pushedSt = JSON.stringify(socStats()); save(); if (!quiet) render(); return O;
+  const r = await api('/me', { ...auth(), pseudo: O.pseudo, av: O.av, pub: !!O.pub, find: !!O.find, feed: !!O.feed, st: socStats() }); O.groupsSrv = r.groups; O.pushedAt = Date.now(); O.pushedSt = JSON.stringify(socStats()); save(); if (!quiet) render(); return O;
 }
 function socSoon(now) { if (!SO().uid || !SRV()) return; clearTimeout(SOC_T); SOC_T = setTimeout(() => { if (JSON.stringify(socStats()) !== SO().pushedSt) socEnsure(null, true).catch(() => {}); }, now ? 1500 : 60000); }
 function amisHtml() {
   const O = SO();
   if (!SRV()) return `<div class="card"><b>🏆 Classements entre amis</b><p class="mu small">Ils passent par le serveur Bogatyr. Indique son adresse dans Profil › Notifications et sauvegarde en ligne.</p></div>`;
   if (!O.uid) return `<div class="card"><b>🏆 Rejoins tes amis</b><p class="mu small" style="line-height:1.5">Crée des groupes, compare ta <b>régularité</b> de la semaine et ta progression. Seuls un pseudo et des chiffres d’entraînement sont partagés : jamais ta santé, ton poids ou ton nom.</p>${socForm()}</div>`;
-  let h = `<div class="card row" style="gap:12px"><span style="font-size:30px">${O.av}</span><div style="flex:1"><b>${esc(O.pseudo)}</b><div class="mu tiny">${O.pub ? 'Visible dans le classement général' : 'Visible seulement dans tes groupes'}</div></div><button class="btn sm" onclick="socEdit()">Modifier</button></div>
-    <div class="seg" style="margin-top:6px"><button class="${SOCT === 'grp' ? 'on' : ''}" onclick="SOCT='grp';render()">Mes groupes</button><button class="${SOCT === 'top' ? 'on' : ''}" onclick="SOCT='top';render()">Général</button></div>`;
+  let h = `<div class="card row" style="gap:12px"><span style="font-size:30px">${O.av}</span><div style="flex:1"><b>${esc(O.pseudo)}</b><div class="mu tiny">${O.pub ? 'Visible dans le classement général' : 'Visible par tes amis et tes groupes'}</div></div><button class="btn sm" onclick="socEdit()">Modifier</button></div>
+    <div class="seg" style="margin-top:6px"><button class="${SOCT === 'fil' ? 'on' : ''}" onclick="SOCT='fil';render()">Fil d’amis</button><button class="${SOCT === 'grp' ? 'on' : ''}" onclick="SOCT='grp';render()">Groupes</button><button class="${SOCT === 'top' ? 'on' : ''}" onclick="SOCT='top';render()">Général</button></div>`;
+  if (SOCT === 'fil') return h + filHtml();
   if (SOCT === 'grp') {
     const G = O.groups || [];
     h += G.map(g => { const v = GVIEW[g.code], tb = GTAB[g.code] || 'mois'; return `<div class="card"><div class="row" style="justify-content:space-between"><b>👥 ${esc(g.n)}</b><span class="mu tiny">code <b style="font-family:ui-monospace,monospace;letter-spacing:.08em">${g.code}</b></span></div>
@@ -4856,7 +4858,7 @@ async function socSave() {
   const p = ($('#soP') || {}).value || ''; if (p.trim().length < 2) return toast('Pseudo trop court');
   if (!(await consentOk('social'))) return;
   S.social = S.social || {}; S.social.av = ($('[data-av].on') || {}).dataset?.av || '💪'; S.social.pub = !!($('#soPub') || {}).checked;
-  try { await socEnsure(p.trim()); closeSheet(); TOP = null; toast('✅ Profil enregistré'); render(); } catch (e) { toast('⚠️ ' + e.message, 4000); }
+  try { await socEnsure(p.trim()); closeSheet(); TOP = null; toast('✅ Profil enregistré'); render(); if (S.pendingAmi) { const a = S.pendingAmi; delete S.pendingAmi; save(); amiFromLink(a); } } catch (e) { toast('⚠️ ' + e.message, 4000); }
 }
 async function grpLoad(code) { try { const v = await api(`/grp/${code}/view`, auth()); GVIEW[code] = v; const g = (SO().groups || []).find(x => x.code === code); if (g) g.n = v.n; if (route.v === 'sports') render(); } catch (e) { GVIEW[code] = { rows: [] }; if (/introuvable|partie/.test(e.message)) { S.social.groups = SO().groups.filter(g => g.code !== code); save(); } } }
 async function topLoad() { try { TOP = await api('/top', null, 'GET'); } catch (e) { TOP = { week: [], xp: [], n: 0 }; } if (route.v === 'sports') render(); }
@@ -5006,9 +5008,9 @@ function socialSection() {
 }
 // liens d’invitation : ?g=CODE (groupe) et ?coach=CODE
 function inviteLinks() {
-  const q = new URLSearchParams(location.search), g = q.get('g'), c = q.get('coach'); if (!g && !c) return;
+  const q = new URLSearchParams(location.search), g = q.get('g'), c = q.get('coach'), am = q.get('ami'); if (!g && !c && !am) return;
   history.replaceState(null, '', location.pathname);
-  setTimeout(async () => { if (g && await ask(`Rejoindre le groupe d’amis ${g.toUpperCase()} ?`)) grpJoin(g); if (c) coachJoinForm(c); }, 1200);
+  setTimeout(async () => { if (g && await ask(`Rejoindre le groupe d’amis ${g.toUpperCase()} ?`)) grpJoin(g); if (c) coachJoinForm(c); if (am && /^[a-z0-9]{16,40}$/.test(am)) amiFromLink(am); }, 1200);
 }
 function copyTxt(t, ok) { try { navigator.clipboard.writeText(t).then(() => toast(ok, 3500), () => sheet(`<h2>Copie ce texte</h2><textarea class="in" rows="4" readonly onclick="this.select()">${esc(t)}</textarea>`)); } catch (e) { sheet(`<h2>Copie ce texte</h2><textarea class="in" rows="4" readonly>${esc(t)}</textarea>`); } }
 function shareSheet(id) {
@@ -5319,6 +5321,97 @@ function syncScrollLock() {
   if (need) { SCROLL_LOCK.y = window.scrollY; Object.assign(b.style, { position: 'fixed', top: -SCROLL_LOCK.y + 'px', left: '0', right: '0', width: '100%' }); }
   else { Object.assign(b.style, { position: '', top: '', left: '', right: '', width: '', overflow: '' }); window.scrollTo(0, SCROLL_LOCK.y); }
   SCROLL_LOCK.on = need;
+}
+
+// ===================== v17.6 : fil d'activités des amis, recherche par pseudo, demandes d'ami =====================
+// Partagé (si tu l'actives) : sport, nom, durée, date, exercices (séries, répétitions, charge max) et records — avec tes amis acceptés seulement.
+// Jamais : santé, douleurs, poids, GPS, vidéos, données Strava. Effacé du serveur au bout de 30 jours.
+let FEED = null, FRL = null;
+const SP_EMO = { muscu: '🏋️', course: '🏃', velo: '🚴', natation: '🏊', marche: '🚶', hiit: '⚡', mobilite: '🧘', foot: '⚽', rugby: '🏉', basket: '🏀', tennis: '🎾', combat: '🥊', escalade: '🧗', ski: '⛷️', trail: '⛰️', ergo: '🚣', aviron: '🚣', danse: '💃', calisthenie: '🤸' };
+function filHtml() {
+  const O = SO(); let h = `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="amiSearch()">🔍 Trouver des amis</button><button class="btn" onclick="amiList()">👥 Mes amis${FEED && FEED.rq ? ` <span class="pill" style="background:#ef4444;color:#fff">${FEED.rq}</span>` : ''}</button></div>`;
+  if (!O.feedAsked) h += `<div class="card" style="border-color:var(--ac)"><b>📣 Partager tes séances avec tes amis ?</b><div class="small" style="margin-top:4px;line-height:1.5">Tes amis acceptés verront le sport, le nom, la durée, les exercices et tes records. <b>Jamais</b> ta santé, tes douleurs, ton poids, ta position GPS, tes vidéos ni tes activités Strava. Effacé au bout de 30 jours.</div>
+    <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="feedSet(true)">Oui, partager</button><button class="btn ghost" onclick="feedSet(false)">Pas maintenant</button></div></div>`;
+  else if (!O.feed) h += `<div class="card small">Tes séances ne sont pas partagées. <a onclick="feedSet(true)">Les partager avec mes amis</a></div>`;
+  if (!FEED) { setTimeout(feedLoad, 0); return h + '<div class="mu small" style="padding:14px 4px">Chargement du fil…</div>'; }
+  if (FEED.err) return h + `<div class="card small">⚠️ ${esc(FEED.err)} <a onclick="FEED=null;render()">Réessayer</a></div>`;
+  if (!FEED.rows.length) return h + `<div class="empty" style="margin-top:14px">Pas encore d’activité.<br><span class="small">Ajoute des amis, ou partage ton lien d’invitation.</span><br><button class="btn sm" style="margin-top:10px" onclick="amiInvite()">📨 Mon lien d’ami</button></div>`;
+  return h + FEED.rows.map(actCard).join('') + `<div class="mu tiny" style="text-align:center;margin:10px 0">Les activités restent 30 jours.</div>`;
+}
+function actCard(a) {
+  const ago = daysSince(a.d), when = ago <= 0 ? 'aujourd’hui' : ago === 1 ? 'hier' : `il y a ${ago} j`, ex = (a.ex || []).slice(0, 5);
+  const line = e => `${esc(e.n)} : ${e.s ? e.s + ' série' + (e.s > 1 ? 's' : '') : ''}${e.r ? ` · ${e.r} rép.` : ''}${e.sec ? ` · ${mmss(e.sec)}` : ''}${e.kg ? ` · ${String(e.kg).replace('.', ',')} kg` : ''}`;
+  return `<div class="card act"><div class="row" style="gap:10px"><span style="font-size:26px">${a.who.a || '💪'}</span><div style="flex:1;min-width:0"><b>${esc(a.who.p)}</b>${a.me ? ' <span class="mu tiny">(toi)</span>' : ` <span class="mu tiny">#${a.who.tag}</span>`}<div class="mu tiny">${when}</div></div>${a.me ? `<button class="btn sm ghost" onclick="actDel('${a.k}')" aria-label="Retirer cette activité du fil">✕</button>` : ''}</div>
+    <div style="margin-top:8px"><b>${SP_EMO[a.sp] || '💪'} ${esc(a.n)}</b><div class="mu small">${a.dur ? a.dur + ' min' : ''}${a.km ? ` · ${String(a.km).replace('.', ',')} km` : ''}</div></div>
+    ${ex.length ? `<div class="small" style="margin-top:6px;line-height:1.55">${ex.map(line).join('<br>')}${(a.ex || []).length > 5 ? `<br><span class="mu">+ ${a.ex.length - 5} exercice${a.ex.length - 5 > 1 ? 's' : ''}</span>` : ''}</div>` : ''}
+    ${(a.pr || []).length ? `<div class="small" style="margin-top:6px">🏆 ${a.pr.map(esc).join(' · ')}</div>` : ''}
+    <div class="row" style="gap:6px;margin-top:10px">${['👏', '🔥', '💪'].map(e => `<button class="chip ${a.mine === e ? 'on' : ''}" onclick="actReact('${a.who.id}','${a.k}','${e}')" aria-label="Réagir ${e}">${e}${a.r && a.r[e] ? ' ' + a.r[e] : ''}</button>`).join('')}</div></div>`;
+}
+async function feedLoad() { try { FEED = await api('/feed', auth()); } catch (e) { FEED = { err: e.message, rows: [] }; } if (SOCT === 'fil') render(); }
+async function feedSet(on) {
+  const O = SO(); if (on && !(await consentOk('feed'))) return; O.feedAsked = 1; O.feed = !!on; save();
+  try { await socEnsure(null, true); if (on) { const L0 = (S.sessions || []).filter(s => daysSince(s.date) <= 7).slice(-3); for (const s of L0) await actShare(s, true); } FEED = null; render(); toast(on ? '✓ Tes séances seront partagées avec tes amis' : 'D’accord, rien n’est partagé'); } catch (e) { toast('⚠️ ' + e.message, 4000); }
+}
+// résumé d'une séance pour le fil (aucune donnée de santé, de GPS ni de Strava)
+function actOf(s) {
+  const ex = (s.items || []).map(it => { const D = (Array.isArray(it.sets) ? it.sets : []).filter(z => z.done); if (!D.length) return null; return { n: mvName(it), s: D.length, r: D.reduce((a, z) => a + (+z.reps || 0), 0), kg: Math.max(0, ...D.map(z => +z.kg || 0)), sec: D.reduce((a, z) => a + (+z.sec || 0), 0) }; }).filter(Boolean);
+  // records battus : meilleure charge estimée (kg × (1 + rép./30)) supérieure à toutes les séances précédentes
+  const e1 = z => (+z.kg || 0) * (1 + (+z.reps || 0) / 30), pr = [];
+  (s.items || []).forEach(it => { const D = (Array.isArray(it.sets) ? it.sets : []).filter(z => z.done && +z.kg > 0); if (!D.length) return; const b = D.reduce((a, z) => e1(z) > e1(a) ? z : a);
+    const prev = (S.sessions || []).filter(x => x !== s && x.date <= s.date && x.id !== s.id).flatMap(x => (x.items || []).filter(i => i.mv === it.mv).flatMap(i => (Array.isArray(i.sets) ? i.sets : []).filter(z => z.done)));
+    if (prev.length && e1(b) > Math.max(...prev.map(e1)) + .01) pr.push(`${mvName(it)} : ${String(b.kg).replace('.', ',')} kg × ${b.reps}`); });
+  return { d: s.date, sp: s.sport, n: s.nom || (SPORTS[s.sport] || {}).nom || 'Séance', dur: Math.round(+s.dur || 0), km: +s.dist || 0, ex, pr: (Array.isArray(pr) ? pr : []).slice(0, 5).map(String) };
+}
+async function actShare(s, quiet) {
+  const O = SO(); if (!O.uid || !O.feed || !SRV() || !s || s.ext) return; // Strava et imports : jamais montrés aux autres
+  try { await api('/act', { ...auth(), sid: String(s.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 24), ts: s.ts || Date.now(), act: actOf(s) }); FEED = null; } catch (e) { if (!quiet) toast('Fil d’amis : ' + e.message, 3000); }
+}
+async function actDel(k) { if (!(await ask('Retirer cette activité du fil de tes amis ?', { ok: 'Retirer' }))) return; try { await api('/act', { ...auth(), k }, 'DELETE'); FEED = null; render(); } catch (e) { toast('⚠️ ' + e.message); } }
+async function actReact(t, k, e) { try { await api('/react', { ...auth(), t, k, e }); const a = FEED && FEED.rows.find(x => x.k === k); if (a) { a.r = a.r || {}; if (a.mine) a.r[a.mine] = Math.max(0, (a.r[a.mine] || 1) - 1); if (a.mine === e) a.mine = null; else { a.mine = e; a.r[e] = (a.r[e] || 0) + 1; } } render(); haptic(10); } catch (x) { toast('⚠️ ' + x.message); } }
+// ---- recherche
+function amiSearch() {
+  const O = SO();
+  sheet(`<h2>🔍 Trouver des amis</h2><input class="in" id="amQ" placeholder="Pseudo (3 lettres minimum)" autocomplete="off" oninput="clearTimeout(window.__amT);window.__amT=setTimeout(amiFind,400)"><div id="amR" class="mu small" style="margin-top:8px">Seules les personnes qui ont choisi d’être trouvables apparaissent.</div>
+    <label class="row tgl" style="margin-top:14px"><span style="flex:1">Être trouvable par mon pseudo <small class="mu">(${esc(O.pseudo || '')} #${(O.uid || '').slice(0, 4).toUpperCase()})</small></span><input type="checkbox" ${O.find ? 'checked' : ''} onchange="amiFindable(this.checked)"></label>
+    <button class="btn w" style="margin-top:10px" onclick="amiInvite()">📨 Envoyer mon lien d’ami</button><div class="mu tiny" style="margin-top:6px">Le lien marche même si tu n’es pas trouvable.</div>`);
+  setTimeout(() => { const e = $('#amQ'); if (e) e.focus(); }, 200);
+}
+async function amiFind() {
+  const q = ($('#amQ') || {}).value || '', R = $('#amR'); if (!R) return; if (q.trim().length < 3) { R.innerHTML = 'Tape au moins 3 caractères.'; return; }
+  try { const r = await api('/fr/find', { ...auth(), q }); R.innerHTML = r.rows.length ? r.rows.map(x => `<div class="li"><span class="em">${x.a || '💪'}</span><span class="t"><b>${esc(x.p)}</b><small>#${x.tag}</small></span>${x.st === 'ami' ? '<span class="pill">Ami ✓</span>' : x.st === 'envoyee' ? '<span class="pill">Demande envoyée</span>' : x.st === 'recue' ? `<button class="btn sm pri" onclick="amiAct('ok','${x.id}')">Accepter</button>` : `<button class="btn sm pri" onclick="amiAct('req','${x.id}',this)">Ajouter</button>`}</div>`).join('') : 'Personne trouvé. Ton ami doit avoir activé « Être trouvable », ou envoie-lui ton lien.'; }
+  catch (e) { R.innerHTML = '⚠️ ' + esc(e.message); }
+}
+async function amiFindable(on) { const O = SO(); O.find = !!on; save(); try { await socEnsure(null, true); toast(on ? '✓ Tu es trouvable par ton pseudo' : 'Tu n’apparais plus dans la recherche'); } catch (e) { toast('⚠️ ' + e.message); } }
+async function amiAct(a, t, btn) {
+  if (a === 'block' && !(await ask('Bloquer cette personne ?\n\nElle ne pourra plus t’envoyer de demande ni voir tes activités. Elle n’est pas prévenue.', { ok: 'Bloquer', danger: true }))) return;
+  if (a === 'del' && !(await ask('Retirer cet ami ?\n\nVous ne verrez plus vos activités respectives.', { ok: 'Retirer' }))) return;
+  try { const r = await api('/fr/' + a, { ...auth(), t }); FEED = null; FRL = null; if (btn) { btn.outerHTML = `<span class="pill">${r.st === 'ami' ? 'Ami ✓' : 'Demande envoyée'}</span>`; } else amiList(); toast({ req: r.st === 'ami' ? '✓ Vous êtes amis' : '✓ Demande envoyée', ok: '✓ Ami ajouté', no: 'Demande refusée', del: 'Ami retiré', block: 'Personne bloquée' }[a] || '✓'); }
+  catch (e) { toast('⚠️ ' + e.message); }
+}
+async function amiList() {
+  sheet('<h2>👥 Mes amis</h2><div class="mu small">Chargement…</div>');
+  try { FRL = await api('/fr/list', auth()); } catch (e) { sheet(`<h2>👥 Mes amis</h2><div class="card small">⚠️ ${esc(e.message)}</div>`); return; }
+  const row = (x, btns) => `<div class="li"><span class="em">${x.a || '💪'}</span><span class="t"><b>${esc(x.p)}</b><small>#${x.tag}</small></span>${btns}</div>`;
+  sheet(`<h2>👥 Mes amis</h2>
+    ${FRL.rq.length ? `<h3 class="sec">Demandes reçues</h3>${FRL.rq.map(x => row(x, `<button class="btn sm pri" onclick="amiAct('ok','${x.id}')">Accepter</button><button class="btn sm ghost" onclick="amiAct('no','${x.id}')" aria-label="Refuser">✕</button><button class="btn sm ghost" onclick="amiAct('block','${x.id}')" aria-label="Bloquer">🚫</button>`)).join('')}` : ''}
+    <h3 class="sec">Amis (${FRL.fr.length})</h3>${FRL.fr.length ? FRL.fr.map(x => row(x, `<button class="btn sm ghost" onclick="amiMenu('${x.id}','${esc(x.p).replace(/'/g, '')}')" aria-label="Options">⋯</button>`)).join('') : '<div class="mu small">Pas encore d’ami. <a onclick="amiSearch()">Chercher</a> ou <a onclick="amiInvite()">envoyer ton lien</a>.</div>'}
+    ${FRL.sq.length ? `<h3 class="sec">Demandes envoyées</h3>${FRL.sq.map(x => row(x, `<button class="btn sm ghost" onclick="amiAct('del','${x.id}')">Annuler</button>`)).join('')}` : ''}
+    <div class="grid2" style="margin-top:12px"><button class="btn sm" onclick="amiSearch()">🔍 Chercher</button><button class="btn sm" onclick="amiInvite()">📨 Mon lien</button></div>
+    <label class="row tgl" style="margin-top:10px"><span style="flex:1">Partager mes séances avec mes amis</span><input type="checkbox" ${SO().feed ? 'checked' : ''} onchange="feedSet(this.checked)"></label>`);
+}
+function amiMenu(id, p) {
+  sheet(`<h2>${esc(p)}</h2><button class="li" onclick="amiAct('del','${id}')"><span class="em">➖</span><span class="t"><b>Retirer de mes amis</b></span></button>
+    <button class="li" style="margin-top:8px" onclick="amiAct('block','${id}')"><span class="em">🚫</span><span class="t"><b>Bloquer</b><small>Plus de demande ni d’activité visible</small></span></button>
+    <button class="li" style="margin-top:8px" onclick="socReport('${id}','${p}')"><span class="em">⚠️</span><span class="t"><b>Signaler le pseudo</b><small>Pseudo injurieux ou inapproprié</small></span></button>`);
+}
+function amiInvite() {
+  const O = SO(); if (!O.uid) return toast('Crée d’abord ton profil'); const url = `${location.origin}${location.pathname}?ami=${O.uid}`, t = `Ajoute-moi en ami sur Bogatyr : ${O.pseudo} #${O.uid.slice(0, 4).toUpperCase()}`;
+  if (navigator.share) navigator.share({ title: 'Bogatyr', text: t, url }).catch(() => {}); else copyTxt(t + ' ' + url, 'Lien copié');
+}
+async function amiFromLink(id) {
+  const O = SO(); if (id === O.uid) return;
+  if (!O.uid) { S.pendingAmi = id; save(); toast('Crée ton profil d’amis (onglet Amis) pour accepter l’invitation', 5000); return; }
+  if (await ask('Envoyer une demande d’ami à la personne qui t’a invité ?', { ok: 'Envoyer' })) amiAct('req', id);
 }
 
 // ===================== Bibliothèque d’exercices, recherche FR/EN =====================
@@ -7214,7 +7307,7 @@ async function gpsStop() {
 function gpsSaveTime(sp, sec) {
   const km = parseFloat(String(($('#gDk') || {}).value || '').replace(',', '.'));
   const s = { id: uid(), date: today(), sport: sp, nom: (GSP[G && G.sp] || GSP.course).n + ' (chrono)', dur: Math.max(1, Math.round(sec / 60)), sec, rpe: +(($('#gR') || {}).value || 6), notes: 'Sans GPS', ...(km > 0 && km < 500 ? { dist: +km.toFixed(2) } : {}) };
-  S.sessions.push(s); gpsClear(); save(); closeSheet(); render(); toast(`✅ ${fmtClock(sec)} enregistré${s.dist ? ' · ' + fr(s.dist, 2) + ' km' : ' (sans distance)'}`, 3200);
+  S.sessions.push(s); if (typeof actShare === 'function') setTimeout(() => actShare(s, true), 500); gpsClear(); save(); closeSheet(); render(); toast(`✅ ${fmtClock(sec)} enregistré${s.dist ? ' · ' + fr(s.dist, 2) + ' km' : ' (sans distance)'}`, 3200);
 }
 function gpsEnd() { try { G.map && G.map.remove(); } catch (e) {} G.map = null; if (G.wid != null) navigator.geolocation.clearWatch(G.wid); clearInterval(G.tick); clearInterval(G.warmT); const el = $('#gps'); if (el) el.remove(); document.body.style.overflow = ''; if (!S.awakeAll) awakeOff(); }
 function gpsClear() { try { localStorage.removeItem(GPS_KEY); } catch (e) {} G = null; }
@@ -10065,7 +10158,7 @@ function lfSave() {
   addSession(s); closeSheet();
 }
 function addSession(s) {
-  penTag(s); S.sessions.push(s); if (!S.profile.sports.includes(s.sport)) S.profile.sports.push(s.sport);
+  penTag(s); S.sessions.push(s); if (typeof actShare === 'function') setTimeout(() => actShare(s, true), 500); if (!S.profile.sports.includes(s.sport)) S.profile.sports.push(s.sport);
   save(); syncSoon(true); socSoon(true); coachShare(); render(); aiDebriefSoon(s); toast(`✅ Séance enregistrée${streak() > 1 ? ` · série de ${streak()} jours 🔥` : ''}`); checkBadges(); checkRank();
 }
 function success(h) {
@@ -10535,7 +10628,7 @@ function saveLive() {
   if (typeof jbFinishPainSave === 'function') jbFinishPainSave(s);
   if (L.src && L.src.type === 'prog' && S.prog) { s.prog = S.prog.id; S.prog.done.push(L.src.key); }
   if ($('#fiTpl').checked) { const tp = toTemplate(s, s.nom); tp.items && tp.items.forEach(it => it.sets.forEach(z => delete z.done)); S.templates.push(tp); }
-  duoSave(); closeSheet(); endLive(); addSession(s); rehAfterSave(s); diffAfterSave(s); confetti(140); haptic([20, 50, 20]);
+  duoSave(); closeSheet(); endLive(); addSession(s); if (typeof actShare === 'function') actShare(s, true); rehAfterSave(s); diffAfterSave(s); confetti(140); haptic([20, 50, 20]);
   if (s.prog) { const nx = nextProgSession(); if (!nx) { S.progFinished = (S.progFinished || 0) + 1; S.progDone = (S.progDone || []).concat(s.prog); save(); } if (!nx) toast('🏆 Programme terminé ! Refais le test pour mesurer tes progrès.', 5000); }
 }
 function saveTestProfile() {
@@ -11412,6 +11505,7 @@ async function consentOk(kind) {
   const t = { sync: 'Tes données, y compris ton profil santé, seront chiffrées sur ce téléphone puis envoyées sur le serveur Bogatyr (Cloudflare). Sans ton code secret, elles sont illisibles. Tu pourras tout effacer à tout moment.',
     push: 'Le serveur Bogatyr (Cloudflare) gardera l’adresse de notification de ce téléphone, ton fuseau horaire et tes jours de rappel. Aucune donnée de santé.',
     social: 'Ton pseudo, ton avatar et tes chiffres d’entraînement (séances et minutes de la semaine, XP, rang, série, nombre de succès) seront visibles par les membres de tes groupes, et dans le classement général si tu le coches. Jamais ta santé, ton poids ni ton nom. Tu pourras tout supprimer.',
+    feed: 'À chaque séance enregistrée avec Bogatyr, un résumé (sport, nom, durée, date, exercices avec séries, répétitions et charge max, records) sera déposé sur le serveur Bogatyr (Cloudflare) et visible seulement par tes amis acceptés. Jamais ta santé, tes douleurs, ton poids, ta position GPS, tes vidéos ni tes activités Strava. Effacé automatiquement au bout de 30 jours ; tu peux retirer une activité ou tout arrêter à tout moment.',
     coach: 'Les informations que tu coches seront chiffrées sur ce téléphone avec la clé du code de ton coach, puis déposées sur le serveur Bogatyr. Seul ton coach pourra les lire. Tu pourras arrêter à tout moment.',
     strava: 'Bogatyr va se connecter à ton compte Strava. Le serveur Bogatyr (Cloudflare) gardera tes jetons d’accès Strava et ton prénom Strava pour importer tes activités ; les activités sont copiées sur ce téléphone, pas sur le serveur. Elles ne sont jamais montrées aux autres. Tu pourras déconnecter Strava à tout moment.',
     ai: 'Tes questions et un résumé de ton entraînement (sans ton prénom, sans ta santé sauf si tu l’autorises) seront envoyés directement depuis ce téléphone au fournisseur d’IA dont tu as saisi la clé (Google, Groq…), souvent situé aux États-Unis, selon ses propres conditions. Avec l’offre gratuite de Google, les échanges peuvent servir à améliorer ses produits.' }[kind] + '\n\nAccepter ? (Tu pourras retirer ton accord dans Profil › Confidentialité.)';

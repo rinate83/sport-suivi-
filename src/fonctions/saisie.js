@@ -123,7 +123,7 @@ function lfSave() {
   addSession(s); closeSheet();
 }
 function addSession(s) {
-  penTag(s); S.sessions.push(s); if (!S.profile.sports.includes(s.sport)) S.profile.sports.push(s.sport);
+  penTag(s); S.sessions.push(s); if (typeof actShare === 'function') setTimeout(() => actShare(s, true), 500); if (!S.profile.sports.includes(s.sport)) S.profile.sports.push(s.sport);
   save(); syncSoon(true); socSoon(true); coachShare(); render(); aiDebriefSoon(s); toast(`✅ Séance enregistrée${streak() > 1 ? ` · série de ${streak()} jours 🔥` : ''}`); checkBadges(); checkRank();
 }
 function success(h) {

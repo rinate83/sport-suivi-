@@ -17,7 +17,7 @@ const auth = () => ({ uid: SO().uid, key: SO().key });
 let SOC_T = null;
 
 // ---------- écran Amis (dans Progrès) ----------
-let SOCT = 'grp', GVIEW = {}, TOP = null;
+let SOCT = 'fil', GVIEW = {}, TOP = null;
 
 // ---------- chiffrement du mode coach (clé contenue dans le code d’invitation, jamais envoyée au serveur) ----------
 const CK = {};

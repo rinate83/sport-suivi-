@@ -44,4 +44,27 @@ await t('droit à l’effacement du profil', async () => {
   const me = U('efface'); await call('/me', { b: { ...me, pseudo: 'Temp', pub: true } });
   assert.equal((await call('/me', { m: 'DELETE', b: me })).status, 200); assert.ok(!env.DB.m.has('u:' + me.uid) && !env.DB.m.has('pub:' + me.uid));
 });
+await t('amis : recherche volontaire, demande, acceptation, fil réservé aux amis, réactions, blocage, effacement', async () => {
+  const A = U('ami1'), B = U('ami2'), C = U('ami3'), j = async (p, b, m) => { const r = await call(p, { b, m }); return { s: r.status, o: await r.json() }; };
+  assert.equal((await j('/me', { ...A, pseudo: 'Léa Runner', find: true })).s, 200);
+  assert.equal((await j('/me', { ...B, pseudo: 'Max', find: false })).s, 200);
+  assert.equal((await j('/me', { ...C, pseudo: 'Leana', find: true })).s, 200);
+  assert.equal((await j('/fr/find', { ...B, q: 'le' })).s, 400, '3 caractères minimum');
+  let f = await j('/fr/find', { ...B, q: 'lea' }); assert.deepEqual(f.o.rows.map(r => r.p).sort(), ['Leana', 'Léa Runner'], 'accents ignorés, seulement les trouvables');
+  assert.equal((await j('/fr/find', { ...A, q: 'max' })).o.rows.length, 0, 'Max n’a pas choisi d’être trouvable');
+  assert.equal((await j('/fr/req', { ...B, t: A.uid })).o.st, 'envoyee');
+  assert.equal((await j('/act', { ...A, sid: 's1', ts: Date.now(), act: { d: '2026-12-17', sp: 'muscu', n: 'Jambes <b>', dur: 45, ex: [{ n: 'Squat', s: 4, r: 40, kg: 80 }], pr: ['Squat 80 kg'] } })).s, 200);
+  let fd = await j('/feed', B); assert.equal(fd.o.rows.length, 0, 'pas encore ami : rien de visible');
+  assert.equal((await j('/react', { ...B, t: A.uid, k: '0', e: '🔥' })).s, 400);
+  assert.equal((await j('/fr/ok', { ...A, t: B.uid })).o.st, 'ami');
+  fd = await j('/feed', B); assert.equal(fd.o.rows.length, 1); const a0 = fd.o.rows[0]; assert.equal(a0.n, 'Jambes b', 'texte nettoyé'); assert.equal(a0.ex[0].kg, 80); assert.equal(a0.who.p, 'Léa Runner');
+  assert.ok(!('pain' in a0) && !('gps' in a0), 'aucune donnée de santé ni GPS');
+  assert.equal((await j('/react', { ...B, t: A.uid, k: a0.k, e: '🔥' })).s, 200); fd = await j('/feed', A); assert.equal(fd.o.rows[0].r['🔥'], 1);
+  assert.equal((await j('/react', { ...C, t: A.uid, k: a0.k, e: '🔥' })).s, 403, 'réactions réservées aux amis');
+  const ttl = [...env.DB.m.entries()].find(([k]) => k.startsWith('a:' + A.uid)); assert.ok(ttl[1].ttl <= 30 * 86400, 'activité effacée après 30 jours');
+  assert.equal((await j('/fr/block', { ...A, t: C.uid })).s, 200); assert.equal((await j('/fr/req', { ...C, t: A.uid })).o.st, 'envoyee', 'blocage silencieux');
+  assert.equal((await j('/fr/list', A)).o.rq.length, 0, 'demande d’une personne bloquée ignorée');
+  assert.equal((await j('/me', { ...A }, 'DELETE')).s, 200); assert.ok(![...env.DB.m.keys()].some(k => k.startsWith('a:' + A.uid) || k.includes(':' + A.uid) && k.startsWith('fd:')), 'effacement complet');
+  assert.equal((await j('/fr/list', B)).o.fr.length, 0, 'l’ami supprimé disparaît de la liste');
+});
 console.log(`\n${ok} tests serveur réussis`);

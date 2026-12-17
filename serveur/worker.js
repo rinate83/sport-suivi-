@@ -7,7 +7,7 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '3.1';
+const VERSION = '3.2';
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,X-Stamp,X-Dev,X-Uid,X-Key,X-Member', 'Access-Control-Expose-Headers': 'X-Stamp,X-Dev,X-Read' };
@@ -123,6 +123,88 @@ const DEFI_M = ['ms', 'mk', 'mj', 'md', 'mm'], defiKey = (mo = monthKey()) => DE
 const monthOf = st => { const ok = st.mo === monthKey(); return { mo: ok ? st.mo : '', ms: ok ? st.ms || 0 : 0, mm: ok ? st.mm || 0 : 0, mk: ok ? st.mk || 0 : 0, md: ok ? st.md || 0 : 0, mj: ok ? st.mj || 0 : 0 }; };
 const pubRow = (u, uid, me) => ({ ...monthOf(u.st), id: uid || undefined, p: u.p, a: u.a, w: u.st.w, s: u.st.w === weekKey() ? u.st.s : 0, m: u.st.w === weekKey() ? u.st.m : 0, xp: u.st.xp, rk: u.st.rk, str: u.st.str, b: u.st.b, me: me && uid === me || undefined });
 
+// =====================================================================
+// v3.2 : amis mutuels, recherche par pseudo (volontaire), fil d'activités (30 jours), réactions
+// Un ami = demande acceptée des deux côtés. Le fil n'est visible que des amis acceptés.
+// Contenu d'une activité : sport, nom, durée, date, exercices (séries, répétitions, charge max), records. Jamais de santé, de GPS, ni de Strava.
+// =====================================================================
+const norm = p => String(p || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+const tag = uid => uid.slice(0, 4).toUpperCase();
+const ACT_TTL = { expirationTtl: 30 * 86400 }, EMO = ['👏', '🔥', '💪'];
+const txt = (v, n) => { const t = String(v || '').normalize('NFC').replace(/[<>&"`\\{}\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, n); return pseudoBad(t) ? '' : t; };
+function cleanAct(a) {
+  a = a || {}; const n = (v, max) => Math.max(0, Math.min(max, Math.round((+v || 0) * 10) / 10));
+  return { d: /^\d{4}-\d{2}-\d{2}$/.test(a.d || '') ? a.d : new Date().toISOString().slice(0, 10), sp: /^[a-z]{2,14}$/.test(a.sp || '') ? a.sp : 'muscu', n: txt(a.n, 40) || 'Séance', dur: n(a.dur, 600), km: n(a.km, 500),
+    ex: (Array.isArray(a.ex) ? a.ex : []).slice(0, 12).map(e => ({ n: txt(e && e.n, 40), s: n(e && e.s, 40), r: n(e && e.r, 2000), kg: n(e && e.kg, 600), sec: n(e && e.sec, 36000) })).filter(e => e.n),
+    pr: (Array.isArray(a.pr) ? a.pr : []).slice(0, 5).map(x => txt(x, 50)).filter(Boolean) };
+}
+async function frUnlink(env, other, me) { const o = await env.DB.get('u:' + other, 'json'); if (!o) return; ['fr', 'rq', 'sq'].forEach(k => { o[k] = (o[k] || []).filter(x => x !== me); }); await env.DB.put('u:' + other, JSON.stringify(o), KEEP); }
+const card = (x, id) => ({ id, p: x.p, a: x.a, tag: tag(id) });
+async function friends(req, env, a, b, body) {
+  const u = await auth(env, body.uid, body.key); if (!u) return json({ ok: false, err: 'profil inconnu : enregistre d’abord ton pseudo' }, 403);
+  const me = body.uid, put = (id, x) => env.DB.put('u:' + id, JSON.stringify(x), KEEP);
+  ['fr', 'rq', 'sq', 'bl'].forEach(k => { u[k] = u[k] || []; });
+  if (a === 'fr') {
+    if (b === 'find') { // recherche : 3 caractères minimum, 10 résultats, profils trouvables seulement
+      if (limited(req, 'find', 20)) return json({ ok: false, err: 'trop de recherches, réessaie dans une minute' }, 429);
+      const q = norm(body.q); if (q.length < 3) return json({ ok: false, err: 'tape au moins 3 caractères' }, 400);
+      const L = await env.DB.list({ prefix: 'fd:' + q, limit: 20 });
+      const rows = L.keys.map(k => { const id = k.name.split(':').pop(); return { id, p: (k.metadata || {}).p, a: (k.metadata || {}).a, tag: tag(id) }; }).filter(r => r.id !== me && !u.bl.includes(r.id)).slice(0, 10)
+        .map(r => ({ ...r, st: u.fr.includes(r.id) ? 'ami' : u.sq.includes(r.id) ? 'envoyee' : u.rq.includes(r.id) ? 'recue' : '' }));
+      return json({ ok: true, rows });
+    }
+    if (b === 'list') {
+      const get = async ids => (await Promise.all(ids.map(async id => { const x = await env.DB.get('u:' + id, 'json'); return x && card(x, id); }))).filter(Boolean);
+      return json({ ok: true, fr: await get(u.fr), rq: await get(u.rq), sq: await get(u.sq), find: !!u.find, feed: u.feed !== false });
+    }
+    const t = String(body.t || ''); if (!UID.test(t) || t === me) return json({ ok: false, err: 'personne invalide' }, 400);
+    const o = await env.DB.get('u:' + t, 'json'); if (!o) return json({ ok: false, err: 'personne introuvable' }, 404); ['fr', 'rq', 'sq', 'bl'].forEach(k => { o[k] = o[k] || []; });
+    if (b === 'req') {
+      if (limited(req, 'freq', 20)) return json({ ok: false, err: 'trop de demandes' }, 429);
+      if (u.fr.includes(t)) return json({ ok: true, st: 'ami' });
+      if (o.bl.includes(me) || u.bl.includes(t)) return json({ ok: true, st: 'envoyee' }); // silencieux : on ne révèle pas un blocage
+      if (u.fr.length >= 200 || o.fr.length >= 200) return json({ ok: false, err: '200 amis maximum' }, 400);
+      if (u.rq.includes(t)) { u.rq = u.rq.filter(x => x !== t); o.sq = o.sq.filter(x => x !== me); u.fr.push(t); o.fr.push(me); await put(me, u); await put(t, o); return json({ ok: true, st: 'ami' }); } // demande croisée : amis directement
+      if (o.rq.length >= 50) return json({ ok: false, err: 'cette personne a trop de demandes en attente' }, 400);
+      if (!o.rq.includes(me)) o.rq.push(me); if (!u.sq.includes(t)) u.sq.push(t); await put(me, u); await put(t, o); return json({ ok: true, st: 'envoyee' });
+    }
+    if (b === 'ok') { if (!u.rq.includes(t)) return json({ ok: false, err: 'aucune demande de cette personne' }, 400); u.rq = u.rq.filter(x => x !== t); o.sq = o.sq.filter(x => x !== me); if (!u.fr.includes(t)) u.fr.push(t); if (!o.fr.includes(me)) o.fr.push(me); await put(me, u); await put(t, o); return json({ ok: true, st: 'ami' }); }
+    if (b === 'no' || b === 'del' || b === 'block') {
+      ['fr', 'rq', 'sq'].forEach(k => { u[k] = u[k].filter(x => x !== t); o[k] = o[k].filter(x => x !== me); });
+      if (b === 'block' && !u.bl.includes(t)) u.bl.push(t); await put(me, u); await put(t, o); return json({ ok: true });
+    }
+    if (b === 'unblock') { u.bl = u.bl.filter(x => x !== t); await put(me, u); return json({ ok: true }); }
+    return json({ ok: false, err: 'action inconnue' }, 400);
+  }
+  if (a === 'act') {
+    if (req.method === 'DELETE') { if (body.all) { const A = await env.DB.list({ prefix: 'a:' + me + ':' }); await Promise.all(A.keys.map(k => env.DB.delete(k.name))); } else if (/^\d{13}-[a-z0-9]{1,24}$/.test(body.k || '')) await env.DB.delete('a:' + me + ':' + body.k); return json({ ok: true }); }
+    if (u.feed === false) return json({ ok: false, err: 'partage du fil désactivé' }, 400);
+    if (limited(req, 'act', 30)) return json({ ok: false, err: 'trop de demandes' }, 429);
+    const sid = String(body.sid || '').replace(/[^a-z0-9]/gi, '').slice(0, 24) || rcode(8).toLowerCase(), ts = Math.max(0, Math.min(Date.now(), +body.ts || Date.now()));
+    const k = String(9999999999999 - ts).padStart(13, '0') + '-' + sid.toLowerCase(), old = await env.DB.get('a:' + me + ':' + k, 'json');
+    await env.DB.put('a:' + me + ':' + k, JSON.stringify({ ...cleanAct(body.act), ts, r: (old && old.r) || {} }), ACT_TTL); return json({ ok: true, k });
+  }
+  if (a === 'feed') {
+    if (limited(req, 'feed', 30)) return json({ ok: false, err: 'trop de demandes' }, 429);
+    const ids = [me, ...u.fr.slice(0, 200)], out = [];
+    await Promise.all(ids.map(async id => { const L = await env.DB.list({ prefix: 'a:' + id + ':', limit: 6 }); const x = id === me ? u : await env.DB.get('u:' + id, 'json'); if (!x) return;
+      for (const kk of L.keys) out.push({ id, kk: kk.name, who: card(x, id) }); }));
+    out.sort((p, q) => p.kk.split(':')[2].localeCompare(q.kk.split(':')[2]));
+    const rows = (await Promise.all(out.slice(0, 40).map(async o => { const v = await env.DB.get(o.kk, 'json'); if (!v) return null; const R = v.r || {}, cnt = {}; Object.values(R).forEach(e => { cnt[e] = (cnt[e] || 0) + 1; });
+      return { k: o.kk.split(':')[2], who: o.who, me: o.id === me, ...v, r: cnt, mine: R[me] || null }; }))).filter(Boolean);
+    return json({ ok: true, rows, rq: u.rq.length });
+  }
+  if (a === 'react') {
+    if (limited(req, 'react', 60)) return json({ ok: false, err: 'trop de demandes' }, 429);
+    const t = String(body.t || ''), k = String(body.k || ''); if (!UID.test(t) || !/^\d{13}-[a-z0-9]{1,24}$/.test(k)) return json({ ok: false, err: 'activité invalide' }, 400);
+    if (t !== me && !u.fr.includes(t)) return json({ ok: false, err: 'réservé aux amis' }, 403);
+    const key = 'a:' + t + ':' + k, v = await env.DB.get(key, 'json'); if (!v) return json({ ok: false, err: 'activité expirée' }, 404);
+    v.r = v.r || {}; if (!body.e || v.r[me] === body.e) delete v.r[me]; else if (EMO.includes(body.e)) v.r[me] = body.e;
+    const left = Math.max(60, Math.round((v.ts + 30 * 864e5 - Date.now()) / 1000)); await env.DB.put(key, JSON.stringify(v), { expirationTtl: left }); return json({ ok: true });
+  }
+  return null;
+}
+
 async function social(req, env, a, b, c) {
   const body = ['POST', 'PUT', 'DELETE'].includes(req.method) ? await req.clone().json().catch(() => ({})) : {};
   // ----- profil public (pseudo + chiffres) -----
@@ -133,6 +215,9 @@ async function social(req, env, a, b, c) {
     if (u && u.th !== th) return json({ ok: false, err: 'clé incorrecte' }, 403);
     const p = PSEUDO(body.pseudo); if (p.length < 2) return json({ ok: false, err: 'pseudo trop court' }, 400); if (pseudoBad(p)) return json({ ok: false, err: 'pseudo refusé : choisissez un pseudo respectueux' }, 400);
     u = Object.assign(u || { g: [], c: [] }, { th, p, a: AVATARS.includes(body.av) ? body.av : '💪', pub: !!body.pub, st: cleanStats(body.st), t: Date.now() });
+    if ('find' in body) u.find = !!body.find; if ('feed' in body) u.feed = !!body.feed;
+    // v3.2 recherche : seulement les profils qui ont choisi d'être trouvables (clé d'index = pseudo normalisé)
+    const fk = u.find ? 'fd:' + norm(u.p) + ':' + uid : null; if (u.fk && u.fk !== fk) await env.DB.delete(u.fk); if (fk) await env.DB.put(fk, '1', { ...KEEP, metadata: { p: u.p, a: u.a } }); u.fk = fk;
     await env.DB.put('u:' + uid, JSON.stringify(u), KEEP);
     if (u.pub) await env.DB.put('pub:' + uid, '1', { ...KEEP, metadata: pubRow(u, uid) }); else await env.DB.delete('pub:' + uid);
     return json({ ok: true, groups: u.g });
@@ -140,8 +225,11 @@ async function social(req, env, a, b, c) {
   if (a === 'me' && req.method === 'DELETE') { // droit à l’effacement : profil, groupes, classement
     const u = await auth(env, body.uid, body.key); if (!u) return json({ ok: false, err: 'non autorisé' }, 403);
     for (const g of u.g || []) { const G = await env.DB.get('g:' + g, 'json'); if (G) { G.m = G.m.filter(x => x !== body.uid); G.m.length ? await env.DB.put('g:' + g, JSON.stringify(G)) : await env.DB.delete('g:' + g); } }
+    for (const f of u.fr || []) await frUnlink(env, f, body.uid); for (const r of [...(u.rq || []), ...(u.sq || [])]) await frUnlink(env, r, body.uid);
+    if (u.fk) await env.DB.delete(u.fk); const A = await env.DB.list({ prefix: 'a:' + body.uid + ':' }); await Promise.all(A.keys.map(k => env.DB.delete(k.name)));
     await env.DB.delete('u:' + body.uid); await env.DB.delete('pub:' + body.uid); return json({ ok: true });
   }
+  if (['fr', 'act', 'feed', 'react'].includes(a)) { const r = await friends(req, env, a, b, body); if (r) return r; }
   // ----- groupes d’amis -----
   if (a === 'grp') {
     const u = await auth(env, body.uid, body.key); if (!u) return json({ ok: false, err: 'profil inconnu : enregistrez d’abord votre pseudo' }, 403);
@@ -306,7 +394,7 @@ export default {
     if (!env.DB) return json({ ok: false, err: 'Liaison KV « DB » manquante (voir LISEZMOI)' }, 500);
     const u0 = new URL(req.url);
     // appli hébergée sur le même projet : une adresse inconnue (ex. /sport-suivi-/, ancien lien) renvoie vers l’appli au lieu d’une page 404
-    if (env.ASSETS && !/^\/(api|vapid|sub|test|msg|sync|me|grp|top|coach|strava)(\/|$)/.test(u0.pathname) && req.method === 'GET') return Response.redirect(u0.origin + '/' + u0.search, 302);
+    if (env.ASSETS && !/^\/(api|vapid|sub|test|msg|sync|me|grp|top|coach|strava|fr|act|feed|react)(\/|$)/.test(u0.pathname) && req.method === 'GET') return Response.redirect(u0.origin + '/' + u0.search, 302);
     const u = new URL(req.url), [, a, b] = u.pathname.replace(/^\/api(?=\/|$)/, '').split('/'); // accepte /api/… (appli et serveur sur le même projet)
     try {
       if (!a) return json({ ok: true, app: 'Bogatyr', v: VERSION });
@@ -347,7 +435,7 @@ export default {
       }
       if (a === 'strava') return await strava(req, env, b);
       if (a === 'health') { const t0 = Date.now(); let kv = true; try { await env.DB.get('health'); } catch (e) { kv = false; } return json({ ok: kv, v: VERSION, kv, ms: Date.now() - t0, t: new Date().toISOString() }, kv ? 200 : 503); } // surveillance (ex. UptimeRobot)
-      if (['me', 'grp', 'top', 'coach', 'report'].includes(a)) { const r = await social(req, env, a, b, u.pathname.replace(/^\/api/, '').split('/')[3]); if (r) return r; }
+      if (['me', 'grp', 'top', 'coach', 'report', 'fr', 'act', 'feed', 'react'].includes(a)) { const r = await social(req, env, a, b, u.pathname.replace(/^\/api/, '').split('/')[3]); if (r) return r; }
       return json({ ok: false, err: 'inconnu' }, 404);
     } catch (e) { console.error(e); return json({ ok: false, err: 'erreur du serveur' }, 500); }
   },
