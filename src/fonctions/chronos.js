@@ -341,19 +341,29 @@ function tempoGo(i, seen) {
   if (!seen && !S.tempoSeen) return tempoHelp(it.tempo || '3-0-1-0', i);
   const z = it.sets[j], reps = +z.reps || it.target || 8, code = tempoCode(it.tempo || '3-0-1-0'), p = tempoParse(code), ph = p.map((d, k) => [k, d]).filter(x => x[1] > 0);
   metStop(); awakeOn(); MET = { i, j, reps, rep: 0, ph, k: -1, code, t0: performance.now() + 3000, tut: reps * p.reduce((a, b) => a + b, 0), cyc: ph.reduce((a, x) => a + x[1], 0) };
-  const d = document.createElement('div'); d.id = 'metBar'; d.className = 'met-bar';
-  d.innerHTML = `<div class="met-top"><b>${esc(mvName(it))}</b><span>Série ${j + 1} · ${reps} répétitions · tempo ${code}</span></div>
-    <div class="met-main"><div class="met-track big"><div class="met-ball" id="metBall"></div><span class="met-lbl top">haut</span><span class="met-lbl bot">bas</span></div>
-      <div class="met-info"><div class="met-ph" id="metPh">Place-toi</div><div class="met-sec" id="metSec">3</div><div class="met-rep" id="metN">Départ dans…</div></div></div>
-    <div id="metSteps">${tempoSteps(code, -1)}</div><div class="pbar" style="margin:12px 0"><i id="metP" style="width:0%"></i></div>
-    <div class="grid3"><button class="btn" onclick="metMute()" id="metM">${S.metVoice === false ? '🔇 Voix coupée' : '🔊 Voix'}</button><button class="btn" onclick="const k=MET.i;metStop();tempoHelp('${code}',k)">❓ Le tempo</button><button class="btn" onclick="metStop()">✕ Arrêter</button></div>`;
+  const d = document.createElement('div'); d.id = 'metBar'; d.className = 'met-bar met2'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Métronome de tempo');
+  const tot = MET.cyc, segs = ph.map(([k, dd]) => `<span style="flex:${dd};--c:${TPH[k][2]}"><b>${TPH[k][3]} ${dd === .6 ? 'X' : fr(dd, dd % 1 ? 1 : 0) + ' s'}</b></span>`).join('');
+  d.innerHTML = `<div class="m2-top"><div><b>${esc(mvName(it))}</b><small>Série ${j + 1} / ${it.sets.length} · tempo ${code}</small></div><button class="m2-x" onclick="metStop()" aria-label="Arrêter le métronome">✕</button></div>
+    <div class="m2-rep"><small>RÉP.</small><b id="metRep">–</b><span>/ ${reps}</span></div>
+    <div class="m2-ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88" class="m2-bg"/><circle cx="100" cy="100" r="88" class="m2-fg" id="metRing" pathLength="100"/></svg>
+      <div class="m2-in"><div class="m2-ph" id="metPh">PRÊT</div><div class="m2-sec" id="metSec">3</div><div class="m2-sub" id="metN">Mets-toi en place</div></div></div>
+    <div class="m2-cyc" aria-hidden="true">${segs}<i id="metCur"></i></div>
+    <div class="m2-tot"><div class="pbar"><i id="metP" style="width:0%"></i></div><span id="metTut">0:00 / ${mmss(MET.tut)}</span></div>
+    <div class="m2-btns"><button class="btn" onclick="metPause()" id="metPz">⏸ Pause</button><button class="btn" onclick="metMute()" id="metM">${S.metVoice === false ? '🔇 Voix' : '🔊 Voix'}</button><button class="btn" onclick="const k=MET.i;metStop();tempoHelp('${code}',k)" aria-label="Comprendre le tempo">❓</button></div>`;
   document.body.appendChild(d); if (S.metVoice !== false && S.voice !== false) say('Place-toi. Trois, deux, un.');
   MET.iv = setInterval(metTick, 40);
 }
-function metMute() { S.metVoice = S.metVoice === false ? true : false; save(); const b = $('#metM'); if (b) b.textContent = S.metVoice === false ? '🔇 Voix coupée' : '🔊 Voix'; }
+// mots d'ordre lisibles de loin, comme sur les écrans de salle
+const MET_VERB = ['DESCENDS', 'TIENS', 'POUSSE', 'EN HAUT'];
+function metPause() {
+  if (!MET) return; const b = $('#metPz');
+  if (MET.pz) { MET.t0 += performance.now() - MET.pz; MET.pz = 0; if (b) b.textContent = '⏸ Pause'; MET.k = -1; }
+  else { MET.pz = performance.now(); if (b) b.textContent = '▶ Reprendre'; const ph = $('#metPh'); if (ph) ph.textContent = 'PAUSE'; const bar = $('#metBar'); if (bar) bar.style.setProperty('--mc', '#64748b'); }
+}
+function metMute() { S.metVoice = S.metVoice === false ? true : false; save(); const b = $('#metM'); if (b) b.textContent = S.metVoice === false ? '🔇 Voix' : '🔊 Voix'; }
 function metTick() {
-  if (!MET) return; const now = performance.now(), voice = S.metVoice !== false && S.voice !== false;
-  if (now < MET.t0) { const n = Math.ceil((MET.t0 - now) / 1000); if (MET.cd !== n) { MET.cd = n; beep(660, 80); const e = $('#metSec'); if (e) e.textContent = n; } return; }
+  if (!MET || MET.pz) return; const now = performance.now(), voice = S.metVoice !== false && S.voice !== false;
+  if (now < MET.t0) { const n = Math.ceil((MET.t0 - now) / 1000); if (MET.cd !== n) { MET.cd = n; beep(660, 80); const e = $('#metSec'); if (e) e.textContent = n; const r = $('#metRing'); if (r) r.style.strokeDashoffset = 100 - (3 - n + 1) / 3 * 100; } return; }
   const el = (now - MET.t0) / 1000, rep = Math.floor(el / MET.cyc) + 1;
   if (rep > MET.reps) { const it = L.items[MET.i], z = it.sets[MET.j]; beep(990, 500); if (voice) say('Série terminée, bravo'); z.tut = Math.round(MET.tut); const { i, j } = MET; metStop(); if (!z.done) toggleSet(i, j); return; }
   let t = el % MET.cyc, k = 0; while (k < MET.ph.length - 1 && t >= MET.ph[k][1]) { t -= MET.ph[k][1]; k++; }
@@ -362,13 +372,16 @@ function metTick() {
     const newRep = rep !== MET.rep; MET.rep = rep; MET.k = k; MET.lastS = -1;
     beep(pk === 0 ? 440 : pk === 2 ? 880 : 620, pk === 1 || pk === 3 ? 70 : 180); if (pk === 2 && d === .6) setTimeout(() => beep(1100, 60), 90); haptic(pk === 2 ? 25 : 12);
     if (voice) { if (newRep) say(rep === MET.reps ? 'Dernière' : String(rep)); else if (rep <= 2 && d >= 1.5) say(pk === 2 ? 'Monte' : pk === 0 ? 'Descends' : 'Pause'); }
-    const bar = $('#metBar'); if (bar) bar.style.setProperty('--mc', P[2]); const st = $('#metSteps'); if (st) st.innerHTML = tempoSteps(MET.code, pk);
-    const ph = $('#metPh'); if (ph) { ph.textContent = `${P[3]} ${P[0]}`; ph.style.color = P[2]; } const n = $('#metN'); if (n) n.textContent = `Répétition ${rep} / ${MET.reps}`;
+    const bar = $('#metBar'); if (bar) bar.style.setProperty('--mc', P[2]);
+    const ph = $('#metPh'); if (ph) ph.textContent = pk === 2 && d === .6 ? 'EXPLOSE !' : MET_VERB[pk];
+    const n = $('#metN'); if (n) n.textContent = P[1]; const r = $('#metRep'); if (r) r.textContent = String(rep).padStart(2, '0');
   }
   const sNow = Math.floor(t); if (sNow !== MET.lastS) { MET.lastS = sNow; if (sNow > 0) beep(300, 25); }
-  const ball = $('#metBall'); if (ball) metPos(ball, pk, d ? t / d : 1);
-  const sec = $('#metSec'); if (sec) sec.textContent = d === .6 ? 'Vite !' : Math.max(1, Math.ceil(d - t));
+  const sec = $('#metSec'); if (sec) sec.textContent = d === .6 ? '!' : Math.max(1, Math.ceil(d - t));
+  const ring = $('#metRing'); if (ring) ring.style.strokeDashoffset = (100 - Math.min(1, d ? t / d : 1) * 100).toFixed(1);
+  const cur = $('#metCur'); if (cur) { const pos = MET.ph.slice(0, k).reduce((a, x) => a + x[1], 0) + t; cur.style.left = (pos / MET.cyc * 100).toFixed(2) + '%'; }
   const pb = $('#metP'); if (pb) pb.style.width = Math.min(100, (el / (MET.cyc * MET.reps)) * 100).toFixed(1) + '%';
+  const tu = $('#metTut'); if (tu) tu.textContent = `${mmss(el)} / ${mmss(MET.tut)}`;
 }
 function metStop() { if (MET) clearInterval(MET.iv); MET = null; const d = $('#metBar'); if (d) d.remove(); }
 function briefSheet(title, lines, extra, go) {

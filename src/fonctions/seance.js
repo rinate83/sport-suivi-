@@ -733,7 +733,10 @@ async function setIn(i, j, f, el) {
     const prev = Math.max(0, ...S.sessions.flatMap(s => (s.items || []).filter(x => x.mv === it.mv).flatMap(x => x.sets.filter(q => q.done && +q.kg).map(q => +q.kg))));
     if (prev && n > prev * 1.6 + 10 && !await ask(`${String(n).replace('.', ',')} kg, c’est bien plus que ton maximum sur cet exercice (${String(prev).replace('.', ',')} kg). Confirmer ?`)) return back();
   }
-  z[f] = n; back(); liveSaved();
+  const old = z[f]; z[f] = n; back();
+  // charge modifiée : on la reporte sur les séries suivantes pas encore faites qui suivaient l'ancienne valeur (ou vides)
+  if (f === 'kg' && +old !== n && z.w !== 'E') { let c = 0; it.sets.forEach((q, k) => { if (k > j && !q.done && q.w !== 'E' && q.w !== 'D' && (q.kg === '' || q.kg == null || +q.kg === +old)) { q.kg = n; c++; const e = document.querySelector(`[data-kg="${i},${k}"]`); if (e) e.value = String(n).replace('.', ','); } }); if (c) toast(`${String(n).replace('.', ',')} kg reporté sur ${c > 1 ? 'les ' + c + ' séries suivantes' : 'la série suivante'}`, 1600); }
+  liveSaved();
 }
 function toggleSet(i, j) {
   const it = L.items[i], z = it.sets[j];

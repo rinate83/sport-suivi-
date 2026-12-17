@@ -993,3 +993,21 @@ body:not(.light) .land-logo .land-logo-img{filter:invert(1)}
 .jb-wk span{position:relative;height:100%;display:flex;align-items:flex-end;background:rgba(127,127,127,.12);border-radius:6px;overflow:hidden}
 .jb-wk i{display:block;width:100%;border-radius:6px}.jb-wk b{position:absolute;left:0;right:0;top:4px;text-align:center;font-size:12px}
 .jb-wk em{position:absolute;right:3px;top:2px;font-style:normal;font-size:11px}
+/* v17.1 métronome lisible de loin, façon écran de salle */
+.met2{--mc:#38bdf8;background:radial-gradient(130% 90% at 50% 40%,color-mix(in srgb,var(--mc) 72%,#04060b),color-mix(in srgb,var(--mc) 18%,#04060b) 85%)!important;color:#fff;box-shadow:none;transition:background .25s;gap:8px}
+.met2 .m2-top{display:flex;justify-content:space-between;align-items:flex-start}.met2 .m2-top b{display:block;font-size:18px}.met2 .m2-top small{color:rgba(255,255,255,.75);font-size:14px}
+.m2-x{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:20px}
+.m2-rep{display:flex;align-items:baseline;justify-content:center;gap:8px;font-family:'Russo One',system-ui;margin-top:2px}
+.m2-rep small{font-size:16px;letter-spacing:.12em;opacity:.8}.m2-rep b{font-size:min(17vw,84px);line-height:1;font-variant-numeric:tabular-nums}.m2-rep span{font-size:26px;opacity:.75}
+.m2-ring{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.m2-ring svg{width:min(86vw,52vh);height:min(86vw,52vh);transform:rotate(-90deg)}
+.m2-bg{fill:none;stroke:rgba(255,255,255,.14);stroke-width:12}.m2-fg{fill:none;stroke:#fff;stroke-width:12;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;filter:drop-shadow(0 0 8px var(--mc))}
+.m2-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.m2-ph{font-family:'Russo One',system-ui;font-size:min(9vw,40px);letter-spacing:.04em;line-height:1;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+.m2-sec{font-family:'Russo One',system-ui;font-size:min(34vw,24vh);line-height:.95;font-variant-numeric:tabular-nums}
+.m2-sub{font-size:16px;opacity:.85;margin-top:2px}
+.m2-cyc{position:relative;display:flex;gap:4px;height:46px}.m2-cyc span{border-radius:8px;background:color-mix(in srgb,var(--c) 70%,#000);display:flex;align-items:center;justify-content:center;min-width:44px;overflow:hidden}
+.m2-cyc span b{font-size:15px;white-space:nowrap}.m2-cyc i{position:absolute;top:-5px;bottom:-5px;width:5px;margin-left:-2px;border-radius:3px;background:#fff;box-shadow:0 0 10px #fff}
+.m2-tot{display:flex;align-items:center;gap:10px}.m2-tot .pbar{flex:1;margin:0;background:rgba(255,255,255,.18)}.m2-tot .pbar i{background:#fff}.m2-tot span{font-family:'Russo One',system-ui;font-size:15px;font-variant-numeric:tabular-nums;opacity:.9}
+.m2-btns{display:grid;grid-template-columns:1fr 1fr 64px;gap:8px}.met2 .m2-btns .btn{min-height:56px;font-size:17px;background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.2)}
+@media (orientation:landscape) and (max-height:520px){.met2{display:grid;grid-template-columns:1fr 1.1fr;grid-template-rows:auto 1fr auto auto auto;column-gap:18px}.met2 .m2-top{grid-column:1/-1}.met2 .m2-rep{grid-column:1;grid-row:2;flex-direction:column;align-items:center;justify-content:center}.met2 .m2-ring{grid-column:2;grid-row:2/5}.met2 .m2-ring svg{width:70vh;height:70vh}.met2 .m2-cyc,.met2 .m2-tot,.met2 .m2-btns{grid-column:1}}
