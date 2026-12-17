@@ -68,19 +68,23 @@ function jbCoverage() {
 }
 
 // ---------- charge d'un exercice, d'une séance ----------
+// v17.3 : l'intensité (charge lourde, proche de l'échec) pèse plus que le volume — c'est elle qui compte le plus pour les tendons
 function jbSetIntensity(z, s, bw) {
-  if (z.rir != null && z.rir !== '') return vaClamp(1.4 - .12 * +z.rir, .6, 1.6);
-  if (+z.kg > 0 && bw > 30) return vaClamp(.85 + (+z.kg / bw) * .5, .8, 1.6);
-  if (s && +s.rpe > 0) return vaClamp(.5 + +s.rpe * .1, .6, 1.5);
-  return 1;
+  let f = 1;
+  if (+z.kg > 0 && bw > 30) f = vaClamp(.8 + (+z.kg / bw) * .8, .8, 2);
+  if (z.rir != null && z.rir !== '') f *= vaClamp(1.3 - .1 * +z.rir, .8, 1.3); else if (z.w === 'F') f *= 1.25;
+  else if (!(+z.kg > 0) && s && +s.rpe > 0) f = vaClamp(.4 + +s.rpe * .1, .6, 1.4);
+  return f;
 }
+// volume dégressif : 20 répétitions légères ne chargent pas deux fois plus que 10
+const jbVol = x => x > 0 ? Math.pow(x, .6) : 0;
 // { zones: {zone: points}, nonEst: bool, src } — plan = true : compte les séries prévues (aperçu avant séance)
 function jbItemLoad(it, s, plan) {
   const F = jbFiche(it.mv); if (!F) return { zones: {}, nonEst: true };
   if (F.src === 'mobilite') return { zones: {}, src: 'mobilite' };
   const bw = +(S.profile || {}).poids || +(S.lastPoids || 0) || 0;
   const sets = Array.isArray(it.sets) ? it.sets.filter(z => plan || z.done) : Array.from({ length: +it.sets || 3 }, () => ({ reps: +it.reps || 10, sec: it.sec ? +it.sec : undefined }));
-  let v = 0; sets.forEach(z => { const vol = z.sec != null && z.sec !== '' ? (+z.sec || 0) / 40 : (+z.reps || (plan ? 10 : 0)) / 10, amp = z.va && z.va.ampl ? vaClamp(z.va.ampl / 100, .5, 1.1) : F.a ? .7 : 1; v += vol * (z.w === 'E' ? .5 : 1) * jbSetIntensity(z, s, bw) * amp; });
+  let v = 0; sets.forEach(z => { const vol = jbVol(z.sec != null && z.sec !== '' ? (+z.sec || 0) / 40 : (+z.reps || (plan ? 10 : 0)) / 10), amp = z.va && z.va.ampl ? vaClamp(z.va.ampl / 100, .5, 1.1) : F.a ? .7 : 1; v += vol * (z.w === 'E' ? .5 : 1) * jbSetIntensity(z, s, bw) * amp; });
   const imp = JB_IMPACT[F.i] || 1, out = {};
   Object.entries(F.z).forEach(([k, n]) => { const p = n * v * (['genou', 'cheville', 'hanche', 'dos'].includes(k) ? imp : 1) * JB_PTS; if (p >= .5) out[k] = Math.round(p); });
   return { zones: out, src: F.src };
@@ -99,8 +103,23 @@ function jbSessLoad0(s, plan) {
     Object.entries(sp.z).forEach(([k, n]) => { const p = Math.round(n * v * (['genou', 'cheville', 'hanche', 'dos'].includes(k) ? imp : 1) * (k === 'genou' ? dn : 1) * JB_PTS * .6); if (p > 0) { z[k] = p; add(k, p); } });
     det.push({ nom: (SPORTS[s.sport] || {}).nom || s.sport, n: 0, zones: z, src: 'estimation', est: true });
   }
-  const c = ((S.jb || {}).corr || {})[s.id] || {}; Object.keys(tot).forEach(k => { if (c[k]) tot[k] = Math.round(tot[k] * c[k]); });
+  const c = ((S.jb || {}).corr || {})[s.id] || {}; Object.keys(tot).forEach(k => { if (c[k]) tot[k] = Math.round(tot[k] * c[k]); else { const q = jbCalib(k).k; if (q !== 1) tot[k] = Math.round(tot[k] * q); } });
   return { tot, det, non, corr: c };
+}
+
+// ---------- apprentissage par tes retours ----------
+// tes corrections « Moins / Plus » des 60 derniers jours ajustent l'estimation de la zone pour toutes les séances (à partir de 2 corrections)
+const JB_CAL = { k: null, v: {} };
+function jbCalib(z) {
+  const C = (S.jb || {}).corr || {}, key = JSON.stringify(C); if (JB_CAL.k !== key) { JB_CAL.k = key; JB_CAL.v = {}; } if (JB_CAL.v[z]) return JB_CAL.v[z];
+  const now = Date.now(), F = []; Object.entries(C).forEach(([id, o]) => { if (!o[z]) return; const s = (S.sessions || []).find(x => x.id === id); if (s && now - jbTs(s) < 60 * 864e5) F.push(o[z]); });
+  const k = F.length >= 2 ? Math.round(vaClamp(Math.exp(F.reduce((a, f) => a + Math.log(f), 0) / F.length), .6, 1.5) * 100) / 100 : 1;
+  return JB_CAL.v[z] = { k, n: F.length };
+}
+// séances notées douloureuses (douleur > 3/10) qui chargeaient la zone, sur 4 semaines : −5 % de budget chacune, jusqu'à −20 %
+function jbPainAdj(z) {
+  const now = Date.now(); let n = 0; (S.sessions || []).forEach(s => { if (!(+s.pain > 3) || now - jbTs(s) > 28 * 864e5) return; if ((s.items || []).some(it => ((jbFiche(it.mv) || { z: {} }).z[z] || 0) >= 2)) n++; });
+  return { f: Math.max(.8, 1 - .05 * n), n };
 }
 
 // ---------- budget, recharge, état ----------
@@ -123,11 +142,12 @@ function jbHabit(z) {
 }
 const JB_BM = { k: null, v: {} };
 function jbDefault(z) {
-  const k = S._ts + '|' + JSON.stringify(S.profile && [S.profile.start, S.profile.jours, S.profile.age]) + JSON.stringify(S.pain || 0); if (JB_BM.k !== k) { JB_BM.k = k; JB_BM.v = {}; }
+  const k = S._ts + '|' + JSON.stringify(S.profile && [S.profile.start, S.profile.jours, S.profile.age]) + JSON.stringify(S.pain || 0) + (S.sessions || []).reduce((a, x) => a + (+x.pain || 0), 0) + JSON.stringify((S.jb || {}).corr || 0); if (JB_BM.k !== k) { JB_BM.k = k; JB_BM.v = {}; }
   if (JB_BM.v[z] != null) return JB_BM.v[z];
   const P = jbProfil(z), h = jbHabit(z); let b = P.b;
   // tes articulations s'adaptent à ce que tu leur demandes : jusqu'à 1,3 × ton habitude, sans dépasser le double du budget de profil
   if (h) b = Math.max(b, Math.min(h * 1.3 * P.sens, P.b * 2));
+  b *= jbPainAdj(z).f;
   return JB_BM.v[z] = Math.max(30, Math.round(b / 5) * 5);
 }
 function jbBudget(z) { const b = ((S.jb || {}).b || {})[z]; return b > 0 ? b : jbDefault(z); }
@@ -136,7 +156,9 @@ function jbBudgetWhy(z) {
   return `<div class="card small" style="line-height:1.6"><b>D’où vient ce budget</b>${P.parts.map(([a, v]) => `<div class="row" style="justify-content:space-between"><span>${esc(a)}</span><b>${v}</b></div>`).join('')}
     <div class="row" style="justify-content:space-between"><span>Ton habitude (4 semaines avant celle-ci)</span><b>${h ? h + ' pts/sem' : 'en apprentissage'}</b></div>
     <div class="mu tiny" style="margin-top:4px">${h ? 'Tes articulations s’adaptent à ce que tu leur demandes régulièrement : le budget suit ton habitude (jusqu’à +30 %), sans descendre sous ton budget de profil.' : 'Il faut 3 semaines d’entraînement enregistrées pour tenir compte de ton habitude. D’ici là, le budget vient de ton profil.'}</div>
-    <div class="row" style="justify-content:space-between;margin-top:6px"><span><b>Budget ${perso ? '(réglé par toi)' : 'retenu'}</b></span><b>${B} points</b></div>${(S.profile || {}).start ? '' : `<button class="btn sm w" style="margin-top:8px" onclick="closeSheet();onboardStart()">Indiquer mon niveau</button>`}</div>`;
+    ${(() => { const pa = jbPainAdj(z), ca = jbCalib(z); return (pa.n ? `<div class="row" style="justify-content:space-between"><span>${pa.n} séance${pa.n > 1 ? 's' : ''} douloureuse${pa.n > 1 ? 's' : ''} sur 4 semaines</span><b>×${fr(pa.f, 2)}</b></div>` : '') + (ca.n >= 2 ? `<div class="row" style="justify-content:space-between"><span>Tes ${ca.n} corrections : les charges de cette zone sont comptées</span><b>×${fr(ca.k, 2)}</b></div>` : ''); })()}
+    <div class="row" style="justify-content:space-between;margin-top:6px"><span><b>Budget ${perso ? '(réglé par toi)' : 'retenu'}</b></span><b>${B} points</b></div>
+    <div class="mu tiny" style="margin-top:4px">Valeurs estimées, non validées par des études. <a onclick="jbSources()">Sur quoi c’est basé</a></div>${(S.profile || {}).start ? '' : `<button class="btn sm w" style="margin-top:8px" onclick="closeSheet();onboardStart()">Indiquer mon niveau</button>`}</div>`;
 }
 const jbTs = s => s.ts || (Date.parse(s.date + 'T18:00:00') || 0);
 // charge encore « en cours » : chaque séance des 7 derniers jours compte pour (1 − âge/7) → 1/7 récupéré chaque jour
@@ -288,7 +310,7 @@ function jbOverview() {
     <button class="btn w" style="margin-top:10px" onclick="jbSettings()">⚙️ Réglages du budget articulaire</button>
     <p class="mu tiny" style="margin-top:10px;line-height:1.5">${JB_INFO}</p>`);
 }
-const JB_INFO = 'Indicateur pour organiser ton effort : ce n’est pas une mesure médicale, ni un diagnostic, ni une prédiction de blessure. Douleur aiguë ou qui s’aggrave, engourdissement, faiblesse inhabituelle : arrête et consulte un professionnel de santé. Douleur dans la poitrine ou essoufflement anormal : appelle le 15 ou le 112. Les données restent sur ton téléphone.';
+const JB_INFO = 'Indicateur pour organiser ton effort : ce n’est pas une mesure médicale, ni un diagnostic, ni une prédiction de blessure. Les points, budgets et recharges sont des estimations construites à partir de principes connus, pas des valeurs validées par des études ; ils s’ajustent avec tes corrections et tes douleurs signalées. Douleur aiguë ou qui s’aggrave, engourdissement, faiblesse inhabituelle : arrête et consulte un professionnel de santé. Douleur dans la poitrine ou essoufflement anormal : appelle le 15 ou le 112. Les données restent sur ton téléphone.';
 function jbSheet(z) {
   const st = jbState(z), now = Date.now(), L0 = (S.sessions || []).map(s => ({ s, age: (now - jbTs(s)) / 864e5, p: jbSessLoad(s).tot[z] || 0 })).filter(x => x.p && x.age >= 0 && x.age < 7).sort((a, b) => a.age - b.age);
   const W = jbWeeks(z), J = S.jb || {}, H = (J.home || []);
@@ -313,7 +335,7 @@ function jbSettings() {
     <div class="mu tiny" style="margin-top:4px">Sans choix, l’Accueil montre tes zones sensibles ou à surveiller.</div>
     <h3 class="sec">Budgets</h3><div class="mu small" style="line-height:1.5;margin-bottom:6px">Un budget plus haut accepte plus de charge avant les alertes ; plus bas, les variantes qui déchargent arrivent plus tôt. Valeur de départ selon ton profil : 75 points si tu débutes, 90 si tu bouges un peu, 115 si tu t’entraînes régulièrement, 140 si tu es très entraîné(e) ; un peu plus si tu t’entraînes 4 fois ou plus par semaine, un peu moins à partir de 50 ans, réduite pour une zone sensible (−15 à −45 %). Ensuite, le budget suit ce que tes articulations ont l’habitude d’encaisser.</div>
     ${JB_Z.map(z => `<div class="row" style="justify-content:space-between;margin-top:6px;gap:8px"><span class="small" style="flex:1">${JB_NOM[z]}${J.b && J.b[z] ? '' : ' <span class="mu tiny">(départ)</span>'}</span><div class="stepper"><button onclick="jbSetB('${z}',-10)" aria-label="Baisser le budget ${JB_NOM[z]}">−</button><span>${jbBudget(z)}</span><button onclick="jbSetB('${z}',10)" aria-label="Augmenter le budget ${JB_NOM[z]}">+</button></div></div>`).join('')}
-    <div class="grid2" style="margin-top:12px"><button class="btn sm ghost" onclick="jbReset()">Revenir aux valeurs de départ</button><button class="btn sm ghost" onclick="jbCovSheet()">Couverture des exercices</button></div>
+    <div class="grid2" style="margin-top:12px"><button class="btn sm ghost" onclick="jbReset()">Revenir aux valeurs de départ</button><button class="btn sm ghost" onclick="jbCovSheet()">Couverture des exercices</button></div><button class="btn sm ghost w" style="margin-top:8px" onclick="jbSources()">Sur quoi c’est basé</button>
     <p class="mu tiny" style="margin-top:10px;line-height:1.5">${JB_INFO} Le budget est supprimé avec les données de l’appli.</p>`);
 }
 function jbSetB(z, d) { S.jb = S.jb || {}; S.jb.b = S.jb.b || {}; const o = jbBudget(z), n = Math.max(30, Math.min(200, o + d)); S.jb.b[z] = n; (S.jb.log = S.jb.log || []).push({ t: Date.now(), z, de: o, a: n, manuel: 1 }); save(); jbSettings(); }
@@ -324,3 +346,15 @@ function jbCovSheet() {
     ${C.non ? `<div class="mu small">Un exercice non estimé ne consomme aucun budget (rien n’est inventé)${C.nonL.length ? ' : ' + esc(C.nonL.slice(0, 25).join(', ')) + (C.non > 25 ? '…' : '') : ''}.</div>` : ''}`);
 }
 function jbSettingsRow() { return `<button class="li" style="margin-top:8px" onclick="jbOverview()"><span class="em">🦴</span><span class="t"><b>Budget articulaire</b><small>${jbOn() ? 'Activé · zones, budgets, réglages' : 'Désactivé'}</small></span>${ic('right')}</button>`; }
+function jbSources() {
+  sheet(`<h2>Sur quoi c’est basé</h2><div class="small" style="line-height:1.6">
+    <p><b>Ce qui s’appuie sur la recherche</b></p>
+    <ul style="margin:0 0 10px 18px;padding:0"><li>Les tendons et articulations s’adaptent aux contraintes mécaniques qu’on leur donne, et se fragilisent quand la charge se répète sans récupération suffisante.</li>
+    <li>Pour les tendons, l’intensité de la charge compte davantage que le nombre de répétitions, et l’adaptation prend plusieurs mois (plus de 12 semaines).</li></ul>
+    <p><b>Ce qui est discuté</b></p>
+    <ul style="margin:0 0 10px 18px;padding:0"><li>Comparer ta semaine à tes 4 semaines précédentes vient du « ratio charge aiguë / chronique », très utilisé dans le sport mais contesté par plusieurs chercheurs. Bogatyr s’en sert seulement pour <b>augmenter</b> ton budget si tu es habitué(e) à plus, jamais pour prédire une blessure.</li></ul>
+    <p><b>Ce qui est estimé par Bogatyr</b></p>
+    <ul style="margin:0 0 10px 18px;padding:0"><li>Le rôle de chaque articulation dans un exercice (0 à 3), les points, les budgets de départ (75 à 140), la recharge de 1/7 par jour et les ajustements d’âge et de fréquence.</li>
+    <li>Ils sont corrigés par tes retours : 2 corrections « Moins » ou « Plus » sur une zone ajustent toutes ses charges, et chaque séance notée douloureuse baisse le budget de 5 % (jusqu’à −20 %).</li></ul>
+    <p class="mu tiny">Références : Bohm et coll., méta-analyse sur l’adaptation des tendons humains à la charge (Sports Medicine – Open, 2015) ; Docking et Cook, revue sur l’adaptation des tendons (2019) ; Impellizzeri et coll., critique du ratio charge aiguë / chronique (Sports Medicine, 2021).</p></div>`);
+}

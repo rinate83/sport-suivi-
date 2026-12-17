@@ -772,6 +772,12 @@ await t('budget articulaire : fiches, charge, fenêtre glissante, états, correc
   st.health.conds = { surpoids: true }; assert.ok(jbBudget('genou') < B0, 'zone sensible : budget réduit'); st.health.conds = {};
   st.jb = { corr: { jb1: { genou: .7 } } }; save(); assert.equal(jbSessLoad(s1).tot.genou, Math.round(18 * .7), 'correction prise en compte tout de suite');
   st.jb = {}; save();
+  st.profile.poids = 80; const lourd = jbItemLoad({ mv: 'goblet', sets: Array.from({ length: 5 }, () => ({ reps: 5, kg: 80, done: true })) }).zones.genou, leger = jbItemLoad({ mv: 'goblet', sets: Array.from({ length: 3 }, () => ({ reps: 20, done: true })) }).zones.genou;
+  assert.ok(lourd > leger, `charge lourde (${lourd}) > beaucoup de répétitions légères (${leger})`);
+  const cs = ['c1', 'c2', 'c3'].map((id, k) => ({ id, date: today(), ts: Date.now() - (k + 1) * 864e5, sport: 'muscu', items: s1.items })); st.sessions.push(...cs); st.jb = { corr: { c1: { genou: .7 }, c2: { genou: .7 } } }; save();
+  assert.ok(jbSessLoad(cs[2]).tot.genou < 18, 'deux corrections « Moins » : la zone est recalibrée pour les autres séances'); assert.equal(jbCalib('genou').n, 2);
+  st.jb = {}; const Bp = jbBudget('genou'); cs.forEach(x => x.pain = 6); save(); assert.ok(jbBudget('genou') < Bp, 'séances douloureuses : budget baissé'); assert.ok(jbPainAdj('genou').f >= .8);
+  st.sessions = st.sessions.filter(x => !/^c\d/.test(x.id)); save();
   const run = { id: 'r1', date: today(), ts: Date.now(), sport: 'course', dur: 40, rpe: 5 }; const LR = jbSessLoad(run); assert.ok(LR.tot.genou > 0 && LR.det[0].est, 'course : estimation marquée comme telle');
   const plan = { items: [{ mv: 'goblet', sets: 4, reps: 10 }, { mv: 'pompe', sets: 3, reps: 10 }] }, U = jbUnload(plan, 'genou');
   assert.ok(U.ch.length >= 1 && (jbSessLoad({ ...U.s, id: 'u' }, true).tot.genou || 0) < 18, 'version qui décharge les genoux');
