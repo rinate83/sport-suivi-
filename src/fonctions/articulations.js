@@ -105,11 +105,39 @@ function jbSessLoad0(s, plan) {
 
 // ---------- budget, recharge, état ----------
 function jbOn() { return !(S.jb && S.jb.off); }
+// budget de départ adapté au profil : niveau d'entraînement, fréquence, âge, zone sensible,
+// puis à ce que tes articulations ont l'habitude d'encaisser (4 semaines avant la semaine en cours)
+const JB_NIV = { debut: [75, 'tu débutes ou reprends'], peu: [90, 'tu bouges un peu'], regulier: [115, 'tu t’entraînes régulièrement'], athlete: [140, 'tu es très entraîné(e)'] };
+function jbProfil(z) {
+  const P = S.profile || {}, niv = JB_NIV[P.start] || [100, 'niveau non renseigné'], parts = [[`Niveau : ${niv[1]}`, niv[0]]];
+  let b = niv[0];
+  const j = +P.jours || (Array.isArray(P.perDay) ? P.perDay.length : 0); if (j >= 4) { const f = Math.min(1.15, 1 + .05 * (j - 3)); b *= f; parts.push([`${j} entraînements prévus par semaine`, '×' + fr(f, 2)]); }
+  const age = +P.age || (P.naissance ? Math.floor((Date.now() - Date.parse(P.naissance)) / 31557600000) : 0); if (age >= 50) { const f = age >= 65 ? .8 : .9; b *= f; parts.push([`${age} ans : récupération un peu plus lente`, '×' + fr(f, 2)]); }
+  const lvl = Math.min(3, (typeof healthZones === 'function' ? healthZones()[z] : 0) || 0); if (lvl) { const f = [1, .85, .7, .55][lvl]; b *= f; parts.push([`Zone sensible (niveau ${lvl})`, '×' + fr(f, 2)]); }
+  return { b, parts, sens: lvl ? [1, .85, .7, .55][lvl] : 1 };
+}
+// habitude : charge hebdomadaire moyenne des semaines 2 à 5 (au moins 3 semaines actives)
+function jbHabit(z) {
+  const now = Date.now(), W = [0, 0, 0, 0]; (S.sessions || []).forEach(s => { const age = (now - jbTs(s)) / 864e5; if (age < 7 || age >= 35) return; const w = Math.floor((age - 7) / 7); W[w] += jbSessLoad(s).tot[z] || 0; });
+  const act = W.filter(x => x > 0); return act.length >= 3 ? Math.round(W.reduce((a, x) => a + x, 0) / 4) : null;
+}
+const JB_BM = { k: null, v: {} };
 function jbDefault(z) {
-  const lvl = Math.min(3, (typeof healthZones === 'function' ? healthZones()[z] : 0) || 0), st = { debut: .8, peu: .9, regulier: 1, athlete: 1.2 }[(S.profile || {}).start] || 1;
-  return Math.round(100 * [1, .85, .7, .55][lvl] * st / 5) * 5;
+  const k = S._ts + '|' + JSON.stringify(S.profile && [S.profile.start, S.profile.jours, S.profile.age]) + JSON.stringify(S.pain || 0); if (JB_BM.k !== k) { JB_BM.k = k; JB_BM.v = {}; }
+  if (JB_BM.v[z] != null) return JB_BM.v[z];
+  const P = jbProfil(z), h = jbHabit(z); let b = P.b;
+  // tes articulations s'adaptent à ce que tu leur demandes : jusqu'à 1,3 × ton habitude, sans dépasser le double du budget de profil
+  if (h) b = Math.max(b, Math.min(h * 1.3 * P.sens, P.b * 2));
+  return JB_BM.v[z] = Math.max(30, Math.round(b / 5) * 5);
 }
 function jbBudget(z) { const b = ((S.jb || {}).b || {})[z]; return b > 0 ? b : jbDefault(z); }
+function jbBudgetWhy(z) {
+  const P = jbProfil(z), h = jbHabit(z), B = jbBudget(z), perso = ((S.jb || {}).b || {})[z];
+  return `<div class="card small" style="line-height:1.6"><b>D’où vient ce budget</b>${P.parts.map(([a, v]) => `<div class="row" style="justify-content:space-between"><span>${esc(a)}</span><b>${v}</b></div>`).join('')}
+    <div class="row" style="justify-content:space-between"><span>Ton habitude (4 semaines avant celle-ci)</span><b>${h ? h + ' pts/sem' : 'en apprentissage'}</b></div>
+    <div class="mu tiny" style="margin-top:4px">${h ? 'Tes articulations s’adaptent à ce que tu leur demandes régulièrement : le budget suit ton habitude (jusqu’à +30 %), sans descendre sous ton budget de profil.' : 'Il faut 3 semaines d’entraînement enregistrées pour tenir compte de ton habitude. D’ici là, le budget vient de ton profil.'}</div>
+    <div class="row" style="justify-content:space-between;margin-top:6px"><span><b>Budget ${perso ? '(réglé par toi)' : 'retenu'}</b></span><b>${B} points</b></div>${(S.profile || {}).start ? '' : `<button class="btn sm w" style="margin-top:8px" onclick="closeSheet();onboardStart()">Indiquer mon niveau</button>`}</div>`;
+}
 const jbTs = s => s.ts || (Date.parse(s.date + 'T18:00:00') || 0);
 // charge encore « en cours » : chaque séance des 7 derniers jours compte pour (1 − âge/7) → 1/7 récupéré chaque jour
 function jbUsed(z, now = Date.now()) {
@@ -266,6 +294,7 @@ function jbSheet(z) {
   const W = jbWeeks(z), J = S.jb || {}, H = (J.home || []);
   sheet(`<h2>${JB_NOM[z]}</h2>${jbGauge(st, true)}
     <div class="mu small" style="margin-top:6px">Budget : <b>${st.b} points</b> sur 7 jours${J.b && J.b[z] ? ' (réglé par toi)' : ` (${jbStatus(z) === 'sensible' ? 'zone sensible : budget réduit' : 'valeur de départ'})`} · encore en cours : <b>${st.u}</b> · recharge : environ ${Math.round(st.u / 7)} points demain.</div>
+    ${jbBudgetWhy(z)}
     <h3 class="sec">Conseils</h3>${jbAdvice(z).map(a => `<div class="card small" style="line-height:1.5">${esc(a.t)}${a.a ? `<div class="grid2" style="margin-top:8px"><button class="btn sm pri" onclick="${a.a[1]}">${a.a[0]}</button>${a.b ? `<button class="btn sm ghost" onclick="${a.b[1]}">${a.b[0]}</button>` : '<span></span>'}</div>` : ''}</div>`).join('')}
     <h3 class="sec">Ce qui a consommé ce budget</h3>${L0.length ? L0.map(x => `<div class="li" onclick="closeSheet();openSession('${x.s.id}')" role="button"><span class="t"><b>${esc(x.s.nom || (SPORTS[x.s.sport] || {}).nom || 'Séance')}</b><small>${fmtDate(x.s.date, { weekday: 'short', day: 'numeric' })} · +${x.p} points, il en reste ${Math.round(x.p * (1 - x.age / 7))} aujourd’hui</small></span>${ic('right')}</div>`).join('') : '<div class="mu small">Aucune charge ces 7 derniers jours.</div>'}
     <h3 class="sec">4 semaines</h3><div class="jb-wk big">${W.map(w => `<span><i style="height:${Math.min(100, w.pct)}%;background:${w.pct > 100 ? '#f87171' : w.pct >= 85 ? '#fb923c' : '#2dd4bf'}"></i><b>${w.pct} %</b>${w.pain ? '<em>🩹</em>' : ''}</span>`).join('')}</div><div class="mu tiny">De la plus ancienne à la semaine en cours. 🩹 = séance notée douloureuse.</div>
@@ -282,7 +311,7 @@ function jbSettings() {
     <label class="row tgl"><span style="flex:1">Activer le budget articulaire <small class="mu">(l’historique est gardé si tu le coupes)</small></span><input type="checkbox" ${jbOn() ? 'checked' : ''} onchange="S.jb=S.jb||{};S.jb.off=!this.checked;save();render()"></label>
     <h3 class="sec">Zones sur l’Accueil (3 maximum)</h3><div class="chips" style="flex-wrap:wrap">${JB_Z.map(z => `<button class="chip ${(J.home || []).includes(z) ? 'on' : ''}" onclick="jbHome('${z}',!${(J.home || []).includes(z)});jbSettings()">${JB_NOM[z]}</button>`).join('')}</div>
     <div class="mu tiny" style="margin-top:4px">Sans choix, l’Accueil montre tes zones sensibles ou à surveiller.</div>
-    <h3 class="sec">Budgets</h3><div class="mu small" style="line-height:1.5;margin-bottom:6px">Un budget plus haut accepte plus de charge avant les alertes ; plus bas, les variantes qui déchargent arrivent plus tôt. Valeur de départ : 100 points, réduite pour une zone sensible (−15 à −45 %) et selon ton niveau.</div>
+    <h3 class="sec">Budgets</h3><div class="mu small" style="line-height:1.5;margin-bottom:6px">Un budget plus haut accepte plus de charge avant les alertes ; plus bas, les variantes qui déchargent arrivent plus tôt. Valeur de départ selon ton profil : 75 points si tu débutes, 90 si tu bouges un peu, 115 si tu t’entraînes régulièrement, 140 si tu es très entraîné(e) ; un peu plus si tu t’entraînes 4 fois ou plus par semaine, un peu moins à partir de 50 ans, réduite pour une zone sensible (−15 à −45 %). Ensuite, le budget suit ce que tes articulations ont l’habitude d’encaisser.</div>
     ${JB_Z.map(z => `<div class="row" style="justify-content:space-between;margin-top:6px;gap:8px"><span class="small" style="flex:1">${JB_NOM[z]}${J.b && J.b[z] ? '' : ' <span class="mu tiny">(départ)</span>'}</span><div class="stepper"><button onclick="jbSetB('${z}',-10)" aria-label="Baisser le budget ${JB_NOM[z]}">−</button><span>${jbBudget(z)}</span><button onclick="jbSetB('${z}',10)" aria-label="Augmenter le budget ${JB_NOM[z]}">+</button></div></div>`).join('')}
     <div class="grid2" style="margin-top:12px"><button class="btn sm ghost" onclick="jbReset()">Revenir aux valeurs de départ</button><button class="btn sm ghost" onclick="jbCovSheet()">Couverture des exercices</button></div>
     <p class="mu tiny" style="margin-top:10px;line-height:1.5">${JB_INFO} Le budget est supprimé avec les données de l’appli.</p>`);

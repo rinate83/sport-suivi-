@@ -316,13 +316,24 @@ function chartBox(s) {
   h += setsSvg(s);
   return h ? `<div class="card" style="margin-top:10px"><b>📈 Courbes de la séance</b>${h}</div>` : '';
 }
+// courbe du tempo façon écran de salle : la boule suit le mouvement (descente, pause en bas, montée, pause en haut)
+const MC = { W: 400, top: 34, bot: 176, pad: 18 };
+function metGeo(ph) { const tot = ph.reduce((a, x) => a + Math.max(x[1], .35), 0), w = MC.W - MC.pad * 2; let x = MC.pad; return ph.map(([k, d]) => { const dx = Math.max(d, .35) / tot * w, g = { k, d, x0: x, x1: x + dx }; x += dx; return g; }); }
+function metY(k, f) { const e = (1 - Math.cos(Math.PI * f)) / 2; return k === 0 ? MC.top + (MC.bot - MC.top) * e : k === 1 ? MC.bot : k === 2 ? MC.bot - (MC.bot - MC.top) * e : MC.top; }
+function metCurveSvg(ph, id) {
+  const G = metGeo(ph), seg = g => { let d = ''; for (let i = 0; i <= 24; i++) { const f = i / 24; d += (i ? 'L' : 'M') + (g.x0 + (g.x1 - g.x0) * f).toFixed(1) + ' ' + metY(g.k, f).toFixed(1); } return d; };
+  return `<svg class="m2-curve" viewBox="0 0 ${MC.W} 220" aria-hidden="true"><line x1="0" x2="${MC.W}" y1="${MC.top}" y2="${MC.top}" class="m2-gd"/><line x1="0" x2="${MC.W}" y1="${MC.bot}" y2="${MC.bot}" class="m2-gd"/>
+    <text x="4" y="${MC.top - 8}" class="m2-gl">HAUT</text><text x="4" y="${MC.bot + 18}" class="m2-gl">BAS</text>
+    ${G.map(g => `<path d="${seg(g)}" stroke="${TPH[g.k][2]}" class="m2-path"/><text x="${((g.x0 + g.x1) / 2).toFixed(1)}" y="208" class="m2-lab" fill="${TPH[g.k][2]}">${TPH[g.k][3]} ${g.d === .6 ? 'X' : fr(g.d, g.d % 1 ? 1 : 0) + ' s'}</text>`).join('')}
+    <circle id="${id}" r="15" cx="${MC.pad}" cy="${MC.top}" class="m2-ball"/></svg>`;
+}
+function metBallAt(el, ph, k, t) { if (!el) return; const G = metGeo(ph), g = G[k]; if (!g) return; const f = g.d ? Math.min(1, t / g.d) : 1; el.setAttribute('cx', (g.x0 + (g.x1 - g.x0) * f).toFixed(1)); el.setAttribute('cy', metY(g.k, f).toFixed(1)); el.style.fill = TPH[g.k][2]; }
 function tempoSteps(code, k) { const p = tempoParse(code) || [3, 0, 1, 0]; return `<div class="met-steps">${TPH.map((x, i) => `<span class="${k === i ? 'on' : ''}" style="--c:${x[2]}">${x[3]} ${p[i] === .6 ? 'X' : p[i]}${p[i] === .6 ? '' : ' s'}<small>${x[0]}</small></span>`).join('')}</div>`; }
 function tempoHelp(code, i) {
   code = tempoCode(code || '3-1-1-0') || '3-1-1-0'; const p = tempoParse(code);
   sheet(`<h2>🎵 Comprendre le tempo ${code}</h2>
     <p class="small" style="margin:4px 0 10px">Les 4 chiffres sont des <b>secondes</b>, dans l’ordre du mouvement. Regarde la charge bouger : c’est exactement le rythme à suivre.</p>
-    <div class="met-demo"><div class="met-track"><div class="met-ball" id="demoBall"></div><span class="met-lbl top">haut</span><span class="met-lbl bot">bas</span></div>
-      <div style="flex:1"><div class="met-ph" id="demoPh" style="font-size:22px">—</div><div class="mu small" id="demoSub"></div><div id="demoSteps">${tempoSteps(code, -1)}</div></div></div>
+    <div class="met-demo2">${metCurveSvg(p.map((d, k) => [k, d]).filter(x => x[1] > 0), 'demoBall')}<div class="row" style="justify-content:space-between;align-items:baseline"><div class="met-ph" id="demoPh" style="font-size:22px">—</div><div class="mu small" id="demoSub"></div></div><div id="demoSteps">${tempoSteps(code, -1)}</div></div>
     <div class="card" style="margin-top:10px;font-size:14px;line-height:1.55">
       <b>1er chiffre : ${p[0] === .6 ? 'X' : p[0] + ' s'} de descente</b> (ou de retour) : tu freines la charge. C’est la phase qui travaille le plus les tendons.<br>
       <b>2e : ${p[1]} s de pause en bas</b>, en position étirée, sans rebondir.<br>
@@ -333,7 +344,7 @@ function tempoHelp(code, i) {
     ${i != null ? `<button class="btn pri w" style="margin-top:12px" onclick="closeSheet();S.tempoSeen=1;save();tempoGo(${i},1)">▶ Lancer le métronome pour ma série</button>` : `<button class="btn w" style="margin-top:12px" onclick="closeSheet()">J’ai compris</button>`}`);
   clearInterval(DEMO); const t0 = performance.now(), ph = p.map((d, k) => [k, d]).filter(x => x[1] > 0), cyc = ph.reduce((a, x) => a + x[1], 0);
   DEMO = setInterval(() => { const ball = $('#demoBall'); if (!ball) { clearInterval(DEMO); return; } const t = ((performance.now() - t0) / 1000) % cyc; let r = t, k = 0; while (k < ph.length - 1 && r >= ph[k][1]) { r -= ph[k][1]; k++; }
-    const [pk, d] = ph[k], f = r / d; metPos(ball, pk, f); const P = TPH[pk]; $('#demoPh').textContent = `${P[3]} ${P[0]}`; $('#demoPh').style.color = P[2]; $('#demoSub').textContent = `${P[1]} · ${d === .6 ? 'vite !' : Math.max(1, Math.ceil(d - r)) + ' s'}`; $('#demoSteps').innerHTML = tempoSteps(code, pk); }, 50);
+    const [pk, d] = ph[k]; metBallAt(ball, ph, k, r); const P = TPH[pk]; $('#demoPh').textContent = `${P[3]} ${P[0]}`; $('#demoPh').style.color = P[2]; $('#demoSub').textContent = `${P[1]} · ${d === .6 ? 'vite !' : Math.max(1, Math.ceil(d - r)) + ' s'}`; $('#demoSteps').innerHTML = tempoSteps(code, pk); }, 50);
 }
 function metPos(ball, pk, f) { const y = pk === 0 ? f : pk === 1 ? 1 : pk === 2 ? 1 - f : 0; ball.style.top = `calc(${(y * 100).toFixed(1)}% - ${(y * 34).toFixed(1)}px)`; ball.style.background = TPH[pk][2]; }
 function tempoGo(i, seen) {
@@ -342,12 +353,10 @@ function tempoGo(i, seen) {
   const z = it.sets[j], reps = +z.reps || it.target || 8, code = tempoCode(it.tempo || '3-0-1-0'), p = tempoParse(code), ph = p.map((d, k) => [k, d]).filter(x => x[1] > 0);
   metStop(); awakeOn(); MET = { i, j, reps, rep: 0, ph, k: -1, code, t0: performance.now() + 3000, tut: reps * p.reduce((a, b) => a + b, 0), cyc: ph.reduce((a, x) => a + x[1], 0) };
   const d = document.createElement('div'); d.id = 'metBar'; d.className = 'met-bar met2'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Métronome de tempo');
-  const tot = MET.cyc, segs = ph.map(([k, dd]) => `<span style="flex:${dd};--c:${TPH[k][2]}"><b>${TPH[k][3]} ${dd === .6 ? 'X' : fr(dd, dd % 1 ? 1 : 0) + ' s'}</b></span>`).join('');
   d.innerHTML = `<div class="m2-top"><div><b>${esc(mvName(it))}</b><small>Série ${j + 1} / ${it.sets.length} · tempo ${code}</small></div><button class="m2-x" onclick="metStop()" aria-label="Arrêter le métronome">✕</button></div>
     <div class="m2-rep"><small>RÉP.</small><b id="metRep">–</b><span>/ ${reps}</span></div>
-    <div class="m2-ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88" class="m2-bg"/><circle cx="100" cy="100" r="88" class="m2-fg" id="metRing" pathLength="100"/></svg>
-      <div class="m2-in"><div class="m2-ph" id="metPh">PRÊT</div><div class="m2-sec" id="metSec">3</div><div class="m2-sub" id="metN">Mets-toi en place</div></div></div>
-    <div class="m2-cyc" aria-hidden="true">${segs}<i id="metCur"></i></div>
+    <div class="m2-cv">${metCurveSvg(ph, 'metBall')}</div>
+    <div class="m2-now"><div class="m2-ph" id="metPh">PRÊT</div><div class="m2-sec" id="metSec">3</div></div><div class="m2-sub" id="metN">Mets-toi en place</div>
     <div class="m2-tot"><div class="pbar"><i id="metP" style="width:0%"></i></div><span id="metTut">0:00 / ${mmss(MET.tut)}</span></div>
     <div class="m2-btns"><button class="btn" onclick="metPause()" id="metPz">⏸ Pause</button><button class="btn" onclick="metMute()" id="metM">${S.metVoice === false ? '🔇 Voix' : '🔊 Voix'}</button><button class="btn" onclick="const k=MET.i;metStop();tempoHelp('${code}',k)" aria-label="Comprendre le tempo">❓</button></div>`;
   document.body.appendChild(d); if (S.metVoice !== false && S.voice !== false) say('Place-toi. Trois, deux, un.');
@@ -363,7 +372,7 @@ function metPause() {
 function metMute() { S.metVoice = S.metVoice === false ? true : false; save(); const b = $('#metM'); if (b) b.textContent = S.metVoice === false ? '🔇 Voix' : '🔊 Voix'; }
 function metTick() {
   if (!MET || MET.pz) return; const now = performance.now(), voice = S.metVoice !== false && S.voice !== false;
-  if (now < MET.t0) { const n = Math.ceil((MET.t0 - now) / 1000); if (MET.cd !== n) { MET.cd = n; beep(660, 80); const e = $('#metSec'); if (e) e.textContent = n; const r = $('#metRing'); if (r) r.style.strokeDashoffset = 100 - (3 - n + 1) / 3 * 100; } return; }
+  if (now < MET.t0) { const n = Math.ceil((MET.t0 - now) / 1000); if (MET.cd !== n) { MET.cd = n; beep(660, 80); const e = $('#metSec'); if (e) e.textContent = n; } return; }
   const el = (now - MET.t0) / 1000, rep = Math.floor(el / MET.cyc) + 1;
   if (rep > MET.reps) { const it = L.items[MET.i], z = it.sets[MET.j]; beep(990, 500); if (voice) say('Série terminée, bravo'); z.tut = Math.round(MET.tut); const { i, j } = MET; metStop(); if (!z.done) toggleSet(i, j); return; }
   let t = el % MET.cyc, k = 0; while (k < MET.ph.length - 1 && t >= MET.ph[k][1]) { t -= MET.ph[k][1]; k++; }
@@ -378,8 +387,7 @@ function metTick() {
   }
   const sNow = Math.floor(t); if (sNow !== MET.lastS) { MET.lastS = sNow; if (sNow > 0) beep(300, 25); }
   const sec = $('#metSec'); if (sec) sec.textContent = d === .6 ? '!' : Math.max(1, Math.ceil(d - t));
-  const ring = $('#metRing'); if (ring) ring.style.strokeDashoffset = (100 - Math.min(1, d ? t / d : 1) * 100).toFixed(1);
-  const cur = $('#metCur'); if (cur) { const pos = MET.ph.slice(0, k).reduce((a, x) => a + x[1], 0) + t; cur.style.left = (pos / MET.cyc * 100).toFixed(2) + '%'; }
+  metBallAt($('#metBall'), MET.ph, k, t);
   const pb = $('#metP'); if (pb) pb.style.width = Math.min(100, (el / (MET.cyc * MET.reps)) * 100).toFixed(1) + '%';
   const tu = $('#metTut'); if (tu) tu.textContent = `${mmss(el)} / ${mmss(MET.tut)}`;
 }
