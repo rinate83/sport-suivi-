@@ -294,12 +294,13 @@ function loadStep(mv, kg) {
   return 2.5;
 }
 function saveLive() {
-  const s = { id: uid(), date: today(), ts: Date.now(), sport: L.sport, nom: L.nom, dur: +$('#fiT').value || 0, rpe: +$('#fiR').value, notes: $('#fiN').value.trim() };
+  const s = { id: uid(), date: today(), ts: Date.now(), sport: L.sport, nom: L.nom, dur: +$('#fiT').value || 0, rpe: $('#fiR').dataset.set ? +$('#fiR').value : undefined, notes: $('#fiN').value.trim() };
   if ($('#fiD') && +$('#fiD').value) s.dist = +$('#fiD').value; if ($('#fiE') && +$('#fiE').value) s.deniv = +$('#fiE').value;
   if (L.items) s.items = L.items.map(it => ({ mv: it.mv, n: it.n || mvName(it), rest: it.rest, ...(it.ss ? { ss: true } : {}), target: it.target || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), ...(it.soin ? { soin: it.soin } : {}), sets: it.sets.map(z => ({ reps: z.reps, kg: z.kg, sec: z.sec, done: !!z.done, ...(z.cnt != null ? { cnt: z.cnt } : {}), ...(z.spm ? { spm: z.spm } : {}), ...(z.m ? { m: z.m } : {}), ...(z.feel ? { feel: z.feel } : {}), ...(z.t ? { t: z.t } : {}), ...(z.w ? { w: z.w } : {}) })) }));
   if (L.blocks) s.blocks = L.blocks.map(b => ({ t: b.t, d: b.d, done: b.done }));
   if (L.cardio && L.cardio.length) s.cardio = L.cardio.map(x => ({ ...x }));
   if ($('#fiPain')) s.pain = +$('#fiPain').value;
+  if (typeof jbFinishPainSave === 'function') jbFinishPainSave(s);
   if (L.src && L.src.type === 'prog' && S.prog) { s.prog = S.prog.id; S.prog.done.push(L.src.key); }
   if ($('#fiTpl').checked) { const tp = toTemplate(s, s.nom); tp.items && tp.items.forEach(it => it.sets.forEach(z => delete z.done)); S.templates.push(tp); }
   duoSave(); closeSheet(); endLive(); addSession(s); rehAfterSave(s); diffAfterSave(s); confetti(140); haptic([20, 50, 20]);

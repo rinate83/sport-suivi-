@@ -452,3 +452,18 @@ function photoPick(inp) {
   im.src = url;
 }
 function photoDel() { delete S.profile.photo; save(); closeSheet(); render(); toast('Photo retirée'); }
+// v17.4 : le niveau déclaré à l'inscription évolue — proposé (jamais imposé) quand l'historique montre une pratique régulière
+const LVL_ORD = ['debut', 'peu', 'regulier', 'athlete'];
+function lvlUpNext() {
+  const cur = (S.profile || {}).start; if (!cur || cur === 'athlete') return null; if (S.lvlAsk && Date.now() - S.lvlAsk < 30 * 864e5) return null;
+  const wk = n => { const W = Array(n).fill(0); (S.sessions || []).forEach(s => { const a = daysSince(s.date); if (a >= 0 && a < n * 7) W[Math.floor(a / 7)]++; }); return W; };
+  const W8 = wk(8), W12 = wk(12), nxt = LVL_ORD[LVL_ORD.indexOf(cur) + 1];
+  const ok = cur === 'debut' ? W8.filter(x => x >= 1).length >= 6 : cur === 'peu' ? W8.filter(x => x >= 2).length >= 6 : W12.filter(x => x >= 4).length >= 10;
+  return ok ? { cur, nxt, txt: cur === 'regulier' ? '4 séances ou plus presque chaque semaine depuis 3 mois' : cur === 'peu' ? '2 séances ou plus presque chaque semaine depuis 2 mois' : 'au moins une séance presque chaque semaine depuis 2 mois' } : null;
+}
+function lvlUpCard() {
+  const u = lvlUpNext(); if (!u) return '';
+  return `<div class="card" style="border-color:var(--ac)"><b>📈 Tu as progressé</b><div class="small" style="margin-top:4px;line-height:1.5">${u.txt}. Passer au niveau « ${STARTS[u.nxt][1]} » ? Tes programmes et ton budget articulaire s’adapteront.</div>
+    <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="lvlUp('${u.nxt}')">Oui, je change</button><button class="btn ghost" onclick="S.lvlAsk=Date.now();save();render()">Plus tard</button></div></div>`;
+}
+function lvlUp(k) { const old = S.profile.start; S.profile.start = k; S.lvlAsk = Date.now(); (S.lvlLog = S.lvlLog || []).push({ t: Date.now(), de: old, a: k }); save(); render(); toast(`✓ Niveau : ${STARTS[k][1]}`); }

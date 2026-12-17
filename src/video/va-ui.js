@@ -329,14 +329,20 @@ function vaAdj(d) { const e = $('#vaN'), ser = VA.series[VA.series.length - 1]; 
 function vaNext() { if (!VA) return; VA.step = 'cadrage'; VA.frameOk = false; VA.force = false; VA.calSkipped = true; const d = $('#vid'); if (d) d.innerHTML = ''; vaRender(); vaCamera(); }
 async function vaDrop() { if (await ask('Ne pas enregistrer ?\n\nLes séries de cette analyse ne seront pas ajoutées à ton historique. Les vidéos restent dans « Revoir mes séries filmées ».', { ok: 'Ne pas enregistrer', no: 'Retour' })) vaClose(); }
 // enregistrement dans l'historique : une séance normale (même format que les autres), avec le résumé d'analyse
-function vaSave() {
+async function vaSave() {
   if (!VA) return; const S0 = VA.series.filter(s => s.n > 0); if (!S0.length) { toast('Aucune répétition à enregistrer'); return; }
   const byMv = {}; S0.forEach(s => { const F = VA_FICHES[s.fk], mv = mvById(F.mv) ? F.mv : F.mvAlt; (byMv[mv] = byMv[mv] || []).push(s); });
   const sec = Math.max(1, Math.round((Date.now() - VA.t0) / 1000));
   const sess = { id: uid(), date: today(), sport: 'muscu', nom: 'Analyse vidéo · ' + [...new Set(S0.map(s => VA_FICHES[s.fk].nom))].join(', '), dur: Math.max(1, Math.round(sec / 60)), sec,
     items: Object.entries(byMv).map(([mv, L]) => ({ mv, rest: 90, sets: L.map(s => ({ reps: s.n, done: true, va: vaSetSum(s) })) })),
     va: { series: S0.map(s => ({ fk: s.fk, n: s.sum.n, valid: s.sum.valid, score: s.sum.score, ampl: s.sum.ampl, vid: s.vid || null })) }, notes: 'Analysée avec la caméra' };
-  S.sessions.push(sess); save(); vaClose(); toast(`✅ ${S0.reduce((a, s) => a + s.n, 0)} répétitions enregistrées dans ton historique`, 3200);
+  // v17.4 : une série de test ne doit pas compter comme une séance de plus si tu t'es déjà entraîné aujourd'hui
+  const tod = [...(S.sessions || [])].filter(x => x.date === today() && x.items && x.items.length).sort((a, b) => (+b.ts || 0) - (+a.ts || 0))[0], nRep = S0.reduce((a, s) => a + s.n, 0);
+  if (tod && await ask(`Ajouter à ta séance d’aujourd’hui ?\n\n« ${tod.nom || 'Séance'} » : tes ${nRep} répétitions s’y ajoutent, sans créer une séance de plus.`, { ok: 'Ajouter à cette séance', no: 'Nouvelle séance' })) {
+    sess.items.forEach(it => { const ex = tod.items.find(x => x.mv === it.mv); if (ex && Array.isArray(ex.sets)) ex.sets.push(...it.sets); else tod.items.push(it); });
+    tod.va = { series: [...((tod.va || {}).series || []), ...sess.va.series] }; save(); vaClose(); toast(`✅ ${nRep} répétitions ajoutées à « ${tod.nom || 'ta séance'} »`, 3200); return;
+  }
+  sess.ts = Date.now(); S.sessions.push(sess); save(); vaClose(); toast(`✅ ${nRep} répétitions enregistrées dans ton historique`, 3200);
 }
 // résumé gardé dans la série (historique et progression)
 function vaSetSum(s) { return { fk: s.fk, valid: s.sum.valid, compt: s.sum.n, score: s.sum.score, ampl: s.sum.ampl, vm: s.vm || null, corr: !!s.edited, vid: s.vid || null }; }

@@ -149,13 +149,14 @@ function libFromZone(k) { LX.q = ''; LX.path = [...ZPATH[k], 'z_' + k]; LX.mode 
 function readiness() {
   const r = readyToday(), L7 = loadStats(), parts = [];
   let q = null; if (r) { q = Math.round((r.avg - 1) / 4 * 100); parts.push(['Ressenti (sommeil, énergie, courbatures, stress)', q]); }
-  let ld = 80; if (L7.ratio != null && L7.hist) ld = L7.ratio > 1.5 ? 35 : L7.ratio > 1.3 ? 60 : L7.ratio < .6 ? 85 : 100; parts.push(['Charge des 7 derniers jours vs 4 semaines', ld]);
+  let ld = 80; if (L7.ratio != null && L7.hist) ld = L7.ratio > 1.5 ? 35 : L7.ratio > 1.3 ? 60 : L7.ratio < .6 ? 85 : 100; parts.push(['Ta semaine comparée à ton habitude (repère)', ld]);
   const last = [...S.sessions].sort((a, b) => b.date.localeCompare(a.date))[0], ds = last ? daysSince(last.date) : 9;
   const hard = last && (+last.rpe || 6) >= 8, rec = ds === 0 ? (hard ? 45 : 70) : ds === 1 ? (hard ? 65 : 85) : 100; parts.push(['Récupération depuis la dernière séance', rec]);
   const sl = sleepToday(); if (sl) parts.push([`Sommeil (${String(sl).replace('.', ',')} h)`, sleepScore(sl)]);
   let score = Math.round(q != null ? q * .55 + ld * .25 + rec * .2 : ld * .55 + rec * .45); if (sl) score = Math.round(score * .8 + sleepScore(sl) * .2);
   const adv = score >= 80 ? 'Feu vert : bonne journée pour viser un record ou une séance intense.' : score >= 60 ? 'Séance normale, sans forcer les records.' : score >= 45 ? 'Séance allégée conseillée : moins de séries, effort modéré.' : 'Priorité à la récupération : mobilité, marche, sommeil.';
-  return { score, parts, adv, known: !!r };
+  let adv2 = adv; if (typeof jbOn === 'function' && jbOn()) { const hot = JB_Z.map(z => jbState(z)).filter(st => st.k === 'depasse' || st.k === 'douleur' || st.k === 'presque').sort((a, b) => b.pct - a.pct)[0]; if (hot) adv2 += ` ${JB_NOM[hot.z]} : ${hot.txt}, privilégie ce qui ne les charge pas.`; }
+  return { score, parts, adv: adv2, known: !!r };
 }
 function readinessHtml() {
   const R = readiness();
@@ -165,7 +166,7 @@ function readinessSheet() {
   const R = readiness();
   sheet(`<h2>Forme du jour</h2><div style="display:grid;place-items:center;margin:8px 0">${ring(R.score)}</div><p class="small" style="text-align:center">${R.adv}</p>
     ${R.parts.map(([l, v]) => `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span class="small">${l}</span><b>${v}</b></div><div class="pbar"><i style="width:${v}%"></i></div></div>`).join('')}
-    ${sleepRow()}${cycleHtml()}<p class="mu tiny" style="line-height:1.5;margin-top:10px">Inspiré des scores de récupération des montres : ressenti du jour (55 %), rapport charge aiguë / chronique (25 %), délai depuis la dernière séance (20 %), puis le sommeil compte pour 20 % du total s’il est renseigné. C’est un repère, pas un avis médical.</p>
+    ${sleepRow()}${cycleHtml()}<p class="mu tiny" style="line-height:1.5;margin-top:10px">Inspiré des scores de récupération des montres : ressenti du jour (55 %), ta semaine comparée à tes 4 précédentes (25 %, simple repère de variation : la méthode est discutée par les chercheurs, ce n’est pas une prédiction de blessure), délai depuis la dernière séance (20 %), puis le sommeil compte pour 20 % du total s’il est renseigné. C’est un repère, pas un avis médical.</p>
     <button class="btn pri w" onclick="readyForm()">📝 Mettre à jour mon ressenti</button>`);
 }
 function platesFor(total, bar, avail) {

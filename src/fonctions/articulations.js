@@ -36,7 +36,20 @@ const JB_PK = { quadris: { genou: 3, hanche: 1 }, fessiers: { hanche: 3, genou: 
   mollets: { cheville: 2 }, adducteurs: { hanche: 2, genou: 1 }, abducteurs: { hanche: 2 }, trapezes: { cou: 1, epaule: 1 }, cou: { cou: 3 } };
 // sports d'endurance sans exercices : estimation depuis la durée (par 10 min), le dénivelé et l'effort ressenti
 const JB_SPORT = { course: { z: { genou: 2, cheville: 2, hanche: 1, dos: 1 }, i: 'modere' }, marche: { z: { genou: 1, cheville: 1, hanche: 1 }, i: 'faible' }, velo: { z: { genou: 1, hanche: 1, dos: 1 }, i: 'aucun' },
-  natation: { z: { epaule: 2, cou: 1 }, i: 'aucun' }, ergo: { z: { dos: 1, genou: 1, epaule: 1 }, i: 'aucun' } };
+  natation: { z: { epaule: 2, cou: 1 }, i: 'aucun' }, ergo: { z: { dos: 1, genou: 1, epaule: 1 }, i: 'aucun' }, aviron: { z: { dos: 2, genou: 1, epaule: 1, poignet: 1 }, i: 'aucun' },
+  trail: { z: { genou: 3, cheville: 2, hanche: 1, dos: 1 }, i: 'modere' }, sprint: { z: { genou: 2, cheville: 2, hanche: 2 }, i: 'eleve' }, triathlon: { z: { genou: 2, cheville: 1, hanche: 1, epaule: 1 }, i: 'faible' },
+  hiit: { z: { genou: 2, cheville: 2, hanche: 1, epaule: 1, poignet: 1 }, i: 'modere' }, calisthenie: { z: { epaule: 2, coude: 2, poignet: 2 }, i: 'aucun' },
+  // sports collectifs : appuis, changements de direction, sauts, contacts
+  foot: { z: { genou: 3, cheville: 3, hanche: 2, dos: 1 }, i: 'eleve' }, rugby: { z: { genou: 3, cheville: 2, epaule: 2, cou: 2, dos: 2, hanche: 1 }, i: 'eleve' }, basket: { z: { genou: 3, cheville: 3, hanche: 1, poignet: 1 }, i: 'eleve' },
+  hand: { z: { genou: 3, cheville: 2, epaule: 2, hanche: 1 }, i: 'eleve' }, volley: { z: { genou: 2, cheville: 2, epaule: 2, poignet: 1 }, i: 'eleve' },
+  // raquette
+  tennis: { z: { epaule: 2, coude: 2, poignet: 2, genou: 2, cheville: 2, dos: 1 }, i: 'modere' }, padel: { z: { epaule: 2, coude: 2, poignet: 2, genou: 2, cheville: 2 }, i: 'modere' }, raquette: { z: { epaule: 2, coude: 2, poignet: 2, genou: 2, cheville: 2 }, i: 'modere' },
+  // combat
+  combat: { z: { epaule: 2, poignet: 2, cou: 1, genou: 1, cheville: 1 }, i: 'faible' }, muaythai: { z: { genou: 2, hanche: 2, cheville: 2, epaule: 2, poignet: 1 }, i: 'faible' }, mma: { z: { cou: 2, epaule: 2, dos: 2, genou: 2, poignet: 1 }, i: 'faible' },
+  judo: { z: { epaule: 2, dos: 2, cou: 2, genou: 2, poignet: 1 }, i: 'faible' }, grappling: { z: { cou: 2, epaule: 2, dos: 2, genou: 2, coude: 1 }, i: 'aucun' }, karate: { z: { genou: 2, hanche: 2, cheville: 2, epaule: 1 }, i: 'faible' }, escrime: { z: { genou: 2, cheville: 2, hanche: 1, poignet: 1 }, i: 'modere' },
+  // autres
+  escalade: { z: { poignet: 3, coude: 3, epaule: 2 }, i: 'aucun' }, ski: { z: { genou: 3, hanche: 1, dos: 1 }, i: 'faible' }, surf: { z: { epaule: 2, dos: 1, cou: 1 }, i: 'aucun' }, danse: { z: { genou: 2, cheville: 2, hanche: 1, dos: 1 }, i: 'faible' },
+  golf: { z: { dos: 2, epaule: 1, poignet: 1, coude: 1 }, i: 'aucun' }, equitation: { z: { dos: 2, hanche: 1, genou: 1 }, i: 'aucun' }, tir: { z: {}, i: 'aucun' }, mobilite: { z: {}, i: 'aucun' } };
 
 const JB_CACHE = {};
 // fiche d'un exercice : { z: {zone: 0–3}, i, a, src: 'fiche' | 'auto' | 'mobilite' } ou null (charge non estimée)
@@ -118,7 +131,7 @@ function jbCalib(z) {
 }
 // séances notées douloureuses (douleur > 3/10) qui chargeaient la zone, sur 4 semaines : −5 % de budget chacune, jusqu'à −20 %
 function jbPainAdj(z) {
-  const now = Date.now(); let n = 0; (S.sessions || []).forEach(s => { if (!(+s.pain > 3) || now - jbTs(s) > 28 * 864e5) return; if ((s.items || []).some(it => ((jbFiche(it.mv) || { z: {} }).z[z] || 0) >= 2)) n++; });
+  const now = Date.now(); let n = 0; (S.sessions || []).forEach(s => { if (now - jbTs(s) > 28 * 864e5) return; if (s.painZ) { if (s.painZ[z] > 3) n++; return; } if (!(+s.pain > 3)) return; if ((s.items || []).some(it => ((jbFiche(it.mv) || { z: {} }).z[z] || 0) >= 2)) n++; });
   return { f: Math.max(.8, 1 - .05 * n), n };
 }
 
@@ -142,7 +155,7 @@ function jbHabit(z) {
 }
 const JB_BM = { k: null, v: {} };
 function jbDefault(z) {
-  const k = S._ts + '|' + JSON.stringify(S.profile && [S.profile.start, S.profile.jours, S.profile.age]) + JSON.stringify(S.pain || 0) + (S.sessions || []).reduce((a, x) => a + (+x.pain || 0), 0) + JSON.stringify((S.jb || {}).corr || 0); if (JB_BM.k !== k) { JB_BM.k = k; JB_BM.v = {}; }
+  const k = S._ts + '|' + JSON.stringify(S.profile && [S.profile.start, S.profile.jours, S.profile.age]) + JSON.stringify(S.pain || 0) + (S.sessions || []).reduce((a, x) => a + (+x.pain || 0), 0) + JSON.stringify((S.jb || {}).corr || 0) + JSON.stringify(typeof healthZones === 'function' ? healthZones() : 0); if (JB_BM.k !== k) { JB_BM.k = k; JB_BM.v = {}; }
   if (JB_BM.v[z] != null) return JB_BM.v[z];
   const P = jbProfil(z), h = jbHabit(z); let b = P.b;
   // tes articulations s'adaptent à ce que tu leur demandes : jusqu'à 1,3 × ton habitude, sans dépasser le double du budget de profil
@@ -206,7 +219,7 @@ function jbRestDays(z) { const days = new Set(); (S.sessions || []).forEach(s =>
 // historique hebdomadaire (4 semaines glissantes) : charge, % du budget, douleurs
 function jbWeeks(z, n = 4) {
   return Array.from({ length: n }, (_, w) => { const t1 = Date.now() - w * 7 * 864e5, t0 = t1 - 7 * 864e5; let L0 = 0, pain = 0;
-    (S.sessions || []).forEach(s => { const t = jbTs(s); if (t >= t0 && t < t1) { L0 += jbSessLoad(s).tot[z] || 0; if (s.pain > 3 && (s.items || []).some(it => (jbFiche(it.mv) || { z: {} }).z[z] >= 2)) pain++; } });
+    (S.sessions || []).forEach(s => { const t = jbTs(s); if (t >= t0 && t < t1) { L0 += jbSessLoad(s).tot[z] || 0; if (s.painZ ? s.painZ[z] > 3 : s.pain > 3 && (s.items || []).some(it => (jbFiche(it.mv) || { z: {} }).z[z] >= 2)) pain++; } });
     return { L: L0, pct: Math.round(L0 / jbBudget(z) * 100), pain }; }).reverse();
 }
 // adaptation progressive : proposée, jamais imposée, et journalisée
@@ -357,4 +370,42 @@ function jbSources() {
     <ul style="margin:0 0 10px 18px;padding:0"><li>Le rôle de chaque articulation dans un exercice (0 à 3), les points, les budgets de départ (75 à 140), la recharge de 1/7 par jour et les ajustements d’âge et de fréquence.</li>
     <li>Ils sont corrigés par tes retours : 2 corrections « Moins » ou « Plus » sur une zone ajustent toutes ses charges, et chaque séance notée douloureuse baisse le budget de 5 % (jusqu’à −20 %).</li></ul>
     <p class="mu tiny">Références : Bohm et coll., méta-analyse sur l’adaptation des tendons humains à la charge (Sports Medicine – Open, 2015) ; Docking et Cook, revue sur l’adaptation des tendons (2019) ; Impellizzeri et coll., critique du ratio charge aiguë / chronique (Sports Medicine, 2021).</p></div>`);
+}
+
+// ---------- v17.4 : une seule carte « Charge de la semaine » (globale, muscles, articulations), messages alignés ----------
+function chargeData() {
+  const L7 = typeof loadStats === 'function' ? loadStats() : {}, O = typeof overload === 'function' ? overload() : [];
+  const Zs = jbOn() ? (jbZonesSuivies().length ? jbZonesSuivies() : JB_Z.map(z => jbState(z)).filter(st => st.u > 0).sort((a, b) => b.pct - a.pct).slice(0, 3).map(st => st.z)) : [];
+  const J = Zs.map(z => jbState(z)), r = L7.ratio != null && L7.hist ? L7.ratio : null;
+  const g = r == null ? { t: 'Pas encore assez d’historique pour comparer ta semaine (3 semaines nécessaires).', k: 0 } : r > 1.5 ? { t: `Ta semaine est nettement plus chargée que ton habitude (+${Math.round((r - 1) * 100)} %).`, k: 2 } : r > 1.3 ? { t: `Ta semaine est plus chargée que ton habitude (+${Math.round((r - 1) * 100)} %).`, k: 1 } : r < .6 ? { t: 'Semaine plus calme que d’habitude.', k: 0 } : { t: 'Ta semaine est dans tes habitudes.', k: 0 };
+  const lvl = Math.max(g.k, O.length ? 2 : 0, ...J.map(st => st.k === 'depasse' || st.k === 'douleur' ? 2 : st.k === 'presque' ? 1 : 0));
+  const why = [O.length ? `${O.map(o => ZN[o.k]).join(', ')} : beaucoup plus de séries que d’habitude` : '', ...J.filter(st => st.k !== 'dispo' && st.k !== 'repartir').map(st => `${JB_NOM[st.z]} : ${st.txt}`), g.k ? 'semaine plus chargée que ton habitude' : ''].filter(Boolean);
+  return { L7, O, J, g, lvl, why, verdict: [['✅', 'Charge équilibrée', '#2dd4bf'], ['↔️', 'Pense à répartir', '#f5c451'], ['⚠️', 'Semaine chargée : allège', '#fb923c']][lvl] };
+}
+function chargeCard() {
+  const D = chargeData(); if (!D.J.length && !D.O.length && D.g.k === 0 && D.L7.ratio == null) return '';
+  return `<div class="card" onclick="chargeSheet()" role="button" aria-label="Charge de la semaine : détail"><div class="row" style="justify-content:space-between"><b>⚖️ Charge de la semaine</b><span class="small" style="color:${D.verdict[2]}">${D.verdict[0]} ${D.verdict[1]}</span></div>
+    <div class="mu small" style="margin-top:4px;line-height:1.45">${D.why.length ? esc(D.why.slice(0, 2).join(' · ')) : esc(D.g.t)}</div>${D.J.map(st => jbGauge(st)).join('')}<div class="mu tiny" style="margin-top:6px">Touche pour le détail : global, muscles, articulations.</div></div>`;
+}
+function chargeSheet() {
+  const D = chargeData();
+  sheet(`<h2>⚖️ Charge de la semaine</h2><div class="card"><b style="color:${D.verdict[2]}">${D.verdict[0]} ${D.verdict[1]}</b>${D.why.length ? `<ul class="va-ul">${D.why.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>
+    <h3 class="sec">Global</h3><div class="card small" style="line-height:1.5">${esc(D.g.t)}<div class="mu tiny" style="margin-top:4px">Repère de variation (ta semaine comparée à tes 4 précédentes), pas une prédiction de blessure : cette méthode est discutée par les chercheurs.</div></div>
+    <h3 class="sec">Muscles</h3><div class="card small" style="line-height:1.5">${D.O.length ? D.O.map(o => `<div><b>${ZN[o.k]}</b> : ${o.v} séries cette semaine contre ${o.a} en moyenne (+${o.pc} %)</div>`).join('') + '<div class="mu tiny" style="margin-top:4px">Augmenter de plus de 30 % d’un coup expose aux tendinites et aux douleurs : garde ce volume ou allège la prochaine séance pour ce muscle.</div>' : 'Nombre de séries par muscle dans tes habitudes.'}</div>
+    <h3 class="sec">Articulations</h3>${jbOn() ? (typeof jbProgressCard === 'function' ? jbProgressCard() : '') || D.J.map(st => jbGauge(st)).join('') || '<div class="mu small">Pas de charge ces 7 derniers jours.</div>' : '<div class="mu small">Budget articulaire désactivé.</div>'}
+    <div class="grid2" style="margin-top:10px"><button class="btn sm" onclick="jbOverview()">🦴 Toutes les articulations</button><button class="btn sm" onclick="readinessSheet()">Ma forme du jour</button></div>
+    <p class="mu tiny" style="margin-top:10px;line-height:1.5">Les trois repères sont des estimations pour t’aider à répartir l’effort. <a onclick="jbSources()">Sur quoi c’est basé</a></p>`);
+}
+// ---------- v17.4 : douleurs reliées — fin de séance → mode douleur → budget ----------
+function jbFinishPainHtml() {
+  if (typeof L === 'undefined' || !L || !L.items) return '';
+  const P = S.pain || {}, tot = jbSessLoad({ sport: L.sport, items: L.items, id: 'live' }).tot, Z = [...new Set([...Object.keys(P).filter(z => P[z].lvl > 0), ...Object.entries(tot).sort((a, b) => b[1] - a[1]).map(x => x[0])])].filter(z => JB_Z.includes(z)).slice(0, 5);
+  if (!Z.length) return '';
+  return `<div class="card" style="margin-top:10px"><b>🩹 Une douleur pendant la séance ?</b><div class="mu tiny" style="margin:2px 0 6px">Facultatif. Une douleur notée ici met à jour ton mode douleur et ton budget articulaire.</div>
+    ${Z.map(z => `<label class="row" style="justify-content:space-between;margin-top:6px"><span class="small">${JB_NOM[z]}</span><select class="in fiPz" data-z="${z}" style="width:auto;margin:0;padding:6px 10px">${Array.from({ length: 11 }, (_, v) => `<option value="${v}" ${(P[z] ? P[z].lvl : 0) === v ? 'selected' : ''}>${v ? v + '/10' : 'aucune'}</option>`).join('')}</select></label>`).join('')}</div>`;
+}
+function jbFinishPainSave(s) {
+  const sel = $$('.fiPz'); if (!sel.length) return; const P = S.pain || {}, pz = {};
+  sel.forEach(e => { const z = e.dataset.z, v = +e.value; if (v > 0) { pz[z] = v; P[z] = { lvl: v, since: P[z] && P[z].lvl > 0 ? P[z].since : today() }; } else if (P[z] && P[z].lvl > 0 && P[z].since === today()) delete P[z]; });
+  S.pain = P; if (Object.keys(pz).length) { s.painZ = pz; if (s.pain == null) s.pain = Math.max(...Object.values(pz)); }
 }

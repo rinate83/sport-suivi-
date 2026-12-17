@@ -776,7 +776,7 @@ await t('budget articulaire : fiches, charge, fenêtre glissante, états, correc
   assert.ok(lourd > leger, `charge lourde (${lourd}) > beaucoup de répétitions légères (${leger})`);
   const cs = ['c1', 'c2', 'c3'].map((id, k) => ({ id, date: today(), ts: Date.now() - (k + 1) * 864e5, sport: 'muscu', items: s1.items })); st.sessions.push(...cs); st.jb = { corr: { c1: { genou: .7 }, c2: { genou: .7 } } }; save();
   assert.ok(jbSessLoad(cs[2]).tot.genou < 18, 'deux corrections « Moins » : la zone est recalibrée pour les autres séances'); assert.equal(jbCalib('genou').n, 2);
-  st.jb = {}; const Bp = jbBudget('genou'); cs.forEach(x => x.pain = 6); save(); assert.ok(jbBudget('genou') < Bp, 'séances douloureuses : budget baissé'); assert.ok(jbPainAdj('genou').f >= .8);
+  st.jb = {}; save(); const Bp = jbBudget('genou'); cs.forEach(x => x.pain = 6); save(); assert.ok(jbBudget('genou') < Bp, 'séances douloureuses : budget baissé'); assert.ok(jbPainAdj('genou').f >= .8);
   st.sessions = st.sessions.filter(x => !/^c\d/.test(x.id)); save();
   const run = { id: 'r1', date: today(), ts: Date.now(), sport: 'course', dur: 40, rpe: 5 }; const LR = jbSessLoad(run); assert.ok(LR.tot.genou > 0 && LR.det[0].est, 'course : estimation marquée comme telle');
   const plan = { items: [{ mv: 'goblet', sets: 4, reps: 10 }, { mv: 'pompe', sets: 3, reps: 10 }] }, U = jbUnload(plan, 'genou');
@@ -784,6 +784,17 @@ await t('budget articulaire : fiches, charge, fenêtre glissante, états, correc
   assert.ok(typeof jbPrepHtml(plan) === 'string' && typeof jbHomeCard(plan) === 'string' && typeof jbProgressCard() === 'string');
   const C = jbCoverage(); assert.equal(C.fiche + C.auto + C.mobilite + C.non, C.total);
   st.sessions = sv.s; st.jb = sv.jb; st.pain = sv.pain; st.health = sv.h; Object.assign(st.profile, sv.pr); save();
+});
+await t('cohérence v17.4 : tempo gardé, sports collectifs comptés, niveau qui évolue', () => {
+  const st = S(), sv = { s: st.sessions, start: st.profile.start, la: st.lvlAsk };
+  const tp = toTemplate({ sport: 'muscu', items: [{ mv: 'goblet', tempo: '3-1-1-0', rir: 2, sets: [{ reps: 10, done: true }] }] }, 'T'); assert.equal(tp.items[0].tempo, '3-1-1-0', 'séance type : tempo gardé'); assert.equal(tp.items[0].rir, 2);
+  const f = jbSessLoad({ id: 'f1', date: today(), sport: 'foot', dur: 90, rpe: 7 }); assert.ok(f.tot.genou > 20 && f.tot.cheville > 20, 'un match de foot charge genoux et chevilles');
+  assert.ok(!jbSessLoad({ id: 'f2', date: today(), sport: 'tir', dur: 60 }).tot.genou, 'tir sportif : pas de charge articulaire');
+  st.lvlAsk = 0; st.profile.start = 'peu'; st.sessions = []; for (let w = 0; w < 8; w++) for (let k = 0; k < 2; k++) { const d = new Date(Date.now() - (w * 7 + k * 2) * 864e5); st.sessions.push({ id: 'l' + w + k, date: d.toISOString().slice(0, 10), sport: 'course', dur: 30 }); } save();
+  const u = lvlUpNext(); assert.ok(u && u.nxt === 'regulier', 'niveau proposé après 2 mois réguliers'); assert.ok(lvlUpCard().includes('lvlUp'));
+  st.lvlAsk = Date.now(); assert.equal(lvlUpNext(), null, 'pas de rappel avant 30 jours après « plus tard »');
+  st.sessions = sv.s; st.profile.start = sv.start; st.lvlAsk = sv.la; save();
+  assert.ok(typeof chargeCard() === 'string');
 });
 console.log(`\n${ok} tests réussis`);
 
