@@ -20,7 +20,6 @@ function privacySheet() {
     <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><a class="btn sm" href="confidentialite.html" target="_blank">📄 Politique de confidentialité</a><a class="btn sm ghost" href="cgu.html" target="_blank">Conditions d’utilisation</a><a class="btn sm ghost" href="mentions-legales.html" target="_blank">Mentions légales</a></div>
     <h3 class="sec">Tes accords</h3>
     ${PRIV_KINDS.map(([k, n, on]) => { const a = on(); return `<div class="card" style="padding:10px 12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><div><b>${n}</b><div class="mu tiny">${a ? `Actif${C[k] ? ' · accord du ' + fmt(C[k]) : ''}` : 'Inactif : rien n’est envoyé'}</div></div>${a || C[k] ? `<button class="btn sm ghost" style="color:#f87171" onclick="privRevoke('${k}')">Retirer et effacer</button>` : ''}</div></div>`; }).join('')}
-    <label class="row tgl" style="margin-top:6px"><span style="flex:1" class="small">Inclure mes antécédents de santé dans les questions à l’IA</span><input type="checkbox" ${S.aiHealth ? 'checked' : ''} onchange="S.aiHealth=this.checked;save()"></label>
     <h3 class="sec">Tes droits</h3>
     <button class="btn w" onclick="closeSheet();exportData()">💾 Récupérer toutes mes données (fichier)</button>
     <button class="btn dan w" style="margin-top:8px" onclick="wipeAll()">🗑 Supprimer toutes mes données (téléphone + serveur)</button>

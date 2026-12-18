@@ -539,6 +539,7 @@ function aiSaveCfg() {
   toast(c.key ? '🤖 Clé enregistrée sur cet appareil' : 'Clé supprimée'); openCoach();
 }
 async function aiCall(system, user, json, hist) {
+  throw new Error('Coach IA retiré'); // v18.1
   const c = aiCfg(); if (!c.key) throw new Error('Aucune clé IA'); if (!(await consentOk('ai'))) throw new Error('Accord nécessaire pour utiliser le coach IA');
   const H = (hist || []).slice(-12);
   if ((c.prov || 'gemini') === 'gemini') {
@@ -621,23 +622,8 @@ function openCoach() {
       <div class="grid3" style="margin-top:10px"><div class="kpi"><div class="l">7 jours</div><div class="v" style="font-size:18px">${L.acute}</div></div><div class="kpi"><div class="l">Moy. 4 sem.</div><div class="v" style="font-size:18px">${L.chronic}</div></div><div class="kpi"><div class="l">Ratio</div><div class="v" style="font-size:18px">${L.ratio == null ? '—' : L.ratio.toFixed(2)}</div></div></div></div>
     <div class="grid2"><button class="btn" onclick="painForm()">🩹 Douleurs${activePain().length ? ' (' + activePain().length + ')' : ''}</button><button class="btn" onclick="eventForm()">🎯 Objectif${S.event ? ' ✓' : ''}</button></div>${eventCard()}${zonesCard()}
     <h3 class="sec">Conseils du coach</h3><div class="card">${tips.map(([e, t]) => `<div class="tipline"><span>${e}</span><p>${esc(t)}</p></div>`).join('')}</div>
-    <h3 class="sec">Coach IA ${aiOn() ? '<span class="mu tiny" style="font-weight:600">· connecté</span>' : ''}</h3>`;
-  if (aiOn()) h += `<div class="card"><div class="grid2"><button class="btn" onclick="aiAsk('week')">📊 Analyser mes 4 semaines</button><button class="btn" onclick="aiAdapt()">🎯 Adapter ma séance</button></div>
-      <button class="btn w" style="margin-top:8px" onclick="aiAsk('plan')">🗓️ Ma semaine idéale</button>
-      <div id="aiOut" style="margin-top:12px">${(S.aiChat || []).length ? aiThread() : S.aiLast ? `<div class="aibox"><div class="mu tiny">Dernière réponse (${fmtDate(S.aiLast.date, { day: 'numeric', month: 'short' })})</div>${mdLite(S.aiLast.txt)}</div>` : ''}</div>
-      <div class="row" style="margin-top:10px;gap:8px"><input class="in" id="aiQ" placeholder="${(S.aiChat || []).length ? 'Réponds ou pose une autre question…' : 'Pose une question au coach…'}" onkeydown="if(event.key==='Enter')aiAsk('chat')"><button class="btn pri sm" onclick="aiAsk('chat')">${ic('right')}</button></div>
-      <p class="mu tiny" style="margin-top:10px">Un résumé de tes séances, de ton test et de ta forme est envoyé au fournisseur d’IA (sans ton prénom). Les conseils de l’IA peuvent se tromper : en cas de douleur, consulte.</p></div>`;
-  else h += `<div class="card"><b>Activer l’IA gratuite (2 minutes)</b><ol class="small" style="padding-left:18px;line-height:1.6;margin:8px 0">
-      <li>Ouvre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--ac2)">Google AI Studio</a> avec un compte Google.</li><li>Touche « Create API key » et copie la clé.</li><li>Colle-la ci-dessous : elle reste sur cet appareil.</li></ol>
-      <p class="mu tiny">Gratuit avec des limites d’utilisation. Sur l’offre gratuite, Google peut utiliser les échanges pour améliorer ses produits. Sans clé, le coach ci-dessus fonctionne quand même.</p></div>`;
-  h += `<details class="card"${aiOn() ? '' : ' open'}><summary><b>⚙️ Réglages de l’IA</b></summary>
-    <label class="f">Fournisseur</label><select class="in" id="aiProv" onchange="$('#aiAdv').style.display=this.value==='openai'?'':'none'"><option value="gemini" ${(c.prov || 'gemini') === 'gemini' ? 'selected' : ''}>Google Gemini (gratuit)</option><option value="openai" ${c.prov === 'openai' ? 'selected' : ''}>Compatible OpenAI (Groq, OpenRouter, Mistral…)</option></select>
-    <label class="f">Clé API</label><input class="in" id="aiKey" type="password" autocomplete="off" value="${esc(c.key || '')}" placeholder="Colle ta clé">
-    <div id="aiAdv" style="${c.prov === 'openai' ? '' : 'display:none'}"><label class="f">Adresse de l’API</label><input class="in" id="aiBase" value="${esc(c.base || 'https://api.groq.com/openai/v1')}"></div>
-    <label class="f">Modèle (facultatif)</label><input class="in" id="aiModel" value="${esc(c.model || '')}" placeholder="${c.prov === 'openai' ? 'llama-3.3-70b-versatile' : 'automatique'}">
-    <label class="row" style="gap:10px;margin:12px 0 4px;align-items:flex-start"><input type="checkbox" id="aiAuto" ${S.aiAuto !== false ? 'checked' : ''} onchange="S.aiAuto=this.checked;save()" style="margin-top:3px"><span class="small">Bilan automatique après chaque séance et récap le dimanche soir</span></label>
-    <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="aiSaveCfg()">Enregistrer</button><button class="btn" onclick="aiTest()">🔌 Tester ma clé</button></div><button class="btn ghost w" style="margin-top:8px" onclick="$('#aiKey').value='';aiSaveCfg()">Supprimer la clé</button></details>`;
-  const sh = $('#sheetBg .sheet'); if (sh && sh.querySelector('#aiProv')) { sh.innerHTML = '<div class="grab"></div>' + h; } else sheet(h);
+    <p class="mu tiny" style="margin:10px 2px">Tous ces conseils sont calculés sur ton téléphone, à partir de tes séances, de ta forme et de ton test. Rien n’est envoyé à une IA.</p>`;
+  sheet(h);
 }
 async function shareSession(s) {
   const o = { v: 1, from: S.profile.prenom || '', nom: s.nom, sport: s.sport, items: s.items ? normItems(s.items) : null, blocks: s.blocks || null };

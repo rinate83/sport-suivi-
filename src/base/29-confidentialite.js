@@ -10,8 +10,7 @@ const PRIV_KINDS = [
   ['push', '🔔 Rappels (notifications)', () => !!S.pushOn],
   ['social', '🏆 Groupes et classement', () => !!(S.social && S.social.uid)],
   ['coach', '🧑‍🏫 Coach', () => !!(S.myCoach || (S.coach && S.coach.space))],
-  ['strava', '🟧 Strava', () => !!(S.strava && S.strava.k)],
-  ['ai', '🤖 Coach IA', () => { try { return !!JSON.parse(localStorage.getItem(AIK) || '{}').key; } catch (e) { return false; } }]];
+  ['strava', '🟧 Strava', () => !!(S.strava && S.strava.k)]];
 
 /* ===================== Rapport de problème (sans traceur) =====================
    Les erreurs sont notées seulement sur le téléphone (20 dernières). Rien n’est envoyé automatiquement :

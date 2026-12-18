@@ -206,6 +206,7 @@ function fixSets(o) {
 }
 function migrate(o) {
   hardenIds(o); fixSets(o);
+  delete o.aiChat; delete o.aiLast; delete o.aiWeek; delete o.aiAuto; (o.sessions || []).forEach(x => { delete x.ai; }); // v18.1 : coach IA retiré
   o.body = o.body || []; o.avail = o.avail || {}; o.weekOk = o.weekOk || {}; o.ready = o.ready || {}; o.specLvl = o.specLvl || {}; o.pain = o.pain || {}; o.badges = o.badges || [];
   o.profile.pratique = (o.profile.pratique || []).map(k => k === 'combat' ? 'boxe' : k).filter(k => SPEC[k]);
   if (o.prog && o.prog.id === 'sp_combat') o.prog.id = 'sp_boxe';

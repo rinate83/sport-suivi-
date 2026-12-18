@@ -1059,6 +1059,13 @@ body:not(.light) .land-logo .land-logo-img{filter:invert(1)}
 .vid-cue.bien b{font-size:min(14vw,64px)}
 .vid-q{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}.vid-q span{border-radius:12px;padding:10px 6px;text-align:center;background:color-mix(in srgb,var(--hc) 22%,#111);border:2px solid var(--hc);font-size:13px}.vid-q b{display:block;font-size:28px}
 
+/* v18.1 planning du programme */
+.pp-dots{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}
+.pp-dot{min-width:44px;padding:5px 8px;border-radius:10px;border:1px solid var(--line,rgba(255,255,255,.12));font-size:12px;text-align:center;color:var(--mu,#94a3b8)}
+.pp-dot.ok{background:rgba(34,197,94,.18);border-color:rgba(34,197,94,.55);color:#86efac;font-weight:700}
+.pp-dot.cur{border-color:var(--ac,#22c55e);color:var(--tx,#fff);font-weight:700;box-shadow:0 0 0 2px rgba(34,197,94,.25)}
+.pp-next{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(129,140,248,.08);border:1px solid rgba(129,140,248,.25)}
+
 </style>
 </head>
 <body>
@@ -2684,8 +2691,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '18.0', APP_DATE = '2026-12-18';
+const APP_VERSION = '18.1', APP_DATE = '2026-12-18';
 const CHANGELOG = [
+  ['18.1', '18/12/2026', 'Programme plus lisible : semaine en cours (ex. semaine 2 sur 8, séance 3 sur 4), séances de la semaine cochées, et quand faire la prochaine : « c’est le bon jour » ou « repos conseillé, prochaine demain ». La règle est expliquée (muscles différents : tu peux enchaîner ; mêmes muscles : 48 h), avec un planning des prochains jours et quoi faire les jours de repos. Coach IA (Google AI Studio) retiré : les conseils restent calculés dans l’appli, sans rien envoyer.'],
   ['18.0', '18/12/2026', 'Défis : 2 défis officiels chaque mois (pompes, tractions, squats ou dips + gainage, dénivelé, jours actifs ou kilomètres) et défis lancés entre amis (exercice, durée, objectif, amis invités). Le score se calcule tout seul avec tes séances, avec un plafond par jour, et un avertissement si l’articulation concernée est presque au budget. Profil d’amis obligatoire pour y participer, et chaque demande d’ami s’accepte, se refuse ou se bloque librement (rappel sur l’accueil).'],
   ['17.9.1', '18/12/2026', 'Ajouter une séance déjà faite : « Abdos en 8 minutes » s’enregistre même si tu ne l’as pas lancée dans l’appli (bouton dans « Déjà faite » et dans la séance guidée), et les séances courtes (5, 10 min ou une durée libre) sont acceptées, en plus de celles déjà enregistrées le même jour.'],
   ['17.9', '18/12/2026', 'Bilan de la semaine (dimanche et lundi) : séances, records, progression des charges, budget articulaire, score de tes mouvements filmés et un conseil pour la semaine qui vient. Séance du jour adaptative : 15, 30, 45 ou 60 min, elle tient compte de ta forme du jour et écarte (ou remplace dans ton programme) les exercices qui chargent une articulation presque au budget ou douloureuse. Rappels intelligents (notifications) : séance du jour, 3 jours sans séance → version 15 min, test de capacités à 3 mois, bilan du dimanche ; chacun se coupe dans Profil, et le serveur ne reçoit que des dates.'],
@@ -3838,8 +3846,7 @@ const PRIV_KINDS = [
   ['push', '🔔 Rappels (notifications)', () => !!S.pushOn],
   ['social', '🏆 Groupes et classement', () => !!(S.social && S.social.uid)],
   ['coach', '🧑‍🏫 Coach', () => !!(S.myCoach || (S.coach && S.coach.space))],
-  ['strava', '🟧 Strava', () => !!(S.strava && S.strava.k)],
-  ['ai', '🤖 Coach IA', () => { try { return !!JSON.parse(localStorage.getItem(AIK) || '{}').key; } catch (e) { return false; } }]];
+  ['strava', '🟧 Strava', () => !!(S.strava && S.strava.k)]];
 
 /* ===================== Rapport de problème (sans traceur) =====================
    Les erreurs sont notées seulement sur le téléphone (20 dernières). Rien n’est envoyé automatiquement :
@@ -4535,7 +4542,7 @@ function vHome() {
   // Accueil minimaliste (façon Hevy / Apple Forme) : 1. la bande du jour, 2. la séance du jour + Démarrer, 3. la semaine en une ligne,
   // 4. un seul rappel à la fois (les autres derrière « N rappels »). Le carrousel, la forme, les plateaux… sont dans Progrès.
   const w = weekStats(), goal = +S.profile.jours || 3, p = clamp(Math.round(w.n / goal * 100), 0, 100); // un seul compteur partout : le nombre de séances de la semaine
-  const nx = nextProgSession(), r = readyToday(), tp = plannedMap().get(today()), doneToday = S.sessions.filter(x => x.date === today()), ph = phase();
+  const nx = nextProgSession(), r = readyToday(), tp = plannedMap().get(today()), doneToday = S.sessions.filter(x => x.date === today()), ph = phase(), PPH = nx ? progPlan(nx) : null;
   let h = homeStrip();
   // ---- la séance du jour
   const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'}` : tp && tp.express ? 'Aujourd’hui · journée chargée' : tp ? 'Prévue aujourd’hui' : nx ? 'Prochaine séance' : 'Aujourd’hui';
@@ -4543,7 +4550,7 @@ function vHome() {
   const meta = !doneToday.length && nx ? `${SPORTS[nx.s.sport].ic} ${esc(sessDesc(nx.s))}` : '';
   const art = decoArt(doneToday.length ? null : nx ? nx.s : null);
   h += `<div class="card today min">${art}<div class="t-k">${title}</div><div class="t-n">${sub}</div>${meta ? `<div class="t-m">${meta}</div>` : ''}
-    ${nx && !doneToday.length ? `<div class="t-p"><div class="pbar"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><span>${esc(nx.p.nom)} · ${nx.done}/${nx.total}${ph ? ' · ' + PH[ph.k][1] : ''}</span></div>` : ''}
+    ${nx && !doneToday.length ? `<div class="t-p"><div class="pbar"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><span>${esc(nx.p.nom)} · ${PPH ? `sem. ${PPH.wk + 1}/${PPH.nWk} · séance ${Math.min(PPH.doneWk + 1, PPH.inWk.length || PPH.perWk)}/${PPH.inWk.length || PPH.perWk}` : nx.done + '/' + nx.total}${ph ? ' · ' + PH[ph.k][1] : ''}</span></div>${PPH ? `<div class="today-al" style="cursor:pointer;background:rgba(129,140,248,.1);border-color:rgba(129,140,248,.35)" onclick="progPlanSheet()">${progPlanLine(PPH)}${PPH.st === 'repos' ? ' · touche pour ton planning' : ''}</div>` : ''}` : ''}
     ${doneToday.length ? secondSession(doneToday, nx) : `${todayAlert(nx)}<button class="btn pri w today-go" onclick="${nx ? 'startAdapted()' : 'dayPlanSheet()'}">${ic('play')}${nx ? (r && r.mode !== 'go' ? 'Démarrer (adaptée)' : 'Démarrer') : 'Ma séance du jour'}</button>
     <div class="t-l">${nx ? `<button onclick="dayPlanSheet()">Autre</button><button onclick="startProgSession(1)">Express</button>` : `<button onclick="go('programmes')">Programmes</button>`}<button onclick="expressLog()">Déjà faite</button><button onclick="readyForm()">${r ? MODE[r.mode][0] + ' Forme' : 'Ma forme'}</button></div>`}</div>`;
   // ---- la semaine en une ligne
@@ -5226,6 +5233,7 @@ function aiSaveCfg() {
   toast(c.key ? '🤖 Clé enregistrée sur cet appareil' : 'Clé supprimée'); openCoach();
 }
 async function aiCall(system, user, json, hist) {
+  throw new Error('Coach IA retiré'); // v18.1
   const c = aiCfg(); if (!c.key) throw new Error('Aucune clé IA'); if (!(await consentOk('ai'))) throw new Error('Accord nécessaire pour utiliser le coach IA');
   const H = (hist || []).slice(-12);
   if ((c.prov || 'gemini') === 'gemini') {
@@ -5308,23 +5316,8 @@ function openCoach() {
       <div class="grid3" style="margin-top:10px"><div class="kpi"><div class="l">7 jours</div><div class="v" style="font-size:18px">${L.acute}</div></div><div class="kpi"><div class="l">Moy. 4 sem.</div><div class="v" style="font-size:18px">${L.chronic}</div></div><div class="kpi"><div class="l">Ratio</div><div class="v" style="font-size:18px">${L.ratio == null ? '—' : L.ratio.toFixed(2)}</div></div></div></div>
     <div class="grid2"><button class="btn" onclick="painForm()">🩹 Douleurs${activePain().length ? ' (' + activePain().length + ')' : ''}</button><button class="btn" onclick="eventForm()">🎯 Objectif${S.event ? ' ✓' : ''}</button></div>${eventCard()}${zonesCard()}
     <h3 class="sec">Conseils du coach</h3><div class="card">${tips.map(([e, t]) => `<div class="tipline"><span>${e}</span><p>${esc(t)}</p></div>`).join('')}</div>
-    <h3 class="sec">Coach IA ${aiOn() ? '<span class="mu tiny" style="font-weight:600">· connecté</span>' : ''}</h3>`;
-  if (aiOn()) h += `<div class="card"><div class="grid2"><button class="btn" onclick="aiAsk('week')">📊 Analyser mes 4 semaines</button><button class="btn" onclick="aiAdapt()">🎯 Adapter ma séance</button></div>
-      <button class="btn w" style="margin-top:8px" onclick="aiAsk('plan')">🗓️ Ma semaine idéale</button>
-      <div id="aiOut" style="margin-top:12px">${(S.aiChat || []).length ? aiThread() : S.aiLast ? `<div class="aibox"><div class="mu tiny">Dernière réponse (${fmtDate(S.aiLast.date, { day: 'numeric', month: 'short' })})</div>${mdLite(S.aiLast.txt)}</div>` : ''}</div>
-      <div class="row" style="margin-top:10px;gap:8px"><input class="in" id="aiQ" placeholder="${(S.aiChat || []).length ? 'Réponds ou pose une autre question…' : 'Pose une question au coach…'}" onkeydown="if(event.key==='Enter')aiAsk('chat')"><button class="btn pri sm" onclick="aiAsk('chat')">${ic('right')}</button></div>
-      <p class="mu tiny" style="margin-top:10px">Un résumé de tes séances, de ton test et de ta forme est envoyé au fournisseur d’IA (sans ton prénom). Les conseils de l’IA peuvent se tromper : en cas de douleur, consulte.</p></div>`;
-  else h += `<div class="card"><b>Activer l’IA gratuite (2 minutes)</b><ol class="small" style="padding-left:18px;line-height:1.6;margin:8px 0">
-      <li>Ouvre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--ac2)">Google AI Studio</a> avec un compte Google.</li><li>Touche « Create API key » et copie la clé.</li><li>Colle-la ci-dessous : elle reste sur cet appareil.</li></ol>
-      <p class="mu tiny">Gratuit avec des limites d’utilisation. Sur l’offre gratuite, Google peut utiliser les échanges pour améliorer ses produits. Sans clé, le coach ci-dessus fonctionne quand même.</p></div>`;
-  h += `<details class="card"${aiOn() ? '' : ' open'}><summary><b>⚙️ Réglages de l’IA</b></summary>
-    <label class="f">Fournisseur</label><select class="in" id="aiProv" onchange="$('#aiAdv').style.display=this.value==='openai'?'':'none'"><option value="gemini" ${(c.prov || 'gemini') === 'gemini' ? 'selected' : ''}>Google Gemini (gratuit)</option><option value="openai" ${c.prov === 'openai' ? 'selected' : ''}>Compatible OpenAI (Groq, OpenRouter, Mistral…)</option></select>
-    <label class="f">Clé API</label><input class="in" id="aiKey" type="password" autocomplete="off" value="${esc(c.key || '')}" placeholder="Colle ta clé">
-    <div id="aiAdv" style="${c.prov === 'openai' ? '' : 'display:none'}"><label class="f">Adresse de l’API</label><input class="in" id="aiBase" value="${esc(c.base || 'https://api.groq.com/openai/v1')}"></div>
-    <label class="f">Modèle (facultatif)</label><input class="in" id="aiModel" value="${esc(c.model || '')}" placeholder="${c.prov === 'openai' ? 'llama-3.3-70b-versatile' : 'automatique'}">
-    <label class="row" style="gap:10px;margin:12px 0 4px;align-items:flex-start"><input type="checkbox" id="aiAuto" ${S.aiAuto !== false ? 'checked' : ''} onchange="S.aiAuto=this.checked;save()" style="margin-top:3px"><span class="small">Bilan automatique après chaque séance et récap le dimanche soir</span></label>
-    <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="aiSaveCfg()">Enregistrer</button><button class="btn" onclick="aiTest()">🔌 Tester ma clé</button></div><button class="btn ghost w" style="margin-top:8px" onclick="$('#aiKey').value='';aiSaveCfg()">Supprimer la clé</button></details>`;
-  const sh = $('#sheetBg .sheet'); if (sh && sh.querySelector('#aiProv')) { sh.innerHTML = '<div class="grab"></div>' + h; } else sheet(h);
+    <p class="mu tiny" style="margin:10px 2px">Tous ces conseils sont calculés sur ton téléphone, à partir de tes séances, de ta forme et de ton test. Rien n’est envoyé à une IA.</p>`;
+  sheet(h);
 }
 async function shareSession(s) {
   const o = { v: 1, from: S.profile.prenom || '', nom: s.nom, sport: s.sport, items: s.items ? normItems(s.items) : null, blocks: s.blocks || null };
@@ -6501,7 +6494,6 @@ function privacySheet() {
     <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><a class="btn sm" href="confidentialite.html" target="_blank">📄 Politique de confidentialité</a><a class="btn sm ghost" href="cgu.html" target="_blank">Conditions d’utilisation</a><a class="btn sm ghost" href="mentions-legales.html" target="_blank">Mentions légales</a></div>
     <h3 class="sec">Tes accords</h3>
     ${PRIV_KINDS.map(([k, n, on]) => { const a = on(); return `<div class="card" style="padding:10px 12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><div><b>${n}</b><div class="mu tiny">${a ? `Actif${C[k] ? ' · accord du ' + fmt(C[k]) : ''}` : 'Inactif : rien n’est envoyé'}</div></div>${a || C[k] ? `<button class="btn sm ghost" style="color:#f87171" onclick="privRevoke('${k}')">Retirer et effacer</button>` : ''}</div></div>`; }).join('')}
-    <label class="row tgl" style="margin-top:6px"><span style="flex:1" class="small">Inclure mes antécédents de santé dans les questions à l’IA</span><input type="checkbox" ${S.aiHealth ? 'checked' : ''} onchange="S.aiHealth=this.checked;save()"></label>
     <h3 class="sec">Tes droits</h3>
     <button class="btn w" onclick="closeSheet();exportData()">💾 Récupérer toutes mes données (fichier)</button>
     <button class="btn dan w" style="margin-top:8px" onclick="wipeAll()">🗑 Supprimer toutes mes données (téléphone + serveur)</button>
@@ -7153,7 +7145,7 @@ function vProgrammes() {
     h += S.prog ? '' : `<button class="li" style="margin-top:10px" onclick="trT='prog';render()"><span class="em">📋</span><span class="t"><b>Choisir ou créer un programme</b><small>Plus de 60 programmes, ou le tien en 10 questions</small></span>${ic('right')}</button>`;
     const tp = (S.templates || []).slice(-4).reverse();
     if (tp.length) h += `<h3 class="sec">Mes séances types</h3>` + tp.map(t => `<button class="li" onclick="startLive(JSON.parse(JSON.stringify(S.templates.find(x=>x.id==='${t.id}'))))"><span class="em">${(SPORTS[t.sport] || SPORTS.autre).ic}</span><span class="t"><b>${esc(t.nom)}</b><small>${(t.items || []).length} exercices</small></span>${ic('play')}</button>`).join('');
-  } else if (trT === 'prog') h += P.custom + `<h3 class="sec">Programmes tout prêts</h3>` + progFamilies() + P.sports;
+  } else if (trT === 'prog') h += (S.prog ? P.encours : '') + P.custom + `<h3 class="sec">Programmes tout prêts</h3>` + progFamilies() + P.sports;
   else h += trainTools() + `<h3 class="sec">Séances guidées</h3><div class="tools">${[['🔥', 'Abdos 8 min', 'guidé à la voix', 'abdosSheet()'], ['🚣', 'Rameur', 'coups / min, minuteur', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})"], ['🧘', 'Mobilité', 'programmes', "trT='prog';OPEN.pf_mob=true;FOLDGO='pf_mob';render();foldScroll()"]].map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${s}</small></button>`).join('')}</div>`;
   $('#view').innerHTML = h;
 }
@@ -8776,7 +8768,7 @@ function profilRaw() {
     <label class="row tgl"><span style="flex:1">☀️ Écran toujours allumé pendant les séances et les tests</span><input type="checkbox" ${S.noAwake ? '' : 'checked'} onchange="S.noAwake=!this.checked;save();if(S.noAwake)awakeOff()"></label>
     <label class="row tgl"><span style="flex:1">☀️ Écran toujours allumé dès que l’appli est ouverte <small class="mu">(consomme un peu plus de batterie)</small></span><input type="checkbox" ${S.awakeAll ? 'checked' : ''} onchange="S.awakeAll=this.checked;save();S.awakeAll?awakeOn():awakeOff()"></label></div>`;
   if (typeof vaSettingsHtml === 'function') h += vaSettingsHtml();
-  h += '<!--§connex-->' + `<h3 class="sec">Connexions & coach</h3>${stravaCard()}<div class="card"><div class="grid2"><button class="btn" onclick="openConnect()">⌚ Garmin & Strava</button><button class="btn" onclick="openCoach()">🤖 Coach${aiOn() ? ' IA ✓' : ''}</button></div><p class="mu tiny" style="margin:8px 0 0">${S.sessions.filter(x => x.ext).length} activité(s) importée(s) · IA ${aiOn() ? 'activée' : 'non activée (facultative)'}</p></div>`;
+  h += '<!--§connex-->' + `<h3 class="sec">Connexions & coach</h3>${stravaCard()}<div class="card"><div class="grid2"><button class="btn" onclick="openConnect()">⌚ Garmin & Strava</button><button class="btn" onclick="openCoach()">🧭 Coach</button></div><p class="mu tiny" style="margin:8px 0 0">${S.sessions.filter(x => x.ext).length} activité(s) importée(s)</p></div>`;
   h += '<!--§sante-->' + healthSection() + (typeof jbSettingsRow === 'function' ? jbSettingsRow() : '') + '<!--§corps-->' + bodySection() + '<!--§duo-->' + partnersHtml() + '<!--§rappels-->' + remindSection();
   h += '<!--§goals-->' + `<h3 class="sec">Objectifs de la semaine <a onclick="goalForm()">+ Ajouter</a></h3>`;
   h += S.goals.map(g => { const r = goalProgress(g); return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(g.titre)}</b><span><button class="btn sm ghost" onclick="goalForm('${g.id}')" aria-label="Modifier">✏️</button><button class="btn sm ghost" onclick="S.goals=S.goals.filter(x=>x.id!=='${g.id}');save();render()" aria-label="Supprimer">${ic('trash')}</button></span></div>
@@ -9604,6 +9596,83 @@ function nextProgSession() {
   H_SKIP = !!p.reh; const ps = s ? applyDiff(personalize(JSON.parse(JSON.stringify(s))), diffOf(p.id)) : null; H_SKIP = false; // rééducation : exercices choisis pour la zone, validés par le kiné
   return s ? { p, s: p.reh ? ps : progAdapt(healthFilter(ps), p), done: S.prog.done.length, total: all.length } : null;
 }
+
+// ===================== v18.1 : où j'en suis dans mon programme, et quand faire la prochaine séance =====================
+const JRS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const PP_PAT = { 1: [2], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
+const PP_HAUT = ['pecs', 'dorsaux', 'milieudos', 'trapezes', 'epaules', 'biceps', 'triceps', 'avantbras'], PP_BAS = ['quadris', 'fessiers', 'ischios', 'mollets', 'adducteurs', 'abducteurs'];
+// groupes musculaires principaux d'une séance (haut, bas, ou les deux) : sert à dire si on peut enchaîner
+function ppGroups(s) {
+  if (!s || !s.items) return [s && s.sport || 'autre']; const G = new Set();
+  s.items.forEach(it => { const m = mvById(it.mv); if (!m || m.cat !== 'force' || (typeof isWarm === 'function' && isWarm(it))) return; const k = (m.pk || [])[0]; if (PP_HAUT.includes(k)) G.add('haut'); else if (PP_BAS.includes(k)) G.add('bas'); });
+  return G.size ? [...G] : ['corps'];
+}
+const ppWk = (s, perWk) => { const m = /^(\d+)-/.exec(s.key || ''); return m ? +m[1] : s.week ? s.week - 1 : Math.floor((+s.key || 0) / perWk); };
+const ppDays = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5), ppAdd = (d, n) => ymd(new Date(Date.parse(d + 'T12:00:00') + n * 864e5));
+const ppJour = (d, t) => d === t ? 'aujourd’hui' : d === ppAdd(t, 1) ? 'demain' : d === ppAdd(t, 2) ? 'après-demain' : JRS[(new Date(d + 'T12:00:00').getDay() + 6) % 7] + ' ' + new Date(d + 'T12:00:00').getDate();
+function progPlan(nx) {
+  nx = nx || nextProgSession(); if (!nx || !S.prog) return null;
+  const p = nx.p, t = today(), all0 = progSessions(p).map((s, i) => ({ ...s, key: s.key || String(i) })), perWk = Math.max(1, Math.round(p.freq || 3)), all = all0.map(s => ({ ...s, wk: ppWk(s, perWk) }));
+  const nWk = Math.max(p.sem || 1, ...all.map(s => s.wk + 1)), wk = all.find(s => s.key === nx.s.key).wk, inWk = all.filter(s => s.wk === wk), doneWk = inWk.filter(s => S.prog.done.includes(s.key)).length;
+  const hist = S.sessions.filter(s => s.prog === p.id).sort((a, b) => a.date < b.date ? -1 : 1), last = hist.at(-1), lastS = last && all.find(x => x.nom === last.nom);
+  const G = ppGroups(nx.s), LG = last ? (last.items ? ppGroups(last) : lastS ? ppGroups(lastS) : ['corps']) : [], same = G.some(g => LG.includes(g)) || G.includes('corps') || LG.includes('corps');
+  // écart conseillé : 48 h pour les mêmes muscles, enchaînement possible si muscles différents ; et pas plus de `perWk` séances sur 7 jours
+  let gap = !last ? 0 : same ? 2 : 1; if (perWk <= 2) gap = Math.max(gap, 2);
+  let next = last ? ppAdd(last.date, gap) : t; const wk7 = hist.filter(s => ppDays(s.date, t) < 7); if (wk7.length >= perWk) { const n7 = ppAdd(wk7[0].date, 7); if (n7 > next) next = n7; }
+  if (perWk < 5) { for (let k = 0; k < 3; k++) { if (hist.some(s => s.date === ppAdd(next, -1)) && hist.some(s => s.date === ppAdd(next, -2))) next = ppAdd(next, 1); else break; } }
+  if (next < t) next = t; const R = S.remind || {}, pat = R.days && R.days.length ? R.days.slice().sort() : PP_PAT[Math.min(7, perWk)] || PP_PAT[3];
+  const doneToday = hist.some(s => s.date === t), late = last ? ppDays(last.date, t) - gap : 0;
+  const st = doneToday ? 'fait' : next > t ? 'repos' : late >= 4 ? 'retard' : 'go';
+  const why = !last ? 'Première séance du programme : lance-la quand tu veux.' : same ? `Ta dernière séance (${esc(last.nom.replace(/^Sem\. \d+ · /, ''))}) a travaillé les mêmes muscles : laisse-leur 48 h.` : `Ta dernière séance (${esc(last.nom.replace(/^Sem\. \d+ · /, ''))}) a travaillé d’autres muscles : tu peux enchaîner dès le lendemain.`;
+  return { p, all, perWk, nWk, wk, inWk, doneWk, last, next, st, why, same, pat, late, G };
+}
+const PP_ST = { go: ['🟢', 'C’est le bon jour'], repos: ['🛌', 'Repos conseillé aujourd’hui'], fait: ['✅', 'Séance du programme faite aujourd’hui'], retard: ['🔁', 'On reprend où tu en étais'] };
+function progPlanLine(P) {
+  if (!P) return ''; const t = today(), nm = esc(nextProgSession().s.nom.replace(/^Sem\. \d+ · /, ''));
+  if (P.st === 'go') return `${PP_ST.go[0]} <b>${PP_ST.go[1]}</b> pour « ${nm} »`;
+  if (P.st === 'retard') return `${PP_ST.retard[0]} <b>Pas besoin de rattraper</b> : fais « ${nm} » aujourd’hui et continue normalement`;
+  return `${PP_ST[P.st][0]} <b>${PP_ST[P.st][1]}</b> · prochaine « ${nm} » ${ppJour(P.next, t)}`;
+}
+// que faire un jour de repos (ou après la séance du programme)
+function ppRestTip(P) {
+  const bas = P.G.includes('bas'); return P.st === 'fait' ? 'Si tu veux bouger encore : marche, mobilité ou étirements doux. Évite une 2e séance lourde.'
+    : `Tu peux faire du cardio léger (marche, vélo tranquille 20–40 min), de la mobilité ou du gainage.${bas ? ' Évite course intense et sauts : les jambes travaillent à la prochaine séance.' : ''}`;
+}
+function progCard(nx) {
+  const P = progPlan(nx); if (!P) return ''; const p = P.p, t = today();
+  const dots = P.inWk.map(s => { const d = S.prog.done.includes(s.key), cur = s.key === nx.s.key; return `<span class="pp-dot ${d ? 'ok' : cur ? 'cur' : ''}" title="${esc(s.nom)}">${d ? '✓ ' : ''}${esc(s.nom.replace(/^Sem\. \d+ · /, '').split(/ [·(]/)[0].split(' ').slice(0, 2).join(' ').slice(0, 12))}</span>`; }).join('');
+  return `<h3 class="sec">En cours</h3><div class="card"><div class="row"><div class="em" style="font-size:28px">${p.ic}</div><div style="flex:1"><b>${esc(p.nom)}</b><div class="mu small">Semaine ${P.wk + 1} sur ${P.nWk} · ${P.perWk} séances par semaine</div></div></div>
+    <div class="pbar" style="margin:12px 0 6px"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><div class="mu tiny">${nx.done}/${nx.total} séances au total · cette semaine ${P.doneWk}/${P.inWk.length || P.perWk}</div>
+    <div class="pp-dots">${dots}</div>
+    <div class="pp-next"><div class="small">${progPlanLine(P)}</div><div class="mu tiny" style="margin-top:4px">${P.why}</div>${P.st === 'repos' || P.st === 'fait' ? `<div class="mu tiny" style="margin-top:4px">💡 ${ppRestTip(P)}</div>` : ''}</div>
+    <div class="grid2" style="margin-top:12px"><button class="btn ${P.st === 'repos' || P.st === 'fait' ? '' : 'pri'}" onclick="startProgSession()">${ic('play')}${P.st === 'repos' || P.st === 'fait' ? 'Faire quand même' : 'Démarrer'}</button><button class="btn" onclick="progPlanSheet()">📅 Mon planning</button></div>
+    <button class="btn ghost w sm" style="margin-top:8px" onclick="ask('Arrêter ce programme ?').then(o=>{if(o){S.prog=null;save();render()}})">Arrêter le programme</button></div>`;
+}
+function progPlanSheet() {
+  const nx = nextProgSession(), P = progPlan(nx); if (!P) return; const t = today();
+  // semaine en cours : jours conseillés pour les séances restantes, en respectant le rythme (pas deux fois les mêmes muscles d'affilée)
+  const rest = P.inWk.filter(s => !S.prog.done.includes(s.key)), sched = []; let d = P.next, prevG = P.last ? (P.last.items ? ppGroups(P.last) : ['corps']) : [];
+  const H = S.sessions.filter(s => s.prog === P.p.id).map(s => s.date);
+  rest.concat(P.all.filter(s => s.wk === P.wk + 1)).slice(0, Math.max(rest.length, 2)).forEach((s, i) => {
+    if (i) { const g = ppGroups(s), sm = g.some(x => prevG.includes(x)) || g.includes('corps'); d = ppAdd(d, sm || P.perWk <= 2 ? 2 : 1);
+      // pas plus de `perWk` séances sur 7 jours, et pas plus de 2 jours d'affilée (sauf 5 séances ou plus par semaine)
+      for (let k = 0; k < 7; k++) { const in7 = H.filter(x => ppDays(x, d) < 7 && ppDays(x, d) > 0).length, run = H.includes(ppAdd(d, -1)) && H.includes(ppAdd(d, -2)); if (in7 < P.perWk && (P.perWk >= 5 || !run)) break; d = ppAdd(d, 1); } }
+    sched.push([d, s]); H.push(d); prevG = ppGroups(s);
+  });
+  const wkList = Array.from({ length: P.nWk }, (_, w) => { const L = P.all.filter(s => s.wk === w), n = L.filter(s => S.prog.done.includes(s.key)).length;
+    return `<details class="card" ${w === P.wk ? 'open' : ''} style="padding:10px 12px"><summary class="row" style="justify-content:space-between"><b>Semaine ${w + 1}</b><span class="mu small">${n === L.length ? '✅ ' : ''}${n}/${L.length}</span></summary>${L.map(s => `<div class="row small" style="margin:6px 0;gap:8px"><span>${S.prog.done.includes(s.key) ? '✅' : s.key === nx.s.key ? '▶️' : '⚪'}</span><span style="flex:1${s.key === nx.s.key ? ';font-weight:700' : ''}">${esc(s.nom.replace(/^Sem\. \d+ · /, ''))}</span><span class="mu tiny">${ppGroups(s).map(g => ({ haut: 'haut', bas: 'bas', corps: 'complet' }[g] || g)).join(' + ')}</span></div>`).join('')}</details>`; }).join('');
+  sheet(`<h2>📅 ${esc(P.p.nom)}</h2><p class="mu small">Semaine ${P.wk + 1} sur ${P.nWk} · ${P.perWk} séances par semaine · ${nx.done}/${nx.total} faites</p>
+    <div class="card" style="border-color:rgba(34,197,94,.45)"><div class="small">${progPlanLine(P)}</div><div class="mu tiny" style="margin-top:4px">${P.why}</div></div>
+    <h3 class="sec">Prochaines séances conseillées</h3><div class="card">${sched.map(([d, s]) => `<div class="row" style="margin:6px 0;gap:10px"><b style="min-width:92px;text-transform:capitalize">${ppJour(d, t)}</b><span class="small" style="flex:1">${esc(s.nom.replace(/^Sem\. \d+ · /, ''))}</span></div>`).join('')}
+      <div class="mu tiny" style="margin-top:6px">Les jours entre deux : repos, cardio léger ou mobilité. Si tu rates un jour, pas de rattrapage : tu décales simplement.</div></div>
+    <h3 class="sec">Les règles du programme</h3><div class="card small" style="line-height:1.55">
+      • <b>${P.perWk} séances par semaine</b>, idéalement ${P.pat.map(i => JRS[i]).join(', ')}.<br>
+      • <b>Muscles différents</b> (ex. haut puis bas) : tu peux enchaîner deux jours de suite.<br>
+      • <b>Mêmes muscles</b> : au moins 48 h entre les deux (un jour de repos).<br>
+      • <b>Pas plus de ${P.perWk} séances sur 7 jours</b> : si tu es en avance, l’appli te propose du repos.<br>
+      • <b>Jour de repos</b> : marche, vélo tranquille, mobilité, gainage. Pas de séance lourde en plus.</div>
+    <h3 class="sec">Tout le programme</h3>${wkList}`);
+}
 function startProgSession(ex) { const nx = nextProgSession(); if (nx) startLive(ex ? express(nx.s) : nx.s, { src: { type: 'prog', key: nx.s.key } }); }
 function progRaw() {
   const t = S.tests.at(-1), rec = recommend();
@@ -9614,9 +9683,7 @@ function progRaw() {
       <div class="grid2" style="margin-top:12px"><button class="btn" onclick="startTest()">${ic('test')}Refaire le test</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button></div></div>`
     : `<div class="card" style="border-color:rgba(245,158,11,.45)"><b>🧪 Avant de choisir : teste tes capacités</b><p class="mu small">Une séance structurée (échauffement + 5 tests) pour connaître ton niveau et adapter les séries, durées et allures du programme.</p><button class="btn pri w" onclick="startTest()">${ic('test')}Faire le test</button></div>`);
   const nx = nextProgSession(); h += '<!--§encours-->';
-  if (S.prog) { const p = PROGRAMS.find(x => x.id === S.prog.id); h += `<h3 class="sec">En cours</h3><div class="card"><div class="row"><div class="em" style="font-size:28px">${p.ic}</div><div style="flex:1"><b>${p.nom}</b><div class="mu small">${nx ? 'Prochaine : ' + esc(nx.s.nom) : 'Terminé 🏆'}</div></div></div>
-      ${nx ? `<div class="pbar" style="margin:12px 0 6px"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><div class="mu tiny">${nx.done}/${nx.total} séances</div>` : ''}
-      <div class="grid2" style="margin-top:12px">${nx ? `<button class="btn pri" onclick="startProgSession()">${ic('play')}Démarrer</button>` : ''}<button class="btn dan" onclick="ask('Arrêter ce programme ?').then(o=>{if(o){S.prog=null;save();render()}})">Arrêter</button></div></div>`; }
+  if (S.prog) { const p = PROGRAMS.find(x => x.id === S.prog.id); h += nx ? progCard(nx) : `<h3 class="sec">En cours</h3><div class="card"><div class="row"><div class="em" style="font-size:28px">${p.ic}</div><div style="flex:1"><b>${p.nom}</b><div class="mu small">Terminé 🏆 Refais le test pour mesurer tes progrès.</div></div></div><button class="btn dan w" style="margin-top:12px" onclick="S.prog=null;save();render()">Fermer ce programme</button></div>`; }
   const pr = S.profile.pratique || [];
   h += '<!--§sports-->' + `<h3 class="sec">Préparation pour tes sports <a onclick="sportsPicker()">${pr.length ? 'Modifier' : '+ Ajouter'}</a></h3>`;
   h += pr.length ? pr.map(k => `<button class="li" onclick="openSpec('${k}')"><span class="em" style="font-size:24px">${SPEC[k].ic}</span><span class="t"><b>Préparation ${esc(SPEC[k].nom)}</b><small>Niveau ${LV[specLevel(k)]} · ${esc(SPEC[k].qual)}</small></span>${ic('right')}</button>`).join('')
@@ -10734,6 +10801,7 @@ function fixSets(o) {
 }
 function migrate(o) {
   hardenIds(o); fixSets(o);
+  delete o.aiChat; delete o.aiLast; delete o.aiWeek; delete o.aiAuto; (o.sessions || []).forEach(x => { delete x.ai; }); // v18.1 : coach IA retiré
   o.body = o.body || []; o.avail = o.avail || {}; o.weekOk = o.weekOk || {}; o.ready = o.ready || {}; o.specLvl = o.specLvl || {}; o.pain = o.pain || {}; o.badges = o.badges || [];
   o.profile.pratique = (o.profile.pratique || []).map(k => k === 'combat' ? 'boxe' : k).filter(k => SPEC[k]);
   if (o.prog && o.prog.id === 'sp_combat') o.prog.id = 'sp_boxe';
@@ -14296,7 +14364,8 @@ const sLoad = x => (+x.dur || 0) * (+x.rpe || 5) * intensF(x); // séries à l'�
 // ---- IA : Google Gemini (clé gratuite) ou fournisseur compatible OpenAI (Groq, OpenRouter, Mistral…)
 const AIK = 'apexfit_ai';
 const aiCfg = () => { try { return JSON.parse(localStorage.getItem(AIK)) || {}; } catch (e) { return {}; } };
-const aiOn = () => !!aiCfg().key;
+const aiOn = () => false; // v18.1 : coach IA (Gemini et autres) retiré, les conseils restent calculés dans l'appli
+try { localStorage.removeItem(AIK); } catch (e) { /* stockage indisponible */ }
 let AI_USED = '';
 const AI_SYS = 'Tu es le coach sportif de l’application Bogatyr. Réponds en français, de façon concrète, bienveillante et concise (moins de 220 mots), avec des listes courtes. Base-toi uniquement sur les données fournies. Tu n’es pas médecin : en cas de douleur, de malaise ou de problème de santé, conseille de consulter un professionnel. Ne propose jamais de régime extrême ni de surentraînement.';
 // rendu simple : **gras**, listes, retours à la ligne

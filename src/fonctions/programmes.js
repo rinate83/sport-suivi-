@@ -641,6 +641,83 @@ function nextProgSession() {
   H_SKIP = !!p.reh; const ps = s ? applyDiff(personalize(JSON.parse(JSON.stringify(s))), diffOf(p.id)) : null; H_SKIP = false; // rééducation : exercices choisis pour la zone, validés par le kiné
   return s ? { p, s: p.reh ? ps : progAdapt(healthFilter(ps), p), done: S.prog.done.length, total: all.length } : null;
 }
+
+// ===================== v18.1 : où j'en suis dans mon programme, et quand faire la prochaine séance =====================
+const JRS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const PP_PAT = { 1: [2], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
+const PP_HAUT = ['pecs', 'dorsaux', 'milieudos', 'trapezes', 'epaules', 'biceps', 'triceps', 'avantbras'], PP_BAS = ['quadris', 'fessiers', 'ischios', 'mollets', 'adducteurs', 'abducteurs'];
+// groupes musculaires principaux d'une séance (haut, bas, ou les deux) : sert à dire si on peut enchaîner
+function ppGroups(s) {
+  if (!s || !s.items) return [s && s.sport || 'autre']; const G = new Set();
+  s.items.forEach(it => { const m = mvById(it.mv); if (!m || m.cat !== 'force' || (typeof isWarm === 'function' && isWarm(it))) return; const k = (m.pk || [])[0]; if (PP_HAUT.includes(k)) G.add('haut'); else if (PP_BAS.includes(k)) G.add('bas'); });
+  return G.size ? [...G] : ['corps'];
+}
+const ppWk = (s, perWk) => { const m = /^(\d+)-/.exec(s.key || ''); return m ? +m[1] : s.week ? s.week - 1 : Math.floor((+s.key || 0) / perWk); };
+const ppDays = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5), ppAdd = (d, n) => ymd(new Date(Date.parse(d + 'T12:00:00') + n * 864e5));
+const ppJour = (d, t) => d === t ? 'aujourd’hui' : d === ppAdd(t, 1) ? 'demain' : d === ppAdd(t, 2) ? 'après-demain' : JRS[(new Date(d + 'T12:00:00').getDay() + 6) % 7] + ' ' + new Date(d + 'T12:00:00').getDate();
+function progPlan(nx) {
+  nx = nx || nextProgSession(); if (!nx || !S.prog) return null;
+  const p = nx.p, t = today(), all0 = progSessions(p).map((s, i) => ({ ...s, key: s.key || String(i) })), perWk = Math.max(1, Math.round(p.freq || 3)), all = all0.map(s => ({ ...s, wk: ppWk(s, perWk) }));
+  const nWk = Math.max(p.sem || 1, ...all.map(s => s.wk + 1)), wk = all.find(s => s.key === nx.s.key).wk, inWk = all.filter(s => s.wk === wk), doneWk = inWk.filter(s => S.prog.done.includes(s.key)).length;
+  const hist = S.sessions.filter(s => s.prog === p.id).sort((a, b) => a.date < b.date ? -1 : 1), last = hist.at(-1), lastS = last && all.find(x => x.nom === last.nom);
+  const G = ppGroups(nx.s), LG = last ? (last.items ? ppGroups(last) : lastS ? ppGroups(lastS) : ['corps']) : [], same = G.some(g => LG.includes(g)) || G.includes('corps') || LG.includes('corps');
+  // écart conseillé : 48 h pour les mêmes muscles, enchaînement possible si muscles différents ; et pas plus de `perWk` séances sur 7 jours
+  let gap = !last ? 0 : same ? 2 : 1; if (perWk <= 2) gap = Math.max(gap, 2);
+  let next = last ? ppAdd(last.date, gap) : t; const wk7 = hist.filter(s => ppDays(s.date, t) < 7); if (wk7.length >= perWk) { const n7 = ppAdd(wk7[0].date, 7); if (n7 > next) next = n7; }
+  if (perWk < 5) { for (let k = 0; k < 3; k++) { if (hist.some(s => s.date === ppAdd(next, -1)) && hist.some(s => s.date === ppAdd(next, -2))) next = ppAdd(next, 1); else break; } }
+  if (next < t) next = t; const R = S.remind || {}, pat = R.days && R.days.length ? R.days.slice().sort() : PP_PAT[Math.min(7, perWk)] || PP_PAT[3];
+  const doneToday = hist.some(s => s.date === t), late = last ? ppDays(last.date, t) - gap : 0;
+  const st = doneToday ? 'fait' : next > t ? 'repos' : late >= 4 ? 'retard' : 'go';
+  const why = !last ? 'Première séance du programme : lance-la quand tu veux.' : same ? `Ta dernière séance (${esc(last.nom.replace(/^Sem\. \d+ · /, ''))}) a travaillé les mêmes muscles : laisse-leur 48 h.` : `Ta dernière séance (${esc(last.nom.replace(/^Sem\. \d+ · /, ''))}) a travaillé d’autres muscles : tu peux enchaîner dès le lendemain.`;
+  return { p, all, perWk, nWk, wk, inWk, doneWk, last, next, st, why, same, pat, late, G };
+}
+const PP_ST = { go: ['🟢', 'C’est le bon jour'], repos: ['🛌', 'Repos conseillé aujourd’hui'], fait: ['✅', 'Séance du programme faite aujourd’hui'], retard: ['🔁', 'On reprend où tu en étais'] };
+function progPlanLine(P) {
+  if (!P) return ''; const t = today(), nm = esc(nextProgSession().s.nom.replace(/^Sem\. \d+ · /, ''));
+  if (P.st === 'go') return `${PP_ST.go[0]} <b>${PP_ST.go[1]}</b> pour « ${nm} »`;
+  if (P.st === 'retard') return `${PP_ST.retard[0]} <b>Pas besoin de rattraper</b> : fais « ${nm} » aujourd’hui et continue normalement`;
+  return `${PP_ST[P.st][0]} <b>${PP_ST[P.st][1]}</b> · prochaine « ${nm} » ${ppJour(P.next, t)}`;
+}
+// que faire un jour de repos (ou après la séance du programme)
+function ppRestTip(P) {
+  const bas = P.G.includes('bas'); return P.st === 'fait' ? 'Si tu veux bouger encore : marche, mobilité ou étirements doux. Évite une 2e séance lourde.'
+    : `Tu peux faire du cardio léger (marche, vélo tranquille 20–40 min), de la mobilité ou du gainage.${bas ? ' Évite course intense et sauts : les jambes travaillent à la prochaine séance.' : ''}`;
+}
+function progCard(nx) {
+  const P = progPlan(nx); if (!P) return ''; const p = P.p, t = today();
+  const dots = P.inWk.map(s => { const d = S.prog.done.includes(s.key), cur = s.key === nx.s.key; return `<span class="pp-dot ${d ? 'ok' : cur ? 'cur' : ''}" title="${esc(s.nom)}">${d ? '✓ ' : ''}${esc(s.nom.replace(/^Sem\. \d+ · /, '').split(/ [·(]/)[0].split(' ').slice(0, 2).join(' ').slice(0, 12))}</span>`; }).join('');
+  return `<h3 class="sec">En cours</h3><div class="card"><div class="row"><div class="em" style="font-size:28px">${p.ic}</div><div style="flex:1"><b>${esc(p.nom)}</b><div class="mu small">Semaine ${P.wk + 1} sur ${P.nWk} · ${P.perWk} séances par semaine</div></div></div>
+    <div class="pbar" style="margin:12px 0 6px"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><div class="mu tiny">${nx.done}/${nx.total} séances au total · cette semaine ${P.doneWk}/${P.inWk.length || P.perWk}</div>
+    <div class="pp-dots">${dots}</div>
+    <div class="pp-next"><div class="small">${progPlanLine(P)}</div><div class="mu tiny" style="margin-top:4px">${P.why}</div>${P.st === 'repos' || P.st === 'fait' ? `<div class="mu tiny" style="margin-top:4px">💡 ${ppRestTip(P)}</div>` : ''}</div>
+    <div class="grid2" style="margin-top:12px"><button class="btn ${P.st === 'repos' || P.st === 'fait' ? '' : 'pri'}" onclick="startProgSession()">${ic('play')}${P.st === 'repos' || P.st === 'fait' ? 'Faire quand même' : 'Démarrer'}</button><button class="btn" onclick="progPlanSheet()">📅 Mon planning</button></div>
+    <button class="btn ghost w sm" style="margin-top:8px" onclick="ask('Arrêter ce programme ?').then(o=>{if(o){S.prog=null;save();render()}})">Arrêter le programme</button></div>`;
+}
+function progPlanSheet() {
+  const nx = nextProgSession(), P = progPlan(nx); if (!P) return; const t = today();
+  // semaine en cours : jours conseillés pour les séances restantes, en respectant le rythme (pas deux fois les mêmes muscles d'affilée)
+  const rest = P.inWk.filter(s => !S.prog.done.includes(s.key)), sched = []; let d = P.next, prevG = P.last ? (P.last.items ? ppGroups(P.last) : ['corps']) : [];
+  const H = S.sessions.filter(s => s.prog === P.p.id).map(s => s.date);
+  rest.concat(P.all.filter(s => s.wk === P.wk + 1)).slice(0, Math.max(rest.length, 2)).forEach((s, i) => {
+    if (i) { const g = ppGroups(s), sm = g.some(x => prevG.includes(x)) || g.includes('corps'); d = ppAdd(d, sm || P.perWk <= 2 ? 2 : 1);
+      // pas plus de `perWk` séances sur 7 jours, et pas plus de 2 jours d'affilée (sauf 5 séances ou plus par semaine)
+      for (let k = 0; k < 7; k++) { const in7 = H.filter(x => ppDays(x, d) < 7 && ppDays(x, d) > 0).length, run = H.includes(ppAdd(d, -1)) && H.includes(ppAdd(d, -2)); if (in7 < P.perWk && (P.perWk >= 5 || !run)) break; d = ppAdd(d, 1); } }
+    sched.push([d, s]); H.push(d); prevG = ppGroups(s);
+  });
+  const wkList = Array.from({ length: P.nWk }, (_, w) => { const L = P.all.filter(s => s.wk === w), n = L.filter(s => S.prog.done.includes(s.key)).length;
+    return `<details class="card" ${w === P.wk ? 'open' : ''} style="padding:10px 12px"><summary class="row" style="justify-content:space-between"><b>Semaine ${w + 1}</b><span class="mu small">${n === L.length ? '✅ ' : ''}${n}/${L.length}</span></summary>${L.map(s => `<div class="row small" style="margin:6px 0;gap:8px"><span>${S.prog.done.includes(s.key) ? '✅' : s.key === nx.s.key ? '▶️' : '⚪'}</span><span style="flex:1${s.key === nx.s.key ? ';font-weight:700' : ''}">${esc(s.nom.replace(/^Sem\. \d+ · /, ''))}</span><span class="mu tiny">${ppGroups(s).map(g => ({ haut: 'haut', bas: 'bas', corps: 'complet' }[g] || g)).join(' + ')}</span></div>`).join('')}</details>`; }).join('');
+  sheet(`<h2>📅 ${esc(P.p.nom)}</h2><p class="mu small">Semaine ${P.wk + 1} sur ${P.nWk} · ${P.perWk} séances par semaine · ${nx.done}/${nx.total} faites</p>
+    <div class="card" style="border-color:rgba(34,197,94,.45)"><div class="small">${progPlanLine(P)}</div><div class="mu tiny" style="margin-top:4px">${P.why}</div></div>
+    <h3 class="sec">Prochaines séances conseillées</h3><div class="card">${sched.map(([d, s]) => `<div class="row" style="margin:6px 0;gap:10px"><b style="min-width:92px;text-transform:capitalize">${ppJour(d, t)}</b><span class="small" style="flex:1">${esc(s.nom.replace(/^Sem\. \d+ · /, ''))}</span></div>`).join('')}
+      <div class="mu tiny" style="margin-top:6px">Les jours entre deux : repos, cardio léger ou mobilité. Si tu rates un jour, pas de rattrapage : tu décales simplement.</div></div>
+    <h3 class="sec">Les règles du programme</h3><div class="card small" style="line-height:1.55">
+      • <b>${P.perWk} séances par semaine</b>, idéalement ${P.pat.map(i => JRS[i]).join(', ')}.<br>
+      • <b>Muscles différents</b> (ex. haut puis bas) : tu peux enchaîner deux jours de suite.<br>
+      • <b>Mêmes muscles</b> : au moins 48 h entre les deux (un jour de repos).<br>
+      • <b>Pas plus de ${P.perWk} séances sur 7 jours</b> : si tu es en avance, l’appli te propose du repos.<br>
+      • <b>Jour de repos</b> : marche, vélo tranquille, mobilité, gainage. Pas de séance lourde en plus.</div>
+    <h3 class="sec">Tout le programme</h3>${wkList}`);
+}
 function startProgSession(ex) { const nx = nextProgSession(); if (nx) startLive(ex ? express(nx.s) : nx.s, { src: { type: 'prog', key: nx.s.key } }); }
 function progRaw() {
   const t = S.tests.at(-1), rec = recommend();
@@ -651,9 +728,7 @@ function progRaw() {
       <div class="grid2" style="margin-top:12px"><button class="btn" onclick="startTest()">${ic('test')}Refaire le test</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button></div></div>`
     : `<div class="card" style="border-color:rgba(245,158,11,.45)"><b>🧪 Avant de choisir : teste tes capacités</b><p class="mu small">Une séance structurée (échauffement + 5 tests) pour connaître ton niveau et adapter les séries, durées et allures du programme.</p><button class="btn pri w" onclick="startTest()">${ic('test')}Faire le test</button></div>`);
   const nx = nextProgSession(); h += '<!--§encours-->';
-  if (S.prog) { const p = PROGRAMS.find(x => x.id === S.prog.id); h += `<h3 class="sec">En cours</h3><div class="card"><div class="row"><div class="em" style="font-size:28px">${p.ic}</div><div style="flex:1"><b>${p.nom}</b><div class="mu small">${nx ? 'Prochaine : ' + esc(nx.s.nom) : 'Terminé 🏆'}</div></div></div>
-      ${nx ? `<div class="pbar" style="margin:12px 0 6px"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><div class="mu tiny">${nx.done}/${nx.total} séances</div>` : ''}
-      <div class="grid2" style="margin-top:12px">${nx ? `<button class="btn pri" onclick="startProgSession()">${ic('play')}Démarrer</button>` : ''}<button class="btn dan" onclick="ask('Arrêter ce programme ?').then(o=>{if(o){S.prog=null;save();render()}})">Arrêter</button></div></div>`; }
+  if (S.prog) { const p = PROGRAMS.find(x => x.id === S.prog.id); h += nx ? progCard(nx) : `<h3 class="sec">En cours</h3><div class="card"><div class="row"><div class="em" style="font-size:28px">${p.ic}</div><div style="flex:1"><b>${p.nom}</b><div class="mu small">Terminé 🏆 Refais le test pour mesurer tes progrès.</div></div></div><button class="btn dan w" style="margin-top:12px" onclick="S.prog=null;save();render()">Fermer ce programme</button></div>`; }
   const pr = S.profile.pratique || [];
   h += '<!--§sports-->' + `<h3 class="sec">Préparation pour tes sports <a onclick="sportsPicker()">${pr.length ? 'Modifier' : '+ Ajouter'}</a></h3>`;
   h += pr.length ? pr.map(k => `<button class="li" onclick="openSpec('${k}')"><span class="em" style="font-size:24px">${SPEC[k].ic}</span><span class="t"><b>Préparation ${esc(SPEC[k].nom)}</b><small>Niveau ${LV[specLevel(k)]} · ${esc(SPEC[k].qual)}</small></span>${ic('right')}</button>`).join('')

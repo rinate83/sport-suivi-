@@ -65,7 +65,8 @@ const sLoad = x => (+x.dur || 0) * (+x.rpe || 5) * intensF(x); // séries à l'�
 // ---- IA : Google Gemini (clé gratuite) ou fournisseur compatible OpenAI (Groq, OpenRouter, Mistral…)
 const AIK = 'apexfit_ai';
 const aiCfg = () => { try { return JSON.parse(localStorage.getItem(AIK)) || {}; } catch (e) { return {}; } };
-const aiOn = () => !!aiCfg().key;
+const aiOn = () => false; // v18.1 : coach IA (Gemini et autres) retiré, les conseils restent calculés dans l'appli
+try { localStorage.removeItem(AIK); } catch (e) { /* stockage indisponible */ }
 let AI_USED = '';
 const AI_SYS = 'Tu es le coach sportif de l’application Bogatyr. Réponds en français, de façon concrète, bienveillante et concise (moins de 220 mots), avec des listes courtes. Base-toi uniquement sur les données fournies. Tu n’es pas médecin : en cas de douleur, de malaise ou de problème de santé, conseille de consulter un professionnel. Ne propose jamais de régime extrême ni de surentraînement.';
 // rendu simple : **gras**, listes, retours à la ligne
