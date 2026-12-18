@@ -144,16 +144,17 @@ async function socEnsure(pseudo, quiet) {
   if (!SRV()) throw new Error('Aucun serveur configuré (Profil › Notifications et sauvegarde en ligne)');
   S.social = S.social || {}; const O = S.social; if (!O.uid) { O.uid = rid(24); O.key = rid(40); }
   O.pseudo = pseudo || O.pseudo || (S.profile.prenom || 'Sportif'); O.av = O.av || '💪';
-  const r = await api('/me', { ...auth(), pseudo: O.pseudo, av: O.av, pub: !!O.pub, find: !!O.find, feed: !!O.feed, st: socStats() }); O.groupsSrv = r.groups; O.pushedAt = Date.now(); O.pushedSt = JSON.stringify(socStats()); save(); if (!quiet) render(); return O;
+  const r = await api('/me', { ...auth(), pseudo: O.pseudo, av: O.av, pub: !!O.pub, find: !!O.find, feed: !!O.feed, st: socStats() }); O.groupsSrv = r.groups; O.rqN = r.rq || 0; O.pushedAt = Date.now(); O.pushedSt = JSON.stringify(socStats()); save(); if (!quiet) render(); return O;
 }
-function socSoon(now) { if (!SO().uid || !SRV()) return; clearTimeout(SOC_T); SOC_T = setTimeout(() => { if (JSON.stringify(socStats()) !== SO().pushedSt) socEnsure(null, true).catch(() => {}); }, now ? 1500 : 60000); }
+function socSoon(now) { if (!SO().uid || !SRV()) return; if (typeof chSoon === 'function') chSoon(); clearTimeout(SOC_T); SOC_T = setTimeout(() => { if (JSON.stringify(socStats()) !== SO().pushedSt) socEnsure(null, true).catch(() => {}); }, now ? 1500 : 60000); }
 function amisHtml() {
   const O = SO();
   if (!SRV()) return `<div class="card"><b>🏆 Classements entre amis</b><p class="mu small">Ils passent par le serveur Bogatyr. Indique son adresse dans Profil › Notifications et sauvegarde en ligne.</p></div>`;
-  if (!O.uid) return `<div class="card"><b>🏆 Rejoins tes amis</b><p class="mu small" style="line-height:1.5">Crée des groupes, compare ta <b>régularité</b> de la semaine et ta progression. Seuls un pseudo et des chiffres d’entraînement sont partagés : jamais ta santé, ton poids ou ton nom.</p>${socForm()}</div>`;
+  if (!O.uid) return `<div class="card"><b>🏆 Crée ton profil d’amis</b><p class="mu small" style="line-height:1.5">Obligatoire pour ajouter des amis, voir leur fil et participer aux défis : chacun a son propre profil, et personne ne devient ton ami sans que tu acceptes. Compare ta <b>régularité</b> de la semaine et ta progression. Seuls un pseudo et des chiffres d’entraînement sont partagés : jamais ta santé, ton poids ou ton nom.</p>${socForm()}</div>`;
   let h = `<div class="card row" style="gap:12px"><span style="font-size:30px">${O.av}</span><div style="flex:1"><b>${esc(O.pseudo)}</b><div class="mu tiny">${O.pub ? 'Visible dans le classement général' : 'Visible par tes amis et tes groupes'}</div></div><button class="btn sm" onclick="socEdit()">Modifier</button></div>
-    <div class="seg" style="margin-top:6px"><button class="${SOCT === 'fil' ? 'on' : ''}" onclick="SOCT='fil';render()">Fil d’amis</button><button class="${SOCT === 'grp' ? 'on' : ''}" onclick="SOCT='grp';render()">Groupes</button><button class="${SOCT === 'top' ? 'on' : ''}" onclick="SOCT='top';render()">Général</button></div>`;
+    <div class="seg" style="margin-top:6px"><button class="${SOCT === 'fil' ? 'on' : ''}" onclick="SOCT='fil';render()">Fil d’amis</button><button class="${SOCT === 'grp' ? 'on' : ''}" onclick="SOCT='grp';render()">Groupes</button><button class="${SOCT === 'defis' ? 'on' : ''}" onclick="SOCT='defis';render()">Défis</button><button class="${SOCT === 'top' ? 'on' : ''}" onclick="SOCT='top';render()">Général</button></div>`;
   if (SOCT === 'fil') return h + filHtml();
+  if (SOCT === 'defis') return h + chHtml();
   if (SOCT === 'grp') {
     const G = O.groups || [];
     h += G.map(g => { const v = GVIEW[g.code], tb = GTAB[g.code] || 'mois'; return `<div class="card"><div class="row" style="justify-content:space-between"><b>👥 ${esc(g.n)}</b><span class="mu tiny">code <b style="font-family:ui-monospace,monospace;letter-spacing:.08em">${g.code}</b></span></div>
@@ -678,7 +679,7 @@ function actCard(a) {
     ${(a.pr || []).length ? `<div class="small" style="margin-top:6px">🏆 ${a.pr.map(esc).join(' · ')}</div>` : ''}
     <div class="row" style="gap:6px;margin-top:10px">${['👏', '🔥', '💪'].map(e => `<button class="chip ${a.mine === e ? 'on' : ''}" onclick="actReact('${a.who.id}','${a.k}','${e}')" aria-label="Réagir ${e}">${e}${a.r && a.r[e] ? ' ' + a.r[e] : ''}</button>`).join('')}</div></div>`;
 }
-async function feedLoad() { try { FEED = await api('/feed', auth()); } catch (e) { FEED = { err: e.message, rows: [] }; } if (SOCT === 'fil') render(); }
+async function feedLoad() { try { FEED = await api('/feed', auth()); SO().rqN = FEED.rq || 0; } catch (e) { FEED = { err: e.message, rows: [] }; } if (SOCT === 'fil') render(); }
 async function feedSet(on) {
   const O = SO(); if (on && !(await consentOk('feed'))) return; O.feedAsked = 1; O.feed = !!on; save();
   try { await socEnsure(null, true); if (on) { const L0 = (S.sessions || []).filter(s => daysSince(s.date) <= 7).slice(-3); for (const s of L0) await actShare(s, true); } FEED = null; render(); toast(on ? '✓ Tes séances seront partagées avec tes amis' : 'D’accord, rien n’est partagé'); } catch (e) { toast('⚠️ ' + e.message, 4000); }
@@ -721,7 +722,7 @@ async function amiAct(a, t, btn) {
 }
 async function amiList() {
   sheet('<h2>👥 Mes amis</h2><div class="mu small">Chargement…</div>');
-  try { FRL = await api('/fr/list', auth()); } catch (e) { sheet(`<h2>👥 Mes amis</h2><div class="card small">⚠️ ${esc(e.message)}</div>`); return; }
+  try { FRL = await api('/fr/list', auth()); SO().rqN = FRL.rq.length; save(); } catch (e) { sheet(`<h2>👥 Mes amis</h2><div class="card small">⚠️ ${esc(e.message)}</div>`); return; }
   const row = (x, btns) => `<div class="li"><span class="em">${x.a || '💪'}</span><span class="t"><b>${esc(x.p)}</b><small>#${x.tag}</small></span>${btns}</div>`;
   sheet(`<h2>👥 Mes amis</h2>
     ${FRL.rq.length ? `<h3 class="sec">Demandes reçues</h3>${FRL.rq.map(x => row(x, `<button class="btn sm pri" onclick="amiAct('ok','${x.id}')">Accepter</button><button class="btn sm ghost" onclick="amiAct('no','${x.id}')" aria-label="Refuser">✕</button><button class="btn sm ghost" onclick="amiAct('block','${x.id}')" aria-label="Bloquer">🚫</button>`)).join('')}` : ''}

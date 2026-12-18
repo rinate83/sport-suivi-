@@ -7,7 +7,7 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '3.3';
+const VERSION = '3.4';
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
@@ -201,6 +201,7 @@ async function friends(req, env, a, b, body) {
       return { k: o.kk.split(':')[2], who: o.who, me: o.id === me, ...v, r: cnt, mine: R[me] || null }; }))).filter(Boolean);
     return json({ ok: true, rows, rq: u.rq.length });
   }
+  if (a === 'ch') return challenges(req, env, b, body, u, me);
   if (a === 'react') {
     if (limited(req, 'react', 60)) return json({ ok: false, err: 'trop de demandes' }, 429);
     const t = String(body.t || ''), k = String(body.k || ''); if (!UID.test(t) || !/^\d{13}-[a-z0-9]{1,24}$/.test(k)) return json({ ok: false, err: 'activité invalide' }, 400);
@@ -210,6 +211,83 @@ async function friends(req, env, a, b, body) {
     const left = Math.max(60, Math.round((v.ts + 30 * 864e5 - Date.now()) / 1000)); await env.DB.put(key, JSON.stringify(v), { expirationTtl: left }); return json({ ok: true });
   }
   return null;
+}
+
+
+// =====================================================================
+// v3.4 : défis — 2 défis officiels par mois (même rotation que l'appli) + défis lancés entre amis
+// Le serveur ne reçoit que des totaux par jour pour l'exercice du défi (plafonnés par jour) : jamais le détail des séances.
+// =====================================================================
+const CH_CAP = { pompes: 500, tractions: 150, squats: 600, dips: 300, gainage: 3600, dplus: 3000, km: 200, jours: 1 };
+const CH_A = ['pompes', 'tractions', 'squats', 'dips'], CH_B = ['gainage', 'dplus', 'jours', 'km'];
+const CH_NOM = { pompes: 'Pompes', tractions: 'Tractions', squats: 'Squats', dips: 'Dips', gainage: 'Gainage', dplus: 'Dénivelé positif', km: 'Kilomètres', jours: 'Jours actifs' };
+const lastDay = mo => new Date(Date.UTC(+mo.slice(0, 4), +mo.slice(5, 7), 0)).toISOString().slice(0, 10);
+function chOfficial(mo) { const i = +mo.slice(0, 4) * 12 + +mo.slice(5, 7) - 1; return [CH_A[i % 4], CH_B[i % 4]].map(k => ({ id: `O-${mo}-${k}`, off: 1, k, n: `${CH_NOM[k]} de ${['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'][+mo.slice(5, 7) - 1]}`, from: mo + '-01', to: lastDay(mo) })); }
+const CHID = /^[A-Z2-9]{8}$/, OFFID = /^O-(\d{4}-\d{2})-([a-z]+)$/, YMD2 = /^\d{4}-\d{2}-\d{2}$/;
+async function chGet(env, id) {
+  const m = OFFID.exec(id || ''); if (m) { const o = chOfficial(m[1]).find(x => x.id === id); return o || null; }
+  if (!CHID.test(id || '')) return null; return env.DB.get('ch:' + id, 'json');
+}
+const chTtl = c => ({ expirationTtl: Math.max(3600, Math.round((Date.parse(c.to) + 45 * 864e5 - Date.now()) / 1000)) });
+function chClean(c, days) {
+  const out = {}; let t = 0, d = 0; const cap = CH_CAP[c.k] || 0, max = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+  Object.entries(days && typeof days === 'object' ? days : {}).slice(0, 62).forEach(([day, v]) => { if (!YMD2.test(day) || day < c.from || day > c.to || day > max) return; const x = Math.max(0, Math.min(cap, Math.round((+v || 0) * 10) / 10)); if (x > 0) { out[day] = x; t += x; d++; } });
+  return { t: Math.round(t * 10) / 10, d };
+}
+async function chBoard(env, c, ids) { return (await Promise.all(ids.map(async id => { const [x, sc] = await Promise.all([env.DB.get('u:' + id, 'json'), env.DB.get('cs:' + c.id + ':' + id, 'json')]); return x && sc && sc.j ? { id, p: x.p, a: x.a, t: sc.t || 0, d: sc.d || 0 } : null; }))).filter(Boolean).sort((a, b) => b.t - a.t || b.d - a.d); }
+const chPub = (c, extra) => ({ id: c.id, off: c.off || 0, k: c.k, n: c.n, from: c.from, to: c.to, goal: c.goal || 0, ...extra });
+async function challenges(req, env, b, body, u, me) {
+  const put = x => env.DB.put('u:' + me, JSON.stringify(x), KEEP), today = new Date().toISOString().slice(0, 10);
+  u.chj = (u.chj || []).filter(Boolean); u.chi = (u.chi || []).filter(Boolean);
+  if (b === 'list') {
+    if (limited(req, 'chl', 40)) return json({ ok: false, err: 'trop de demandes' }, 429);
+    const mo = today.slice(0, 7), off = chOfficial(mo), ids = [...new Set([...u.chj, ...u.chi, ...off.map(o => o.id)])], rows = [], keep = [];
+    for (const id of ids) {
+      const c = await chGet(env, id); if (!c || (c.to < today && Date.parse(c.to) < Date.now() - 30 * 864e5)) continue; if (!c.off) keep.push(id);
+      const sc = await env.DB.get('cs:' + id + ':' + me, 'json'), joined = !!(sc && sc.j), mates = c.off ? [me, ...u.fr] : (c.m || []), B = await chBoard(env, c, mates.slice(0, 200));
+      const by = c.by && c.by !== me ? await env.DB.get('u:' + c.by, 'json') : null;
+      rows.push(chPub(c, { joined, inv: !joined && u.chi.includes(id), t: sc ? sc.t || 0 : 0, d: sc ? sc.d || 0 : 0, rank: B.findIndex(r => r.id === me) + 1, n0: B.length, lead: B[0] ? { p: B[0].p, a: B[0].a, t: B[0].t } : null, by: c.by === me ? 'toi' : by ? by.p : '' }));
+    }
+    if (keep.length !== u.chj.length + u.chi.length) { u.chj = u.chj.filter(x => keep.includes(x) || OFFID.test(x)); u.chi = u.chi.filter(x => keep.includes(x)); await put(u); }
+    return json({ ok: true, rows });
+  }
+  if (b === 'new') {
+    if (limited(req, 'chn', 6)) return json({ ok: false, err: 'trop de défis créés, réessaie plus tard' }, 429);
+    if (!CH_CAP[body.k]) return json({ ok: false, err: 'exercice inconnu' }, 400);
+    if (u.chj.filter(x => !OFFID.test(x)).length >= 10) return json({ ok: false, err: '10 défis entre amis en cours au maximum' }, 400);
+    const dur = Math.max(3, Math.min(62, Math.round(+body.days || 7))), to = new Date(Date.now() + (dur - 1) * 864e5).toISOString().slice(0, 10);
+    const inv = (body.all ? u.fr : (Array.isArray(body.inv) ? body.inv : [])).filter(x => u.fr.includes(x)).slice(0, 49);
+    const c = { id: rcode(8), k: body.k, n: txt(body.n, 40) || CH_NOM[body.k], goal: Math.max(0, Math.min(1e6, Math.round(+body.goal || 0))), from: today, to, by: me, m: [me], i: inv, t: Date.now() };
+    await env.DB.put('ch:' + c.id, JSON.stringify(c), chTtl(c)); await env.DB.put('cs:' + c.id + ':' + me, JSON.stringify({ j: 1, t: 0, d: 0 }), chTtl(c));
+    u.chj.push(c.id); await put(u);
+    for (const f of inv) { const o = await env.DB.get('u:' + f, 'json'); if (!o || (o.bl || []).includes(me)) continue; o.chi = [...new Set([...(o.chi || []), c.id])].slice(-30); await env.DB.put('u:' + f, JSON.stringify(o), KEEP); }
+    return json({ ok: true, c: chPub(c, { joined: true }) });
+  }
+  const c = await chGet(env, body.c); if (!c) return json({ ok: false, err: 'défi introuvable ou terminé' }, 404);
+  const sk = 'cs:' + c.id + ':' + me, sc = await env.DB.get(sk, 'json');
+  if (b === 'join') {
+    if (c.to < today) return json({ ok: false, err: 'ce défi est terminé' }, 400);
+    if (!c.off) { if (!(c.i || []).includes(me) && !(c.m || []).includes(me)) return json({ ok: false, err: 'défi réservé aux amis invités' }, 403); if ((c.m || []).length >= 50) return json({ ok: false, err: 'défi complet (50 personnes)' }, 400);
+      if (!c.m.includes(me)) { c.m.push(me); await env.DB.put('ch:' + c.id, JSON.stringify(c), chTtl(c)); } }
+    await env.DB.put(sk, JSON.stringify({ ...(sc || { t: 0, d: 0 }), j: 1 }), chTtl(c)); u.chj = [...new Set([...u.chj, c.id])]; u.chi = u.chi.filter(x => x !== c.id); await put(u); return json({ ok: true });
+  }
+  if (b === 'leave') {
+    await env.DB.delete(sk); u.chj = u.chj.filter(x => x !== c.id); u.chi = u.chi.filter(x => x !== c.id); await put(u);
+    if (!c.off && (c.m || []).includes(me)) { c.m = c.m.filter(x => x !== me); c.m.length ? await env.DB.put('ch:' + c.id, JSON.stringify(c), chTtl(c)) : await env.DB.delete('ch:' + c.id); }
+    return json({ ok: true });
+  }
+  if (b === 'score') {
+    if (limited(req, 'chs', 60)) return json({ ok: false, err: 'trop de demandes' }, 429);
+    if (!sc || !sc.j) return json({ ok: false, err: 'rejoins d’abord ce défi' }, 400);
+    const r = chClean(c, body.days); await env.DB.put(sk, JSON.stringify({ j: 1, ...r }), chTtl(c)); return json({ ok: true, ...r });
+  }
+  if (b === 'board') {
+    if (limited(req, 'chb', 40)) return json({ ok: false, err: 'trop de demandes' }, 429);
+    if (!c.off && !(c.m || []).includes(me) && !(c.i || []).includes(me)) return json({ ok: false, err: 'défi réservé aux amis invités' }, 403);
+    const rows = (await chBoard(env, c, (c.off ? [me, ...u.fr] : c.m).slice(0, 200))).map(r => ({ p: r.p, a: r.a, t: r.t, d: r.d, me: r.id === me || undefined }));
+    return json({ ok: true, c: chPub(c, { by: c.by === me ? 'toi' : '' }), rows });
+  }
+  return json({ ok: false, err: 'action inconnue' }, 400);
 }
 
 async function social(req, env, a, b, c) {
@@ -227,16 +305,17 @@ async function social(req, env, a, b, c) {
     const fk = u.find ? 'fd:' + norm(u.p) + ':' + uid : null; if (u.fk && u.fk !== fk) await env.DB.delete(u.fk); if (fk) await env.DB.put(fk, '1', { ...KEEP, metadata: { p: u.p, a: u.a } }); u.fk = fk;
     await env.DB.put('u:' + uid, JSON.stringify(u), KEEP);
     if (u.pub) await env.DB.put('pub:' + uid, '1', { ...KEEP, metadata: pubRow(u, uid) }); else await env.DB.delete('pub:' + uid);
-    return json({ ok: true, groups: u.g });
+    return json({ ok: true, groups: u.g, rq: (u.rq || []).length });
   }
   if (a === 'me' && req.method === 'DELETE') { // droit à l’effacement : profil, groupes, classement
     const u = await auth(env, body.uid, body.key); if (!u) return json({ ok: false, err: 'non autorisé' }, 403);
     for (const g of u.g || []) { const G = await env.DB.get('g:' + g, 'json'); if (G) { G.m = G.m.filter(x => x !== body.uid); G.m.length ? await env.DB.put('g:' + g, JSON.stringify(G)) : await env.DB.delete('g:' + g); } }
     for (const f of u.fr || []) await frUnlink(env, f, body.uid); for (const r of [...(u.rq || []), ...(u.sq || [])]) await frUnlink(env, r, body.uid);
     if (u.fk) await env.DB.delete(u.fk); const A = await env.DB.list({ prefix: 'a:' + body.uid + ':' }); await Promise.all(A.keys.map(k => env.DB.delete(k.name)));
+    for (const id of u.chj || []) { await env.DB.delete('cs:' + id + ':' + body.uid); const C = CHID.test(id) && await env.DB.get('ch:' + id, 'json'); if (C) { C.m = (C.m || []).filter(x => x !== body.uid); C.m.length ? await env.DB.put('ch:' + id, JSON.stringify(C), chTtl(C)) : await env.DB.delete('ch:' + id); } }
     await env.DB.delete('u:' + body.uid); await env.DB.delete('pub:' + body.uid); return json({ ok: true });
   }
-  if (['fr', 'act', 'feed', 'react'].includes(a)) { const r = await friends(req, env, a, b, body); if (r) return r; }
+  if (['fr', 'act', 'feed', 'react', 'ch'].includes(a)) { const r = await friends(req, env, a, b, body); if (r) return r; }
   // ----- groupes d’amis -----
   if (a === 'grp') {
     const u = await auth(env, body.uid, body.key); if (!u) return json({ ok: false, err: 'profil inconnu : enregistrez d’abord votre pseudo' }, 403);
@@ -444,7 +523,7 @@ export default {
       }
       if (a === 'strava') return await strava(req, env, b);
       if (a === 'health') { const t0 = Date.now(); let kv = true; try { await env.DB.get('health'); } catch (e) { kv = false; } return json({ ok: kv, v: VERSION, kv, ms: Date.now() - t0, t: new Date().toISOString() }, kv ? 200 : 503); } // surveillance (ex. UptimeRobot)
-      if (['me', 'grp', 'top', 'coach', 'report', 'fr', 'act', 'feed', 'react'].includes(a)) { const r = await social(req, env, a, b, u.pathname.replace(/^\/api/, '').split('/')[3]); if (r) return r; }
+      if (['me', 'grp', 'top', 'coach', 'report', 'fr', 'act', 'feed', 'react', 'ch'].includes(a)) { const r = await social(req, env, a, b, u.pathname.replace(/^\/api/, '').split('/')[3]); if (r) return r; }
       return json({ ok: false, err: 'inconnu' }, 404);
     } catch (e) { console.error(e); return json({ ok: false, err: 'erreur du serveur' }, 500); }
   },

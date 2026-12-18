@@ -74,4 +74,25 @@ await t('rappels intelligents : seulement des dates, données invalides ignorée
   await call('/sub', { b: { id, sub: { endpoint: 'https://web.push.apple.com/abc' }, plan: { ls: '<script>', td: 'demain', ni: 0 } } }); const m2 = env.DB.m.get('sub:' + id).md;
   assert.equal(m2.ls, null); assert.equal(m2.td, null); assert.equal(m2.ni, false);
 });
+await t('défis : officiels du mois, défi entre amis sur invitation, plafond par jour, classement', async () => {
+  const A = U('cha'), B = U('chb'), C = U('chc'), j = async (p, b, m) => { const r = await call(p, { b, m }); return { s: r.status, o: await r.json() }; };
+  for (const [X, p] of [[A, 'Alpha'], [B, 'Bravo'], [C, 'Charlie']]) assert.equal((await j('/me', { ...X, pseudo: p })).s, 200);
+  assert.equal((await j('/ch/list', U('chz'))).s, 403, 'profil obligatoire');
+  await j('/fr/req', { ...A, t: B.uid }); let l = await j('/ch/list', A); assert.equal(l.o.rows.filter(c => c.off).length, 2, '2 défis officiels');
+  const mo = new Date().toISOString().slice(0, 7), off = l.o.rows.find(c => c.off), d0 = new Date().toISOString().slice(0, 10);
+  assert.equal((await j('/ch/score', { ...A, c: off.id, days: { [d0]: 10 } })).s, 400, 'rejoindre d’abord');
+  assert.equal((await j('/ch/join', { ...A, c: off.id })).s, 200);
+  const sc = await j('/ch/score', { ...A, c: off.id, days: { [d0]: 99999, [mo + '-01']: 5, '1999-01-01': 50, bad: 3 } }); const cap = { pompes: 500, tractions: 150, squats: 600, dips: 300 }[off.k] ?? { gainage: 3600, dplus: 3000, jours: 1, km: 200 }[off.k];
+  assert.ok(sc.o.t <= cap + 5 && sc.o.t > 0, 'plafond par jour et dates hors défi ignorées');
+  let n = await j('/ch/new', { ...A, k: 'pompes', days: 7, goal: 1000, n: 'Pompes <b>potes', all: true }); assert.equal(n.s, 200, 'B pas encore ami : rien à inviter, mais on peut créer'); const c1 = n.o.c.id;
+  assert.equal((await j('/ch/join', { ...C, c: c1 })).s, 403, 'non invité');
+  assert.equal((await j('/ch/join', { ...B, c: c1 })).s, 403, 'demande d’ami pas encore acceptée');
+  await j('/fr/ok', { ...B, t: A.uid }); n = await j('/ch/new', { ...A, k: 'tractions', days: 14, all: true }); const c2 = n.o.c.id;
+  l = await j('/ch/list', B); const inv = l.o.rows.find(c => c.id === c2); assert.ok(inv && inv.inv && !inv.joined, 'invitation, pas d’inscription automatique');
+  assert.equal((await j('/ch/join', { ...B, c: c2 })).s, 200); await j('/ch/score', { ...B, c: c2, days: { [d0]: 40 } }); await j('/ch/score', { ...A, c: c2, days: { [d0]: 25 } });
+  const bd = await j('/ch/board', { ...A, c: c2 }); assert.deepEqual(bd.o.rows.map(r => [r.p, r.t]), [['Bravo', 40], ['Alpha', 25]]); assert.ok(!('id' in bd.o.rows[0]), 'aucun identifiant exposé');
+  assert.equal((await j('/ch/board', { ...C, c: c2 })).s, 403);
+  assert.equal((await j('/ch/leave', { ...B, c: c2 })).s, 200); assert.equal((await j('/ch/board', { ...A, c: c2 })).o.rows.length, 1);
+  assert.equal((await j('/me', { ...A }, 'DELETE')).s, 200); assert.ok(![...env.DB.m.keys()].some(k => k.startsWith('cs:') && k.endsWith(A.uid)), 'scores effacés avec le profil');
+});
 console.log(`\n${ok} tests serveur réussis`);

@@ -44,6 +44,7 @@ base/39-onglets-simples.js
 base/40-fin-de-chrono.js
 fonctions/accueil.js
 fonctions/amis-partage.js
+fonctions/defis-amis.js
 fonctions/bibliotheque.js
 fonctions/chronos.js
 fonctions/confidentialite.js

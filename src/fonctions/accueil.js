@@ -263,6 +263,11 @@ function decoArt(sess) {
   const f = !sess ? 'casque' : /kettle|swing|goblet/.test(txt) || sp === 'hiit' || sp === 'combat' ? 'kettlebell' : sp === 'muscu' ? 'haltere' : sp === 'mobilite' ? 'rouleau' : k === 'cardio' || ['course', 'velo', 'natation', 'marche', 'ergo'].includes(sp) ? 'chrono' : 'ballon';
   return objArt(f, 't-art' + (/haltere|rouleau/.test(f) ? '' : ' r'));
 }
+// demandes d'ami en attente : c'est toi qui choisis (accepter, refuser ou bloquer)
+function friendReqNotice() {
+  const n = SO().uid && SO().rqN; if (!n) return '';
+  return `<div class="card row notice" onclick="amiList()" style="cursor:pointer"><span class="em">👋</span><div style="flex:1"><b>${n > 1 ? n + ' demandes d’ami' : 'Une demande d’ami'}</b><div class="mu small">Tu choisis : accepter, refuser ou bloquer. Sans ton accord, rien n’est partagé.</div></div>${ic('right')}</div>`;
+}
 // v17.9 : 3 jours ou plus sans séance → une séance express de 15 min, déjà adaptée
 function idleCard() {
   const last = (S.sessions || []).reduce((a, x) => x.date > a ? x.date : a, ''); if (!last || (S.smartRem || {}).ni === false) return '';
@@ -274,7 +279,7 @@ function homeNotices() {
   const nb = isNewbie(), lastTest = S.tests.at(-1), ph = phase(), L = [];
   const push = x => { if (x && String(x).trim()) L.push(x); };
   push(privCard()); push(syncNewerCard()); if (nb) push(firstStepsCard()); push(rehCard()); push(healthHomeCard()); push(penCard(penMissed().filter(g => !penDone(g))));
-  push(idleCard()); push(mesCard()); push(bilanBanner()); if (S.event && ph) push(eventCard()); push(planPrompt());
+  push(friendReqNotice()); if (typeof chNotice === 'function') push(chNotice()); push(idleCard()); push(mesCard()); push(bilanBanner()); if (S.event && ph) push(eventCard()); push(planPrompt());
   if (!nb && !lastTest && !S.skipTest) push(`<div class="card row notice" onclick="startTest()" style="cursor:pointer"><span class="em">🧪</span><div style="flex:1"><b>Fais le test de capacités</b><div class="mu small">15–25 min pour des charges et un programme à ton niveau.</div></div>${ic('right')}</div>`);
   else if (retestDue()) push(`<div class="card row notice" onclick="startTest()" style="cursor:pointer"><span class="em">🧪</span><div style="flex:1"><b>C’est l’heure du retest</b><div class="mu small">6 semaines depuis le dernier : mesure tes progrès.</div></div>${ic('right')}</div>`);
   if (!nb && lastTest) push(tmodDueCard());

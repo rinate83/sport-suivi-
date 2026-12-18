@@ -832,5 +832,16 @@ await t('v17.9 séance du jour adaptative, bilan hebdo, rappels intelligents', (
   st.smartRem = { ni: false, td: false, wb: false }; save(); const P2 = pushPlan(); assert.ok(!P2.ls && !P2.td && !P2.wb && !P2.ni); assert.equal(idleCard(), '');
   st.sessions = sv.s; st.pain = sv.pain; st.jb = sv.jb; st.prog = sv.prog; st.smartRem = sv.sr; st.tests = sv.t; save();
 });
+await t('v18 défis : score calculé depuis les séances, Strava exclu, plafond par jour', () => {
+  const st = S(), sv = st.sessions, d = today();
+  st.sessions = [{ id: 'a', date: d, sport: 'muscu', items: [{ mv: 'pompe', sets: [{ reps: 20, done: true }, { reps: 20, done: true }, { reps: 15, done: false }] }, { mv: 'pompediam', sets: [{ reps: 10, done: true }] }, { mv: 'pompeiso', sets: [{ sec: 30, done: true }] }, { mv: 'gainage', sets: [{ sec: 60, done: true }, { sec: 45, done: true }] }, { mv: 'tracscap', sets: [{ reps: 10, done: true }] }, { mv: 'tractions', sets: [{ reps: 8, done: true }] }] },
+    { id: 'b', date: d, sport: 'muscu', ext: { src: 'strava' }, items: [{ mv: 'pompe', sets: [{ reps: 100, done: true }] }] },
+    { id: 'c', date: d, sport: 'muscu', items: [{ mv: 'pompe', sets: Array.from({ length: 30 }, () => ({ reps: 30, done: true })) }] }];
+  assert.equal(chDays('tractions', d, d)[d], 8, 'tractions scapulaires non comptées'); assert.equal(chDays('gainage', d, d)[d], 105); assert.equal(chDays('jours', d, d)[d], 1);
+  assert.equal(chDays('pompes', d, d)[d], 500, 'plafond 500 par jour, Strava exclu');
+  st.sessions = st.sessions.slice(0, 1); assert.equal(chDays('pompes', d, d)[d], 50, 'séries non validées et tenues isométriques exclues');
+  assert.ok(chFmt('gainage', 105).includes('min'));
+  st.sessions = sv;
+});
 console.log(`\n${ok} tests réussis`);
 
