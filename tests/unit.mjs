@@ -843,5 +843,21 @@ await t('v18 défis : score calculé depuis les séances, Strava exclu, plafond 
   assert.ok(chFmt('gainage', 105).includes('min'));
   st.sessions = sv;
 });
+await t('v18.3 charge d’entraînement : pas de rouge à tort, ratio juste', () => {
+  const st = S(), sv = { s: st.sessions, pain: st.pain }; st.pain = {};
+  const mk = (ago, dur = 60, rpe = 7) => ({ id: 'L' + ago + '-' + dur, date: ymd(new Date(Date.now() - ago * 864e5)), ts: Date.now() - ago * 864e5, sport: 'muscu', dur, rpe, items: [{ mv: 'squat', sets: [1, 2, 3, 4].map(() => ({ reps: 8, kg: 60, done: true })) }, { mv: 'dvcouche', sets: [1, 2, 3, 4].map(() => ({ reps: 8, kg: 50, done: true })) }] });
+  const reg = days => { const L = []; for (let d = 0; d < days; d += 7) [1, 3, 5].forEach(o => { if (d + o < days) L.push(mk(d + o)); }); return L; };
+  // 1. nouvel inscrit (10 jours) : pas de verdict, pas de surcharge
+  st.sessions = reg(10); save(); let L = loadStats(); assert.equal(L.hist, false); assert.equal(chargeData().lvl, 0, chargeData().why.join(' | ')); assert.deepEqual(overload(), []);
+  // 2. 25 jours réguliers : ratio proche de 1 (avant : 1,15 et plus)
+  st.sessions = reg(25); save(); L = loadStats(); assert.ok(L.hist && L.ratio > .85 && L.ratio < 1.15, 'ratio ' + L.ratio); assert.deepEqual(overload(), []); assert.equal(chargeData().lvl, 0, chargeData().why.join(' | '));
+  // 3. 6 semaines régulières : équilibré partout
+  st.sessions = reg(42); save(); L = loadStats(); assert.ok(L.ratio > .85 && L.ratio < 1.15, 'ratio ' + L.ratio); assert.equal(chargeData().lvl, 0, chargeData().why.join(' | '));
+  // 4. vraie hausse : deux fois plus cette semaine → signalée
+  st.sessions = reg(42).concat([0, 2, 4].map(d => mk(d, 90, 8))); save(); L = loadStats(); assert.ok(L.ratio > 1.5, 'ratio ' + L.ratio); assert.ok(chargeData().lvl >= 1);
+  // 5. séance datée dans le futur : ignorée
+  st.sessions = reg(42).concat([mk(-2, 300, 10)]); save(); assert.ok(loadStats().ratio < 1.15);
+  st.sessions = sv.s; st.pain = sv.pain; save();
+});
 console.log(`\n${ok} tests réussis`);
 

@@ -149,9 +149,9 @@ function libFromZone(k) { LX.q = ''; LX.path = [...ZPATH[k], 'z_' + k]; LX.mode 
 function readiness() {
   const r = readyToday(), L7 = loadStats(), parts = [];
   let q = null; if (r) { q = Math.round((r.avg - 1) / 4 * 100); parts.push(['Ressenti (sommeil, énergie, courbatures, stress)', q]); }
-  let ld = 80; if (L7.ratio != null && L7.hist) ld = L7.ratio > 1.5 ? 35 : L7.ratio > 1.3 ? 60 : L7.ratio < .6 ? 85 : 100; parts.push(['Ta semaine comparée à ton habitude (repère)', ld]);
+  let ld = 80; if (L7.ratio != null && L7.hist) ld = L7.ratio > 1.5 ? 35 : L7.ratio > 1.3 ? 60 : L7.ratio < .8 ? 85 : 100; // mêmes seuils que la jauge : 0,8–1,3 = équilibré parts.push(['Ta semaine comparée à ton habitude (repère)', ld]);
   const last = [...S.sessions].sort((a, b) => b.date.localeCompare(a.date))[0], ds = last ? daysSince(last.date) : 9;
-  const hard = last && (+last.rpe || 6) >= 8, rec = ds === 0 ? (hard ? 45 : 70) : ds === 1 ? (hard ? 65 : 85) : 100; parts.push(['Récupération depuis la dernière séance', rec]);
+  const hard = last && rpeOf(last) >= 8, rec = ds === 0 ? (hard ? 45 : 70) : ds === 1 ? (hard ? 65 : 85) : 100; parts.push(['Récupération depuis la dernière séance', rec]);
   const sl = sleepToday(); if (sl) parts.push([`Sommeil (${String(sl).replace('.', ',')} h)`, sleepScore(sl)]);
   let score = Math.round(q != null ? q * .55 + ld * .25 + rec * .2 : ld * .55 + rec * .45); if (sl) score = Math.round(score * .8 + sleepScore(sl) * .2);
   const adv = score >= 80 ? 'Feu vert : bonne journée pour viser un record ou une séance intense.' : score >= 60 ? 'Séance normale, sans forcer les records.' : score >= 45 ? 'Séance allégée conseillée : moins de séries, effort modéré.' : 'Priorité à la récupération : mobilité, marche, sommeil.';

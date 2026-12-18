@@ -61,7 +61,9 @@ var READY_Q = [['sleep', '😴', 'Sommeil', ['Très mauvais', 'Mauvais', 'Moyen'
   ['sore', '🦵', 'Courbatures', ['Très fortes', 'Fortes', 'Légères', 'Quasi rien', 'Aucune']], ['stress', '🧠', 'Stress', ['Très élevé', 'Élevé', 'Moyen', 'Faible', 'Zen']]];
 var MODE = { go: ['🟢', 'En forme', 'Séance normale : tu peux viser les progressions proposées.'], light: ['🟠', 'Forme moyenne', 'Séance allégée conseillée : version express, une série de moins, sans chercher de record.'], rest: ['🔴', 'Fatigue', 'Récupération conseillée : mobilité douce ou marche, et reporte la séance intense.'] };
 // ---- charge d'entraînement : effort ressenti × durée (méthode « session-RPE »)
-const sLoad = x => (+x.dur || 0) * (+x.rpe || 5) * intensF(x); // séries à l'échec et dégressives : charge un peu plus lourde
+// v18.3 : un seul effort par défaut quand l'effort ressenti n'est pas noté (6/10 = « moyen »), partout dans l'appli
+const rpeOf = x => +(x && x.rpe) || 6;
+const sLoad = x => (+x.dur || 0) * rpeOf(x) * intensF(x); // séries à l'échec et dégressives : charge un peu plus lourde
 // ---- IA : Google Gemini (clé gratuite) ou fournisseur compatible OpenAI (Groq, OpenRouter, Mistral…)
 const AIK = 'apexfit_ai';
 const aiCfg = () => { try { return JSON.parse(localStorage.getItem(AIK)) || {}; } catch (e) { return {}; } };

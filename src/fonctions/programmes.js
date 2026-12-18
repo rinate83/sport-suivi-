@@ -129,8 +129,10 @@ function coolHtml(items) {
 // ---------- 4. alerte de surcharge ----------
 function zonesBetween(a, b) { const Z = {}; Object.keys(ZN).forEach(k => Z[k] = 0); S.sessions.filter(s => s.date >= a && s.date < b).forEach(s => (s.items || []).forEach(it => { const m = mvById(it.mv); if (!m) return; const n = it.sets.filter(z => z.done && z.w !== 'E').length; (m.pk || []).forEach(k => Z[k] += n); (m.sk || []).forEach(k => Z[k] += n / 2); })); return Z; }
 function overload() {
-  const d = n => { const x = new Date(); x.setDate(x.getDate() - n); return ymd(x); }, now = zonesBetween(d(6), d(-1)), prev = [zonesBetween(d(13), d(6)), zonesBetween(d(20), d(13)), zonesBetween(d(27), d(20))];
-  return Object.keys(ZN).map(k => { const avg = prev.reduce((a, z) => a + z[k], 0) / 3; return [k, now[k], avg]; }).filter(([, v, a]) => a >= 3 && v >= 8 && v > a * 1.3).map(([k, v, a]) => ({ k, v: Math.round(v), a: Math.round(a), pc: Math.round((v / a - 1) * 100) }));
+  const d = n => { const x = new Date(); x.setDate(x.getDate() - n); return ymd(x); }, now = zonesBetween(d(6), d(-1)), first = S.sessions.reduce((a, x) => x.date < a ? x.date : a, d(-1));
+  // v18.3 : moyenne sur les seules semaines couvertes par l'historique (une semaine « vide » avant ton inscription faisait croire à une surcharge)
+  const prev = [[d(13), d(6)], [d(20), d(13)], [d(27), d(20)]].filter(([a]) => a >= first).map(([a, b]) => zonesBetween(a, b)); if (!prev.length) return [];
+  return Object.keys(ZN).map(k => { const avg = prev.reduce((a, z) => a + z[k], 0) / prev.length; return [k, now[k], avg]; }).filter(([, v, a]) => a >= 3 && v >= 8 && v > a * 1.3).map(([k, v, a]) => ({ k, v: Math.round(v), a: Math.round(a), pc: Math.round((v / a - 1) * 100) }));
 }
 function overloadCard() {
   const O = overload(); if (!O.length) return '';

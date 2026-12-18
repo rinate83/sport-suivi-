@@ -2702,8 +2702,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '18.2', APP_DATE = '2026-12-18';
+const APP_VERSION = '18.3', APP_DATE = '2026-12-18';
 const CHANGELOG = [
+  ['18.3', '18/12/2026', 'Charge d’entraînement vérifiée et corrigée : la moyenne de 4 semaines est calculée sur ton historique réel (avant, un nouvel utilisateur ou un historique de 3 semaines paraissait 15 à 200 % trop chargé et la jauge passait au rouge). La jauge n’apparaît qu’après 21 jours. La surcharge musculaire et l’habitude des articulations ne comptent plus les semaines d’avant ton inscription. Même effort par défaut partout quand tu ne notes pas ton ressenti (6/10), mêmes seuils partout (0,8 à 1,3 = équilibré), séances datées dans le futur ignorées, et la courbe forme/fatigue est en calibrage les 6 premières semaines.'],
   ['18.2', '18/12/2026', 'Accueil plus complet : un tableau du jour en 4 repères (forme, muscle le moins récupéré, articulation la plus chargée, jours de suite) et un carrousel à faire glisser : ma semaine du lundi au dimanche avec les séances faites et celles du programme à venir, derniers records, articulations, mes défis, souvenir (il y a un an, 6 mois…) et le conseil du jour.'],
   ['18.1', '18/12/2026', 'Programme plus lisible : semaine en cours (ex. semaine 2 sur 8, séance 3 sur 4), séances de la semaine cochées, et quand faire la prochaine : « c’est le bon jour » ou « repos conseillé, prochaine demain ». La règle est expliquée (muscles différents : tu peux enchaîner ; mêmes muscles : 48 h), avec un planning des prochains jours et quoi faire les jours de repos. Coach IA (Google AI Studio) retiré : les conseils restent calculés dans l’appli, sans rien envoyer.'],
   ['18.0', '18/12/2026', 'Défis : 2 défis officiels chaque mois (pompes, tractions, squats ou dips + gainage, dénivelé, jours actifs ou kilomètres) et défis lancés entre amis (exercice, durée, objectif, amis invités). Le score se calcule tout seul avec tes séances, avec un plafond par jour, et un avertissement si l’articulation concernée est presque au budget. Profil d’amis obligatoire pour y participer, et chaque demande d’ami s’accepte, se refuse ou se bloque librement (rappel sur l’accueil).'],
@@ -5384,12 +5385,12 @@ async function aiAdapt() {
 function openCoach() {
   const r = readyToday(), L = loadStats(), c = aiCfg(), tips = coachTips();
   const g = L.ratio == null ? 0 : clamp(L.ratio / 2, 0, 1);
-  let h = `<h2>🤖 Coach</h2><p class="mu small">Adapte tes séances à ta forme, ta charge et ton test.</p>
+  let h = `<h2>🧭 Coach</h2><p class="mu small">Adapte tes séances à ta forme, ta charge et ton test.</p>
     <div class="card" style="margin-top:10px"><div class="row"><div style="font-size:30px">${r ? MODE[r.mode][0] : '📝'}</div><div style="flex:1"><b>Forme du jour</b><div class="mu small">${r ? `${MODE[r.mode][1]} · ${r.avg.toFixed(1)}/5` : 'Pas encore renseignée'}</div></div><button class="btn sm" onclick="readyForm()">${r ? 'Modifier' : 'Renseigner'}</button></div>
     <button class="btn pri w" style="margin-top:12px" onclick="closeSheet();startAdapted()">${ic('play')}Séance adaptée à ma forme</button></div>
     <div class="card"><b>Charge d’entraînement</b><div class="mu tiny" style="margin-top:2px">Effort ressenti × durée · 7 jours comparés à la moyenne de 4 semaines</div>
-      <div class="gauge"><i style="left:${g * 100}%"></i></div><div class="row mu tiny" style="justify-content:space-between"><span>Sous-charge</span><span>Équilibrée</span><span>Risque</span></div>
-      <div class="grid3" style="margin-top:10px"><div class="kpi"><div class="l">7 jours</div><div class="v" style="font-size:18px">${L.acute}</div></div><div class="kpi"><div class="l">Moy. 4 sem.</div><div class="v" style="font-size:18px">${L.chronic}</div></div><div class="kpi"><div class="l">Ratio</div><div class="v" style="font-size:18px">${L.ratio == null ? '—' : L.ratio.toFixed(2)}</div></div></div></div>
+      ${L.hist ? `<div class="gauge"><i style="left:${g * 100}%"></i></div><div class="row mu tiny" style="justify-content:space-between"><span>Sous-charge</span><span>Équilibrée</span><span>Risque</span></div>` : `<div class="tip" style="margin-top:10px">Pas encore assez d’historique pour juger (${L.span || 0} jour${(L.span || 0) > 1 ? 's' : ''} sur 21 nécessaires) : la jauge s’affichera ensuite. En attendant, fie-toi à tes sensations.</div>`}
+      <div class="grid3" style="margin-top:10px"><div class="kpi"><div class="l">7 jours</div><div class="v" style="font-size:18px">${L.acute}</div></div><div class="kpi"><div class="l">Moy. / sem.</div><div class="v" style="font-size:18px">${L.chronic}</div></div><div class="kpi"><div class="l">Ratio</div><div class="v" style="font-size:18px">${L.ratio == null || !L.hist ? '—' : L.ratio.toFixed(2)}</div></div></div></div>
     <div class="grid2"><button class="btn" onclick="painForm()">🩹 Douleurs${activePain().length ? ' (' + activePain().length + ')' : ''}</button><button class="btn" onclick="eventForm()">🎯 Objectif${S.event ? ' ✓' : ''}</button></div>${eventCard()}${zonesCard()}
     <h3 class="sec">Conseils du coach</h3><div class="card">${tips.map(([e, t]) => `<div class="tipline"><span>${e}</span><p>${esc(t)}</p></div>`).join('')}</div>
     <p class="mu tiny" style="margin:10px 2px">Tous ces conseils sont calculés sur ton téléphone, à partir de tes séances, de ta forme et de ton test. Rien n’est envoyé à une IA.</p>`;
@@ -5779,9 +5780,9 @@ function libFromZone(k) { LX.q = ''; LX.path = [...ZPATH[k], 'z_' + k]; LX.mode 
 function readiness() {
   const r = readyToday(), L7 = loadStats(), parts = [];
   let q = null; if (r) { q = Math.round((r.avg - 1) / 4 * 100); parts.push(['Ressenti (sommeil, énergie, courbatures, stress)', q]); }
-  let ld = 80; if (L7.ratio != null && L7.hist) ld = L7.ratio > 1.5 ? 35 : L7.ratio > 1.3 ? 60 : L7.ratio < .6 ? 85 : 100; parts.push(['Ta semaine comparée à ton habitude (repère)', ld]);
+  let ld = 80; if (L7.ratio != null && L7.hist) ld = L7.ratio > 1.5 ? 35 : L7.ratio > 1.3 ? 60 : L7.ratio < .8 ? 85 : 100; // mêmes seuils que la jauge : 0,8–1,3 = équilibré parts.push(['Ta semaine comparée à ton habitude (repère)', ld]);
   const last = [...S.sessions].sort((a, b) => b.date.localeCompare(a.date))[0], ds = last ? daysSince(last.date) : 9;
-  const hard = last && (+last.rpe || 6) >= 8, rec = ds === 0 ? (hard ? 45 : 70) : ds === 1 ? (hard ? 65 : 85) : 100; parts.push(['Récupération depuis la dernière séance', rec]);
+  const hard = last && rpeOf(last) >= 8, rec = ds === 0 ? (hard ? 45 : 70) : ds === 1 ? (hard ? 65 : 85) : 100; parts.push(['Récupération depuis la dernière séance', rec]);
   const sl = sleepToday(); if (sl) parts.push([`Sommeil (${String(sl).replace('.', ',')} h)`, sleepScore(sl)]);
   let score = Math.round(q != null ? q * .55 + ld * .25 + rec * .2 : ld * .55 + rec * .45); if (sl) score = Math.round(score * .8 + sleepScore(sl) * .2);
   const adv = score >= 80 ? 'Feu vert : bonne journée pour viser un record ou une séance intense.' : score >= 60 ? 'Séance normale, sans forcer les records.' : score >= 45 ? 'Séance allégée conseillée : moins de séries, effort modéré.' : 'Priorité à la récupération : mobilité, marche, sommeil.';
@@ -6511,7 +6512,7 @@ function ffSetting() {
 }
 function beep(f = 880, ms = 180) { try { const a = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)()), o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.25, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + ms / 1000); o.start(); o.stop(a.currentTime + ms / 1000); } catch (e) {} try { navigator.vibrate && navigator.vibrate(200); } catch (e) {} }
 function metOf(s) {
-  const r = +s.rpe || 6, h = (+s.dur || 0) / 60, km = distKm(s), kmh = h ? km / h : 0, mph = kmh / 1.609;
+  const r = rpeOf(s), h = (+s.dur || 0) / 60, km = distKm(s), kmh = h ? km / h : 0, mph = kmh / 1.609;
   switch (s.sport) {
     case 'course': return kmh > 4 ? interp(RUN_MPH, mph) : r >= 8 ? 11 : r >= 6 ? 9.3 : 8.5;
     case 'velo': return kmh > 3 ? (mph < 10 ? 4 : mph < 12 ? 6.8 : mph < 14 ? 8 : mph < 16 ? 10 : mph < 20 ? 12 : 16.8) : r >= 8 ? 10 : r >= 6 ? 8 : 6.8;
@@ -6958,7 +6959,7 @@ function tssOf(s) {
   const p = s.pw, f = (p && p.ftp) || ftpW();
   if (p && (p.np || p.avg) && f) { const IF = (p.np || p.avg) / f; return { tss: Math.round(h * IF * IF * 100), IF, est: false }; }
   if (s.bike && f) { const st = bkStats(s.bike, f), k = Math.min(1, (s.dur * 60) / st.sec); return { tss: Math.round(st.tss * k), IF: st.IF, est: true }; }
-  const IF = IF_RPE[clamp(Math.round(+s.rpe || 5), 0, 10)] || .7, fac = s.sport === 'muscu' ? .6 : ['mobilite', 'yoga', 'marche'].includes(s.sport) ? .4 : 1;
+  const IF = IF_RPE[clamp(Math.round(rpeOf(s)), 0, 10)] || .7, fac = s.sport === 'muscu' ? .6 : ['mobilite', 'yoga', 'marche'].includes(s.sport) ? .4 : 1;
   return { tss: Math.round(h * IF * IF * 100 * fac), IF, est: true };
 }
 /* CTL (forme, 42 j), ATL (fatigue, 7 j), TSB (fraîcheur = forme − fatigue de la veille) */
@@ -6978,7 +6979,9 @@ function pmcSvg(P) {
     <div class="bk-zt"><span style="--zc:#3b82f6"><i></i>Forme (CTL)</span><span style="--zc:#ec4899"><i></i>Fatigue (ATL)</span><span style="--zc:#eab308"><i></i>Fraîcheur (TSB)</span><span><i style="background:currentColor;opacity:.3"></i>TSS du jour</span></div>`;
 }
 function pmcCard() {
-  const P = pmc(90), L2 = P.at(-1), wk = P.at(-8), ramp = L2.ctl - wk.ctl, T = tsbTxt(L2.tsb);
+  const P = pmc(90), L2 = P.at(-1), wk = P.at(-8), first = S.sessions.reduce((a, x) => x.date < a ? x.date : a, today()), nd = daysSince(first) + 1, cal = nd < 42;
+  // v18.3 : la forme part de zéro, donc les 6 premières semaines la fatigue paraît énorme et la « hausse trop rapide » est fausse → calibrage
+  const ramp = cal ? 0 : L2.ctl - wk.ctl, T = cal ? ['En calibrage', `il faut 6 semaines d’historique pour un verdict fiable (${nd}/42 jours). Les courbes sont déjà justes, le verdict arrive ensuite.`, '#94a3b8'] : tsbTxt(L2.tsb);
   if (!S.sessions.some(s => daysSince(s.date) <= 90)) return '';
   return `<h3 class="sec">Forme · fatigue · fraîcheur</h3><div class="card"><div class="bk-kpis" style="margin-bottom:8px"><div><small>Forme</small><b style="color:#3b82f6">${Math.round(L2.ctl)}</b></div><div><small>Fatigue</small><b style="color:#ec4899">${Math.round(L2.atl)}</b></div><div><small>Fraîcheur</small><b style="color:${T[2]}">${L2.tsb > 0 ? '+' : ''}${Math.round(L2.tsb)}</b></div></div>
     <div class="small" style="margin-bottom:8px"><b style="color:${T[2]}">${T[0]}</b> · ${T[1]}${ramp > 8 ? `<br>⚠️ Forme en hausse de ${Math.round(ramp)} points en 7 jours : progression trop rapide (repère : 5 à 8 max).` : ''}</div>${pmcSvg(P)}
@@ -8252,7 +8255,7 @@ function perDaySetting() {
     <div class="seg">${[1, 2].map(n => `<button class="${v === n ? 'on' : ''}" onclick="S.profile.perDay=${n};save();render()">${n} par jour</button>`).join('')}</div></div>`;
 }
 function dayMuscles(items) { const M = new Set(); (items || []).forEach(it => { const m = mvById(it.mv); (m && m.pk || []).forEach(k => M.add(k)); }); return M; }
-function dayLoad(L) { return L.reduce((a, s) => a + (+s.dur || 0) * (+s.rpe || 6), 0); } // charge = durée × effort ressenti
+function dayLoad(L) { return L.reduce((a, s) => a + (+s.dur || 0) * rpeOf(s), 0); } // charge = durée × effort ressenti
 function searchSheet() {
   sheet(`<h2>🔍 Rechercher</h2><input class="in" id="srchI" type="search" placeholder="Fonction, exercice…" value="${esc(SRCH)}" oninput="SRCH=this.value;searchRun()" autocomplete="off" style="font-size:17px">
     <div id="srchR" style="margin-top:10px"></div>`);
@@ -9160,8 +9163,10 @@ function coolHtml(items) {
 // ---------- 4. alerte de surcharge ----------
 function zonesBetween(a, b) { const Z = {}; Object.keys(ZN).forEach(k => Z[k] = 0); S.sessions.filter(s => s.date >= a && s.date < b).forEach(s => (s.items || []).forEach(it => { const m = mvById(it.mv); if (!m) return; const n = it.sets.filter(z => z.done && z.w !== 'E').length; (m.pk || []).forEach(k => Z[k] += n); (m.sk || []).forEach(k => Z[k] += n / 2); })); return Z; }
 function overload() {
-  const d = n => { const x = new Date(); x.setDate(x.getDate() - n); return ymd(x); }, now = zonesBetween(d(6), d(-1)), prev = [zonesBetween(d(13), d(6)), zonesBetween(d(20), d(13)), zonesBetween(d(27), d(20))];
-  return Object.keys(ZN).map(k => { const avg = prev.reduce((a, z) => a + z[k], 0) / 3; return [k, now[k], avg]; }).filter(([, v, a]) => a >= 3 && v >= 8 && v > a * 1.3).map(([k, v, a]) => ({ k, v: Math.round(v), a: Math.round(a), pc: Math.round((v / a - 1) * 100) }));
+  const d = n => { const x = new Date(); x.setDate(x.getDate() - n); return ymd(x); }, now = zonesBetween(d(6), d(-1)), first = S.sessions.reduce((a, x) => x.date < a ? x.date : a, d(-1));
+  // v18.3 : moyenne sur les seules semaines couvertes par l'historique (une semaine « vide » avant ton inscription faisait croire à une surcharge)
+  const prev = [[d(13), d(6)], [d(20), d(13)], [d(27), d(20)]].filter(([a]) => a >= first).map(([a, b]) => zonesBetween(a, b)); if (!prev.length) return [];
+  return Object.keys(ZN).map(k => { const avg = prev.reduce((a, z) => a + z[k], 0) / prev.length; return [k, now[k], avg]; }).filter(([, v, a]) => a >= 3 && v >= 8 && v > a * 1.3).map(([k, v, a]) => ({ k, v: Math.round(v), a: Math.round(a), pc: Math.round((v / a - 1) * 100) }));
 }
 function overloadCard() {
   const O = overload(); if (!O.length) return '';
@@ -10037,7 +10042,7 @@ function histHtml() {
 function sessTime(s) { const t = +(s.start || s.ts || s.t0 || (s.ext && s.ext.start) || 0); if (t > 1e12) return t; if (t > 1e9) return t * 1000; const d = parseD(s.date); d.setHours(18, 0, 0, 0); return Math.min(d.getTime(), Date.now() - (+s.dur || 30) * 6e4); } // heure inconnue : 18 h, ou juste fini si c’est aujourd’hui
 function muscleRecov(now = Date.now()) {
   const F = {}; Object.keys(ZN).forEach(k => F[k] = 0);
-  const from = now - 5 * 864e5, rf = s => clamp((+s.rpe || 7) / 7, .6, 1.4);
+  const from = now - 5 * 864e5, rf = s => clamp(rpeOf(s) / 7, .6, 1.4);
   S.sessions.forEach(s => {
     const t = sessTime(s); if (t < from || t > now + 36e5) return; const h = Math.max(0, (now - t) / 36e5), add = {};
     (s.items || []).forEach(it => { const m = mvById(it.mv); if (!m) return; const n = (it.sets || []).reduce((t, z) => t + setFatigue(z), 0); if (!n) return;
@@ -10355,10 +10360,10 @@ function sessStats0(s) {
   st.restRatio = ratios.length >= 2 ? ratios.reduce((a, b) => a + b, 0) / ratios.length : null;
   st.restPlanned = ratios.length ? Math.round(ws.slice(0, -1).reduce((a, x) => a + (x.it.rest || 0), 0) / (ws.length - 1)) : null;
   st.completion = planned ? done / planned : 1; st.fail = W.filter(x => x.z.w === 'F').length;
-  st.load = Math.round((+s.dur || st.dur / 60) * (+s.rpe || 7));
+  st.load = Math.round((+s.dur || st.dur / 60) * rpeOf(s));
   st.recovery = clamp(Math.round(8 + st.load / 12 + st.fail * 1.5 + (st.effect.Force ? 4 : 0)), 8, 72);
   const deltas = st.items.filter(x => x.delta != null).map(x => x.delta), prog = deltas.length ? deltas.reduce((a, b) => a + b, 0) / deltas.length : null; st.prog = prog;
-  const rpe = +s.rpe || 7;
+  const rpe = rpeOf(s);
   st.score = Math.round(35 * Math.min(1, st.completion) + (prog == null ? 15 : prog >= 0 ? Math.min(25, 18 + prog) : Math.max(5, 18 + prog)) + (st.restRatio == null ? 14 : Math.max(4, 20 - Math.abs(st.restRatio - 1) * 25)) + (rpe >= 6 && rpe <= 9 ? 20 : rpe === 10 ? 14 : 10));
   // pondéré par le volume réellement fait : une série isolée ne peut pas faire une « séance solide »
   const tgt = Math.min(8, Math.max(4, Math.round((planned || st.sets) * .75))), vf = Math.min(1, st.sets / tgt); st.volF = vf;
@@ -10754,10 +10759,13 @@ function saveReady(after) {
 }
 function loadStats() {
   const now = new Date(), d0 = n => { const d = new Date(now); d.setDate(d.getDate() - n); return ymd(d); };
-  const acute = S.sessions.filter(x => x.date > d0(7)).reduce((a, x) => a + sLoad(x), 0);
-  const chronic = S.sessions.filter(x => x.date > d0(28)).reduce((a, x) => a + sLoad(x), 0) / 4;
-  const ratio = chronic ? acute / chronic : null, hist = S.sessions.some(x => x.date <= d0(21));
-  return { acute: Math.round(acute), chronic: Math.round(chronic), ratio, hist };
+  const L = S.sessions.filter(x => x.date <= d0(0)), acute = L.filter(x => x.date > d0(7)).reduce((a, x) => a + sLoad(x), 0);
+  // v18.3 : la moyenne de 4 semaines est divisée par le nombre de semaines réellement couvertes par ton historique
+  // (avant : toujours par 4, ce qui sous-estimait l'habitude des nouveaux et mettait la jauge dans le rouge à tort)
+  const first = L.reduce((a, x) => x.date < a ? x.date : a, d0(0)), span = Math.min(28, Math.round((Date.parse(d0(0)) - Date.parse(first)) / 864e5) + 1);
+  const chronic = span >= 7 ? L.filter(x => x.date > d0(28)).reduce((a, x) => a + sLoad(x), 0) / (span / 7) : 0;
+  const ratio = chronic ? acute / chronic : null, hist = span >= 21;
+  return { acute: Math.round(acute), chronic: Math.round(chronic), ratio, hist, span };
 }
 // lecteur FIT minimal : messages « session » (18), sinon points (20) pour reconstituer l'activité
 function parseFIT(u8) {
@@ -13152,7 +13160,9 @@ function jbProfil(z) {
 // habitude : charge hebdomadaire moyenne des semaines 2 à 5 (au moins 3 semaines actives)
 function jbHabit(z) {
   const now = Date.now(), W = [0, 0, 0, 0]; (S.sessions || []).forEach(s => { const age = (now - jbTs(s)) / 864e5; if (age < 7 || age >= 35) return; const w = Math.floor((age - 7) / 7); W[w] += jbSessLoad(s).tot[z] || 0; });
-  const act = W.filter(x => x > 0); return act.length >= 3 ? Math.round(W.reduce((a, x) => a + x, 0) / 4) : null;
+  // v18.3 : moyenne sur les semaines couvertes par l'historique (avant : toujours /4, ce qui baissait l'habitude des nouveaux)
+  const age0 = ((now - Math.min(now, ...(S.sessions || []).map(jbTs).filter(Boolean))) / 864e5), cov = [0, 1, 2, 3].filter(w => age0 >= 7 * (w + 2) - 1);
+  const act = W.filter(x => x > 0); return act.length >= 3 && cov.length >= 3 ? Math.round(cov.reduce((a, w) => a + W[w], 0) / cov.length) : null;
 }
 const JB_BM = { k: null, v: {} };
 function jbDefault(z) {
@@ -13378,7 +13388,7 @@ function chargeData() {
   const L7 = typeof loadStats === 'function' ? loadStats() : {}, O = typeof overload === 'function' ? overload() : [];
   const Zs = jbOn() ? (jbZonesSuivies().length ? jbZonesSuivies() : JB_Z.map(z => jbState(z)).filter(st => st.u > 0).sort((a, b) => b.pct - a.pct).slice(0, 3).map(st => st.z)) : [];
   const J = Zs.map(z => jbState(z)), r = L7.ratio != null && L7.hist ? L7.ratio : null;
-  const g = r == null ? { t: 'Pas encore assez d’historique pour comparer ta semaine (3 semaines nécessaires).', k: 0 } : r > 1.5 ? { t: `Ta semaine est nettement plus chargée que ton habitude (+${Math.round((r - 1) * 100)} %).`, k: 2 } : r > 1.3 ? { t: `Ta semaine est plus chargée que ton habitude (+${Math.round((r - 1) * 100)} %).`, k: 1 } : r < .6 ? { t: 'Semaine plus calme que d’habitude.', k: 0 } : { t: 'Ta semaine est dans tes habitudes.', k: 0 };
+  const g = r == null ? { t: 'Pas encore assez d’historique pour comparer ta semaine (3 semaines nécessaires).', k: 0 } : r > 1.5 ? { t: `Ta semaine est nettement plus chargée que ton habitude (+${Math.round((r - 1) * 100)} %).`, k: 2 } : r > 1.3 ? { t: `Ta semaine est plus chargée que ton habitude (+${Math.round((r - 1) * 100)} %).`, k: 1 } : r < .8 ? { t: 'Semaine plus calme que d’habitude.', k: 0 } : { t: 'Ta semaine est dans tes habitudes.', k: 0 };
   const lvl = Math.max(g.k, O.length ? 2 : 0, ...J.map(st => st.k === 'depasse' || st.k === 'douleur' ? 2 : st.k === 'presque' ? 1 : 0));
   const why = [O.length ? `${O.map(o => ZN[o.k]).join(', ')} : beaucoup plus de séries que d’habitude` : '', ...J.filter(st => st.k !== 'dispo' && st.k !== 'repartir').map(st => `${JB_NOM[st.z]} : ${st.txt}`), g.k ? 'semaine plus chargée que ton habitude' : ''].filter(Boolean);
   return { L7, O, J, g, lvl, why, verdict: [['✅', 'Charge équilibrée', '#2dd4bf'], ['↔️', 'Pense à répartir', '#f5c451'], ['⚠️', 'Semaine chargée : allège', '#fb923c']][lvl] };
@@ -14441,7 +14451,9 @@ var READY_Q = [['sleep', '😴', 'Sommeil', ['Très mauvais', 'Mauvais', 'Moyen'
   ['sore', '🦵', 'Courbatures', ['Très fortes', 'Fortes', 'Légères', 'Quasi rien', 'Aucune']], ['stress', '🧠', 'Stress', ['Très élevé', 'Élevé', 'Moyen', 'Faible', 'Zen']]];
 var MODE = { go: ['🟢', 'En forme', 'Séance normale : tu peux viser les progressions proposées.'], light: ['🟠', 'Forme moyenne', 'Séance allégée conseillée : version express, une série de moins, sans chercher de record.'], rest: ['🔴', 'Fatigue', 'Récupération conseillée : mobilité douce ou marche, et reporte la séance intense.'] };
 // ---- charge d'entraînement : effort ressenti × durée (méthode « session-RPE »)
-const sLoad = x => (+x.dur || 0) * (+x.rpe || 5) * intensF(x); // séries à l'échec et dégressives : charge un peu plus lourde
+// v18.3 : un seul effort par défaut quand l'effort ressenti n'est pas noté (6/10 = « moyen »), partout dans l'appli
+const rpeOf = x => +(x && x.rpe) || 6;
+const sLoad = x => (+x.dur || 0) * rpeOf(x) * intensF(x); // séries à l'échec et dégressives : charge un peu plus lourde
 // ---- IA : Google Gemini (clé gratuite) ou fournisseur compatible OpenAI (Groq, OpenRouter, Mistral…)
 const AIK = 'apexfit_ai';
 const aiCfg = () => { try { return JSON.parse(localStorage.getItem(AIK)) || {}; } catch (e) { return {}; } };

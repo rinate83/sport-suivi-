@@ -78,10 +78,13 @@ function saveReady(after) {
 }
 function loadStats() {
   const now = new Date(), d0 = n => { const d = new Date(now); d.setDate(d.getDate() - n); return ymd(d); };
-  const acute = S.sessions.filter(x => x.date > d0(7)).reduce((a, x) => a + sLoad(x), 0);
-  const chronic = S.sessions.filter(x => x.date > d0(28)).reduce((a, x) => a + sLoad(x), 0) / 4;
-  const ratio = chronic ? acute / chronic : null, hist = S.sessions.some(x => x.date <= d0(21));
-  return { acute: Math.round(acute), chronic: Math.round(chronic), ratio, hist };
+  const L = S.sessions.filter(x => x.date <= d0(0)), acute = L.filter(x => x.date > d0(7)).reduce((a, x) => a + sLoad(x), 0);
+  // v18.3 : la moyenne de 4 semaines est divisée par le nombre de semaines réellement couvertes par ton historique
+  // (avant : toujours par 4, ce qui sous-estimait l'habitude des nouveaux et mettait la jauge dans le rouge à tort)
+  const first = L.reduce((a, x) => x.date < a ? x.date : a, d0(0)), span = Math.min(28, Math.round((Date.parse(d0(0)) - Date.parse(first)) / 864e5) + 1);
+  const chronic = span >= 7 ? L.filter(x => x.date > d0(28)).reduce((a, x) => a + sLoad(x), 0) / (span / 7) : 0;
+  const ratio = chronic ? acute / chronic : null, hist = span >= 21;
+  return { acute: Math.round(acute), chronic: Math.round(chronic), ratio, hist, span };
 }
 // lecteur FIT minimal : messages « session » (18), sinon points (20) pour reconstituer l'activité
 function parseFIT(u8) {

@@ -152,7 +152,9 @@ function jbProfil(z) {
 // habitude : charge hebdomadaire moyenne des semaines 2 à 5 (au moins 3 semaines actives)
 function jbHabit(z) {
   const now = Date.now(), W = [0, 0, 0, 0]; (S.sessions || []).forEach(s => { const age = (now - jbTs(s)) / 864e5; if (age < 7 || age >= 35) return; const w = Math.floor((age - 7) / 7); W[w] += jbSessLoad(s).tot[z] || 0; });
-  const act = W.filter(x => x > 0); return act.length >= 3 ? Math.round(W.reduce((a, x) => a + x, 0) / 4) : null;
+  // v18.3 : moyenne sur les semaines couvertes par l'historique (avant : toujours /4, ce qui baissait l'habitude des nouveaux)
+  const age0 = ((now - Math.min(now, ...(S.sessions || []).map(jbTs).filter(Boolean))) / 864e5), cov = [0, 1, 2, 3].filter(w => age0 >= 7 * (w + 2) - 1);
+  const act = W.filter(x => x > 0); return act.length >= 3 && cov.length >= 3 ? Math.round(cov.reduce((a, w) => a + W[w], 0) / cov.length) : null;
 }
 const JB_BM = { k: null, v: {} };
 function jbDefault(z) {
@@ -378,7 +380,7 @@ function chargeData() {
   const L7 = typeof loadStats === 'function' ? loadStats() : {}, O = typeof overload === 'function' ? overload() : [];
   const Zs = jbOn() ? (jbZonesSuivies().length ? jbZonesSuivies() : JB_Z.map(z => jbState(z)).filter(st => st.u > 0).sort((a, b) => b.pct - a.pct).slice(0, 3).map(st => st.z)) : [];
   const J = Zs.map(z => jbState(z)), r = L7.ratio != null && L7.hist ? L7.ratio : null;
-  const g = r == null ? { t: 'Pas encore assez d’historique pour comparer ta semaine (3 semaines nécessaires).', k: 0 } : r > 1.5 ? { t: `Ta semaine est nettement plus chargée que ton habitude (+${Math.round((r - 1) * 100)} %).`, k: 2 } : r > 1.3 ? { t: `Ta semaine est plus chargée que ton habitude (+${Math.round((r - 1) * 100)} %).`, k: 1 } : r < .6 ? { t: 'Semaine plus calme que d’habitude.', k: 0 } : { t: 'Ta semaine est dans tes habitudes.', k: 0 };
+  const g = r == null ? { t: 'Pas encore assez d’historique pour comparer ta semaine (3 semaines nécessaires).', k: 0 } : r > 1.5 ? { t: `Ta semaine est nettement plus chargée que ton habitude (+${Math.round((r - 1) * 100)} %).`, k: 2 } : r > 1.3 ? { t: `Ta semaine est plus chargée que ton habitude (+${Math.round((r - 1) * 100)} %).`, k: 1 } : r < .8 ? { t: 'Semaine plus calme que d’habitude.', k: 0 } : { t: 'Ta semaine est dans tes habitudes.', k: 0 };
   const lvl = Math.max(g.k, O.length ? 2 : 0, ...J.map(st => st.k === 'depasse' || st.k === 'douleur' ? 2 : st.k === 'presque' ? 1 : 0));
   const why = [O.length ? `${O.map(o => ZN[o.k]).join(', ')} : beaucoup plus de séries que d’habitude` : '', ...J.filter(st => st.k !== 'dispo' && st.k !== 'repartir').map(st => `${JB_NOM[st.z]} : ${st.txt}`), g.k ? 'semaine plus chargée que ton habitude' : ''].filter(Boolean);
   return { L7, O, J, g, lvl, why, verdict: [['✅', 'Charge équilibrée', '#2dd4bf'], ['↔️', 'Pense à répartir', '#f5c451'], ['⚠️', 'Semaine chargée : allège', '#fb923c']][lvl] };

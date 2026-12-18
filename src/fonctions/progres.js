@@ -195,7 +195,7 @@ function histHtml() {
 function sessTime(s) { const t = +(s.start || s.ts || s.t0 || (s.ext && s.ext.start) || 0); if (t > 1e12) return t; if (t > 1e9) return t * 1000; const d = parseD(s.date); d.setHours(18, 0, 0, 0); return Math.min(d.getTime(), Date.now() - (+s.dur || 30) * 6e4); } // heure inconnue : 18 h, ou juste fini si c’est aujourd’hui
 function muscleRecov(now = Date.now()) {
   const F = {}; Object.keys(ZN).forEach(k => F[k] = 0);
-  const from = now - 5 * 864e5, rf = s => clamp((+s.rpe || 7) / 7, .6, 1.4);
+  const from = now - 5 * 864e5, rf = s => clamp(rpeOf(s) / 7, .6, 1.4);
   S.sessions.forEach(s => {
     const t = sessTime(s); if (t < from || t > now + 36e5) return; const h = Math.max(0, (now - t) / 36e5), add = {};
     (s.items || []).forEach(it => { const m = mvById(it.mv); if (!m) return; const n = (it.sets || []).reduce((t, z) => t + setFatigue(z), 0); if (!n) return;
@@ -513,10 +513,10 @@ function sessStats0(s) {
   st.restRatio = ratios.length >= 2 ? ratios.reduce((a, b) => a + b, 0) / ratios.length : null;
   st.restPlanned = ratios.length ? Math.round(ws.slice(0, -1).reduce((a, x) => a + (x.it.rest || 0), 0) / (ws.length - 1)) : null;
   st.completion = planned ? done / planned : 1; st.fail = W.filter(x => x.z.w === 'F').length;
-  st.load = Math.round((+s.dur || st.dur / 60) * (+s.rpe || 7));
+  st.load = Math.round((+s.dur || st.dur / 60) * rpeOf(s));
   st.recovery = clamp(Math.round(8 + st.load / 12 + st.fail * 1.5 + (st.effect.Force ? 4 : 0)), 8, 72);
   const deltas = st.items.filter(x => x.delta != null).map(x => x.delta), prog = deltas.length ? deltas.reduce((a, b) => a + b, 0) / deltas.length : null; st.prog = prog;
-  const rpe = +s.rpe || 7;
+  const rpe = rpeOf(s);
   st.score = Math.round(35 * Math.min(1, st.completion) + (prog == null ? 15 : prog >= 0 ? Math.min(25, 18 + prog) : Math.max(5, 18 + prog)) + (st.restRatio == null ? 14 : Math.max(4, 20 - Math.abs(st.restRatio - 1) * 25)) + (rpe >= 6 && rpe <= 9 ? 20 : rpe === 10 ? 14 : 10));
   // pondéré par le volume réellement fait : une série isolée ne peut pas faire une « séance solide »
   const tgt = Math.min(8, Math.max(4, Math.round((planned || st.sets) * .75))), vf = Math.min(1, st.sets / tgt); st.volF = vf;

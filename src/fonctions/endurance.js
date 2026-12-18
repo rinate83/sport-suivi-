@@ -344,7 +344,7 @@ function tssOf(s) {
   const p = s.pw, f = (p && p.ftp) || ftpW();
   if (p && (p.np || p.avg) && f) { const IF = (p.np || p.avg) / f; return { tss: Math.round(h * IF * IF * 100), IF, est: false }; }
   if (s.bike && f) { const st = bkStats(s.bike, f), k = Math.min(1, (s.dur * 60) / st.sec); return { tss: Math.round(st.tss * k), IF: st.IF, est: true }; }
-  const IF = IF_RPE[clamp(Math.round(+s.rpe || 5), 0, 10)] || .7, fac = s.sport === 'muscu' ? .6 : ['mobilite', 'yoga', 'marche'].includes(s.sport) ? .4 : 1;
+  const IF = IF_RPE[clamp(Math.round(rpeOf(s)), 0, 10)] || .7, fac = s.sport === 'muscu' ? .6 : ['mobilite', 'yoga', 'marche'].includes(s.sport) ? .4 : 1;
   return { tss: Math.round(h * IF * IF * 100 * fac), IF, est: true };
 }
 /* CTL (forme, 42 j), ATL (fatigue, 7 j), TSB (fraîcheur = forme − fatigue de la veille) */
@@ -364,7 +364,9 @@ function pmcSvg(P) {
     <div class="bk-zt"><span style="--zc:#3b82f6"><i></i>Forme (CTL)</span><span style="--zc:#ec4899"><i></i>Fatigue (ATL)</span><span style="--zc:#eab308"><i></i>Fraîcheur (TSB)</span><span><i style="background:currentColor;opacity:.3"></i>TSS du jour</span></div>`;
 }
 function pmcCard() {
-  const P = pmc(90), L2 = P.at(-1), wk = P.at(-8), ramp = L2.ctl - wk.ctl, T = tsbTxt(L2.tsb);
+  const P = pmc(90), L2 = P.at(-1), wk = P.at(-8), first = S.sessions.reduce((a, x) => x.date < a ? x.date : a, today()), nd = daysSince(first) + 1, cal = nd < 42;
+  // v18.3 : la forme part de zéro, donc les 6 premières semaines la fatigue paraît énorme et la « hausse trop rapide » est fausse → calibrage
+  const ramp = cal ? 0 : L2.ctl - wk.ctl, T = cal ? ['En calibrage', `il faut 6 semaines d’historique pour un verdict fiable (${nd}/42 jours). Les courbes sont déjà justes, le verdict arrive ensuite.`, '#94a3b8'] : tsbTxt(L2.tsb);
   if (!S.sessions.some(s => daysSince(s.date) <= 90)) return '';
   return `<h3 class="sec">Forme · fatigue · fraîcheur</h3><div class="card"><div class="bk-kpis" style="margin-bottom:8px"><div><small>Forme</small><b style="color:#3b82f6">${Math.round(L2.ctl)}</b></div><div><small>Fatigue</small><b style="color:#ec4899">${Math.round(L2.atl)}</b></div><div><small>Fraîcheur</small><b style="color:${T[2]}">${L2.tsb > 0 ? '+' : ''}${Math.round(L2.tsb)}</b></div></div>
     <div class="small" style="margin-bottom:8px"><b style="color:${T[2]}">${T[0]}</b> · ${T[1]}${ramp > 8 ? `<br>⚠️ Forme en hausse de ${Math.round(ramp)} points en 7 jours : progression trop rapide (repère : 5 à 8 max).` : ''}</div>${pmcSvg(P)}

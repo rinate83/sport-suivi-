@@ -14,7 +14,7 @@ function perDaySetting() {
     <div class="seg">${[1, 2].map(n => `<button class="${v === n ? 'on' : ''}" onclick="S.profile.perDay=${n};save();render()">${n} par jour</button>`).join('')}</div></div>`;
 }
 function dayMuscles(items) { const M = new Set(); (items || []).forEach(it => { const m = mvById(it.mv); (m && m.pk || []).forEach(k => M.add(k)); }); return M; }
-function dayLoad(L) { return L.reduce((a, s) => a + (+s.dur || 0) * (+s.rpe || 6), 0); } // charge = durée × effort ressenti
+function dayLoad(L) { return L.reduce((a, s) => a + (+s.dur || 0) * rpeOf(s), 0); } // charge = durée × effort ressenti
 function searchSheet() {
   sheet(`<h2>🔍 Rechercher</h2><input class="in" id="srchI" type="search" placeholder="Fonction, exercice…" value="${esc(SRCH)}" oninput="SRCH=this.value;searchRun()" autocomplete="off" style="font-size:17px">
     <div id="srchR" style="margin-top:10px"></div>`);
