@@ -3,7 +3,8 @@
 
 function dayPlan(min) {
   const P = S.profile, R = readiness(), nx = nextProgSession(), Z = weekZones(), O = RX_OBJ[P.obj] || RX_OBJ.forme;
-  const T = min || DAY.min, out = { why: [] };
+  const T = min || DAY.min, out = { why: [] }, mc = typeof matchCtx === 'function' ? matchCtx() : null;
+  if (mc === 'match' || mc === 'veille') { const m = PROGRAMS.find(p => p.id === 'mobfull'); if (m) { out.s = JSON.parse(JSON.stringify(m.seances[0])); out.why.push(`${MC_TXT[mc][0]} ${MC_TXT[mc][1]} : ${MC_TXT[mc][2]}`); return out; } }
   const A = DAY.alt || 0, hot = dayHot(), hotTxt = hot.map(x => `${JB_NOM[x.z]} ${x.k === 'douleur' ? '(douleur signalée)' : x.k === 'depasse' ? '(budget dépassé)' : '(presque au budget)'}`).join(', ');
   if (R.score < 45 && !A) {
     out.s = { sport: 'mobilite', nom: 'Récupération active', items: ['chatvache', 'worlds', 'papillonmob', 'ischios'].filter(mvById).slice(0, T >= 40 ? 4 : 3).map(id => ({ mv: id, rest: 15, sets: [{ sec: 45 }, { sec: 45 }] })) };
@@ -21,7 +22,7 @@ function dayPlan(min) {
   // séance générée : muscles les moins travaillés cette semaine, avec ton matériel
   const groups = [['quadris', 'fessiers'], ['pecs', 'triceps'], ['dorsaux', 'milieudos', 'biceps'], ['ischios', 'fessiers'], ['epaules'], ['abdos']];
   const need0 = groups.map(g => [g, g.reduce((a, k) => a + (Z[k] || 0), 0) / g.length]).sort((a, b) => a[1] - b[1]), need = need0.slice(A % need0.length).concat(need0.slice(0, A % need0.length));
-  const nEx = T <= 20 ? 3 : T <= 40 ? 5 : 7, used = new Set(), items = [], cool = id => !hot.some(x => ((jbFiche(id) || { z: {} }).z[x.z] || 0) >= 2);
+  const nEx = T <= 20 ? 3 : T <= 40 ? 5 : 7, used = new Set(), items = [], cool = id => !hot.some(x => ((jbFiche(id) || { z: {} }).z[x.z] || 0) >= 2) && !((mc === 'j2' || mc === 'lendemain') && ['quadris', 'fessiers', 'ischios'].includes(((mvById(id) || {}).pk || [])[0]));
   const cand = k => ESSENTIELS.concat(LIB.filter(m => !m.ext).map(m => m.id)).map(mvById).filter(m => m && m.cat === 'force' && !m.reh && m.s !== 'mobilite' && (m.pk || []).includes(k) && matOk(m) && !used.has(m.id) && !(typeof mvZones === 'function' && mvZones(m.id).some(z => activePain().includes(z))) && !(S.health && S.health.done && mvRisk(m.id)));
   for (const [g] of need.concat(need)) { if (items.length >= nEx) break; const pk = L0 => { const L = L0.filter(m => cool(m.id)); return L.length ? L[(A * 2 + (A ? items.length : 0)) % Math.min(L.length, 6)] : null; }, m = pk(cand(g[0])) || pk(cand(g[1] || g[0])); if (!m) continue; used.add(m.id); items.push(m.id); }
   // gros exercices d’abord

@@ -244,13 +244,14 @@ function vHome() {
   const art = decoArt(doneToday.length ? null : nx ? nx.s : null);
   h += `<div class="card today min">${art}<div class="t-k">${title}</div><div class="t-n">${sub}</div>${meta ? `<div class="t-m">${meta}</div>` : ''}
     ${nx && !doneToday.length ? `<div class="t-p"><div class="pbar"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><span>${esc(nx.p.nom)} · ${PPH ? `sem. ${PPH.wk + 1}/${PPH.nWk} · séance ${Math.min(PPH.doneWk + 1, PPH.inWk.length || PPH.perWk)}/${PPH.inWk.length || PPH.perWk}` : nx.done + '/' + nx.total}${ph ? ' · ' + PH[ph.k][1] : ''}</span></div>${PPH ? `<div class="today-al" style="cursor:pointer;background:rgba(129,140,248,.1);border-color:rgba(129,140,248,.35)" onclick="progPlanSheet()">${progPlanLine(PPH)}${PPH.st === 'repos' ? ' · touche pour ton planning' : ''}</div>` : ''}` : ''}
-    ${doneToday.length ? secondSession(doneToday, nx) : `${todayAlert(nx)}<button class="btn pri w today-go" onclick="${nx ? 'startAdapted()' : 'dayPlanSheet()'}">${ic('play')}${nx ? (r && r.mode !== 'go' ? 'Démarrer (adaptée)' : 'Démarrer') : 'Ma séance du jour'}</button>
+    ${doneToday.length ? secondSession(doneToday, nx) : `${typeof seasonLine === 'function' ? seasonLine() : ''}${todayAlert(nx)}<button class="btn pri w today-go" onclick="${nx ? 'startAdapted()' : 'dayPlanSheet()'}">${ic('play')}${nx ? (r && r.mode !== 'go' ? 'Démarrer (adaptée)' : 'Démarrer') : 'Ma séance du jour'}</button>
     <div class="t-l">${nx ? `<button onclick="dayPlanSheet()">Autre</button><button onclick="startProgSession(1)">Express</button>` : `<button onclick="go('programmes')">Programmes</button>`}<button onclick="expressLog()">Déjà faite</button><button onclick="readyForm()">${r ? MODE[r.mode][0] + ' Forme' : 'Ma forme'}</button></div>`}</div>`;
   h += homeKpis();
   // ---- la semaine en une ligne
   h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}"><div><b>${w.n}/${goal}</b></div></div>
     <div class="t"><b>Cette semaine</b><small>${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min) || '0 min'}${w.km ? ' · ' + fr(w.km, 1) + ' km' : ''}${streak() > 1 ? ` · 🔥 ${streak()} j` : ''}</small></div>${ic('right')}</button>`;
   h += homeGlance();
+  if (S.event && S.event.type && S.event.type !== 'compet' && phase()) h += objCard();
   if (typeof lvlUpCard === 'function') h += lvlUpCard() || (typeof pbLvlCard === 'function' ? pbLvlCard() : '');
   if (typeof jbHomeCard === 'function') h += jbHomeCard(nx && nx.s);
   // ---- un seul rappel affiché, les autres regroupés
@@ -281,7 +282,7 @@ function homeNotices() {
   const nb = isNewbie(), lastTest = S.tests.at(-1), ph = phase(), L = [];
   const push = x => { if (x && String(x).trim()) L.push(x); };
   push(privCard()); push(syncNewerCard()); if (nb) push(firstStepsCard()); push(rehCard()); push(healthHomeCard()); push(penCard(penMissed().filter(g => !penDone(g))));
-  push(friendReqNotice()); if (typeof chNotice === 'function') push(chNotice()); push(idleCard()); push(mesCard()); push(bilanBanner()); if (S.event && ph) push(eventCard()); push(planPrompt());
+  push(friendReqNotice()); if (typeof chNotice === 'function') push(chNotice()); push(idleCard()); push(mesCard()); push(bilanBanner()); if (S.event && ph && !(S.event.type && S.event.type !== 'compet')) push(eventCard()); push(planPrompt());
   if (!nb && !lastTest && !S.skipTest) push(`<div class="card row notice" onclick="startTest()" style="cursor:pointer"><span class="em">🧪</span><div style="flex:1"><b>Fais le test de capacités</b><div class="mu small">15–25 min pour des charges et un programme à ton niveau.</div></div>${ic('right')}</div>`);
   else if (retestDue()) push(`<div class="card row notice" onclick="startTest()" style="cursor:pointer"><span class="em">🧪</span><div style="flex:1"><b>C’est l’heure du retest</b><div class="mu small">6 semaines depuis le dernier : mesure tes progrès.</div></div>${ic('right')}</div>`);
   if (!nb && lastTest) push(tmodDueCard());

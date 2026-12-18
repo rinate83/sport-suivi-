@@ -35,7 +35,7 @@ function rehCard() {
   return `<div class="card" style="border-color:rgba(56,189,248,.45)"><div class="row" style="justify-content:space-between"><b>${p.ic} ${esc(p.nom)}</b><span class="mu tiny">${nx ? `sem. ${nx.s.week}/${p.sem}` : 'terminé ✅'}</span></div>
     ${ph ? `<div class="mu small" style="margin-top:4px">Phase : <b>${esc(ph[0])}</b> · objectif : ${esc(ph[2])}</div>` : ''}
     ${L0.length ? `<div class="painline">${L0.map(s => `<span class="pd ${s.pain <= 2 ? 'g' : s.pain <= 5 ? 'o' : 'r'}" title="${fmtDate(s.date, { day: 'numeric', month: 'short' })}">${s.pain}</span>`).join('')}<span class="mu tiny">douleur des dernières séances</span></div>` : ''}
-    ${last && last.pain > 5 ? `<div class="tip" style="margin-top:8px">🔴 Dernière séance douloureuse (${last.pain}/10). <a onclick="rehBack()">Refaire la semaine</a></div>` : ''}</div>`;
+    ${last && last.pain > 5 ? `<div class="tip" style="margin-top:8px">🔴 Dernière séance douloureuse (${last.pain}/10). <a onclick="rehBack()">Refaire la semaine</a></div>` : ''}${typeof rehGateHtml === 'function' ? rehGateHtml() : ''}</div>`;
 }
 function healthZones() {
   const Z = {}; ((S.health || {}).items || []).forEach(h => { const l = hLevel(h); if (l > (Z[h.zone] || 0)) Z[h.zone] = l; });

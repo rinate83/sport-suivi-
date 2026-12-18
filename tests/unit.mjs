@@ -859,5 +859,39 @@ await t('v18.3 charge d’entraînement : pas de rouge à tort, ratio juste', ()
   st.sessions = reg(42).concat([mk(-2, 300, 10)]); save(); assert.ok(loadStats().ratio < 1.15);
   st.sessions = sv.s; st.pain = sv.pain; save();
 });
+await t('v18.4 premium : semaine réécrite, projections, objectifs, saison, contrôle de passage', () => {
+  const st = S(), sv = JSON.parse(JSON.stringify({ s: st.sessions, prog: st.prog, ready: st.ready, pain: st.pain, ev: st.event, se: st.season, obj: st.objectifs })); st.pain = {}; st.ready = {};
+  const d = n => ymd(new Date(Date.now() - n * 864e5)), p = PROGRAMS.find(x => x.id === 'hb'), all = progSessions(p).map((s, i) => ({ ...s, key: s.key || String(i) }));
+  const mkS = (ago, k, rpe, ok = true) => ({ id: 'P' + ago + k, date: d(ago), ts: Date.now() - ago * 864e5, sport: 'muscu', nom: all[k].nom, prog: 'hb', dur: 60, rpe, items: [{ mv: 'squat', target: 8, sets: [1, 2, 3, 4].map(() => ({ reps: ok ? 8 : 5, kg: 80, done: ok })) }] });
+  // semaine 1 faite entièrement, effort très élevé et séries ratées → semaine 2 allégée
+  st.prog = { id: 'hb', start: d(8), done: all.slice(0, 4).map(x => x.key) }; st.sessions = [0, 1, 2, 3].map((k, i) => mkS(7 - i * 2, k, 9.5, i < 2)); save();
+  let A = weekReview(); assert.equal(A.mode, 'allege', JSON.stringify(A)); assert.ok(A.why.length);
+  const items = [{ mv: 'squat', sets: [1, 2, 3].map(() => ({ reps: 8, kg: 100 })) }]; applyWeekAdj(items); assert.equal(items[0].sets.length, 2); assert.equal(items[0].sets[0].kg, roundStep('squat', 90));
+  // tout réussi, effort 6 → renforcée
+  st.prog = { id: 'hb', start: d(8), done: all.slice(0, 4).map(x => x.key) }; st.sessions = [0, 1, 2, 3].map((k, i) => mkS(7 - i * 2, k, 6)); save(); assert.equal(weekReview().mode, 'pousse');
+  // une seule séance sur 4 → reprise
+  st.prog = { id: 'hb', start: d(8), done: all.slice(0, 4).map(x => x.key) }; st.sessions = [mkS(6, 0, 7)]; save(); assert.equal(weekReview().mode, 'reprise');
+  // retard sur le calendrier
+  st.prog = { id: 'hb', start: d(22), done: [all[0].key] }; st.sessions = [mkS(21, 0, 7)]; save(); assert.ok(progBehind(progPlan()) >= 2);
+  // projections : progression régulière → date ; stagnation → bloqué
+  st.prog = null; st.objectifs = []; st.sessions = [0, 1, 2, 3, 4, 5].map(i => ({ id: 'R' + i, date: d(42 - i * 7), sport: 'muscu', items: [{ mv: 'squat', sets: [{ reps: 5, kg: 80 + i * 2.5, done: true }] }] })); save();
+  let pr = projOf('squat'); assert.ok(pr && pr.wk > 2 && pr.wk < 3.5 && pr.days > 0 && !pr.stuck, JSON.stringify(pr));
+  st.sessions = [0, 1, 2, 3, 4, 5].map(i => ({ id: 'F' + i, date: d(42 - i * 7), sport: 'muscu', items: [{ mv: 'squat', sets: [{ reps: 5, kg: 90, done: true }] }] })); save(); pr = projOf('squat'); assert.ok(!pr.stuck && pr.up, 'tout réussi à la même charge = il faut augmenter, pas un plateau');
+  st.sessions = [0, 1, 2, 3, 4, 5].map(i => ({ id: 'G' + i, date: d(42 - i * 7), sport: 'muscu', items: [{ mv: 'squat', sets: [{ reps: i % 2 ? 4 : 5, kg: i % 2 ? 92.5 : 90, done: true }] }] })); save(); assert.ok(projOf('squat').stuck, 'vrai plateau');
+  // objectif concours : écart par épreuve (plus bas = mieux pour le temps, plus haut = mieux pour le palier)
+  st.event = { nom: 'SPP', date: ymd(new Date(Date.now() + 60 * 864e5)), type: 'concours', since: today(), ep: CONC.spp.ep.map(([k, ic0, n, u, b]) => ({ k, ic: ic0, n, u, b, target: { nat: 50, ppa: 90, luc: 9 }[k] })), tests: [{ date: today(), r: { nat: 48, ppa: 95, luc: 9.5 } }] }; save();
+  const G = objGap(st.event); assert.deepEqual(G.map(x => x.ok), [true, false, true]); assert.ok(objTests(st.event).length >= 2); assert.ok(objCard().includes('Parcours'));
+  // saison : match le samedi → la séance du programme n'est jamais proposée la veille, le jour ni le lendemain
+  const wdT = (new Date().getDay() + 6) % 7; st.season = { phase: 'saison', wd: [(wdT + 1) % 7], dates: [] }; st.prog = { id: 'hb', start: d(1), done: [] }; st.sessions = []; save();
+  assert.equal(matchCtx(), 'veille'); const P2 = progPlan(); assert.ok(!['match', 'veille', 'lendemain'].includes(matchCtx(P2.next)), P2.next); assert.equal(P2.st, 'repos');
+  const it2 = [{ mv: 'squat', sets: [1, 2, 3].map(() => ({ reps: 5, kg: 100 })) }]; applySeason(it2); assert.equal(it2[0].sets.length, 2);
+  { const DP = dayPlan(30); assert.ok(DP.s.sport !== 'muscu' || DP.why.some(w => /Veille/.test(w)), 'dayPlan ' + JSON.stringify(DP.why)); }
+  st.season = null; save();
+  // rééducation : contrôle de passage exigé au changement de phase
+  const rp = PROGRAMS.find(x => /^reh_/.test(x.id)), ra = progSessions(rp), ph1 = ra.findIndex(s => (s.phase || 0) === 1);
+  st.prog = { id: rp.id, start: d(30), done: ra.slice(0, ph1).map(s => s.key) }; save(); assert.equal(rehPhaseInfo().need, true, 'reh ' + JSON.stringify({ ...rehPhaseInfo(), p: 0, nx: 0 }));
+  st.prog.gates = [{ ph: 1, ok: true }]; save(); assert.equal(rehPhaseInfo().need, false);
+  Object.assign(st, { sessions: sv.s, prog: sv.prog, ready: sv.ready, pain: sv.pain, event: sv.ev, season: sv.se, objectifs: sv.obj }); save();
+});
 console.log(`\n${ok} tests réussis`);
 

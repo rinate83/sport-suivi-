@@ -46,6 +46,7 @@ fonctions/accueil.js
 fonctions/accueil-plus.js
 fonctions/amis-partage.js
 fonctions/defis-amis.js
+fonctions/premium.js
 fonctions/bibliotheque.js
 fonctions/chronos.js
 fonctions/confidentialite.js

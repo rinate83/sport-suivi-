@@ -10,7 +10,7 @@ function phase() {
   return { k, d, w };
 }
 function applyPhase(s) {
-  const p = phase(); if (!p || !s.items) return s;
+  const p = phase(); if (!p || !s.items || typeof s.phase === 'number') return s; // rééducation : ses propres phases, pas celles d'une compétition
   s.phase = p.k;
   s.items.forEach(it => {
     if (typeof it.sets !== 'number') return;
@@ -21,6 +21,7 @@ function applyPhase(s) {
   return s;
 }
 function eventForm() {
+  if (typeof objForm === 'function') return objForm();
   const e = S.event || {};
   sheet(`<h2>🎯 Objectif compétition</h2><p class="mu small">Match, course, combat, passage de grade… Les séances s’organisent en phases jusqu’au jour J : fondation, construction, intensification, puis affûtage.</p>
     <label class="f">Nom de l’objectif</label><input class="in" id="evN" value="${esc(e.nom || '')}" placeholder="Ex. 10 km de Lyon, tournoi de judo">
@@ -29,6 +30,7 @@ function eventForm() {
     ${S.event ? `<button class="btn ghost w" style="margin-top:8px" onclick="S.event=null;save();closeSheet();render()">Supprimer l’objectif</button>` : ''}`);
 }
 function eventCard() {
+  if (S.event && S.event.type && S.event.type !== 'compet' && typeof objCard === 'function') return objCard();
   const p = phase(); if (!p) return '';
   const [e, n, t] = PH[p.k];
   return `<div class="card evcard" onclick="eventForm()"><div class="row"><div class="em" style="font-size:26px">${e}</div><div style="flex:1;min-width:0"><b>${esc(S.event.nom)} · ${p.d > 0 ? 'J-' + p.d : p.d === 0 ? 'aujourd’hui !' : 'terminé'}</b><div class="mu small">Phase : ${n}. ${t}</div></div></div></div>`;

@@ -93,7 +93,7 @@ function vProgres() {
   let h = `${objSpot('disque', 'os-t')}<h1 class="vt">Progrès</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
   const P = progT === 'histo' || progT === 'amis' ? null : profilSegs();
   // Aperçu : l’essentiel visible (carrousel du mois, phrase du mois, forme, objectifs), le détail replié
-  if (progT === 'apercu') h += homeCal() + monthLine() + (isNewbie() ? '' : `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`) + (typeof chargeCard === 'function' ? chargeCard() : overloadCard()) + stuckCard() + (typeof vaProgressCard === 'function' ? vaProgressCard() : '')
+  if (progT === 'apercu') h += homeCal() + monthLine() + (isNewbie() ? '' : `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`) + (typeof chargeCard === 'function' ? chargeCard() : overloadCard()) + stuckCard() + (typeof projCard === 'function' ? projCard() : '') + (typeof vaProgressCard === 'function' ? vaProgressCard() : '')
     + goalsCard() + P.goals
     + `<div class="grid2 tools2" style="margin:14px 0 4px"><button class="btn" onclick="go('charges')">📈 Mes charges</button><button class="btn" onclick="bilansSheet()">📊 Bilans & PDF</button><button class="btn" onclick="heatSheet()">🔥 Carte de chaleur</button><button class="btn" onclick="go('sports',{t:'histo'})">⚖️ Comparer</button></div>`
     + fold('recup', '🔋 Récupération par muscle', 'Qui est prêt, qui doit souffler', recovHtml()) + fold('mmap', '🫀 Muscles travaillés', 'Cette semaine, sur la silhouette', muscleMapCard())

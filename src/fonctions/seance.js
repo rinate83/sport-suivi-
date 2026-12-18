@@ -1,7 +1,7 @@
 // ===================== Séance en cours (séries, charges, progression automatique, remplacements) =====================
 // (fonctions rangées par thème — voir src/ORDRE.txt)
 
-function dayGo() { const D = window.__day; if (!D) return; closeSheet(); if (D.prog) { const nx = nextProgSession(); if (nx) startLive(JSON.parse(JSON.stringify(D.s)), { src: { type: 'prog', key: nx.s.key } }); } else startLive(JSON.parse(JSON.stringify(D.s)), { skipPrep: false }); }
+function dayGo() { const D = window.__day; if (!D) return; closeSheet(); if (D.prog) { if (typeof rehPhaseInfo === 'function' && (rehPhaseInfo() || {}).need) return rehGateSheet(); const nx = nextProgSession(); if (nx) startLive(JSON.parse(JSON.stringify(D.s)), { src: { type: 'prog', key: nx.s.key } }); } else startLive(JSON.parse(JSON.stringify(D.s)), { skipPrep: false }); }
 // ---------- 2. remplacer un exercice ----------
 function altsFor(mv, n = 3) {
   const m = mvById(mv); if (!m) return []; const pk = m.pk || [], poly = isPoly(m), inSess = L ? L.items.map(x => x.mv) : [];
@@ -45,8 +45,8 @@ function stagnationSheet(mv) {
   const m = mvById(mv), st = stagnation(mv), A = altsFor(mv, 2);
   sheet(`<h2>📉 ${esc(m ? m.n : mv)} stagne</h2><p class="mu small">Pas de progrès sur tes 3 dernières séances (meilleur : ${st ? String(st.best).replace('.', ',') : '—'}${st && st.best > 30 ? ' kg de 1RM estimé' : ''}). C’est normal : le corps s’adapte. Trois solutions éprouvées :</p>
     <div class="card"><b>1. Semaine allégée (décharge)</b><div class="mu small" style="margin-top:4px">-10 % de charge et une série de moins pendant 1 semaine, puis reprends : la fatigue accumulée disparaît et la force remonte souvent.</div><button class="btn sm" style="margin-top:8px" onclick="S.deload=S.deload||{};S.deload['${mv}']=today();save();closeSheet();toast('Décharge notée : -10 % sur cet exercice pendant 7 jours')">Appliquer 7 jours</button></div>
-    <div class="card"><b>2. Changer de nombre de répétitions</b><div class="mu small" style="margin-top:4px">Si tu fais 8 à 12 répétitions, passe 3 semaines à 5-6 répétitions plus lourdes (ou l’inverse). Un nouveau stimulus relance la progression.</div></div>
-    <div class="card"><b>3. Une variante pendant 4 semaines</b><div class="mu small" style="margin-top:4px">${A.length ? A.map(x => esc(x.n)).join(' ou ') : 'Une variante proche'} : mêmes muscles, angle différent.</div></div>
+    <div class="card"><b>2. Changer de nombre de répétitions</b><div class="mu small" style="margin-top:4px">Si tu fais 8 à 12 répétitions, passe 3 semaines à 5-6 répétitions plus lourdes (ou l’inverse). Un nouveau stimulus relance la progression.</div><button class="btn sm" style="margin-top:8px" onclick="stagFix('${mv}','reps')">Appliquer 3 semaines</button></div>
+    <div class="card"><b>3. Une variante pendant 4 semaines</b><div class="mu small" style="margin-top:4px">${A.length ? A.map(x => esc(x.n)).join(' ou ') : 'Une variante proche'} : mêmes muscles, angle différent.</div>${A.length ? `<button class="btn sm" style="margin-top:8px" onclick="stagFix('${mv}','alt')">Remplacer par ${esc(A[0].n)} (4 semaines)</button>` : ''}</div>
     <p class="mu tiny">Vérifie aussi le sommeil, l’alimentation (protéines) et la régularité : ce sont les causes les plus fréquentes.</p>`);
 }
 function stagnantList() { const seen = new Set(); return S.sessions.filter(s => daysSince(s.date) <= 42).flatMap(s => (s.items || []).map(i => i.mv)).filter(mv => !seen.has(mv) && seen.add(mv)).filter(mv => stagnation(mv)); }
@@ -701,7 +701,7 @@ function startLive(sess, opt = {}) {
     blocks: sess.blocks ? sess.blocks.map(b => ({ ...b, done: false })) : null, start: Date.now(), src: opt.src || null, tplMode: !!opt.tplMode, dist: sess.dist || '', gw: sess.gw || null };
   // éléments de programme { mv, sets: nombre, reps|sec }
   if (progItems) L.items = sess.items.map(it => ({ mv: it.mv, rest: it.rest ?? 90, target: it.test ? 0 : it.reps || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.pyrReps ? { pyr: 1 } : {}), ...(it.test ? { test: 1 } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.rm ? { rm: it.rm } : {}), ...(it.amrap ? { amrap: 1 } : {}), sets: Array.from({ length: it.sets }, (_, k) => it.sec ? { sec: it.sec, done: false } : { reps: it.pyrReps ? it.pyrReps[k] ?? it.reps : it.reps, kg: '', done: false }) }));
-  if (L.items && !L.tplMode) { applySuggestions(L.items); rmApply(L.items); applyDeload(L.items); }
+  if (L.items && !L.tplMode) { applySuggestions(L.items); rmApply(L.items); applyDeload(L.items); if (typeof applyRepShift === 'function') { applyRepShift(L.items); if (L.src && L.src.type === 'prog') applyWeekAdj(L.items); applySeason(L.items); } }
   document.body.style.overflow = 'hidden'; renderLive(); if (!L.tplMode) { bogSplash('AU COMBAT !', (L.nom || SPORTS[L.sport].nom) + ' · c’est parti', 1300); say('C’est parti : ' + (L.nom || SPORTS[L.sport].nom)); } if (sess.painRemoved && sess.painRemoved.length) setTimeout(() => toast(`🛡️ Adapté pour protéger : ${(sess.painZones || []).map(z => (typeof H_ZONES === 'function' && H_ZONES()[z] || z).toLowerCase()).join(', ')} — ` + sess.painRemoved.slice(0, 3).join(' · '), 5000), 1500); if (sess.phase && PH[sess.phase]) setTimeout(() => toast(PH[sess.phase][0] + ' Phase ' + PH[sess.phase][1] + ' : séance ajustée', 3000), 3200); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss((Date.now() - L.start) / 1000); }, 1000);
   awakeOn(); // l’écran ne se verrouille pas pendant la séance
 }

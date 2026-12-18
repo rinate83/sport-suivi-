@@ -14,8 +14,8 @@ function hhWeek() {
   const t = today(), mon = monday(new Date()), P = typeof progPlan === 'function' && S.prog ? progPlan() : null, plan = {};
   if (P) ppSchedule(P).forEach(([d, s]) => { plan[d] = s; });
   const days = Array.from({ length: 7 }, (_, i) => { const d = ymd(new Date(mon.getTime() + i * 864e5 + 12 * 36e5)), S0 = S.sessions.filter(x => x.date === d), pl = plan[d];
-    const ico = S0.length ? (SPORTS[S0[0].sport] || { ic: '✅' }).ic : pl ? '📌' : d < t ? '·' : '';
-    return `<div class="hw-d ${d === t ? 'now' : ''} ${S0.length ? 'ok' : ''}"><small>${'LMMJVSD'[i]}</small><span>${ico}</span><em>${S0.length ? hmin(S0.reduce((a, x) => a + (+x.dur || 0), 0)) || '✓' : pl ? esc(pl.nom.replace(/^Sem\. \d+ · /, '').split(/ [·(]/)[0].slice(0, 8)) : ''}</em></div>`; }).join('');
+    const mt = typeof isMatch === 'function' && isMatch(d), ico = S0.length ? (SPORTS[S0[0].sport] || { ic: '✅' }).ic : mt ? '⚽' : pl ? '📌' : d < t ? '·' : '';
+    return `<div class="hw-d ${d === t ? 'now' : ''} ${S0.length ? 'ok' : ''}"><small>${'LMMJVSD'[i]}</small><span>${ico}</span><em>${!S0.length && mt ? 'match' : S0.length ? hmin(S0.reduce((a, x) => a + (+x.dur || 0), 0)) || '✓' : pl ? esc(pl.nom.replace(/^Sem\. \d+ · /, '').split(/ [·(]/)[0].slice(0, 8)) : ''}</em></div>`; }).join('');
   const w = weekStats0 ? weekStats0() : { n: 0, min: 0 };
   return `<div class="hw">${days}</div><div class="mu tiny hc-1l" style="text-align:center;margin-top:8px">${P ? `📌 = séance du programme conseillée ce jour-là · ${progPlanLine(P).replace(/<[^>]+>/g, '')}` : `${w.n} séance${w.n > 1 ? 's' : ''} cette semaine · ${hmin(w.min) || '0 min'}`}</div>`;
 }
@@ -51,7 +51,7 @@ function hhMemory() {
 function hhTip() { const T = coachTips(), t = T[Math.floor(Date.now() / 864e5) % T.length] || ['💡', 'Bois de l’eau et dors bien : ce sont tes meilleurs alliés.']; return `<div class="tipline"><span>${t[0]}</span><p>${esc(t[1])}</p></div><button class="btn ghost sm w" style="margin-top:8px" onclick="openCoach()">Tous les conseils</button>`; }
 function homeGlance() {
   if (S.sessions.length < 1) return '';
-  const slides = [['📅 Ma semaine', hhWeek()], ['🏆 Derniers records', hhRecords()], ['🦴 Articulations', hhJoints()], ['🏁 Mes défis', hhChallenges()], ['🕰️ Souvenir', hhMemory()], ['💡 Conseil du jour', hhTip()]];
+  const slides = [['📅 Ma semaine', hhWeek()], ['🏆 Derniers records', hhRecords()], ['📈 Projections', projCard(1)], ['🦴 Articulations', hhJoints()], ['🏁 Mes défis', hhChallenges()], ['🕰️ Souvenir', hhMemory()], ['💡 Conseil du jour', hhTip()]];
   if (HH_I >= slides.length) HH_I = 0;
   return `<div class="hcar-w"><div class="hcar hh" id="hhcar" onscroll="hhDot(this)">${slides.map(([n, b]) => `<div class="card hcs"><div class="hc-t"><b>${n}</b></div>${b}</div>`).join('')}</div>
     <div class="hcdots hhdots">${slides.map(([n], i) => `<button aria-label="${esc(n)}" class="${i === HH_I ? 'on' : ''}" onclick="hhGo(${i})"></button>`).join('')}</div></div>`;
