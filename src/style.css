@@ -1044,3 +1044,14 @@ body:not(.light) .land-logo .land-logo-img{filter:invert(1)}
 .pp-dot.ok{background:rgba(34,197,94,.18);border-color:rgba(34,197,94,.55);color:#86efac;font-weight:700}
 .pp-dot.cur{border-color:var(--ac,#22c55e);color:var(--tx,#fff);font-weight:700;box-shadow:0 0 0 2px rgba(34,197,94,.25)}
 .pp-next{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(129,140,248,.08);border:1px solid rgba(129,140,248,.25)}
+
+/* v18.2 accueil : tableau du jour + semaine */
+.hk-row{display:flex;gap:8px;margin:10px 0 2px}
+.hk{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 4px 8px;border-radius:14px;background:var(--card,rgba(255,255,255,.04));border:1px solid var(--line,rgba(255,255,255,.08));color:inherit;font:inherit}
+.hk-i{font-size:16px}.hk b{font-size:17px;line-height:1.2}.hk small{font-size:10.5px;color:var(--mu,#94a3b8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.hw{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}
+.hw-d{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 6px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid transparent;min-height:66px}
+.hw-d small{font-size:11px;color:var(--mu,#94a3b8);font-weight:700}.hw-d span{font-size:18px;min-height:22px}.hw-d em{font-style:normal;font-size:9.5px;color:var(--mu,#94a3b8);text-align:center;line-height:1.1;padding:0 2px;word-break:break-word}
+.hw-d.ok{background:rgba(34,197,94,.13);border-color:rgba(34,197,94,.35)}.hw-d.ok em{color:#86efac}
+.hw-d.now{border-color:var(--ac,#22c55e);box-shadow:0 0 0 2px rgba(34,197,94,.2)}
+.hcar.hh{height:250px}.hcar.hh>.hcs{overflow-y:auto}

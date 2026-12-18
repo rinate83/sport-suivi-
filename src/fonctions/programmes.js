@@ -693,9 +693,8 @@ function progCard(nx) {
     <div class="grid2" style="margin-top:12px"><button class="btn ${P.st === 'repos' || P.st === 'fait' ? '' : 'pri'}" onclick="startProgSession()">${ic('play')}${P.st === 'repos' || P.st === 'fait' ? 'Faire quand même' : 'Démarrer'}</button><button class="btn" onclick="progPlanSheet()">📅 Mon planning</button></div>
     <button class="btn ghost w sm" style="margin-top:8px" onclick="ask('Arrêter ce programme ?').then(o=>{if(o){S.prog=null;save();render()}})">Arrêter le programme</button></div>`;
 }
-function progPlanSheet() {
-  const nx = nextProgSession(), P = progPlan(nx); if (!P) return; const t = today();
-  // semaine en cours : jours conseillés pour les séances restantes, en respectant le rythme (pas deux fois les mêmes muscles d'affilée)
+// jours conseillés pour les séances restantes de la semaine (+ début de la suivante), en respectant les règles du programme
+function ppSchedule(P) {
   const rest = P.inWk.filter(s => !S.prog.done.includes(s.key)), sched = []; let d = P.next, prevG = P.last ? (P.last.items ? ppGroups(P.last) : ['corps']) : [];
   const H = S.sessions.filter(s => s.prog === P.p.id).map(s => s.date);
   rest.concat(P.all.filter(s => s.wk === P.wk + 1)).slice(0, Math.max(rest.length, 2)).forEach((s, i) => {
@@ -704,6 +703,12 @@ function progPlanSheet() {
       for (let k = 0; k < 7; k++) { const in7 = H.filter(x => ppDays(x, d) < 7 && ppDays(x, d) > 0).length, run = H.includes(ppAdd(d, -1)) && H.includes(ppAdd(d, -2)); if (in7 < P.perWk && (P.perWk >= 5 || !run)) break; d = ppAdd(d, 1); } }
     sched.push([d, s]); H.push(d); prevG = ppGroups(s);
   });
+  return sched;
+}
+function progPlanSheet() {
+  const nx = nextProgSession(), P = progPlan(nx); if (!P) return; const t = today();
+  // semaine en cours : jours conseillés pour les séances restantes, en respectant le rythme (pas deux fois les mêmes muscles d'affilée)
+  const sched = ppSchedule(P);
   const wkList = Array.from({ length: P.nWk }, (_, w) => { const L = P.all.filter(s => s.wk === w), n = L.filter(s => S.prog.done.includes(s.key)).length;
     return `<details class="card" ${w === P.wk ? 'open' : ''} style="padding:10px 12px"><summary class="row" style="justify-content:space-between"><b>Semaine ${w + 1}</b><span class="mu small">${n === L.length ? '✅ ' : ''}${n}/${L.length}</span></summary>${L.map(s => `<div class="row small" style="margin:6px 0;gap:8px"><span>${S.prog.done.includes(s.key) ? '✅' : s.key === nx.s.key ? '▶️' : '⚪'}</span><span style="flex:1${s.key === nx.s.key ? ';font-weight:700' : ''}">${esc(s.nom.replace(/^Sem\. \d+ · /, ''))}</span><span class="mu tiny">${ppGroups(s).map(g => ({ haut: 'haut', bas: 'bas', corps: 'complet' }[g] || g)).join(' + ')}</span></div>`).join('')}</details>`; }).join('');
   sheet(`<h2>📅 ${esc(P.p.nom)}</h2><p class="mu small">Semaine ${P.wk + 1} sur ${P.nWk} · ${P.perWk} séances par semaine · ${nx.done}/${nx.total} faites</p>

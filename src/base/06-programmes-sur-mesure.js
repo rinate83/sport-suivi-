@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '18.1', APP_DATE = '2026-12-18';
+const APP_VERSION = '18.2', APP_DATE = '2026-12-18';
 const CHANGELOG = [
+  ['18.2', '18/12/2026', 'Accueil plus complet : un tableau du jour en 4 repères (forme, muscle le moins récupéré, articulation la plus chargée, jours de suite) et un carrousel à faire glisser : ma semaine du lundi au dimanche avec les séances faites et celles du programme à venir, derniers records, articulations, mes défis, souvenir (il y a un an, 6 mois…) et le conseil du jour.'],
   ['18.1', '18/12/2026', 'Programme plus lisible : semaine en cours (ex. semaine 2 sur 8, séance 3 sur 4), séances de la semaine cochées, et quand faire la prochaine : « c’est le bon jour » ou « repos conseillé, prochaine demain ». La règle est expliquée (muscles différents : tu peux enchaîner ; mêmes muscles : 48 h), avec un planning des prochains jours et quoi faire les jours de repos. Coach IA (Google AI Studio) retiré : les conseils restent calculés dans l’appli, sans rien envoyer.'],
   ['18.0', '18/12/2026', 'Défis : 2 défis officiels chaque mois (pompes, tractions, squats ou dips + gainage, dénivelé, jours actifs ou kilomètres) et défis lancés entre amis (exercice, durée, objectif, amis invités). Le score se calcule tout seul avec tes séances, avec un plafond par jour, et un avertissement si l’articulation concernée est presque au budget. Profil d’amis obligatoire pour y participer, et chaque demande d’ami s’accepte, se refuse ou se bloque librement (rappel sur l’accueil).'],
   ['17.9.1', '18/12/2026', 'Ajouter une séance déjà faite : « Abdos en 8 minutes » s’enregistre même si tu ne l’as pas lancée dans l’appli (bouton dans « Déjà faite » et dans la séance guidée), et les séances courtes (5, 10 min ou une durée libre) sont acceptées, en plus de celles déjà enregistrées le même jour.'],

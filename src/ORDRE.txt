@@ -43,6 +43,7 @@ base/38-premium.js
 base/39-onglets-simples.js
 base/40-fin-de-chrono.js
 fonctions/accueil.js
+fonctions/accueil-plus.js
 fonctions/amis-partage.js
 fonctions/defis-amis.js
 fonctions/bibliotheque.js
