@@ -68,9 +68,11 @@ function expressLog() {
   const P = [...new Set([...(typeof practiced === 'function' ? practiced() : []), ...S.sessions.slice(-30).map(s => s.sport), 'course', 'muscu', 'velo', 'marche'])].filter(k => SPORTS[k]).slice(0, 8);
   if (!EXL.sp || !P.includes(EXL.sp)) EXL.sp = P[0];
   const dl = EXL.d ? 'hier' : 'aujourd’hui';
-  sheet(`<h2>✍️ Séance déjà faite</h2><p class="mu small">1. Le sport · 2. La durée : c’est enregistré (${dl}). Le détail reste facultatif.</p>
+  sheet(`<h2>✍️ Séance déjà faite</h2><p class="mu small">1. Le sport · 2. La durée : c’est enregistré (${dl}), en plus des séances déjà faites. Le détail reste facultatif.</p>
+    <button class="li" style="margin-bottom:8px" onclick="abs8Log(EXL.d)"><span class="em">🔥</span><span class="t"><b>Abdos en 8 minutes</b><small>Faits avec la vidéo, sans lancer le guide</small></span>${ic('right')}</button>
     <div class="exl-g">${P.map(k => `<button class="${EXL.sp === k ? 'on' : ''}" onclick="EXL.sp='${k}';expressLog()"><span>${SPORTS[k].ic}</span>${esc(SPORTS[k].nom)}</button>`).join('')}</div>
-    <h3 class="sec">Durée</h3><div class="exl-d">${[15, 20, 30, 45, 60, 75, 90, 120].map(m => `<button onclick="exlSave(${m})">${hmin(m)}</button>`).join('')}</div>
+    <h3 class="sec">Durée</h3><div class="exl-d">${[5, 10, 15, 20, 30, 45, 60, 75, 90, 120].map(m => `<button onclick="exlSave(${m})">${hmin(m)}</button>`).join('')}</div>
+    <div class="row" style="gap:8px;margin-top:8px"><input class="in" id="exlMin" type="number" inputmode="numeric" min="1" max="600" placeholder="Autre durée (min)" style="flex:1"><button class="btn sm" onclick="const v=Math.round(+$('#exlMin').value);if(v>0&&v<=600)exlSave(v);else toast('Indique une durée en minutes')">OK</button></div>
     <div class="row" style="gap:8px;margin-top:12px"><button class="chip ${EXL.d ? '' : 'on'}" onclick="EXL.d=0;expressLog()">Aujourd’hui</button><button class="chip ${EXL.d ? 'on' : ''}" onclick="EXL.d=1;expressLog()">Hier</button>
     <button class="btn ghost sm" style="margin-left:auto" onclick="logForm(EXL.sp${EXL.d ? ",ymd(new Date(Date.now()-864e5))" : ''})">Plus de détails…</button></div>`);
 }

@@ -2684,8 +2684,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '17.9', APP_DATE = '2026-12-18';
+const APP_VERSION = '17.9.1', APP_DATE = '2026-12-18';
 const CHANGELOG = [
+  ['17.9.1', '18/12/2026', 'Ajouter une séance déjà faite : « Abdos en 8 minutes » s’enregistre même si tu ne l’as pas lancée dans l’appli (bouton dans « Déjà faite » et dans la séance guidée), et les séances courtes (5, 10 min ou une durée libre) sont acceptées, en plus de celles déjà enregistrées le même jour.'],
   ['17.9', '18/12/2026', 'Bilan de la semaine (dimanche et lundi) : séances, records, progression des charges, budget articulaire, score de tes mouvements filmés et un conseil pour la semaine qui vient. Séance du jour adaptative : 15, 30, 45 ou 60 min, elle tient compte de ta forme du jour et écarte (ou remplace dans ton programme) les exercices qui chargent une articulation presque au budget ou douloureuse. Rappels intelligents (notifications) : séance du jour, 3 jours sans séance → version 15 min, test de capacités à 3 mois, bilan du dimanche ; chacun se coupe dans Profil, et le serveur ne reçoit que des dates.'],
   ['17.8', '17/12/2026', 'Ton ressenti fait progresser : quand tu notes tes séries « facile » (ou 4 répétitions en réserve) sur ta charge la plus lourde, la séance suivante monte d’un cran de plus (jamais plus de +10 %) ; notées « dur », même réussies, on consolide encore une séance avant d’ajouter du poids. Ton programme personnalisé peut suivre ton niveau : quand tu progresses, Bogatyr te propose de le mettre à jour (un peu plus de séries sur les mouvements de base, volume adapté), en gardant tes jours et la même répartition des séances.'],
   ['17.7', '17/12/2026', 'Tout est mieux relié, du test de départ à la progression. La 1re séance d’un programme propose maintenant une charge pour chaque exercice avec poids (avant : case vide), calculée comme partout ailleurs : d’après ton historique, sinon d’après ton poids, ton niveau et ton objectif. Un seul niveau pour toute l’appli : ton test récent, ou ton niveau déclaré si le test a plus de 8 mois, ou le plus haut des deux si tu as changé de niveau depuis. Le 1RM estimé ne s’emballe plus sur les longues séries (plafonné à 12 répétitions). Les séances au % du 1RM sans record utilisent aussi une estimation prudente. Le budget articulaire tient compte de ton niveau mesuré au test.'],
@@ -6042,6 +6043,7 @@ function abdosSheet() {
     <label class="f">Rythme</label><div class="row" style="gap:6px">${[[1.25, '🐢 Plus lent'], [1, '🎬 Comme la vidéo'], [0.85, '⚡ Plus rapide']].map(([v, l]) => `<button class="btn sm ${sp === v ? 'pri' : 'ghost'}" onclick="S.abs8Sp=${v};save();abdosSheet()">${l}</button>`).join('')}</div>
     <p class="mu tiny" style="margin-top:6px">Durée ≈ ${Math.round(tot / 60)} min. Si une série est trop dure, fais une courte pause sans arrêter le minuteur : le compte continue.</p>
     <button class="btn pri w" style="margin-top:10px" onclick="abs8Go()">${ic('play')}C’est parti</button>
+    <button class="btn w" style="margin-top:8px" onclick="abs8Log()">✓ Déjà faite sans l’appli : l’enregistrer</button>
     <a class="btn ghost w" style="margin-top:8px" href="${ABS8_URL}" target="_blank" rel="noopener">▶️ Voir la vidéo d’origine (YouTube)</a>`);
 }
 function abs8Go() {
@@ -6083,6 +6085,18 @@ function abs8End(full) {
     addSession({ id: uid(), date: today(), ts: Date.now(), sport: 'muscu', nom: 'Abdos en 8 minutes (guidé)', dur: min, rpe: full ? 7 : 5, notes: full ? '' : 'Arrêtée avant la fin', items });
     if (full) { confetti(120); say('Bravo, c’est terminé !'); toast('🔥 Abdos en 8 minutes : séance enregistrée', 3500); } else toast('Séance enregistrée (' + items.length + ' exercices)');
   }
+}
+// v17.9.1 : séance d'abdos faite sans lancer le guide (avec la vidéo, par exemple) → on l'enregistre telle quelle
+function abs8Log(d) {
+  sheet(`<h2>✓ Abdos en 8 minutes déjà faits</h2><p class="mu small">Les 8 exercices, 30 répétitions chacun, seront ajoutés à ton historique, en plus de tes autres séances du jour.</p>
+    <div class="row" style="gap:8px;margin:10px 0"><button class="chip ${d ? '' : 'on'}" onclick="abs8Log(0)">Aujourd’hui</button><button class="chip ${d ? 'on' : ''}" onclick="abs8Log(1)">Hier</button></div>
+    <button class="btn pri w" onclick="abs8LogSave(${d ? 1 : 0}, 1)">Tout fait</button><button class="btn ghost w" style="margin-top:8px" onclick="abs8LogSave(${d ? 1 : 0}, 0)">Pas jusqu’au bout (je complète après)</button>`);
+}
+function abs8LogSave(d, full) {
+  const date = d ? ymd(new Date(Date.now() - 864e5)) : today();
+  const items = ABS8.map(x => ({ mv: x.mv, n: x.n, rest: x.rest || 0, sets: [{ reps: 30, done: true }] }));
+  closeSheet(); addSession({ id: uid(), date, ts: d ? Date.now() - 864e5 : Date.now(), sport: 'muscu', nom: 'Abdos en 8 minutes', dur: 8, rpe: full ? 7 : 5, notes: full ? 'Faite sans le guide de l’appli' : 'Pas jusqu’au bout : touche la séance dans l’historique pour corriger', items });
+  setTimeout(() => toast(`🔥 Abdos en 8 minutes enregistrés (${d ? 'hier' : 'aujourd’hui'})`, 3500), 400);
 }
 // courbe lissée (aire) : valeurs + étiquettes, ligne de moyenne en pointillés
 function lineSvg(vals, labs, opt = {}) {
@@ -8091,9 +8105,11 @@ function expressLog() {
   const P = [...new Set([...(typeof practiced === 'function' ? practiced() : []), ...S.sessions.slice(-30).map(s => s.sport), 'course', 'muscu', 'velo', 'marche'])].filter(k => SPORTS[k]).slice(0, 8);
   if (!EXL.sp || !P.includes(EXL.sp)) EXL.sp = P[0];
   const dl = EXL.d ? 'hier' : 'aujourd’hui';
-  sheet(`<h2>✍️ Séance déjà faite</h2><p class="mu small">1. Le sport · 2. La durée : c’est enregistré (${dl}). Le détail reste facultatif.</p>
+  sheet(`<h2>✍️ Séance déjà faite</h2><p class="mu small">1. Le sport · 2. La durée : c’est enregistré (${dl}), en plus des séances déjà faites. Le détail reste facultatif.</p>
+    <button class="li" style="margin-bottom:8px" onclick="abs8Log(EXL.d)"><span class="em">🔥</span><span class="t"><b>Abdos en 8 minutes</b><small>Faits avec la vidéo, sans lancer le guide</small></span>${ic('right')}</button>
     <div class="exl-g">${P.map(k => `<button class="${EXL.sp === k ? 'on' : ''}" onclick="EXL.sp='${k}';expressLog()"><span>${SPORTS[k].ic}</span>${esc(SPORTS[k].nom)}</button>`).join('')}</div>
-    <h3 class="sec">Durée</h3><div class="exl-d">${[15, 20, 30, 45, 60, 75, 90, 120].map(m => `<button onclick="exlSave(${m})">${hmin(m)}</button>`).join('')}</div>
+    <h3 class="sec">Durée</h3><div class="exl-d">${[5, 10, 15, 20, 30, 45, 60, 75, 90, 120].map(m => `<button onclick="exlSave(${m})">${hmin(m)}</button>`).join('')}</div>
+    <div class="row" style="gap:8px;margin-top:8px"><input class="in" id="exlMin" type="number" inputmode="numeric" min="1" max="600" placeholder="Autre durée (min)" style="flex:1"><button class="btn sm" onclick="const v=Math.round(+$('#exlMin').value);if(v>0&&v<=600)exlSave(v);else toast('Indique une durée en minutes')">OK</button></div>
     <div class="row" style="gap:8px;margin-top:12px"><button class="chip ${EXL.d ? '' : 'on'}" onclick="EXL.d=0;expressLog()">Aujourd’hui</button><button class="chip ${EXL.d ? 'on' : ''}" onclick="EXL.d=1;expressLog()">Hier</button>
     <button class="btn ghost sm" style="margin-left:auto" onclick="logForm(EXL.sp${EXL.d ? ",ymd(new Date(Date.now()-864e5))" : ''})">Plus de détails…</button></div>`);
 }

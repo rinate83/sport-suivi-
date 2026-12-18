@@ -201,6 +201,7 @@ function abdosSheet() {
     <label class="f">Rythme</label><div class="row" style="gap:6px">${[[1.25, '🐢 Plus lent'], [1, '🎬 Comme la vidéo'], [0.85, '⚡ Plus rapide']].map(([v, l]) => `<button class="btn sm ${sp === v ? 'pri' : 'ghost'}" onclick="S.abs8Sp=${v};save();abdosSheet()">${l}</button>`).join('')}</div>
     <p class="mu tiny" style="margin-top:6px">Durée ≈ ${Math.round(tot / 60)} min. Si une série est trop dure, fais une courte pause sans arrêter le minuteur : le compte continue.</p>
     <button class="btn pri w" style="margin-top:10px" onclick="abs8Go()">${ic('play')}C’est parti</button>
+    <button class="btn w" style="margin-top:8px" onclick="abs8Log()">✓ Déjà faite sans l’appli : l’enregistrer</button>
     <a class="btn ghost w" style="margin-top:8px" href="${ABS8_URL}" target="_blank" rel="noopener">▶️ Voir la vidéo d’origine (YouTube)</a>`);
 }
 function abs8Go() {
@@ -242,6 +243,18 @@ function abs8End(full) {
     addSession({ id: uid(), date: today(), ts: Date.now(), sport: 'muscu', nom: 'Abdos en 8 minutes (guidé)', dur: min, rpe: full ? 7 : 5, notes: full ? '' : 'Arrêtée avant la fin', items });
     if (full) { confetti(120); say('Bravo, c’est terminé !'); toast('🔥 Abdos en 8 minutes : séance enregistrée', 3500); } else toast('Séance enregistrée (' + items.length + ' exercices)');
   }
+}
+// v17.9.1 : séance d'abdos faite sans lancer le guide (avec la vidéo, par exemple) → on l'enregistre telle quelle
+function abs8Log(d) {
+  sheet(`<h2>✓ Abdos en 8 minutes déjà faits</h2><p class="mu small">Les 8 exercices, 30 répétitions chacun, seront ajoutés à ton historique, en plus de tes autres séances du jour.</p>
+    <div class="row" style="gap:8px;margin:10px 0"><button class="chip ${d ? '' : 'on'}" onclick="abs8Log(0)">Aujourd’hui</button><button class="chip ${d ? 'on' : ''}" onclick="abs8Log(1)">Hier</button></div>
+    <button class="btn pri w" onclick="abs8LogSave(${d ? 1 : 0}, 1)">Tout fait</button><button class="btn ghost w" style="margin-top:8px" onclick="abs8LogSave(${d ? 1 : 0}, 0)">Pas jusqu’au bout (je complète après)</button>`);
+}
+function abs8LogSave(d, full) {
+  const date = d ? ymd(new Date(Date.now() - 864e5)) : today();
+  const items = ABS8.map(x => ({ mv: x.mv, n: x.n, rest: x.rest || 0, sets: [{ reps: 30, done: true }] }));
+  closeSheet(); addSession({ id: uid(), date, ts: d ? Date.now() - 864e5 : Date.now(), sport: 'muscu', nom: 'Abdos en 8 minutes', dur: 8, rpe: full ? 7 : 5, notes: full ? 'Faite sans le guide de l’appli' : 'Pas jusqu’au bout : touche la séance dans l’historique pour corriger', items });
+  setTimeout(() => toast(`🔥 Abdos en 8 minutes enregistrés (${d ? 'hier' : 'aujourd’hui'})`, 3500), 400);
 }
 // courbe lissée (aire) : valeurs + étiquettes, ligne de moyenne en pointillés
 function lineSvg(vals, labs, opt = {}) {
