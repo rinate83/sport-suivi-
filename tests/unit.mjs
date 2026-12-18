@@ -817,5 +817,20 @@ await t('progression selon le ressenti, programme qui suit le niveau', () => {
   assert.ok(pbLvlCard().includes('pbLvlUp')); const r0 = globalThis.render; globalThis.render = () => {}; try { pbLvlUp(); } finally { globalThis.render = r0; } assert.equal(st.pb.A.lvl, 3); assert.equal(st.pb.A.split, 'ul', 'la répartition reste celle d’origine'); assert.equal(pbLvlCard(), '');
   st.sessions = sv.s; st.pb = sv.pb; st.tests = sv.t; st.lvlLog = sv.ll; Object.assign(st.profile, sv.p); save();
 });
+await t('v17.9 séance du jour adaptative, bilan hebdo, rappels intelligents', () => {
+  const st = S(), sv = { s: st.sessions, pain: st.pain, jb: st.jb, prog: st.prog, sr: st.smartRem, t: st.tests };
+  st.prog = null; st.pain = { genou: { lvl: 3, d: today() } }; st.jb = {}; save();
+  const D = dayPlan(30); assert.ok(D.why.some(w => /Genoux/.test(w)), 'explique pourquoi'); assert.ok(D.s.items.length >= 3);
+  D.s.items.forEach(it => assert.ok(((jbFiche(it.mv) || { z: {} }).z.genou || 0) < 2, `${it.mv} ne charge pas les genoux`));
+  const D15 = dayPlan(15); assert.ok(D15.s.items.length <= 3 && D15.s.items.every(it => it.sets.length <= 2), 'version 15 min courte');
+  st.pain = {}; save(); assert.equal(dayHot().length, 0);
+  const B = bilan('semaine'); assert.equal(typeof weekAdvice(B), 'string'); assert.equal(typeof bilanExtras(B), 'string');
+  st.pain = { genou: { lvl: 2, d: today() } }; save(); assert.ok(/genoux/.test(weekAdvice(B)), 'le conseil parle de la douleur');
+  st.sessions = [{ id: 'old', date: ymd(new Date(Date.now() - 4 * 864e5)), sport: 'muscu', items: [] }]; st.tests = [{ date: ymd(new Date(Date.now() - 100 * 864e5)), level: 2 }]; st.smartRem = {}; save();
+  const P = pushPlan(); assert.equal(P.ls, st.sessions[0].date); assert.equal(P.td, ymd(new Date(Date.parse(st.tests[0].date) + 90 * 864e5))); assert.ok(P.wb && P.ni);
+  assert.ok(!JSON.stringify(P).includes('muscu'), 'aucun contenu de séance envoyé'); assert.ok(idleCard().includes('4 jours'));
+  st.smartRem = { ni: false, td: false, wb: false }; save(); const P2 = pushPlan(); assert.ok(!P2.ls && !P2.td && !P2.wb && !P2.ni); assert.equal(idleCard(), '');
+  st.sessions = sv.s; st.pain = sv.pain; st.jb = sv.jb; st.prog = sv.prog; st.smartRem = sv.sr; st.tests = sv.t; save();
+});
 console.log(`\n${ok} tests réussis`);
 

@@ -2684,8 +2684,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '17.8', APP_DATE = '2026-12-16';
+const APP_VERSION = '17.9', APP_DATE = '2026-12-18';
 const CHANGELOG = [
+  ['17.9', '18/12/2026', 'Bilan de la semaine (dimanche et lundi) : séances, records, progression des charges, budget articulaire, score de tes mouvements filmés et un conseil pour la semaine qui vient. Séance du jour adaptative : 15, 30, 45 ou 60 min, elle tient compte de ta forme du jour et écarte (ou remplace dans ton programme) les exercices qui chargent une articulation presque au budget ou douloureuse. Rappels intelligents (notifications) : séance du jour, 3 jours sans séance → version 15 min, test de capacités à 3 mois, bilan du dimanche ; chacun se coupe dans Profil, et le serveur ne reçoit que des dates.'],
   ['17.8', '17/12/2026', 'Ton ressenti fait progresser : quand tu notes tes séries « facile » (ou 4 répétitions en réserve) sur ta charge la plus lourde, la séance suivante monte d’un cran de plus (jamais plus de +10 %) ; notées « dur », même réussies, on consolide encore une séance avant d’ajouter du poids. Ton programme personnalisé peut suivre ton niveau : quand tu progresses, Bogatyr te propose de le mettre à jour (un peu plus de séries sur les mouvements de base, volume adapté), en gardant tes jours et la même répartition des séances.'],
   ['17.7', '17/12/2026', 'Tout est mieux relié, du test de départ à la progression. La 1re séance d’un programme propose maintenant une charge pour chaque exercice avec poids (avant : case vide), calculée comme partout ailleurs : d’après ton historique, sinon d’après ton poids, ton niveau et ton objectif. Un seul niveau pour toute l’appli : ton test récent, ou ton niveau déclaré si le test a plus de 8 mois, ou le plus haut des deux si tu as changé de niveau depuis. Le 1RM estimé ne s’emballe plus sur les longues séries (plafonné à 12 répétitions). Les séances au % du 1RM sans record utilisent aussi une estimation prudente. Le budget articulaire tient compte de ton niveau mesuré au test.'],
   ['17.6', '17/12/2026', 'Amis : nouvel onglet « Fil d’amis » dans Progrès › Amis. Trouve tes amis par leur pseudo (seulement ceux qui ont choisi d’être trouvables) ou envoie ton lien d’ami ; une amitié se fait quand les deux acceptent. Si tu le choisis, tes séances sont partagées avec tes amis acceptés : sport, nom, durée, exercices (séries, répétitions, charge max) et records — jamais ta santé, tes douleurs, ton poids, ta position GPS, tes vidéos ni tes activités Strava. Réactions 👏🔥💪, retrait d’une activité, blocage et signalement. Les activités sont effacées du serveur au bout de 30 jours.'],
@@ -4560,12 +4561,18 @@ function decoArt(sess) {
   const f = !sess ? 'casque' : /kettle|swing|goblet/.test(txt) || sp === 'hiit' || sp === 'combat' ? 'kettlebell' : sp === 'muscu' ? 'haltere' : sp === 'mobilite' ? 'rouleau' : k === 'cardio' || ['course', 'velo', 'natation', 'marche', 'ergo'].includes(sp) ? 'chrono' : 'ballon';
   return objArt(f, 't-art' + (/haltere|rouleau/.test(f) ? '' : ' r'));
 }
+// v17.9 : 3 jours ou plus sans séance → une séance express de 15 min, déjà adaptée
+function idleCard() {
+  const last = (S.sessions || []).reduce((a, x) => x.date > a ? x.date : a, ''); if (!last || (S.smartRem || {}).ni === false) return '';
+  const n = daysSince(last); if (n < 3 || S.idleHide === today() || (typeof L !== 'undefined' && L)) return '';
+  return `<div class="card row notice"><span class="em">⏱️</span><div style="flex:1;cursor:pointer" onclick="DAY.alt=0;dayPlanSheet(15)"><b>${n} jours sans séance</b><div class="mu small">Une version de 15 min, adaptée à ta forme du jour ? Ça suffit pour garder le rythme.</div></div><button class="btn ghost sm" onclick="S.idleHide=today();save();render()" aria-label="Plus tard">✕</button></div>`;
+}
 // tous les rappels possibles, du plus important au moins important (affichés un par un sur l’accueil)
 function homeNotices() {
   const nb = isNewbie(), lastTest = S.tests.at(-1), ph = phase(), L = [];
   const push = x => { if (x && String(x).trim()) L.push(x); };
   push(privCard()); push(syncNewerCard()); if (nb) push(firstStepsCard()); push(rehCard()); push(healthHomeCard()); push(penCard(penMissed().filter(g => !penDone(g))));
-  push(mesCard()); push(bilanBanner()); if (S.event && ph) push(eventCard()); push(planPrompt());
+  push(idleCard()); push(mesCard()); push(bilanBanner()); if (S.event && ph) push(eventCard()); push(planPrompt());
   if (!nb && !lastTest && !S.skipTest) push(`<div class="card row notice" onclick="startTest()" style="cursor:pointer"><span class="em">🧪</span><div style="flex:1"><b>Fais le test de capacités</b><div class="mu small">15–25 min pour des charges et un programme à ton niveau.</div></div>${ic('right')}</div>`);
   else if (retestDue()) push(`<div class="card row notice" onclick="startTest()" style="cursor:pointer"><span class="em">🧪</span><div style="flex:1"><b>C’est l’heure du retest</b><div class="mu small">6 semaines depuis le dernier : mesure tes progrès.</div></div>${ic('right')}</div>`);
   if (!nb && lastTest) push(tmodDueCard());
@@ -4717,7 +4724,9 @@ function coachLine(pid) {
 function pushPlan() {
   const P = S.profile, R = S.remind, p = S.prog && PROGRAMS.find(x => x.id === S.prog.id);
   let st = null; if (R && R.days && R.days.length) { const m = (+R.time.split(':')[0]) * 60 + (+R.time.split(':')[1] || 0) - (+R.alert || 0); st = `${pad(Math.floor(((m + 1440) % 1440) / 60))}:${pad((m + 1440) % 60)}`; }
-  return { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, md: S.mesOff ? 0 : mesDay(), mt: '07:30', sd: R && R.days ? R.days : null, st }; // rien de personnel : ni nom, ni programme, ni santé
+  // v17.9 rappels intelligents : seulement des dates (dernière séance, test à refaire), jamais le contenu des séances
+  const SR = S.smartRem || {}, ls = (S.sessions || []).reduce((a, x) => x.date > a ? x.date : a, ''), lt = (S.tests || []).at(-1), td = lt && lt.date ? ymd(new Date(Date.parse(lt.date) + 90 * 864e5)) : null;
+  return { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, md: S.mesOff ? 0 : mesDay(), mt: '07:30', sd: R && R.days ? R.days : null, st, ls: SR.ni === false ? null : ls || null, ni: SR.ni !== false, td: SR.td === false ? null : td, wb: SR.wb !== false }; // rien de personnel : ni nom, ni programme, ni santé
 }
 async function pushOn() {
   if (!SRV()) return toast('Indique d’abord l’adresse du serveur');
@@ -6933,43 +6942,50 @@ function enduAddSport() { const e = S.profile.endu, L = e === 'tri' ? ['natation
 function dayPlan(min) {
   const P = S.profile, R = readiness(), nx = nextProgSession(), Z = weekZones(), O = RX_OBJ[P.obj] || RX_OBJ.forme;
   const T = min || DAY.min, out = { why: [] };
-  const A = DAY.alt || 0;
+  const A = DAY.alt || 0, hot = dayHot(), hotTxt = hot.map(x => `${JB_NOM[x.z]} ${x.k === 'douleur' ? '(douleur signalée)' : x.k === 'depasse' ? '(budget dépassé)' : '(presque au budget)'}`).join(', ');
   if (R.score < 45 && !A) {
     out.s = { sport: 'mobilite', nom: 'Récupération active', items: ['chatvache', 'worlds', 'papillonmob', 'ischios'].filter(mvById).slice(0, T >= 40 ? 4 : 3).map(id => ({ mv: id, rest: 15, sets: [{ sec: 45 }, { sec: 45 }] })) };
     out.why.push(`Forme du jour ${R.score}/100 : on récupère aujourd’hui (mobilité douce) pour revenir plus fort demain.`); return out;
   }
   if (nx && !A) {
-    const s = JSON.parse(JSON.stringify(nx.s)); out.s = T <= 25 ? express(s) : s; out.prog = 1;
+    let s = JSON.parse(JSON.stringify(nx.s)); if (T <= 25) s = express(s); if (T <= 15 && s.items) s.items = s.items.slice(0, 3);
+    const ch = []; hot.forEach(x => { const r = jbUnload(s, x.z); if (r.ch.length) { s = r.s; ch.push(...r.ch); } });
+    out.s = s; out.prog = 1;
     out.why.push(`Suite de ton programme « ${nx.p.nom} » (${nx.done + 1}/${nx.total})${T <= 25 ? ', en version express' : ''}.`);
+    if (ch.length) out.why.push(`${hotTxt} : j’ai remplacé ${ch.join(', ')}.`); else if (hot.length) out.why.push(`${hotTxt} : vas-y plus léger sur les exercices qui les sollicitent.`);
     if (R.score < 60) out.why.push(`Forme ${R.score}/100 : fais une série de moins par exercice si c’est dur.`);
     return out;
   }
   // séance générée : muscles les moins travaillés cette semaine, avec ton matériel
   const groups = [['quadris', 'fessiers'], ['pecs', 'triceps'], ['dorsaux', 'milieudos', 'biceps'], ['ischios', 'fessiers'], ['epaules'], ['abdos']];
   const need0 = groups.map(g => [g, g.reduce((a, k) => a + (Z[k] || 0), 0) / g.length]).sort((a, b) => a[1] - b[1]), need = need0.slice(A % need0.length).concat(need0.slice(0, A % need0.length));
-  const nEx = T <= 20 ? 3 : T <= 40 ? 5 : 7, used = new Set(), items = [];
+  const nEx = T <= 20 ? 3 : T <= 40 ? 5 : 7, used = new Set(), items = [], cool = id => !hot.some(x => ((jbFiche(id) || { z: {} }).z[x.z] || 0) >= 2);
   const cand = k => ESSENTIELS.concat(LIB.filter(m => !m.ext).map(m => m.id)).map(mvById).filter(m => m && m.cat === 'force' && !m.reh && m.s !== 'mobilite' && (m.pk || []).includes(k) && matOk(m) && !used.has(m.id) && !(typeof mvZones === 'function' && mvZones(m.id).some(z => activePain().includes(z))) && !(S.health && S.health.done && mvRisk(m.id)));
-  for (const [g] of need.concat(need)) { if (items.length >= nEx) break; const pk = L => L.length ? L[(A * 2 + (A ? items.length : 0)) % Math.min(L.length, 6)] : null, m = pk(cand(g[0])) || pk(cand(g[1] || g[0])); if (!m) continue; used.add(m.id); items.push(m.id); }
+  for (const [g] of need.concat(need)) { if (items.length >= nEx) break; const pk = L0 => { const L = L0.filter(m => cool(m.id)); return L.length ? L[(A * 2 + (A ? items.length : 0)) % Math.min(L.length, 6)] : null; }, m = pk(cand(g[0])) || pk(cand(g[1] || g[0])); if (!m) continue; used.add(m.id); items.push(m.id); }
   // gros exercices d’abord
   items.sort((a, b) => isPoly(mvById(b)) - isPoly(mvById(a)));
-  out.s = { sport: 'muscu', nom: `Séance du jour · ${T} min`, items: items.map(id => { const it = newItem0(id); if (T <= 20) it.sets = it.sets.slice(0, 2); if (R.score < 60) it.sets = it.sets.slice(0, Math.max(2, it.sets.length - 1)); return it; }) };
+  const legs = items.some(id => ['quadris', 'fessiers', 'ischios'].some(k => (mvById(id).pk || [])[0] === k));
+  out.s = { sport: 'muscu', nom: `Séance du jour${hot.length && !legs ? ' · haut du corps' : ''} · ${T} min`, items: items.map(id => { const it = newItem0(id); if (T <= 20) it.sets = it.sets.slice(0, 2); if (R.score < 60) it.sets = it.sets.slice(0, Math.max(2, it.sets.length - 1)); return it; }) };
   if (A) out.why.push(`Proposition n° ${A + 1}${nx ? ` (hors programme « ${nx.p.nom} »)` : ''} : autres exercices, accent sur ${need.slice(0, 3).map(([g]) => ZN[g[0]]).join(', ')}.`);
   else out.why.push(`Muscles les moins travaillés cette semaine : ${need.slice(0, 3).map(([g]) => ZN[g[0]]).join(', ')}.`);
   out.why.push(`Objectif ${O.n} · ${T} min · matériel : ${(P.mat || ['aucun']).join(', ').replace('aucun', 'sans matériel').replace('halteres', 'haltères').replace(/\bkb\b/, 'kettlebell').replace('barre', 'barre de traction')}.`);
+  if (hot.length) out.why.push(`${hotTxt} : j’ai écarté les exercices qui les chargent.`);
   if (R.score < 60) out.why.push(`Forme ${R.score}/100 : une série de moins par exercice.`);
   return out;
 }
+// zones articulaires à ménager aujourd'hui (budget presque plein, dépassé, ou douleur signalée)
+function dayHot() { return typeof jbOn === 'function' && jbOn() ? JB_Z.map(z => jbState(z)).filter(x => ['presque', 'depasse', 'douleur'].includes(x.k)) : []; }
 function dayPlanSheet(min, alt) {
-  if (alt === undefined && !min) DAY.alt = 0; if (alt) DAY.alt = (DAY.alt || 0) + 1; if (min) DAY.min = min; const D = dayPlan(), s = D.s;
+  if (alt === undefined && !min) DAY.alt = 0; if (alt) DAY.alt = (DAY.alt || 0) + 1; if (min) DAY.min = min; else if (!DAY.set && +(S.profile || {}).min) DAY.min = [15, 30, 45, 60].reduce((a, b) => Math.abs(b - S.profile.min) < Math.abs(a - S.profile.min) ? b : a); if (min) DAY.set = 1; const D = dayPlan(), s = D.s;
   window.__day = D;
-  sheet(`<h2>⚡ Séance du jour</h2><p class="mu small">Combien de temps as-tu ?</p><div class="seg" style="margin:8px 0 12px">${[20, 40, 60].map(m => `<button class="${DAY.min === m ? 'on' : ''}" onclick="dayPlanSheet(${m})">${m} min</button>`).join('')}</div>
+  sheet(`<h2>⚡ Séance du jour</h2><p class="mu small">Combien de temps as-tu ?</p><div class="seg" style="margin:8px 0 12px">${[15, 30, 45, 60].map(m => `<button class="${DAY.min === m ? 'on' : ''}" onclick="dayPlanSheet(${m})">${m} min</button>`).join('')}</div>
     <div class="card"><b>${SPORTS[s.sport].ic} ${esc(s.nom)}</b><div class="mu small" style="margin-top:6px;line-height:1.5">${D.why.map(esc).join('<br>')}</div></div>
     ${(s.items || []).map(it => { const m = mvById(it.mv); return `<div class="li" style="cursor:default">${mvImg(it.mv, 'thumb') || '<span class="em">🏋️</span>'}<span class="t"><b>${esc(m ? m.n : mvName(it))}</b><small>${esc(itPlan(it))}${it.rest ? ' · repos ' + restTxt(it.rest) : ''}</small></span></div>`; }).join('')}
     <button class="btn pri w" style="margin-top:12px" onclick="dayGo()">${ic('play')}C’est parti</button>
     <button class="btn ghost w" style="margin-top:6px" onclick="dayPlanSheet(0, 1)">🔄 Proposer autre chose</button>${DAY.alt ? `<button class="btn ghost w sm" style="margin-top:6px" onclick="DAY.alt=0;dayPlanSheet(0, 0)">↩︎ Revenir à la première proposition</button>` : ''}`);
 }
 function startGrid() {
-  const A = [['⚡', 'Séance du jour', '20, 40 ou 60 min, adaptée à toi', 'dayPlanSheet()'], // la séance du programme a sa carte « En cours » juste en dessous
+  const A = [['⚡', 'Séance du jour', '15 à 60 min, adaptée à ta forme et tes articulations', 'dayPlanSheet()'], // la séance du programme a sa carte « En cours » juste en dessous
     ['🛰️', 'Sortie GPS', 'course, vélo, marche', 'gpsSheet()'], ['▶️', 'Séance libre', 'chrono, séries, repos', 'startPicker()'], ['🔥', 'WOD', WODS.length + ' classiques', "go('wods')"]];
   // liste sobre (une ligne par action) plutôt que 4 grosses tuiles
   return `<div class="list-min">${A.map(([e, n, d, a]) => `<button class="li" onclick="${a}"><span class="em">${e}</span><span class="t"><b>${n}</b><small>${d}</small></span>${ic('right')}</button>`).join('')}</div>`;
@@ -9550,16 +9566,40 @@ function bilanSheet(period = 'semaine') {
   const B = bilan(period), d = B.mins - B.pmins;
   sheet(`<h2>📊 Bilan ${period === 'mois' ? 'du mois' : 'de la semaine'}</h2><div class="seg" style="margin:6px 0 12px"><button class="${period === 'semaine' ? 'on' : ''}" onclick="bilanSheet('semaine')">7 jours</button><button class="${period === 'mois' ? 'on' : ''}" onclick="bilanSheet('mois')">30 jours</button></div>
     <div class="grid3"><div class="kpi"><div class="l">Séances</div><div class="v">${B.n}</div></div><div class="kpi"><div class="l">Temps</div><div class="v" style="font-size:18px">${hmin(B.mins)}</div><div class="mu tiny">${d >= 0 ? '▲' : '▼'} ${hmin(Math.abs(d))}</div></div><div class="kpi"><div class="l">Régularité</div><div class="v">${B.reg}<small>%</small></div><div class="mu tiny">${B.dset}/${Math.round(B.goal)} jours</div></div></div>
-    <div class="tip" style="margin-top:12px">🎯 <b>À changer ${period === 'mois' ? 'ce mois-ci' : 'cette semaine'} :</b> ${esc(B.tip)}</div>
+    <div class="tip" style="margin-top:12px">🎯 <b>${period === 'mois' ? 'À changer le mois prochain' : 'Pour la semaine prochaine'} :</b> ${esc(weekAdvice(B))}</div>
+    ${bilanExtras(B)}
     ${B.prs.length ? `<h3 class="sec">🏅 Records</h3><div class="card">${B.prs.slice(0, 6).map(x => `<div class="small">${esc(x)}</div>`).join('')}</div>` : ''}
     ${B.prog.length ? `<h3 class="sec">📈 Progrès (1RM estimé vs avant)</h3><div class="card">${B.prog.slice(0, 6).map(([n, p]) => `<div class="row" style="justify-content:space-between"><span class="small">${esc(n)}</span><b style="color:${p > 0 ? 'var(--ac2)' : p < 0 ? '#fb7185' : 'var(--mu)'}">${p > 0 ? '+' : ''}${p} %</b></div>`).join('')}</div>` : ''}
     ${B.stg.length ? `<h3 class="sec">📉 Stagnations</h3>${B.stg.slice(0, 4).map(mv => `<button class="li" onclick="stagnationSheet('${mv}')"><span class="em">📉</span><span class="t"><b>${esc(mvName({ mv }))}</b><small>Pas de progrès sur 3 séances · voir les solutions</small></span>${ic('right')}</button>`).join('')}` : ''}
     ${B.low.length ? `<h3 class="sec">💤 Peu travaillés</h3><div class="chips">${B.low.map(k => `<button class="chip" onclick="closeSheet();libFromZone('${k}')">${ZN[k]}</button>`).join('')}</div>` : ''}`);
   S.bilanSeen = today(); save();
 }
+// v17.9 bilan hebdo : articulations + mouvements filmés, et un conseil qui tient compte de tout
+function bilanVa(days) {
+  if (typeof vaHist !== 'function') return null; const d0 = new Date(); d0.setDate(d0.getDate() - days + 1); const from = ymd(d0), p0 = new Date(d0); p0.setDate(p0.getDate() - days); const pf = ymd(p0);
+  const all = Object.entries(vaHist()).flatMap(([k, L0]) => L0.map(x => ({ ...x, k }))), cur = all.filter(x => x.date >= from), prev = all.filter(x => x.date >= pf && x.date < from);
+  if (!cur.length) return null; const avg = A => A.length ? Math.round(A.reduce((a, x) => a + (+x.score || 0), 0) / A.length) : null;
+  const byK = {}; cur.forEach(x => (byK[x.k] = byK[x.k] || []).push(x)); const worst = Object.entries(byK).map(([k, A]) => [k, avg(A)]).sort((a, b) => a[1] - b[1])[0];
+  return { n: cur.length, avg: avg(cur), prev: avg(prev), worst };
+}
+function bilanJb() { return typeof jbOn === 'function' && jbOn() ? JB_Z.map(z => jbState(z)).filter(x => x.pct >= 60 || x.k === 'douleur').sort((a, b) => b.pct - a.pct) : []; }
+function weekAdvice(B) {
+  const J = bilanJb(), pain = J.find(x => x.k === 'douleur'), over = J.find(x => x.k === 'depasse' || x.k === 'presque'), V = B.days === 7 ? bilanVa(7) : null;
+  if (pain) return `Douleur signalée sur ${JB_NOM_MIN[pain.z]} : ménage-les et consulte si ça dure. Tes séances du jour éviteront cette zone automatiquement.`;
+  if (over) return `${JB_NOM[over.z]} à ${over.pct} % de ton budget : répartis l’effort, tes séances du jour proposeront des exercices qui les épargnent.`;
+  if (V && V.avg != null && V.avg < 70 && V.worst) return `Technique d’abord sur ${VA_FICHES[V.worst[0]].nom} (score moyen ${V.worst[1]}) : baisse un peu la charge et refilme une série.`;
+  const t = S.tests.at(-1); if (t && daysSince(t.date) >= 90) return 'Ton test de capacités a plus de 3 mois : refais-le pour remettre tes charges à jour.';
+  return B.tip;
+}
+function bilanExtras(B) {
+  let h = '';
+  const J = bilanJb(); if (J.length) h += `<h3 class="sec">🦴 Articulations</h3><div class="card">${J.slice(0, 4).map(x => `<div class="row" style="justify-content:space-between;margin:3px 0"><span class="small">${x.ic} ${JB_NOM[x.z]}</span><b style="color:${x.col}">${x.pct} %</b></div>`).join('')}<div class="mu tiny">Budget de la semaine glissante (repère, pas une mesure médicale).</div></div>`;
+  const V = bilanVa(B.days); if (V) h += `<h3 class="sec">📹 Mouvements filmés</h3><div class="card"><div class="small">${V.n} série${V.n > 1 ? 's' : ''} analysée${V.n > 1 ? 's' : ''} · score moyen <b>${V.avg}</b>${V.prev != null ? ` (${V.avg - V.prev >= 0 ? '+' : ''}${V.avg - V.prev} vs avant)` : ''}</div>${V.worst && V.worst[1] < 80 ? `<div class="mu small" style="margin-top:4px">À travailler : ${esc(VA_FICHES[V.worst[0]].nom)} (${V.worst[1]})</div>` : ''}</div>`;
+  return h;
+}
 function bilanBanner() {
-  const d = new Date(), mon = d.getDay() === 1, first = d.getDate() === 1; if ((!mon && !first) || S.bilanSeen === today() || S.sessions.length < 2) return '';
-  return `<div class="card" style="border-color:rgba(129,140,248,.5);cursor:pointer" onclick="bilanSheet('${first ? 'mois' : 'semaine'}')"><b>📊 Ton bilan ${first ? 'du mois' : 'de la semaine'} est prêt</b><div class="mu small">Progrès, records, régularité et une seule chose à changer.</div></div>`;
+  const d = new Date(), wk = d.getDay() === 0 || d.getDay() === 1, first = d.getDate() === 1; if ((!wk && !first) || S.bilanSeen === today() || (d.getDay() === 1 && S.bilanSeen === ymd(new Date(d - 864e5))) || S.sessions.length < 2) return '';
+  return `<div class="card" style="border-color:rgba(129,140,248,.5);cursor:pointer" onclick="bilanSheet('${first ? 'mois' : 'semaine'}')"><b>📊 Ton bilan ${first ? 'du mois' : 'de la semaine'} est prêt</b><div class="mu small">Séances, records, charges, articulations, mouvements filmés et un conseil pour la suite.</div></div>`;
 }
 function vCharges() {
   const M = liftedMvs(); if (!CH.sel) CH.sel = M.slice(0, 3);
@@ -10666,7 +10706,7 @@ function loadThumbs() { $$('img[data-ph]').forEach(async i => { i.src = await ph
 // ===================== Séance en cours (séries, charges, progression automatique, remplacements) =====================
 // (fonctions rangées par thème — voir src/ORDRE.txt)
 
-function dayGo() { const D = window.__day; if (!D) return; closeSheet(); if (D.prog) startProgSession(DAY.min <= 25 ? 1 : 0); else startLive(JSON.parse(JSON.stringify(D.s)), { skipPrep: false }); }
+function dayGo() { const D = window.__day; if (!D) return; closeSheet(); if (D.prog) { const nx = nextProgSession(); if (nx) startLive(JSON.parse(JSON.stringify(D.s)), { src: { type: 'prog', key: nx.s.key } }); } else startLive(JSON.parse(JSON.stringify(D.s)), { skipPrep: false }); }
 // ---------- 2. remplacer un exercice ----------
 function altsFor(mv, n = 3) {
   const m = mvById(mv); if (!m) return []; const pk = m.pk || [], poly = isPoly(m), inSess = L ? L.items.map(x => x.mv) : [];
@@ -10725,9 +10765,9 @@ function shortcutsSheet() {
     <div class="grid2">${L0.map(([a, n]) => `<button class="btn sm" onclick="navigator.clipboard.writeText('${u(a)}').then(()=>toast('Lien copié'))">📋 ${n.split(' ').slice(1).join(' ')}</button>`).join('')}</div>`);
 }
 function urlAction() {
-  const a = new URLSearchParams(location.search).get('a'); if (!a) return;
+  const q = new URLSearchParams(location.search), a = q.get('a'), mn = +q.get('min') || 0; if (!a) return;
   try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
-  setTimeout(() => ({ jour: () => dayPlanSheet(), chrono: () => quickTimer(90), seance: () => createSession(), bilan: () => bilanSheet(), pesee: () => mesStart() })[a]?.(), 300);
+  setTimeout(() => ({ jour: () => dayPlanSheet(mn && [15, 20, 40, 60].includes(mn) ? mn : 0), chrono: () => quickTimer(90), seance: () => createSession(), bilan: () => bilanSheet(), pesee: () => mesStart(), test: () => startTest() })[a]?.(), 300);
 }
 // ---------- 7. pouls de la montre sur une séance ----------
 function hrKcal(hr, min) { // formule de Keytel (2005), kcal pour une durée en minutes
@@ -11518,6 +11558,7 @@ function serverSection() {
     <p class="mu tiny" style="margin:8px 0 0">Rien n’est envoyé tant que tu n’actives pas les notifications ou la sauvegarde en ligne. Champ vide = aucun serveur. <a onclick="privacySheet()">Tes données ›</a></p></div>
     ${on ? `<h3 class="sec">Notifications</h3><div class="card"><div class="small">Rappels de séance (selon tes jours de rappel) et pesée du mois (le ${mesDay()} à 7 h 30) : <b>${ps}</b></div>
       <div class="grid2" style="margin-top:10px">${S.pushOn ? `<button class="btn" onclick="srv('/test/'+S.pushId,{method:'POST'}).then(()=>toast('Notification envoyée')).catch(e=>toast(e.message))">Tester</button><button class="btn dan" onclick="pushOff()">Désactiver</button>` : `<button class="btn pri" style="grid-column:1/-1" onclick="pushOn()">🔔 Activer les notifications</button>`}</div>
+      ${S.pushOn ? `<div class="mu small" style="margin-top:12px"><b>Rappels intelligents</b></div>${[['ni', '⏱️ Après 3 jours sans séance', 'propose une séance express de 15 min'], ['wb', '📊 Bilan de la semaine', 'le dimanche à 19 h'], ['td', '📋 Test de capacités à refaire', '3 mois après ton dernier test']].map(([k, a, b]) => `<label class="row tgl" style="margin-top:6px"><span style="flex:1">${a} <small class="mu">${b}</small></span><input type="checkbox" ${(S.smartRem || {})[k] !== false ? 'checked' : ''} onchange="S.smartRem=S.smartRem||{};S.smartRem.${k}=this.checked;save()"></label>`).join('')}<div class="mu tiny" style="margin-top:4px">Le serveur ne reçoit que des dates (dernière séance, prochain test), jamais le contenu de tes séances.</div>` : ''}
       ${IOS && !STANDALONE() ? '<p class="mu tiny" style="margin:8px 0 0">Sur iPhone : ouvre l’appli depuis son icône sur l’écran d’accueil pour pouvoir activer les notifications.</p>' : ''}</div>
     <h3 class="sec">Sauvegarde en ligne chiffrée</h3><div class="card">${S.syncCode ? `<div class="small">Code : <b style="font-family:ui-monospace,monospace">${esc(S.syncCode)}</b><br><span class="mu">Dernier envoi : ${S.syncAt ? new Date(S.syncAt).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'} · automatique après chaque séance<br>Inclus : séances, programmes, tests, pesées, réglages${SYNC.allTrk ? ` et ${SYNC.nTrk < SYNC.allTrk ? SYNC.nTrk + ' / ' + SYNC.allTrk : SYNC.allTrk} tracés GPS` : ' et tracés GPS'} · photos : uniquement dans la sauvegarde fichier</span></div>
       <div class="grid2" style="margin-top:10px"><button class="btn" onclick="syncUp(true)">☁️ Envoyer maintenant</button><button class="btn" onclick="syncDown()">⬇️ Récupérer</button></div>

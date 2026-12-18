@@ -67,4 +67,11 @@ await t('amis : recherche volontaire, demande, acceptation, fil réservé aux am
   assert.equal((await j('/me', { ...A }, 'DELETE')).s, 200); assert.ok(![...env.DB.m.keys()].some(k => k.startsWith('a:' + A.uid) || k.includes(':' + A.uid) && k.startsWith('fd:')), 'effacement complet');
   assert.equal((await j('/fr/list', B)).o.fr.length, 0, 'l’ami supprimé disparaît de la liste');
 });
+await t('rappels intelligents : seulement des dates, données invalides ignorées', async () => {
+  const id = 'r'.repeat(32), r = await call('/sub', { b: { id, sub: { endpoint: 'https://web.push.apple.com/abc' }, plan: { tz: 'Europe/Paris', sd: [0, 2], st: '18:00', ls: '2026-12-10', td: '2027-03-01', wb: true, ni: true, nom: 'Dupont', prog: 'secret' } } });
+  assert.equal(r.status, 200, await r.clone().text()); const md = env.DB.m.get('sub:' + id).md;
+  assert.equal(md.ls, '2026-12-10'); assert.equal(md.td, '2027-03-01'); assert.equal(md.wb, true); assert.equal(md.ni, true); assert.ok(!('nom' in md) && !('prog' in md), 'rien d’autre que des dates et des réglages');
+  await call('/sub', { b: { id, sub: { endpoint: 'https://web.push.apple.com/abc' }, plan: { ls: '<script>', td: 'demain', ni: 0 } } }); const m2 = env.DB.m.get('sub:' + id).md;
+  assert.equal(m2.ls, null); assert.equal(m2.td, null); assert.equal(m2.ni, false);
+});
 console.log(`\n${ok} tests serveur réussis`);

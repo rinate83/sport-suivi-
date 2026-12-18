@@ -44,7 +44,9 @@ function coachLine(pid) {
 function pushPlan() {
   const P = S.profile, R = S.remind, p = S.prog && PROGRAMS.find(x => x.id === S.prog.id);
   let st = null; if (R && R.days && R.days.length) { const m = (+R.time.split(':')[0]) * 60 + (+R.time.split(':')[1] || 0) - (+R.alert || 0); st = `${pad(Math.floor(((m + 1440) % 1440) / 60))}:${pad((m + 1440) % 60)}`; }
-  return { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, md: S.mesOff ? 0 : mesDay(), mt: '07:30', sd: R && R.days ? R.days : null, st }; // rien de personnel : ni nom, ni programme, ni santé
+  // v17.9 rappels intelligents : seulement des dates (dernière séance, test à refaire), jamais le contenu des séances
+  const SR = S.smartRem || {}, ls = (S.sessions || []).reduce((a, x) => x.date > a ? x.date : a, ''), lt = (S.tests || []).at(-1), td = lt && lt.date ? ymd(new Date(Date.parse(lt.date) + 90 * 864e5)) : null;
+  return { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, md: S.mesOff ? 0 : mesDay(), mt: '07:30', sd: R && R.days ? R.days : null, st, ls: SR.ni === false ? null : ls || null, ni: SR.ni !== false, td: SR.td === false ? null : td, wb: SR.wb !== false }; // rien de personnel : ni nom, ni programme, ni santé
 }
 async function pushOn() {
   if (!SRV()) return toast('Indique d’abord l’adresse du serveur');

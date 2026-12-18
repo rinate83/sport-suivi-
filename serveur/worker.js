@@ -7,7 +7,8 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '3.2';
+const VERSION = '3.3';
+const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,X-Stamp,X-Dev,X-Uid,X-Key,X-Member', 'Access-Control-Expose-Headers': 'X-Stamp,X-Dev,X-Read' };
@@ -62,7 +63,7 @@ async function push(env, id, endpoint, msg, v, cache) {
 function local(tz, d = new Date()) {
   try {
     const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]));
-    return { day: +p.day, min: +p.hour * 60 + +p.minute, wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday) };
+    return { day: +p.day, min: +p.hour * 60 + +p.minute, wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday), ymd: `${p.year}-${p.month}-${p.day}` };
   } catch (e) { return local('Europe/Paris', d); }
 }
 const hm = s => { const [h, m] = String(s || '').split(':').map(Number); return h * 60 + (m || 0); };
@@ -76,9 +77,15 @@ async function tick(env) {
     for (const k of L.keys) {
       const m = k.metadata || {}, id = k.name.slice(4), now = local(m.tz), out = [];
       if (m.md && now.day === m.md && inWin(now.min, hm(m.mt || '07:30'))) out.push(['⚖️ Pesée et mensurations du mois', 'À jeun, avant le petit-déjeuner : 2 minutes pour suivre votre évolution.', './?a=pesee']);
-      if (m.sd && m.sd.includes(now.wd) && inWin(now.min, hm(m.st))) out.push(['💪 Séance du jour', 'C’est l’heure de votre séance Bogatyr.', './?a=jour']);
+      const seance = m.sd && m.sd.includes(now.wd) && inWin(now.min, hm(m.st));
+      if (seance) out.push(['💪 Séance du jour', 'Ta séance Bogatyr t’attend : elle est déjà adaptée à ta forme et à tes articulations.', './?a=jour']);
+      // v3.3 rappels intelligents (seulement des dates, jamais le contenu des séances)
+      const ddiff = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5), nudge = { ...m };
+      if (m.ni && m.ls && !seance && ddiff(now.ymd, m.ls) >= 3 && (!m.nl || ddiff(now.ymd, m.nl) >= 3) && inWin(now.min, hm(m.st || '18:00'))) { out.push([`⏱️ ${ddiff(now.ymd, m.ls)} jours sans séance`, 'Une séance express de 15 minutes ? Ça suffit pour garder le rythme.', './?a=jour&min=15']); nudge.nl = now.ymd; }
+      if (m.td && m.td === now.ymd && inWin(now.min, hm('18:00'))) out.push(['📋 Ton test de capacités a 3 mois', 'Refais-le pour ajuster tes charges et tes programmes à tes progrès.', './?a=test']);
+      if (m.wb && now.wd === 6 && inWin(now.min, hm('19:00'))) out.push(['📊 Ton bilan de la semaine est prêt', 'Séances, records, articulations et un conseil pour la semaine qui vient.', './?a=bilan']);
       if (!out.length) continue;
-      try { await push(env, id, m.e, { title: out.map(o => o[0]).join(' · '), body: out.map(o => o[1]).join('\n'), url: out[0][2] }, v, cache); sent++; } catch (e) {}
+      try { await push(env, id, m.e, { title: out.map(o => o[0]).join(' · '), body: out.map(o => o[1]).join('\n'), url: out[0][2] }, v, cache); sent++; if (nudge.nl !== m.nl) await env.DB.put(k.name, '1', { ...KEEP, metadata: nudge }); } catch (e) {}
     }
   } while (cursor);
   return sent;
@@ -404,7 +411,9 @@ export default {
         if (limited(req, 'sub', 10)) return json({ ok: false, err: 'trop de demandes' }, 429);
         const o = await req.json(); if (!ID.test(o.id || '') || !pushUrlOk((o.sub || {}).endpoint || '')) return json({ ok: false, err: 'données invalides' }, 400);
         const p = o.plan || {}, meta = { e: o.sub.endpoint, tz: /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(p.tz || '') ? p.tz : 'Europe/Paris', md: p.md ? Math.min(28, Math.max(1, Math.round(+p.md) || 1)) : 0, mt: HM.test(p.mt || '') ? p.mt : '07:30',
-          sd: Array.isArray(p.sd) ? [...new Set(p.sd.map(Number).filter(x => Number.isInteger(x) && x >= 0 && x <= 6))] : null, st: HM.test(p.st || '') ? p.st : null };
+          sd: Array.isArray(p.sd) ? [...new Set(p.sd.map(Number).filter(x => Number.isInteger(x) && x >= 0 && x <= 6))] : null, st: HM.test(p.st || '') ? p.st : null,
+          ls: YMD.test(p.ls || '') ? p.ls : null, td: YMD.test(p.td || '') ? p.td : null, wb: !!p.wb, ni: !!p.ni };
+        const old = await env.DB.getWithMetadata('sub:' + o.id); if (old && old.metadata && old.metadata.nl) meta.nl = old.metadata.nl;
         if (JSON.stringify(meta).length > 1000) return json({ ok: false, err: 'adresse de notification trop longue' }, 400);
         await env.DB.put('sub:' + o.id, '1', { ...KEEP, metadata: meta }); return json({ ok: true });
       }
@@ -412,7 +421,7 @@ export default {
       if (a === 'test' && req.method === 'POST' && ID.test(b || '')) {
         if (limited(req, 'test', 3)) return json({ ok: false, err: 'patientez une minute' }, 429);
         const k = await env.DB.getWithMetadata('sub:' + b); if (!k.metadata) return json({ ok: false, err: 'pas abonné' }, 404);
-        const st = await push(env, b, k.metadata.e, { title: '✅ Notifications Bogatyr actives', body: 'Vous recevrez vos rappels de séance et de pesée.', url: './' }, await vapid(env), {});
+        const st = await push(env, b, k.metadata.e, { title: '✅ Notifications Bogatyr actives', body: 'Tu recevras tes rappels de séance, de pesée et de bilan.', url: './' }, await vapid(env), {});
         return json({ ok: st < 300, status: st });
       }
       if (a === 'msg' && ID.test(b || '')) return json((await env.DB.get('msg:' + b, 'json')) || { title: 'Bogatyr', body: 'Ouvrez l’appli', url: './' });

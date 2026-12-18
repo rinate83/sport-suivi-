@@ -1,7 +1,7 @@
 // ===================== Séance en cours (séries, charges, progression automatique, remplacements) =====================
 // (fonctions rangées par thème — voir src/ORDRE.txt)
 
-function dayGo() { const D = window.__day; if (!D) return; closeSheet(); if (D.prog) startProgSession(DAY.min <= 25 ? 1 : 0); else startLive(JSON.parse(JSON.stringify(D.s)), { skipPrep: false }); }
+function dayGo() { const D = window.__day; if (!D) return; closeSheet(); if (D.prog) { const nx = nextProgSession(); if (nx) startLive(JSON.parse(JSON.stringify(D.s)), { src: { type: 'prog', key: nx.s.key } }); } else startLive(JSON.parse(JSON.stringify(D.s)), { skipPrep: false }); }
 // ---------- 2. remplacer un exercice ----------
 function altsFor(mv, n = 3) {
   const m = mvById(mv); if (!m) return []; const pk = m.pk || [], poly = isPoly(m), inSess = L ? L.items.map(x => x.mv) : [];
@@ -60,9 +60,9 @@ function shortcutsSheet() {
     <div class="grid2">${L0.map(([a, n]) => `<button class="btn sm" onclick="navigator.clipboard.writeText('${u(a)}').then(()=>toast('Lien copié'))">📋 ${n.split(' ').slice(1).join(' ')}</button>`).join('')}</div>`);
 }
 function urlAction() {
-  const a = new URLSearchParams(location.search).get('a'); if (!a) return;
+  const q = new URLSearchParams(location.search), a = q.get('a'), mn = +q.get('min') || 0; if (!a) return;
   try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
-  setTimeout(() => ({ jour: () => dayPlanSheet(), chrono: () => quickTimer(90), seance: () => createSession(), bilan: () => bilanSheet(), pesee: () => mesStart() })[a]?.(), 300);
+  setTimeout(() => ({ jour: () => dayPlanSheet(mn && [15, 20, 40, 60].includes(mn) ? mn : 0), chrono: () => quickTimer(90), seance: () => createSession(), bilan: () => bilanSheet(), pesee: () => mesStart(), test: () => startTest() })[a]?.(), 300);
 }
 // ---------- 7. pouls de la montre sur une séance ----------
 function hrKcal(hr, min) { // formule de Keytel (2005), kcal pour une durée en minutes

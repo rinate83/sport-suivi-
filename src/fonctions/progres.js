@@ -21,16 +21,40 @@ function bilanSheet(period = 'semaine') {
   const B = bilan(period), d = B.mins - B.pmins;
   sheet(`<h2>📊 Bilan ${period === 'mois' ? 'du mois' : 'de la semaine'}</h2><div class="seg" style="margin:6px 0 12px"><button class="${period === 'semaine' ? 'on' : ''}" onclick="bilanSheet('semaine')">7 jours</button><button class="${period === 'mois' ? 'on' : ''}" onclick="bilanSheet('mois')">30 jours</button></div>
     <div class="grid3"><div class="kpi"><div class="l">Séances</div><div class="v">${B.n}</div></div><div class="kpi"><div class="l">Temps</div><div class="v" style="font-size:18px">${hmin(B.mins)}</div><div class="mu tiny">${d >= 0 ? '▲' : '▼'} ${hmin(Math.abs(d))}</div></div><div class="kpi"><div class="l">Régularité</div><div class="v">${B.reg}<small>%</small></div><div class="mu tiny">${B.dset}/${Math.round(B.goal)} jours</div></div></div>
-    <div class="tip" style="margin-top:12px">🎯 <b>À changer ${period === 'mois' ? 'ce mois-ci' : 'cette semaine'} :</b> ${esc(B.tip)}</div>
+    <div class="tip" style="margin-top:12px">🎯 <b>${period === 'mois' ? 'À changer le mois prochain' : 'Pour la semaine prochaine'} :</b> ${esc(weekAdvice(B))}</div>
+    ${bilanExtras(B)}
     ${B.prs.length ? `<h3 class="sec">🏅 Records</h3><div class="card">${B.prs.slice(0, 6).map(x => `<div class="small">${esc(x)}</div>`).join('')}</div>` : ''}
     ${B.prog.length ? `<h3 class="sec">📈 Progrès (1RM estimé vs avant)</h3><div class="card">${B.prog.slice(0, 6).map(([n, p]) => `<div class="row" style="justify-content:space-between"><span class="small">${esc(n)}</span><b style="color:${p > 0 ? 'var(--ac2)' : p < 0 ? '#fb7185' : 'var(--mu)'}">${p > 0 ? '+' : ''}${p} %</b></div>`).join('')}</div>` : ''}
     ${B.stg.length ? `<h3 class="sec">📉 Stagnations</h3>${B.stg.slice(0, 4).map(mv => `<button class="li" onclick="stagnationSheet('${mv}')"><span class="em">📉</span><span class="t"><b>${esc(mvName({ mv }))}</b><small>Pas de progrès sur 3 séances · voir les solutions</small></span>${ic('right')}</button>`).join('')}` : ''}
     ${B.low.length ? `<h3 class="sec">💤 Peu travaillés</h3><div class="chips">${B.low.map(k => `<button class="chip" onclick="closeSheet();libFromZone('${k}')">${ZN[k]}</button>`).join('')}</div>` : ''}`);
   S.bilanSeen = today(); save();
 }
+// v17.9 bilan hebdo : articulations + mouvements filmés, et un conseil qui tient compte de tout
+function bilanVa(days) {
+  if (typeof vaHist !== 'function') return null; const d0 = new Date(); d0.setDate(d0.getDate() - days + 1); const from = ymd(d0), p0 = new Date(d0); p0.setDate(p0.getDate() - days); const pf = ymd(p0);
+  const all = Object.entries(vaHist()).flatMap(([k, L0]) => L0.map(x => ({ ...x, k }))), cur = all.filter(x => x.date >= from), prev = all.filter(x => x.date >= pf && x.date < from);
+  if (!cur.length) return null; const avg = A => A.length ? Math.round(A.reduce((a, x) => a + (+x.score || 0), 0) / A.length) : null;
+  const byK = {}; cur.forEach(x => (byK[x.k] = byK[x.k] || []).push(x)); const worst = Object.entries(byK).map(([k, A]) => [k, avg(A)]).sort((a, b) => a[1] - b[1])[0];
+  return { n: cur.length, avg: avg(cur), prev: avg(prev), worst };
+}
+function bilanJb() { return typeof jbOn === 'function' && jbOn() ? JB_Z.map(z => jbState(z)).filter(x => x.pct >= 60 || x.k === 'douleur').sort((a, b) => b.pct - a.pct) : []; }
+function weekAdvice(B) {
+  const J = bilanJb(), pain = J.find(x => x.k === 'douleur'), over = J.find(x => x.k === 'depasse' || x.k === 'presque'), V = B.days === 7 ? bilanVa(7) : null;
+  if (pain) return `Douleur signalée sur ${JB_NOM_MIN[pain.z]} : ménage-les et consulte si ça dure. Tes séances du jour éviteront cette zone automatiquement.`;
+  if (over) return `${JB_NOM[over.z]} à ${over.pct} % de ton budget : répartis l’effort, tes séances du jour proposeront des exercices qui les épargnent.`;
+  if (V && V.avg != null && V.avg < 70 && V.worst) return `Technique d’abord sur ${VA_FICHES[V.worst[0]].nom} (score moyen ${V.worst[1]}) : baisse un peu la charge et refilme une série.`;
+  const t = S.tests.at(-1); if (t && daysSince(t.date) >= 90) return 'Ton test de capacités a plus de 3 mois : refais-le pour remettre tes charges à jour.';
+  return B.tip;
+}
+function bilanExtras(B) {
+  let h = '';
+  const J = bilanJb(); if (J.length) h += `<h3 class="sec">🦴 Articulations</h3><div class="card">${J.slice(0, 4).map(x => `<div class="row" style="justify-content:space-between;margin:3px 0"><span class="small">${x.ic} ${JB_NOM[x.z]}</span><b style="color:${x.col}">${x.pct} %</b></div>`).join('')}<div class="mu tiny">Budget de la semaine glissante (repère, pas une mesure médicale).</div></div>`;
+  const V = bilanVa(B.days); if (V) h += `<h3 class="sec">📹 Mouvements filmés</h3><div class="card"><div class="small">${V.n} série${V.n > 1 ? 's' : ''} analysée${V.n > 1 ? 's' : ''} · score moyen <b>${V.avg}</b>${V.prev != null ? ` (${V.avg - V.prev >= 0 ? '+' : ''}${V.avg - V.prev} vs avant)` : ''}</div>${V.worst && V.worst[1] < 80 ? `<div class="mu small" style="margin-top:4px">À travailler : ${esc(VA_FICHES[V.worst[0]].nom)} (${V.worst[1]})</div>` : ''}</div>`;
+  return h;
+}
 function bilanBanner() {
-  const d = new Date(), mon = d.getDay() === 1, first = d.getDate() === 1; if ((!mon && !first) || S.bilanSeen === today() || S.sessions.length < 2) return '';
-  return `<div class="card" style="border-color:rgba(129,140,248,.5);cursor:pointer" onclick="bilanSheet('${first ? 'mois' : 'semaine'}')"><b>📊 Ton bilan ${first ? 'du mois' : 'de la semaine'} est prêt</b><div class="mu small">Progrès, records, régularité et une seule chose à changer.</div></div>`;
+  const d = new Date(), wk = d.getDay() === 0 || d.getDay() === 1, first = d.getDate() === 1; if ((!wk && !first) || S.bilanSeen === today() || (d.getDay() === 1 && S.bilanSeen === ymd(new Date(d - 864e5))) || S.sessions.length < 2) return '';
+  return `<div class="card" style="border-color:rgba(129,140,248,.5);cursor:pointer" onclick="bilanSheet('${first ? 'mois' : 'semaine'}')"><b>📊 Ton bilan ${first ? 'du mois' : 'de la semaine'} est prêt</b><div class="mu small">Séances, records, charges, articulations, mouvements filmés et un conseil pour la suite.</div></div>`;
 }
 function vCharges() {
   const M = liftedMvs(); if (!CH.sel) CH.sel = M.slice(0, 3);
