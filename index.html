@@ -2718,8 +2718,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '18.6', APP_DATE = '2026-12-18';
+const APP_VERSION = '18.7', APP_DATE = '2026-12-18';
 const CHANGELOG = [
+  ['18.7', '19/12/2026', 'Record pendant la séance : l’annonce « Nouveau record » ne revient plus à chaque série à la même charge. Elle ne s’affiche qu’une fois par exercice ; si tu fais encore mieux sur une série suivante, un simple message « Record encore amélioré » s’affiche, et seul le meilleur est compté.'],
   ['18.6', '19/12/2026', 'Audit complet du code (3 auditeurs) : 40 corrections. Sécurité : connexion Strava liée à ton téléphone (ou code à recopier), page de retour Strava protégée, données reçues d’un client ou d’un coach vérifiées, effacement des données qui ne s’annonce plus réussi hors ligne, espace coach effacé avec le profil, statistiques publiques sans Strava, fil réellement masqué quand tu coupes le partage, réponses du serveur jamais gardées en cache. Bugs : onglet S’entraîner qui plantait après une restauration, test de capacités bloqué si tous les tests sont sautés, records qui disparaissaient après coup, RIR et repos par série perdus à l’enregistrement, préparation sportive allégée deux fois, analyse vidéo « série suivante » qui ne détectait plus rien, GPS bloqué après reprise d’une sortie, import Strava en double, une seule FC max et une seule VMA partout, compte à rebours décalé au changement d’heure, et d’autres plus petits.'],
   ['18.5', '19/12/2026', 'Ergonomie revue avec les lois de l’UX. Fin de séance : tes victoires d’abord (records, kg soulevés ou progrès par rapport à la dernière fois, ce qu’il reste pour boucler la semaine), puis le ressenti ; le reste est replié et le bouton Enregistrer reste toujours sous le pouce. Pendant la séance : une barre qui avance à chaque série et « Plus que 3 séries ! » quand la fin approche. Avant la séance : un seul gros bouton « C’est parti », les repos repliés (déjà réglés). Programme : on ne signale la semaine réécrite que si elle change, et « Arrêter le programme » n’est plus un gros bouton.'],
   ['18.4', '18/12/2026', '⭐ Premium (offert pendant la bêta). 1) Ton programme se réécrit chaque semaine selon ce que tu as vraiment fait : semaine allégée si la fatigue s’accumule, renforcée si tout passe, reprise après des séances manquées, et passage à la semaine en cours sans rattrapage. 2) Projections : date prévue pour atteindre ta charge visée, exercices bloqués avec 3 solutions appliquées en un clic. 3) Objectifs datés : concours (pompiers, gardien de la paix, autre), course, record ou compétition, avec plan à rebours, tests blancs et écart restant. 4) Saison sportive : tes matchs organisent le planning (veille légère, lendemain récup, pas de jambes lourdes à J-2). 5) Retour de blessure : contrôle de passage entre les phases et rapport PDF pour ton kiné.'],
@@ -12069,7 +12070,13 @@ function setDoneFx(i, j) {
   if (z.kg && z.reps) {
     const v = e1rm(+z.kg, +z.reps); let best = 0;
     S.sessions.forEach(s => (s.items || []).forEach(x => { if (x.mv === it.mv) x.sets.forEach(q => { if (q.done && q.kg && q.reps) best = Math.max(best, e1rm(+q.kg, +q.reps)); }); }));
-    if (best && v > best + 0.01 && v <= best * 1.6 + 20 && !z.pr) { z.pr = true; confetti(70); toast(`🏅 Nouveau record sur ${mvName(it)} ! 1RM ≈ ${Math.round(v)} kg`, 3500); bogSplash('NOUVEAU RECORD', `${mvName(it)} · ${z.kg} kg × ${z.reps}`, 1800); haptic([30, 40, 30]); }
+    // v18.7 : les séries déjà validées de CETTE séance comptent aussi (sinon chaque série à la même charge refaisait « nouveau record »)
+    let cur = 0, celebrated = false; L.items.forEach(x => { if (x.mv === it.mv) x.sets.forEach(q => { if (q !== z && q.done && q.kg && q.reps) { cur = Math.max(cur, e1rm(+q.kg, +q.reps)); if (q.pr) celebrated = true; } }); });
+    if (best && v > Math.max(best, cur) + 0.01 && v <= best * 1.6 + 20 && !z.pr) {
+      z.pr = true; L.items.forEach(x => { if (x.mv === it.mv) x.sets.forEach(q => { if (q !== z) q.pr = false; }); }); // un seul record par exercice et par séance : le meilleur
+      if (celebrated) toast(`🏅 Record encore amélioré : 1RM ≈ ${Math.round(v)} kg`, 2500);
+      else { confetti(70); toast(`🏅 Nouveau record sur ${mvName(it)} ! 1RM ≈ ${Math.round(v)} kg`, 3500); bogSplash('NOUVEAU RECORD', `${mvName(it)} · ${z.kg} kg × ${z.reps}`, 1800); haptic([30, 40, 30]); }
+    }
   }
   // fait défiler jusqu'à la prochaine série à faire
   setTimeout(() => { const nx = $('#live .set:not(.done) .ok'); if (nx) nx.closest('.set').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 350);

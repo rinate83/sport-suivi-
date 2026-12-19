@@ -776,7 +776,13 @@ function setDoneFx(i, j) {
   if (z.kg && z.reps) {
     const v = e1rm(+z.kg, +z.reps); let best = 0;
     S.sessions.forEach(s => (s.items || []).forEach(x => { if (x.mv === it.mv) x.sets.forEach(q => { if (q.done && q.kg && q.reps) best = Math.max(best, e1rm(+q.kg, +q.reps)); }); }));
-    if (best && v > best + 0.01 && v <= best * 1.6 + 20 && !z.pr) { z.pr = true; confetti(70); toast(`🏅 Nouveau record sur ${mvName(it)} ! 1RM ≈ ${Math.round(v)} kg`, 3500); bogSplash('NOUVEAU RECORD', `${mvName(it)} · ${z.kg} kg × ${z.reps}`, 1800); haptic([30, 40, 30]); }
+    // v18.7 : les séries déjà validées de CETTE séance comptent aussi (sinon chaque série à la même charge refaisait « nouveau record »)
+    let cur = 0, celebrated = false; L.items.forEach(x => { if (x.mv === it.mv) x.sets.forEach(q => { if (q !== z && q.done && q.kg && q.reps) { cur = Math.max(cur, e1rm(+q.kg, +q.reps)); if (q.pr) celebrated = true; } }); });
+    if (best && v > Math.max(best, cur) + 0.01 && v <= best * 1.6 + 20 && !z.pr) {
+      z.pr = true; L.items.forEach(x => { if (x.mv === it.mv) x.sets.forEach(q => { if (q !== z) q.pr = false; }); }); // un seul record par exercice et par séance : le meilleur
+      if (celebrated) toast(`🏅 Record encore amélioré : 1RM ≈ ${Math.round(v)} kg`, 2500);
+      else { confetti(70); toast(`🏅 Nouveau record sur ${mvName(it)} ! 1RM ≈ ${Math.round(v)} kg`, 3500); bogSplash('NOUVEAU RECORD', `${mvName(it)} · ${z.kg} kg × ${z.reps}`, 1800); haptic([30, 40, 30]); }
+    }
   }
   // fait défiler jusqu'à la prochaine série à faire
   setTimeout(() => { const nx = $('#live .set:not(.done) .ok'); if (nx) nx.closest('.set').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 350);
