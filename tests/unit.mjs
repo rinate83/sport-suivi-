@@ -893,5 +893,14 @@ await t('v18.4 premium : semaine réécrite, projections, objectifs, saison, con
   st.prog.gates = [{ ph: 1, ok: true }]; save(); assert.equal(rehPhaseInfo().need, false);
   Object.assign(st, { sessions: sv.s, prog: sv.prog, ready: sv.ready, pain: sv.pain, event: sv.ev, season: sv.se, objectifs: sv.obj }); save();
 });
+await t('v18.6 audit : records stables, test vide, FC max unique, programme restauré', () => {
+  const st = S(), sv = { s: st.sessions, perf: st.perf, prog: st.prog }, d = n => ymd(new Date(Date.now() - n * 864e5));
+  st.sessions = [80, 85, 90].map((kg, i) => ({ id: 'A' + i, date: d(60 - i * 20), ts: Date.now() - (60 - i * 20) * 864e5, sport: 'muscu', items: [{ mv: 'squat', sets: [{ reps: 5, kg, done: true }] }] })); save();
+  assert.ok(sessStats(st.sessions[1]).prs.length > 0, 'le record du 85 kg reste un record même après le 90 kg');
+  assert.ok(testResultHTML({ scores: {} }).includes('Aucun test'));
+  st.perf = { fcmax: 195 }; save(); assert.equal(hrMax(), 195); assert.equal(perf().fcmax, 195);
+  st.prog = { id: 'id-inexistant', start: today(), done: [] }; save(); assert.doesNotThrow(() => progRaw()); assert.equal(S().prog, null);
+  st.sessions = sv.s; st.perf = sv.perf; st.prog = sv.prog; save();
+});
 console.log(`\n${ok} tests réussis`);
 

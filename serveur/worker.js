@@ -7,7 +7,7 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '3.4';
+const VERSION = '3.5';
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
@@ -107,7 +107,9 @@ const BAD_WORD = ['con', 'cons', 'pd', 'fdp', 'ntm', 'tg', 'cul', 'ass', 'kkk', 
 function pseudoBad(p) {
   const t = String(p || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/0/g, 'o').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/4|@/g, 'a').replace(/5|\$/g, 's').replace(/7/g, 't');
   const flat = t.replace(/[^a-z]/g, ''), words = t.split(/[^a-z]+/).filter(Boolean);
-  return BAD_LONG.some(w => flat.includes(w)) || words.some(w => BAD_WORD.includes(w));
+  // v3.5 : les mots ambigus (nique, viol, nazi, isis…) ne comptent qu'en mot entier : Dominique, Violette, Nazim passent
+  const AMB = ['nique', 'viol', 'nazi', 'isis', 'bite', 'pute', 'sexe', 'porn'];
+  return BAD_LONG.some(w => AMB.includes(w) ? words.some(x => x === w || x === w + 's') : flat.includes(w)) || words.some(w => BAD_WORD.includes(w));
 }
 const PSEUDO = s => String(s || '').normalize('NFC').replace(/[<>&"'`\\/{}\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
 const AVATARS = ['💪', '🏃', '🚴', '🏊', '🧘', '🥊', '🏋️', '⚡', '🔥', '🦁', '🐺', '🦅', '🐉', '🌟', '🎯', '🏔️'];
@@ -194,7 +196,7 @@ async function friends(req, env, a, b, body) {
   if (a === 'feed') {
     if (limited(req, 'feed', 30)) return json({ ok: false, err: 'trop de demandes' }, 429);
     const ids = [me, ...u.fr.slice(0, 200)], out = [];
-    await Promise.all(ids.map(async id => { const L = await env.DB.list({ prefix: 'a:' + id + ':', limit: 6 }); const x = id === me ? u : await env.DB.get('u:' + id, 'json'); if (!x) return;
+    await Promise.all(ids.map(async id => { const L = await env.DB.list({ prefix: 'a:' + id + ':', limit: 6 }); const x = id === me ? u : await env.DB.get('u:' + id, 'json'); if (!x || (id !== me && x.feed === false)) return; // partage coupé : plus rien n'est montré
       for (const kk of L.keys) out.push({ id, kk: kk.name, who: card(x, id) }); }));
     out.sort((p, q) => p.kk.split(':')[2].localeCompare(q.kk.split(':')[2]));
     const rows = (await Promise.all(out.slice(0, 40).map(async o => { const v = await env.DB.get(o.kk, 'json'); if (!v) return null; const R = v.r || {}, cnt = {}; Object.values(R).forEach(e => { cnt[e] = (cnt[e] || 0) + 1; });
@@ -244,11 +246,11 @@ async function challenges(req, env, b, body, u, me) {
     const mo = today.slice(0, 7), off = chOfficial(mo), ids = [...new Set([...u.chj, ...u.chi, ...off.map(o => o.id)])], rows = [], keep = [];
     for (const id of ids) {
       const c = await chGet(env, id); if (!c || (c.to < today && Date.parse(c.to) < Date.now() - 30 * 864e5)) continue; if (!c.off) keep.push(id);
-      const sc = await env.DB.get('cs:' + id + ':' + me, 'json'), joined = !!(sc && sc.j), mates = c.off ? [me, ...u.fr] : (c.m || []), B = await chBoard(env, c, mates.slice(0, 200));
+      const sc = await env.DB.get('cs:' + id + ':' + me, 'json'), joined = !!(sc && sc.j), mates = c.off ? [me, ...u.fr.slice(0, 49)] : (c.m || []), B = await chBoard(env, c, mates.slice(0, 50));
       const by = c.by && c.by !== me ? await env.DB.get('u:' + c.by, 'json') : null;
       rows.push(chPub(c, { joined, inv: !joined && u.chi.includes(id), t: sc ? sc.t || 0 : 0, d: sc ? sc.d || 0 : 0, rank: B.findIndex(r => r.id === me) + 1, n0: B.length, lead: B[0] ? { p: B[0].p, a: B[0].a, t: B[0].t } : null, by: c.by === me ? 'toi' : by ? by.p : '' }));
     }
-    if (keep.length !== u.chj.length + u.chi.length) { u.chj = u.chj.filter(x => keep.includes(x) || OFFID.test(x)); u.chi = u.chi.filter(x => keep.includes(x)); await put(u); }
+    if (keep.length !== u.chj.filter(x => !OFFID.test(x)).length + u.chi.length) { u.chj = u.chj.filter(x => keep.includes(x) || OFFID.test(x)); u.chi = u.chi.filter(x => keep.includes(x)); await put(u); }
     return json({ ok: true, rows });
   }
   if (b === 'new') {
@@ -284,7 +286,7 @@ async function challenges(req, env, b, body, u, me) {
   if (b === 'board') {
     if (limited(req, 'chb', 40)) return json({ ok: false, err: 'trop de demandes' }, 429);
     if (!c.off && !(c.m || []).includes(me) && !(c.i || []).includes(me)) return json({ ok: false, err: 'défi réservé aux amis invités' }, 403);
-    const rows = (await chBoard(env, c, (c.off ? [me, ...u.fr] : c.m).slice(0, 200))).map(r => ({ p: r.p, a: r.a, t: r.t, d: r.d, me: r.id === me || undefined }));
+    const rows = (await chBoard(env, c, (c.off ? [me, ...u.fr.slice(0, 99)] : c.m).slice(0, 100))).map(r => ({ p: r.p, a: r.a, t: r.t, d: r.d, me: r.id === me || undefined }));
     return json({ ok: true, c: chPub(c, { by: c.by === me ? 'toi' : '' }), rows });
   }
   return json({ ok: false, err: 'action inconnue' }, 400);
@@ -298,8 +300,9 @@ async function social(req, env, a, b, c) {
     const { uid, key } = body; if (!UID.test(uid || '') || typeof key !== 'string' || key.length < 20) return json({ ok: false, err: 'identifiant invalide' }, 400);
     let u = await env.DB.get('u:' + uid, 'json'); const th = await sha(key);
     if (u && u.th !== th) return json({ ok: false, err: 'clé incorrecte' }, 403);
+    if (u && u.mod && Date.now() - u.mod < 30 * 864e5 && PSEUDO(body.pseudo) !== u.p) body.pseudo = u.p; // pseudo modéré : verrouillé 30 jours
     const p = PSEUDO(body.pseudo); if (p.length < 2) return json({ ok: false, err: 'pseudo trop court' }, 400); if (pseudoBad(p)) return json({ ok: false, err: 'pseudo refusé : choisissez un pseudo respectueux' }, 400);
-    u = Object.assign(u || { g: [], c: [] }, { th, p, a: AVATARS.includes(body.av) ? body.av : '💪', pub: !!body.pub, st: cleanStats(body.st), t: Date.now() });
+    u = Object.assign(u || { g: [], c: [], c0: Date.now() }, { th, p, a: AVATARS.includes(body.av) ? body.av : '💪', pub: !!body.pub, st: cleanStats(body.st), t: Date.now() });
     if ('find' in body) u.find = !!body.find; if ('feed' in body) u.feed = !!body.feed;
     // v3.2 recherche : seulement les profils qui ont choisi d'être trouvables (clé d'index = pseudo normalisé)
     const fk = u.find ? 'fd:' + norm(u.p) + ':' + uid : null; if (u.fk && u.fk !== fk) await env.DB.delete(u.fk); if (fk) await env.DB.put(fk, '1', { ...KEEP, metadata: { p: u.p, a: u.a } }); u.fk = fk;
@@ -309,10 +312,11 @@ async function social(req, env, a, b, c) {
   }
   if (a === 'me' && req.method === 'DELETE') { // droit à l’effacement : profil, groupes, classement
     const u = await auth(env, body.uid, body.key); if (!u) return json({ ok: false, err: 'non autorisé' }, 403);
-    for (const g of u.g || []) { const G = await env.DB.get('g:' + g, 'json'); if (G) { G.m = G.m.filter(x => x !== body.uid); G.m.length ? await env.DB.put('g:' + g, JSON.stringify(G)) : await env.DB.delete('g:' + g); } }
+    for (const g of u.g || []) { const G = await env.DB.get('g:' + g, 'json'); if (G) { G.m = G.m.filter(x => x !== body.uid); G.m.length ? await env.DB.put('g:' + g, JSON.stringify(G), KEEP) : await env.DB.delete('g:' + g); } }
     for (const f of u.fr || []) await frUnlink(env, f, body.uid); for (const r of [...(u.rq || []), ...(u.sq || [])]) await frUnlink(env, r, body.uid);
     if (u.fk) await env.DB.delete(u.fk); const A = await env.DB.list({ prefix: 'a:' + body.uid + ':' }); await Promise.all(A.keys.map(k => env.DB.delete(k.name)));
     for (const id of u.chj || []) { await env.DB.delete('cs:' + id + ':' + body.uid); const C = CHID.test(id) && await env.DB.get('ch:' + id, 'json'); if (C) { C.m = (C.m || []).filter(x => x !== body.uid); C.m.length ? await env.DB.put('ch:' + id, JSON.stringify(C), chTtl(C)) : await env.DB.delete('ch:' + id); } }
+    for (const id of u.own || []) { const C = await env.DB.get('cs:' + id, 'json'); if (C && C.o === body.uid) { for (const pre of ['cd:', 'cm:']) { const K = await env.DB.list({ prefix: pre + id + ':' }); await Promise.all(K.keys.map(k => env.DB.delete(k.name))); } await env.DB.delete('cs:' + id); } } // espace coach possédé : effacé avec le profil
     await env.DB.delete('u:' + body.uid); await env.DB.delete('pub:' + body.uid); return json({ ok: true });
   }
   if (['fr', 'act', 'feed', 'react', 'ch'].includes(a)) { const r = await friends(req, env, a, b, body); if (r) return r; }
@@ -330,12 +334,13 @@ async function social(req, env, a, b, c) {
     const G = await env.DB.get('g:' + b, 'json'); if (!G) return json({ ok: false, err: 'groupe introuvable' }, 404);
     if (c === 'join') {
       if (limited(req, 'join', 10)) return json({ ok: false, err: 'trop de demandes' }, 429);
-      if (!G.m.includes(body.uid)) { if (G.m.length >= 50) return json({ ok: false, err: 'groupe complet (50)' }, 400); G.m.push(body.uid); await env.DB.put('g:' + b, JSON.stringify(G)); }
-      u.g = [...new Set([...(u.g || []), b])].slice(-10); await env.DB.put('u:' + body.uid, JSON.stringify(u), KEEP); return json({ ok: true, n: G.n });
+      if (!G.m.includes(body.uid)) { if (G.m.length >= 50) return json({ ok: false, err: 'groupe complet (50)' }, 400); G.m.push(body.uid); await env.DB.put('g:' + b, JSON.stringify(G), KEEP); }
+      if ((u.g || []).length >= 10 && !(u.g || []).includes(b)) return json({ ok: false, err: '10 groupes maximum : quitte un groupe d’abord' }, 400);
+      u.g = [...new Set([...(u.g || []), b])]; await env.DB.put('u:' + body.uid, JSON.stringify(u), KEEP); return json({ ok: true, n: G.n });
     }
     if (!G.m.includes(body.uid)) return json({ ok: false, err: 'vous ne faites pas partie de ce groupe' }, 403);
     if (c === 'leave') {
-      G.m = G.m.filter(x => x !== body.uid); G.m.length ? await env.DB.put('g:' + b, JSON.stringify(G)) : await env.DB.delete('g:' + b);
+      G.m = G.m.filter(x => x !== body.uid); G.m.length ? await env.DB.put('g:' + b, JSON.stringify(G), KEEP) : await env.DB.delete('g:' + b);
       u.g = (u.g || []).filter(x => x !== b); await env.DB.put('u:' + body.uid, JSON.stringify(u), KEEP); return json({ ok: true });
     }
     if (c === 'view') {
@@ -348,11 +353,13 @@ async function social(req, env, a, b, c) {
     if (limited(req, 'report', 10)) return json({ ok: false, err: 'trop de demandes' }, 429);
     const me = await auth(env, body.uid, body.key); if (!me) return json({ ok: false, err: 'profil requis' }, 403);
     const t = String(body.t || ''); if (!UID.test(t) || t === body.uid) return json({ ok: false, err: 'signalement invalide' }, 400);
+    if (me.c0 && Date.now() - me.c0 < 7 * 864e5) return json({ ok: true }); // profils de moins de 7 jours : signalement non compté (anti faux comptes)
     const tu = await env.DB.get('u:' + t, 'json'); if (!tu) return json({ ok: true });
     await env.DB.put(`rp:${t}:${body.uid}`, '1', { expirationTtl: 30 * 86400 });
     const L = await env.DB.list({ prefix: `rp:${t}:` });
     if (L.keys.length >= 3) {
-      tu.p = 'Sportif ' + t.slice(0, 4).toUpperCase(); tu.mod = Date.now(); await env.DB.put('u:' + t, JSON.stringify(tu), KEEP);
+      const oldP = tu.p; tu.p = 'Sportif ' + t.slice(0, 4).toUpperCase(); tu.mod = Date.now(); await env.DB.put('u:' + t, JSON.stringify(tu), KEEP);
+      try { await env.DB.delete('fd:' + norm(oldP) + ':' + t); if (tu.find) await env.DB.put('fd:' + norm(tu.p) + ':' + t, '1', KEEP); } catch (e) {}
       if (tu.pub) await env.DB.put('pub:' + t, '1', { ...KEEP, metadata: pubRow(tu, t) });
       await Promise.all(L.keys.map(k => env.DB.delete(k.name)));
     }
@@ -367,15 +374,15 @@ async function social(req, env, a, b, c) {
     if (!b && req.method === 'POST') { // créer un espace coach
       if (limited(req, 'coachc', 3)) return json({ ok: false, err: 'trop de demandes' }, 429);
       let id; do { id = rcode(8); } while (await env.DB.get('cs:' + id));
-      await env.DB.put('cs:' + id, JSON.stringify({ o: uid, n: (pseudoBad(body.name) ? '' : PSEUDO(body.name)) || u.p, m: [], t: Date.now() })); return json({ ok: true, id });
+      await env.DB.put('cs:' + id, JSON.stringify({ o: uid, n: (pseudoBad(body.name) ? '' : PSEUDO(body.name)) || u.p, m: [], t: Date.now() }), KEEP); u.own = [...(u.own || []), id].slice(-5); await env.DB.put('u:' + uid, JSON.stringify(u), KEEP); return json({ ok: true, id });
     }
     if (!CID.test(b || '')) return json({ ok: false, err: 'code coach invalide' }, 400);
     const C = await env.DB.get('cs:' + b, 'json'); if (!C) return json({ ok: false, err: 'espace coach introuvable' }, 404);
     const owner = C.o === uid, member = C.m.includes(uid), d = req.headers.get('X-Member') || body.member;
-    if (c === 'join') { if (!member) { if (C.m.length >= 200) return json({ ok: false, err: 'espace complet' }, 400); C.m.push(uid); await env.DB.put('cs:' + b, JSON.stringify(C)); } return json({ ok: true, n: C.n }); }
+    if (c === 'join') { if (!member) { if (C.m.length >= 200) return json({ ok: false, err: 'espace complet' }, 400); C.m.push(uid); await env.DB.put('cs:' + b, JSON.stringify(C), KEEP); } return json({ ok: true, n: C.n }); }
     if (c === 'leave') {
       const who = owner && d ? d : uid; if (!owner && who !== uid) return json({ ok: false }, 403);
-      C.m = C.m.filter(x => x !== who); await env.DB.put('cs:' + b, JSON.stringify(C)); await env.DB.delete(`cd:${b}:${who}`); await env.DB.delete(`cm:${b}:${who}`); return json({ ok: true });
+      C.m = C.m.filter(x => x !== who); await env.DB.put('cs:' + b, JSON.stringify(C), KEEP); await env.DB.delete(`cd:${b}:${who}`); await env.DB.delete(`cm:${b}:${who}`); return json({ ok: true });
     }
     if (c === 'del' && owner) { for (const m of C.m) { await env.DB.delete(`cd:${b}:${m}`); await env.DB.delete(`cm:${b}:${m}`); } await env.DB.delete('cs:' + b); return json({ ok: true }); } // effacement de l’espace coach et de tout ce qu’il contient
     if (c === 'list' && owner) { const L = await Promise.all(C.m.map(async id => { const r = await env.DB.getWithMetadata(`cd:${b}:${id}`, 'stream'); if (r.value) r.value.cancel && r.value.cancel(); const m = await env.DB.getWithMetadata(`cm:${b}:${id}`, 'stream'); if (m.value) m.value.cancel && m.value.cancel(); return { id, t: (r.metadata || {}).t || 0, mt: (m.metadata || {}).t || 0, mr: (m.metadata || {}).r || 0 }; })); return json({ ok: true, n: C.n, list: L }); }
@@ -388,9 +395,10 @@ async function social(req, env, a, b, c) {
     // message / programme du coach (chiffré) : le coach écrit, le client lit puis confirme la lecture
     if (c === 'msg') {
       const who = owner ? d : uid; if (!owner && !member) return json({ ok: false }, 403); if (!UID.test(who || '')) return json({ ok: false }, 400);
+      if (req.method === 'PUT' && owner && !(C.m || []).includes(who)) return json({ ok: false, err: 'pas membre de cet espace' }, 403);
       if (req.method === 'PUT' && owner) { const buf = await req.arrayBuffer(); if (buf.byteLength > 256 * 1024 || buf.byteLength < 29) return json({ ok: false, err: 'taille invalide' }, 413); await env.DB.put(`cm:${b}:${who}`, buf, { ...KEEP, metadata: { t: Date.now(), r: 0 } }); return json({ ok: true }); }
       if (req.method === 'GET') { const r = await env.DB.getWithMetadata(`cm:${b}:${who}`, 'arrayBuffer'); return r.value ? new Response(r.value, { headers: { ...CORS, ...SEC, 'Content-Type': 'application/octet-stream', 'X-Stamp': String((r.metadata || {}).t || 0), 'X-Read': String((r.metadata || {}).r || 0) } }) : json({ ok: false }, 404); }
-      if (req.method === 'POST' && !owner) { const r = await env.DB.getWithMetadata(`cm:${b}:${uid}`, 'arrayBuffer'); if (r.value) await env.DB.put(`cm:${b}:${uid}`, r.value, { metadata: { t: r.metadata.t, r: Date.now() } }); return json({ ok: true }); }
+      if (req.method === 'POST' && !owner) { const r = await env.DB.getWithMetadata(`cm:${b}:${uid}`, 'arrayBuffer'); if (r.value) await env.DB.put(`cm:${b}:${uid}`, r.value, { ...KEEP, metadata: { t: r.metadata.t, r: Date.now() } }); return json({ ok: true }); }
     }
     return json({ ok: false, err: 'non autorisé' }, 403);
   }
@@ -411,6 +419,9 @@ async function topTick(env) {
 // Les données Strava sont renvoyées uniquement au sportif qui les a autorisées (règles de l’API Strava).
 // =====================================================================
 const SKEY = /^[a-z0-9]{32,64}$/;
+const hx = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cleanReturn = r => { const u = new URL(r); return u.origin + u.pathname.replace(/[^\w\-./~]/g, ''); };
+const cookieOf = (req, n) => ((req.headers.get('Cookie') || '').split(/;\s*/).find(c => c.startsWith(n + '=')) || '').slice(n.length + 1);
 const okReturn = (r, origin) => { try { const u = new URL(r); return u.protocol === 'https:' && (u.origin === origin || /^[a-z0-9-]+\.github\.io$/.test(u.hostname)); } catch (e) { return false; } };
 const html = (t, b, s = 200) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${t}</title><body style="font-family:-apple-system,system-ui,sans-serif;background:#070b14;color:#e5e7eb;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;padding:24px"><div style="max-width:420px">${b}</div></body>`, { status: s, headers: { 'Content-Type': 'text/html;charset=utf-8', ...SEC } });
 async function stravaToken(env, h) {
@@ -428,7 +439,9 @@ async function strava(req, env, b) {
   if (b === 'init' && req.method === 'POST') { // le téléphone prépare la connexion avec sa clé (jamais dans une adresse web)
     if (limited(req, 'sinit', 10)) return json({ ok: false, err: 'trop de demandes' }, 429);
     const o = await req.json().catch(() => ({})); if (!SKEY.test(o.k || '') || !okReturn(o.r, u.origin)) return json({ ok: false, err: 'données invalides' }, 400);
-    const st = rcode(24).toLowerCase(); await env.DB.put('sn:' + st, JSON.stringify({ h: await sha(o.k), r: o.r }), { expirationTtl: 900 }); return json({ ok: true, url: `${u.origin}/api/strava/start?s=${st}` });
+    // v3.5 sécurité : le lien est lié à l'appareil qui l'a demandé (cookie), sinon un code à recopier dans l'appli est exigé
+    const st = rcode(24).toLowerCase(), nc = rcode(24); await env.DB.put('sn:' + st, JSON.stringify({ h: await sha(o.k), r: cleanReturn(o.r), nc }), { expirationTtl: 900 });
+    const res = json({ ok: true, s: st, url: `${u.origin}/api/strava/start?s=${st}` }); res.headers.append('Set-Cookie', `stv=${nc}; Max-Age=900; Path=/api/strava; HttpOnly; Secure; SameSite=Lax`); return res;
   }
   if (b === 'start') {
     const st = u.searchParams.get('s') || ''; if (!/^[a-z0-9]{24}$/.test(st) || !(await env.DB.get('sn:' + st))) return html('Strava', '<h2>Lien expiré</h2><p>Revenez dans Bogatyr et touchez à nouveau « Connecter Strava ».</p>', 400);
@@ -437,14 +450,26 @@ async function strava(req, env, b) {
   }
   if (b === 'cb') {
     const st = u.searchParams.get('state') || '', P = /^[a-z0-9]{24}$/.test(st) && await env.DB.get('sn:' + st, 'json'); if (!P) return html('Strava', '<h2>Lien expiré</h2><p>Recommencez depuis Bogatyr.</p>', 400);
-    await env.DB.delete('sn:' + st); const back = `<p><a href="${P.r}?strava=ok" style="display:inline-block;margin-top:16px;padding:14px 22px;border-radius:14px;background:#22c55e;color:#04210f;font-weight:800;text-decoration:none">Revenir dans Bogatyr</a></p>`;
+    await env.DB.delete('sn:' + st); const back = `<p><a href="${hx(P.r)}?strava=ok" style="display:inline-block;margin-top:16px;padding:14px 22px;border-radius:14px;background:#22c55e;color:#04210f;font-weight:800;text-decoration:none">Revenir dans Bogatyr</a></p>`;
     if (u.searchParams.get('error') || !u.searchParams.get('code')) return html('Strava', '<h2>Connexion annulée</h2><p>Aucune donnée n’a été partagée.</p>' + back.replace('?strava=ok', ''));
     if (!/activity:read/.test(u.searchParams.get('scope') || '')) return html('Strava', '<h2>Autorisation incomplète</h2><p>Cochez « Voir les données de vos activités » pour qu’Bogatyr puisse importer vos séances.</p>' + back.replace('?strava=ok', ''));
     const r = await fetch('https://www.strava.com/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: env.STRAVA_ID, client_secret: env.STRAVA_SECRET, code: u.searchParams.get('code'), grant_type: 'authorization_code' }) });
     if (!r.ok) return html('Strava', '<h2>Strava a refusé la connexion</h2><p>Réessayez dans quelques minutes.</p>' + back.replace('?strava=ok', ''), 502);
     const o = await r.json(), ath = o.athlete || {};
-    await env.DB.put('st:' + P.h, JSON.stringify({ at: o.access_token, rt: o.refresh_token, exp: o.expires_at, id: ath.id, n: String(ath.firstname || '').slice(0, 30), t: Date.now() }), KEEP); /* RGPD : minimisation, seul le prénom est gardé */
+    const T = { at: o.access_token, rt: o.refresh_token, exp: o.expires_at, id: ath.id, n: String(ath.firstname || '').slice(0, 30), t: Date.now() }; /* RGPD : minimisation, seul le prénom est gardé */
+    if (!P.nc || cookieOf(req, 'stv') !== P.nc) { // ouvert dans un autre navigateur que celui qui a demandé la connexion : on n'active qu'avec un code recopié dans l'appli
+      const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)); await env.DB.put('sp:' + st, JSON.stringify({ T, h: P.h, code, f: 0 }), { expirationTtl: 900 });
+      return html('Strava', `<div style="font-size:48px">🔐</div><h2>Dernière étape</h2><p>Pour terminer, retourne dans Bogatyr et saisis ce code :</p><p style="font-size:40px;font-weight:800;letter-spacing:6px;margin:10px 0">${code}</p><p style="color:#94a3b8;font-size:13px">Si tu n’as pas demandé à connecter Strava à Bogatyr, ferme cette page : rien ne sera partagé.</p>`);
+    }
+    await env.DB.put('st:' + P.h, JSON.stringify(T), KEEP);
     return html('Strava connecté', `<div style="font-size:56px">✅</div><h2>Strava est connecté</h2><p>Vos activités arriveront automatiquement dans Bogatyr.</p>${back}<p style="color:#94a3b8;font-size:13px">Si Bogatyr est installé sur l’écran d’accueil, fermez cette page et rouvrez l’appli depuis son icône.</p>`);
+  }
+  if (b === 'claim' && req.method === 'POST') {
+    if (limited(req, 'sclaim', 10)) return json({ ok: false, err: 'trop d’essais, réessaie dans une minute' }, 429);
+    const o = await req.json().catch(() => ({})); if (!SKEY.test(o.k || '') || !/^[a-z0-9]{24}$/.test(o.s || '')) return json({ ok: false, err: 'données invalides' }, 400);
+    const Pd = await env.DB.get('sp:' + o.s, 'json'); if (!Pd || Pd.h !== await sha(o.k)) return json({ ok: false, err: 'code expiré : recommence la connexion' }, 404);
+    if (String(o.code || '').trim() !== Pd.code) { Pd.f++; Pd.f >= 5 ? await env.DB.delete('sp:' + o.s) : await env.DB.put('sp:' + o.s, JSON.stringify(Pd), { expirationTtl: 900 }); return json({ ok: false, err: 'code incorrect' }, 403); }
+    await env.DB.delete('sp:' + o.s); await env.DB.put('st:' + Pd.h, JSON.stringify(Pd.T), KEEP); return json({ ok: true, n: Pd.T.n });
   }
   const o = await req.json().catch(() => ({})); if (!SKEY.test(o.k || '')) return json({ ok: false, err: 'clé invalide' }, 400);
   const h = await sha(o.k);
@@ -480,7 +505,7 @@ export default {
     if (!env.DB) return json({ ok: false, err: 'Liaison KV « DB » manquante (voir LISEZMOI)' }, 500);
     const u0 = new URL(req.url);
     // appli hébergée sur le même projet : une adresse inconnue (ex. /sport-suivi-/, ancien lien) renvoie vers l’appli au lieu d’une page 404
-    if (env.ASSETS && !/^\/(api|vapid|sub|test|msg|sync|me|grp|top|coach|strava|fr|act|feed|react)(\/|$)/.test(u0.pathname) && req.method === 'GET') return Response.redirect(u0.origin + '/' + u0.search, 302);
+    if (env.ASSETS && !/^\/(api|vapid|sub|test|msg|sync|me|grp|top|coach|strava|fr|act|feed|react|ch|health)(\/|$)/.test(u0.pathname) && req.method === 'GET') return Response.redirect(u0.origin + '/' + u0.search, 302);
     const u = new URL(req.url), [, a, b] = u.pathname.replace(/^\/api(?=\/|$)/, '').split('/'); // accepte /api/… (appli et serveur sur le même projet)
     try {
       if (!a) return json({ ok: true, app: 'Bogatyr', v: VERSION });

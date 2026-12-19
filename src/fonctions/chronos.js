@@ -29,7 +29,7 @@ function quickTimer(sec) {
 }
 function quickTimerGo(sec) { clearInterval(window.__qt); awakeOn(); let r = sec; window.__qtEnd = Date.now() + sec * 1000; beep(880, 120); window.__qt = setInterval(() => { r--; const c = $('#qtC'); if (!c) { clearInterval(window.__qt); return awakeOff(); } c.textContent = mmss(Math.max(0, r)); if (r <= 3 && r > 0) beep(660, 100); if (r <= 0) { clearInterval(window.__qt); beep(990, 500); haptic([40, 60, 40]); say('Repos terminé'); awakeOff(); } }, 1000); }
 function guideSheet() {
-  const vma = (S.tests.findLast ? S.tests.findLast(t => t.info && t.info.vma) : null) || null, V = vma ? vma.info.vma : null;
+  const V = perf().vma || null; // même VMA que la page Entraînement (test, saisie ou profil coureur)
   sheet(`<h2>🎧 Cardio guidé à la voix</h2><p class="mu small">Téléphone dans la poche : la voix annonce chaque changement (« Accélère ! », « Récupère », tours restants). L’écran reste allumé.</p>
     <button class="li" onclick="closeSheet();abdosSheet()"><span class="em">🔥</span><span class="t"><b>Abdos en 8 minutes</b><small>8 exercices × 30 reps comptés au rythme · ≈ 8 min</small></span>${ic('play')}</button>
     <button class="li" onclick="closeSheet();startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})"><span class="em">⏳</span><span class="t"><b>Rameur, vélo… : je choisis ma durée</b><small>Compte à rebours de 1 à 240 min, répétitions, récup, cadence</small></span>${ic('right')}</button>
@@ -39,7 +39,7 @@ function guideSheet() {
 async function guideStart(id) {
   let g = GUIDES.find(x => x.id === id); if (id === 'perso') g = { id, n: 'Intervalles perso', ic: '✍️', sp: 'hiit', w: +$('#gw').value || 40, r: +$('#gr').value || 20, k: +$('#gk').value || 8, wu: 120, cd: 60 };
   const gr = guideRisk(g); if (gr && !await ask('⚠️ ' + gr + '\n\nLancer quand même ?')) return;
-  const V = (S.tests.findLast ? S.tests.findLast(x => x.info && x.info.vma) : null), pc = g.run && V ? ` · allure <b>${pace(60 / (V.info.vma * g.run))}</b> au km` : '', cd = (v) => g.cad ? ` · cadence <b>${v}</b> ${g.cad[2]}` : '';
+  const V = perf().vma || null, pc = g.run && V ? ` · allure <b>${pace(60 / (V * g.run))}</b> au km` : '', cd = (v) => g.cad ? ` · cadence <b>${v}</b> ${g.cad[2]}` : '';
   const tot = g.wu + g.k * g.w + (g.k - 1) * (g.r || 0) + g.cd, phs = [['wu', g.wu], ...Array.from({ length: g.k }, (_, i) => [['w', g.w], ...(g.r && i < g.k - 1 ? [['r', g.r]] : [])]).flat(), ['cd', g.cd]];
   briefSheet(`${g.ic} ${g.n} · ≈ ${Math.round(tot / 60)} min`, [['🚶', `<b>Échauffement : ${restTxt(g.wu)}</b> tranquille`], ['🔥', `<b>Effort : ${restTxt(g.w)}</b>${g.sp === 'hiit' ? ' à fond' : ' soutenu'}${pc}${cd(g.cad && g.cad[0])}`], ...(g.r ? [['😮‍💨', `<b>Récup : ${restTxt(g.r)}</b> facile${cd(g.cad && g.cad[1])}`]] : []), ['🔁', `<b>${g.k} fois</b>, puis ${restTxt(g.cd)} de retour au calme`]], profSvg(phs), () => guideRun(g));
 }
@@ -51,7 +51,7 @@ function guideRun(g) {
 }
 function guideNext() {
   GD.i++; if (GD.i >= GD.ph.length) return guideEnd(true); const [n, d, t, k] = GD.ph[GD.i]; GD.end = Date.now() + d * 1000; GD.half = false; GD.c3 = 4;
-  const g = GD.g, V = (S.tests.findLast ? S.tests.findLast(x => x.info && x.info.vma) : null), pc = t === 'w' && g.run && V ? ` à ${pace(60 / (V.info.vma * g.run))} au kilo` : '';
+  const g = GD.g, V = perf().vma || null, pc = t === 'w' && g.run && V ? ` à ${pace(60 / (V * g.run))} au kilo` : '';
   const left = g.k - (k || 0), cz = g.cad ? (t === 'w' ? `, cadence ${g.cad[0]}` : t === 'r' ? `, cadence ${g.cad[1]}` : '') : ''; cadOff(); if (g.cad && (t === 'w' || t === 'r')) cadOn(t === 'w' ? g.cad[0] : g.cad[1], '#guide');
   say(t === 'w' ? `${k === 0 ? 'C’est parti' : 'Accélère'} ! ${sayDur(d)}${pc}${cz}.${left === 1 ? ' Dernier effort, donne tout !' : left <= 3 ? ` Plus que ${left}.` : ''}` : t === 'r' ? `Récupère. ${sayDur(d)}${cz}.` : t === 'wu' ? `Échauffement, ${sayDur(d)}, tranquille.` : 'Retour au calme. Bravo !');
   beep(t === 'w' ? 990 : 660, 300); haptic(t === 'w' ? [30, 40, 30] : 20); guideDraw();

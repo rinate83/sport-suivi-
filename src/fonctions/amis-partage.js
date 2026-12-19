@@ -113,7 +113,7 @@ async function syncDown(code) {
     try { await svPut('avant-restauration', JSON.stringify(S)); } catch (e) {}
     const keep = { server: S.server, devId: devId(), pushId: S.pushId, pushOn: S.pushOn };
     const trk = o._trk || {}; delete o._trk; for (const [k, v] of Object.entries(trk)) { try { await idbPut(k, v); } catch (e) {} }
-    S = migrate(Object.assign(blank(), o, keep, { syncCode: normCode(code).match(/.{5}/g).join('-'), syncT: +r.headers.get('X-Stamp') || Date.now() })); SYNC.newer = null; saveNow(); try { myExoSync(); } catch (e) {} closeSheet(); render();
+    S = migrate(Object.assign(blank(), o, keep, { syncCode: normCode(code).match(/.{5}/g).join('-'), syncT: +r.headers.get('X-Stamp') || Date.now() })); progReinstall(); SYNC.newer = null; saveNow(); try { myExoSync(); } catch (e) {} closeSheet(); render();
     toast(`☁️ Données récupérées ✅ · ${Object.keys(trk).length} tracés GPS (les photos restent sur l’ancien téléphone)`, 5000);
   } catch (e) { toast('⚠️ ' + e.message, 5000); }
 }
@@ -134,7 +134,9 @@ function syncRestoreForm() { sheet(`<h2>⬇️ Récupérer mes données</h2><p c
 function isoWeek(d = new Date()) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(), w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); return `${y}-W${String(w).padStart(2, '0')}`; }
 function socStats() {
   const m0 = ymd(monday(new Date())), W = S.sessions.filter(s => s.date >= m0 && !(s.ext && s.ext.src === 'strava')); // règles Strava : ses données ne sont pas montrées aux autres
-  return { w: isoWeek(), s: W.length, m: Math.round(W.reduce((a, s) => a + Math.min(+s.dur || 0, 180), 0)), xp: xpTotal(), rk: rankOf().i, str: streak(), b: (S.badges || []).length, ...(typeof monthStats === 'function' ? monthStats() : {}) };
+  // règle Strava : rien de calculé à partir de ses activités n'est montré aux autres (xp, série, rang aussi)
+  const all = S.sessions; S.sessions = all.filter(s => !(s.ext && s.ext.src === 'strava'));
+  try { return { w: isoWeek(), s: W.length, m: Math.round(W.reduce((a, s) => a + Math.min(+s.dur || 0, 180), 0)), xp: xpTotal(), rk: rankOf().i, str: streak(), b: (S.badges || []).length, ...(typeof monthStats === 'function' ? monthStats() : {}) }; } finally { S.sessions = all; }
 }
 async function api(path, body, method = 'POST') {
   const r = await srv(path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
@@ -216,9 +218,18 @@ async function coachKey(k) {
   if (CK[k]) return CK[k]; const enc = new TextEncoder(), base = await crypto.subtle.importKey('raw', enc.encode(k), 'PBKDF2', false, ['deriveKey']);
   return (CK[k] = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode('apexfit-coach-v1'), iterations: 120000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']));
 }
+// données reçues d'un autre téléphone (client ou coach) : chiffres forcés en nombres, dates vérifiées (pas d'HTML injecté)
+function cSan(o) {
+  if (!o || typeof o !== 'object') return o; const N = v => (isFinite(+v) ? +v : 0), D = v => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).slice(0, 10) : '');
+  if (o.week) o.week = { ...o.week, s: N(o.week.s) }; if (o.prog) o.prog = { ...o.prog, done: N(o.prog.done), total: N(o.prog.total), diff: o.prog.diff == null ? null : N(o.prog.diff) };
+  if (Array.isArray(o.pain)) o.pain = o.pain.map(p => ({ ...p, lvl: N(p.lvl), since: D(p.since) }));
+  if (Array.isArray(o.sessions)) o.sessions = o.sessions.map(x => ({ ...x, d: D(x.d), dur: x.dur == null ? null : N(x.dur), rpe: x.rpe == null ? null : N(x.rpe) }));
+  if (Array.isArray(o.body)) o.body = o.body.map(b => ({ ...b, d: D(b.d), kg: N(b.kg) }));
+  return o;
+}
 async function cFetch(path, opt = {}, extra = {}) { return srv(path, { ...opt, headers: { 'X-Uid': SO().uid, 'X-Key': SO().key, ...extra, ...(opt.headers || {}) } }); }
 async function cPut(path, obj, k, extra) { const r = await cFetch(path, { method: 'PUT', body: await seal(obj, await coachKey(k)) }, extra); const o = await r.json().catch(() => ({})); if (!r.ok) throw new Error(o.err || 'Erreur ' + r.status); return o; }
-async function cGet(path, k, extra) { const r = await cFetch(path, {}, extra); if (r.status === 404) return null; if (!r.ok) throw new Error('Erreur ' + r.status); const o = await unseal(await r.arrayBuffer(), await coachKey(k)); o._t = +r.headers.get('X-Stamp') || 0; o._r = +r.headers.get('X-Read') || 0; return o; }
+async function cGet(path, k, extra) { const r = await cFetch(path, {}, extra); if (r.status === 404) return null; if (!r.ok) throw new Error('Erreur ' + r.status); const o = await unseal(await r.arrayBuffer(), await coachKey(k)); cSan(o); o._t = +r.headers.get('X-Stamp') || 0; o._r = +r.headers.get('X-Read') || 0; return o; }
 function myCoachHtml() {
   const M = S.myCoach;
   if (!M) return `<div class="card"><b>🧑‍🏫 Tu as un coach ?</b><p class="mu small">Entre le code qu’il t’a donné. Tu choisiras ensuite ce que tu partages.</p><div class="row" style="gap:8px"><input class="in" id="cJ" placeholder="XXXXXXXX-XXXXXXXXXXXXXXXXXXXX" autocapitalize="characters" style="flex:1;font-family:ui-monospace,monospace;font-size:13px"><button class="btn pri" onclick="coachJoinForm($('#cJ').value)">OK</button></div></div>`;

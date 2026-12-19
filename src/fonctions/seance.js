@@ -272,7 +272,7 @@ function edSave() {
   if (s.dist !== '' && s.dist != null && !(s.dist >= 0 && s.dist <= (SPORTS[s.sport].dist === 'm' ? 100000 : 1000))) return bad('Distance invalide');
   for (const it of s.items || []) { const timed = it.sets.some(z => z.sec != null); for (const z of it.sets) {
     if (timed && z.sec !== '' && z.sec != null && !(z.sec >= 1 && z.sec <= 3600)) return bad('Durée de série entre 1 s et 1 h');
-    if (!timed && !(z.reps === '' || z.reps == null || (z.reps >= 0 && z.reps <= 100))) return bad('Répétitions entre 0 et 100');
+    if (!timed && !(z.reps === '' || z.reps == null || (z.reps >= 0 && z.reps <= 500))) return bad('Répétitions entre 0 et 500');
     if (z.kg !== '' && z.kg != null && !(z.kg >= 0 && z.kg <= 500)) return bad('Charge entre 0 et 500 kg');
     if (!timed && typeof z.reps === 'number') z.reps = Math.round(z.reps); z.done = true; z.pr = false;
   } }
@@ -494,7 +494,7 @@ function startPicker(k) {
     ${tpl.length ? `<h3 class="sec">Mes séances types</h3>${tpl.map(t => `<button class="li" onclick="closeSheet();startTpl('${t.id}')"><span class="em">💾</span><span class="t"><b>${esc(t.nom)}</b><small>${esc(sessDesc(t))}</small></span>${ic('play')}</button>`).join('')}` : ''}
     ${ready.length ? `<h3 class="sec">Séances prêtes</h3>${ready.slice(0, 8).map(({ s, p }, i) => `<button class="li" onclick="closeSheet();startReady(${i})"><span class="em">${p.ic}</span><span class="t"><b>${esc(s.nom)}</b><small>${esc(p.nom)}</small></span>${ic('play')}</button>`).join('')}` : ''}`);
 }
-function startReady(i) { const r = READY[i]; if (r) startLive(personalize(JSON.parse(JSON.stringify(r.s)))); }
+function startReady(i) { const r = READY[i]; if (r) startLive(JSON.parse(JSON.stringify(r.s))); } // déjà personnalisée dans READY (sinon phase et allègements appliqués deux fois)
 function quickStart(sport, mv) { startLive({ sport, nom: mvById(mv).n, items: SPORTS[sport].kind === 'cardio' ? null : [newItem(mv)], blocks: SPORTS[sport].kind === 'cardio' ? [{ t: mvById(mv).n, d: mvById(mv).dose || '' }] : null }); }
 function newItem(mv) { const it = newItem0(mv); if (L && !L.tplMode) applySuggestions([it]); return it; }
 function newItem0(mv) {
@@ -647,7 +647,7 @@ function liveRest(i, d) { const it = L.items[i]; it.rest = clamp((it.rest || 0) 
 function cycleSetType(i, j) { setTypeSheet(i, j); }
 function workSec(z) { return z.sec != null ? +z.sec || 0 : 6 + (+z.reps || 0) * (+z.kg ? 3.5 : 2.8); }
 function prevItems(mv, s) { const before = S.sessions.filter(x => x !== s && x.id !== s.id && (x.date < s.date || (x.date === s.date && (x.ts || 0) < (s.ts || Date.now())))).sort((a, b) => b.date.localeCompare(a.date)); for (const x of before) { const it = (x.items || []).find(i => i.mv === mv && i.sets.some(z => z.done)); if (it) return it.sets.filter(z => z.done && z.w !== 'E'); } return null; }
-function allBefore(mv, s) { const out = []; S.sessions.forEach(x => { if (x === s || x.id === s.id) return; (x.items || []).forEach(it => { if (it.mv === mv) it.sets.forEach(z => { if (z.done && z.w !== 'E') out.push(z); }); }); }); return out; }
+function allBefore(mv, s) { const out = []; S.sessions.forEach(x => { if (x === s || x.id === s.id || !(x.date < s.date || (x.date === s.date && (x.ts || 0) < (s.ts || Date.now())))) return; (x.items || []).forEach(it => { if (it.mv === mv) it.sets.forEach(z => { if (z.done && z.w !== 'E') out.push(z); }); }); }); return out; }
 function sessTips(s, st) {
   const T = [], obj = S.profile.obj, wm = weekMuscles(s);
   if (st.restRatio != null && st.restRatio > 1.4) T.push(`⏱ Tes repos réels ont duré ${Math.round((st.restRatio - 1) * 100)} % de plus que prévu. Le minuteur sonne à la fin : reprendre à l’heure garde la séance dense et plus courte.`);
@@ -703,7 +703,7 @@ function startLive(sess, opt = {}) {
   L = { sport: sess.sport, nom: sess.nom, items: sess.items && !progItems ? sess.items.map(it => ({ mv: it.mv, n: it.n, rest: it.rest ?? 90, ...(it.ss ? { ss: true } : {}), ...(it.rv ? { rv: 1 } : {}), ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.iso ? { iso: 1 } : {}), sets: (it.sets || []).map(z => ({ ...z, done: false })) })) : null,
     blocks: sess.blocks ? sess.blocks.map(b => ({ ...b, done: false })) : null, start: Date.now(), src: opt.src || null, tplMode: !!opt.tplMode, dist: sess.dist || '', gw: sess.gw || null };
   // éléments de programme { mv, sets: nombre, reps|sec }
-  if (progItems) L.items = sess.items.map(it => ({ mv: it.mv, rest: it.rest ?? 90, target: it.test ? 0 : it.reps || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.pyrReps ? { pyr: 1 } : {}), ...(it.test ? { test: 1 } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.rm ? { rm: it.rm } : {}), ...(it.amrap ? { amrap: 1 } : {}), sets: Array.from({ length: it.sets }, (_, k) => it.sec ? { sec: it.sec, done: false } : { reps: it.pyrReps ? it.pyrReps[k] ?? it.reps : it.reps, kg: '', done: false }) }));
+  if (progItems) L.items = sess.items.map(it => ({ mv: it.mv, rest: it.rest ?? 90, target: it.test ? 0 : it.reps || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.pyrReps ? { pyr: 1 } : {}), ...(it.test ? { test: 1 } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.rm ? { rm: it.rm } : {}), ...(it.rx ? { rx: it.rx } : {}), ...(it.amrap ? { amrap: 1 } : {}), sets: Array.from({ length: it.sets }, (_, k) => it.sec ? { sec: it.sec, done: false } : { reps: it.pyrReps ? it.pyrReps[k] ?? it.reps : it.reps, kg: '', done: false }) }));
   if (L.items && !L.tplMode) { applySuggestions(L.items); rmApply(L.items); applyDeload(L.items); if (typeof applyRepShift === 'function') { applyRepShift(L.items); if (L.src && L.src.type === 'prog') applyWeekAdj(L.items); applySeason(L.items); } }
   document.body.style.overflow = 'hidden'; renderLive(); if (!L.tplMode) { bogSplash('AU COMBAT !', (L.nom || SPORTS[L.sport].nom) + ' · c’est parti', 1300); say('C’est parti : ' + (L.nom || SPORTS[L.sport].nom)); } if (sess.painRemoved && sess.painRemoved.length) setTimeout(() => toast(`🛡️ Adapté pour protéger : ${(sess.painZones || []).map(z => (typeof H_ZONES === 'function' && H_ZONES()[z] || z).toLowerCase()).join(', ')} — ` + sess.painRemoved.slice(0, 3).join(' · '), 5000), 1500); if (sess.phase && PH[sess.phase]) setTimeout(() => toast(PH[sess.phase][0] + ' Phase ' + PH[sess.phase][1] + ' : séance ajustée', 3000), 3200); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss((Date.now() - L.start) / 1000); }, 1000);
   awakeOn(); // l’écran ne se verrouille pas pendant la séance
@@ -748,7 +748,7 @@ async function setIn(i, j, f, el) {
   const it = L.items[i], z = it.sets[j], raw = String(el.value).trim().replace(',', '.'), back = () => { el.value = z[f] === '' || z[f] == null ? '' : String(z[f]).replace('.', ','); };
   if (raw === '') { z[f] = f === 'kg' ? '' : z[f]; if (f === 'kg') liveSaved(); return back(); }
   let n = +raw; if (!isFinite(n) || n < 0) { toast('Valeur invalide'); return back(); }
-  if (f === 'reps') { n = Math.round(n); if (n > 100) { toast('100 répétitions maximum par série'); return back(); } }
+  if (f === 'reps') { n = Math.round(n); if (n > 500) { toast('500 répétitions maximum par série'); return back(); } }
   if (f === 'sec') { n = Math.round(n); if (n < 1 || n > 3600) { toast('Entre 1 s et 1 h'); return back(); } }
   if (f === 'kg') {
     n = Math.round(n * 4) / 4; if (n > 500) { toast('500 kg maximum : vérifie la charge'); return back(); }
@@ -816,7 +816,7 @@ function finHighlights() {
   }
   // ce qui reste pour atteindre l'objectif suivant (semaine, programme)
   if (L.src && L.src.type === 'prog' && typeof progPlan === 'function') { const P = progPlan(); if (P) { const left = (P.inWk.length || P.perWk) - P.doneWk - 1; H.push(`<div class="fin-hl"><span>🎯</span><div><b>${left > 0 ? `Plus que ${left} séance${left > 1 ? 's' : ''} cette semaine` : `Semaine ${P.wk + 1} du programme bouclée !`}</b><div class="small">${esc(P.p.nom)}</div></div></div>`); } }
-  const n = S.sessions.filter(s => s.date.slice(0, 7) === today().slice(0, 7)).length + 1; if (H.length < 3) H.push(`<div class="fin-hl"><span>📅</span><div><b>${n}${n === 1 ? 're' : 'e'} séance du mois</b><div class="small">${streak() + 1 > 1 ? `${streak() + 1} jours d’affilée` : 'Chaque séance compte'}</div></div></div>`);
+  const n = S.sessions.filter(s => s.date.slice(0, 7) === today().slice(0, 7)).length + 1; if (H.length < 3) H.push(`<div class="fin-hl"><span>📅</span><div><b>${n}${n === 1 ? 're' : 'e'} séance du mois</b><div class="small">${(() => { const k = streak() + (S.sessions.some(s => s.date === today()) ? 0 : 1); return k > 1 ? `${k} jours d’affilée` : 'Chaque séance compte'; })()}</div></div></div>`);
   return `<div class="fin-hls">${H.join('')}</div>`;
 }
 async function finishLive() {

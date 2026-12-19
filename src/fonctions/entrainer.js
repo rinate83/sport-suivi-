@@ -135,7 +135,7 @@ function qsPlan() {
   const lvl = isNewbie() ? 1 : userLvl();
   if (QS.obj === 'renfo') {
     const D = qsWithMat(() => { const a = DAY.alt, pg = S.prog; DAY.alt = 0; delete S.prog; try { return dayPlan(QS.min); } finally { DAY.alt = a; if (pg) S.prog = pg; } }); QS_S = D.s;
-    return `<div class="card"><b>${esc(D.s.nom)}</b><div class="mu small" style="margin:4px 0 8px">${D.s.items.length} exercices · ~${QS.min} min</div>${D.s.items.map(it => `<div class="small" style="padding:3px 0">• ${esc(mvName(it))} <span class="mu">${it.sets}×${it.sec ? it.sec + ' s' : it.reps}</span></div>`).join('')}</div>
+    return `<div class="card"><b>${esc(D.s.nom)}</b><div class="mu small" style="margin:4px 0 8px">${D.s.items.length} exercices · ~${QS.min} min</div>${D.s.items.map(it => `<div class="small" style="padding:3px 0">• ${esc(mvName(it))} <span class="mu">${esc(itPlan(it))}</span></div>`).join('')}</div>
       <button class="btn pri w" style="margin-top:10px" onclick="qsGo()">${ic('play')}C’est parti</button>`;
   }
   if (QS.obj === 'mobi') {

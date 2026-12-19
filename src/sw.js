@@ -33,7 +33,8 @@ self.addEventListener('fetch', e => {
   // analyse vidéo : aucune statistique d'usage envoyée à Google (bloqué par sécurité, même si la version utilisée n'en envoie pas)
   if (/(^|\.)(odml\.pa\.googleapis\.com|play\.googleapis\.com|firebaselogging-pa\.googleapis\.com)$/.test(u.hostname)) { e.respondWith(new Response(null, { status: 204 })); return; }
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (/^\/(api|sync|me|top|coach|strava|fr|feed|msg|grp|ch|act|react|health|vapid)(\/|$)/.test(u.pathname)) return; // réponses du serveur : jamais en cache (sauvegarde, classement…)
   if (u.pathname.includes('/mp/')) { e.respondWith(caches.open(MPC).then(c => c.match(e.request, { ignoreSearch: true }).then(m => m || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; })))); return; }
   if (u.pathname.includes('/img/')) { e.respondWith(caches.open(IMGC).then(c => c.match(e.request).then(m => m || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; })))); return; }
-  e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });

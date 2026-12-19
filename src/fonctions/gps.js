@@ -154,7 +154,8 @@ function gpsPos(pos) {
   const last = G.pts.at(-1), v = GSP[G.sp];
   if (last) {
     const d = hav2(last, p), dt = Math.max(1, (pos.timestamp - (G.lastTs || pos.timestamp)) / 1000), spd = d / dt;
-    if (spd > v.vmax * 1.6) return; // saut GPS impossible
+    if (spd > v.vmax * 1.6) { G.rej = (G.rej || 0) + 1; if (G.rej < 4) return; G.pts.push(p); G.lastTs = pos.timestamp; G.rej = 0; return gpsUi(); } // saut GPS : ignoré, mais après 4 refus de suite on repart de ce point (ex. reprise après interruption)
+    G.rej = 0;
     // pause automatique
     if (G.ap) { if (spd < v.ap) { G.stillSince = G.stillSince || Date.now(); if (!G.paused && Date.now() - G.stillSince > 12000) gpsPause(true); }
       else { G.stillSince = null; if (G.paused && G.auto) gpsResume(); } }
@@ -252,7 +253,7 @@ function gpsResumeCheck() {
 }
 function gpsRestore() {
   const o = JSON.parse(localStorage.getItem(GPS_KEY)); G = { sp: o.sp, ap: o.ap, vo: o.vo, t0: Date.now(), run: o.run, paused: true, auto: false, pts: o.pts, dist: o.dist, alt: o.pts.map(p => p[2]).filter(x => x != null).slice(-5), dplus: o.dplus, dminus: o.dminus || 0, vmax: o.vmax || 0, start: Date.now() - o.run * 1000, ref: null, splits: o.splits || [], go: true };
-  G.here = o.pts.at(-1); awakeOn(); gpsRender(); const cd = $('#gpsCd'); if (cd) cd.remove(); gpsWatch(); gpsUi();
+  G.here = o.pts.at(-1); G.lastTs = o.at || Date.now(); awakeOn(); gpsRender(); const cd = $('#gpsCd'); if (cd) cd.remove(); gpsWatch(); gpsUi();
 }
 // ---------- import de fichiers : on garde aussi le tracé ----------
 function trkFromImport(a) {
@@ -263,7 +264,7 @@ async function stravaConnect() {
   if (!SRV()) return toast('Indique d’abord le serveur (Profil › Notifications et sauvegarde en ligne)');
   if (!(S.consent || {}).strava) { if (!await ask('Bogatyr va importer tes activités Strava (parcours, durée, distance, pouls). Le serveur Bogatyr garde un accès en lecture seule à Strava, que tu peux retirer à tout moment. Ces données ne sont visibles que par toi.\n\nContinuer ?')) return; S.consent = Object.assign(S.consent || {}, { strava: today() }); }
   S.strava = Object.assign({ k: rid(40) }, S.strava || {}); save();
-  try { const r = await api('/strava/init', { k: S.strava.k, r: location.origin + location.pathname }); location.href = r.url; } catch (e) { toast('⚠️ ' + e.message, 5000); }
+  try { const r = await api('/strava/init', { k: S.strava.k, r: location.origin + location.pathname }); S.strava.pend = r.s; S.strava.pendT = Date.now(); save(); location.href = r.url; } catch (e) { toast('⚠️ ' + e.message, 5000); }
 }
 async function stravaStatus() { if (!STV().k || !SRV()) return; try { const r = await api('/strava/status', { k: STV().k }); S.strava.on = r.on; S.strava.n = r.n; save(); if (r.on && !STV().last) stravaSync(); } catch (e) {} }
 async function stravaSync(manual) {
@@ -276,7 +277,7 @@ async function stravaSync(manual) {
       for (const a of r.acts) {
         after = Math.max(after, Math.floor(new Date(a.start).getTime() / 1000) + 1); if (known.has(a.id)) continue;
         const sport = STRAVA_TYPE(a.type), sp = SPORTS[sport] || SPORTS.autre, start = (a.local || a.start).slice(0, 16);
-        if (starts.has(start + sport)) continue; // déjà importée par fichier
+        if (starts.has(start + sport) || (a.start && starts.has(String(a.start).slice(0, 16) + sport))) continue; // déjà importée par fichier (heure locale ou UTC)
         const s = { id: uid(), date: start.slice(0, 10), sport, nom: a.name || sp.nom, dur: Math.max(1, Math.round((a.sec || a.el || 0) / 60)), rpe: 0, notes: '', ext: { src: 'strava', strava: a.id, start, hr: a.hr ? Math.round(a.hr) : null, hrmax: a.hrmax || null, kcal: a.kj ? Math.round(a.kj) : null } };
         if (sp.dist && a.m) s.dist = sp.dist === 'm' ? Math.round(a.m) : +(a.m / 1000).toFixed(2); if (sp.deniv && a.asc) s.deniv = Math.round(a.asc);
         if (a.hrs && a.hrs.length > 5) s.hrd = { avg: s.ext.hr || Math.round(a.hrs.reduce((x, y) => x + y[1], 0) / a.hrs.length), max: a.hrmax || Math.max(...a.hrs.map(x => x[1])), src: 'strava', pts: a.hrs.map(([t, v]) => [t - a.hrs[0][0], v]) };
@@ -294,8 +295,14 @@ async function stravaSync(manual) {
   finally { V.busy = false; }
 }
 async function stravaOff() { if (!await ask('Déconnecter Strava ? Les activités déjà importées restent dans Bogatyr.')) return; try { await api('/strava/off', { k: STV().k }); } catch (e) {} delete S.strava; save(); render(); toast('Strava déconnecté'); }
+// connexion finie dans un autre navigateur (ex. iPhone) : Strava affiche un code à recopier ici (sécurité : personne d'autre ne peut rattacher ton compte)
+async function stravaClaim() {
+  const c = ($('#stvCode') || {}).value || ''; if (!/^\d{6}$/.test(c.trim())) return toast('Saisis le code à 6 chiffres affiché après Strava');
+  try { const r = await api('/strava/claim', { k: STV().k, s: STV().pend, code: c.trim() }); S.strava.on = true; S.strava.n = r.n; delete S.strava.pend; save(); render(); toast('🟧 Strava connecté : import des activités…', 3000); stravaSync(); } catch (e) { toast('⚠️ ' + e.message, 4000); }
+}
 function stravaCard() {
   const V = STV();
+  if (!V.on && V.pend && Date.now() - (V.pendT || 0) < 15 * 6e4) return `<div class="card" style="border-color:rgba(252,82,0,.5)"><b>🟧 Terminer la connexion Strava</b><div class="mu tiny" style="margin:4px 0 8px">Si une page t’a affiché un code à 6 chiffres après Strava, saisis-le ici.</div><div class="row" style="gap:8px"><input class="in" id="stvCode" inputmode="numeric" maxlength="6" placeholder="123456" style="flex:1"><button class="btn pri sm" onclick="stravaClaim()">Valider</button></div><a class="mu tiny" onclick="delete S.strava.pend;save();render()">Annuler</a></div>`;
   if (V.on) return `<div class="card row" style="gap:12px;border-color:rgba(252,82,0,.5)"><span style="font-size:26px">🟧</span><div style="flex:1"><b>Strava connecté${V.n ? ' · ' + esc(V.n) : ''}</b><div class="mu tiny">Import automatique · dernier : ${V.at ? new Date(V.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'}</div></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm" onclick="stravaSync(1)">Synchroniser</button><button class="btn sm ghost" onclick="stravaOff()">Déconnecter</button></div></div>`;
   return `<div class="card row" style="gap:12px;border-color:rgba(252,82,0,.5)"><span style="font-size:26px">🟧</span><div style="flex:1"><b>Connecter Strava</b><div class="mu tiny">Tes sorties (montre Garmin, Apple Watch, Coros…) arrivent toutes seules, avec parcours et pouls.</div></div><button class="btn sm pri" style="background:#fc5200;border-color:#fc5200" onclick="stravaConnect()">Connecter</button></div>`;
 }

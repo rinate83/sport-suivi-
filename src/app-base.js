@@ -35,6 +35,8 @@ const KEY = 'apexfit_v3';
 let S = load();
 try { myExoSync(); } catch (e) {}
 try { bikeCatalog(); bikePlanInstall(); triPlanInstall(); tendonsInstall(); tendonize(); pbInstall(); } catch (e) { console.error(e); }
+// programmes construits à partir des données (sur mesure, vélo, tri…) : à reconstruire après chaque restauration de sauvegarde
+function progReinstall() { try { bikePlanInstall(); triPlanInstall(); pbInstall(); if (S.custom || (S.prog && S.prog.id === 'custom')) customProgInstall(); } catch (e) { console.error(e); } }
 try { themeApply(S.theme); lightApply(); } catch (e) {}
 const sessionsOf = sp => S.sessions.filter(x => !sp || x.sport === sp);
 const practiced = () => { const set = new Set([...(S.profile.sports || []), ...S.sessions.map(x => x.sport)]); return Object.keys(SPORTS).filter(k => set.has(k)); };
@@ -84,7 +86,7 @@ const hav = (a, b) => { const R = 6371000, r = Math.PI / 180, dLa = (b[0] - a[0]
 const XSPORT = s => { s = String(s || '').toLowerCase(); return /run|course|9\b/.test(s) ? 'course' : /bik|cycl|ride|vélo|velo|1\b/.test(s) ? 'velo' : /swim|nata/.test(s) ? 'natation' : /walk|hik|marche|rando/.test(s) ? 'marche' : /weight|strength|muscu/.test(s) ? 'muscu' : /yoga/.test(s) ? 'mobilite' : null; };
 
 const toDataURL = b => new Promise(r => { if (typeof b === 'string') return r(b); const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(null); f.readAsDataURL(b); });
-const daysSince = d => d ? Math.floor((Date.now() - parseD(d)) / 864e5) : 9999;
+const daysSince = d => d ? Math.round((parseD(today()) - parseD(typeof d === 'number' ? ymd(new Date(d)) : String(d).slice(0, 10))) / 864e5) : 9999; // jours calendaires (insensible au changement d'heure)
 const needBackup = () => S.sessions.length >= 5 && daysSince(S.lastBackup) > 14;
 
 // ===================== OBJECTIF COMPÉTITION : PÉRIODISATION =====================

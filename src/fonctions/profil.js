@@ -252,14 +252,14 @@ function matTog(k) { const M = S.profile.mat = (S.profile.mat || []).slice(), i 
 function bodyKg() { if (+S.profile.poids) return +S.profile.poids; const b = (S.body || []).filter(x => +x.poids).sort((a, c) => a.date.localeCompare(c.date)).at(-1); return b ? +b.poids : 0; }
 // ===================== ZONES CARDIO =====================
 function hrMax() {
-  if (+S.profile.fcmax) return +S.profile.fcmax;
+  const saisie = +(S.perf || {}).fcmax || +S.profile.fcmax; if (saisie) return saisie; // une seule FC max saisie pour toute l'appli
   const seen = Math.max(0, ...S.sessions.filter(x => x.ext && x.ext.hrmax).map(x => x.ext.hrmax));
   return Math.max(seen, Math.round(208 - .7 * (+S.profile.age || 30)));
 }
 function zonesCard() {
   const m = hrMax(), d28 = (() => { const d = new Date(); d.setDate(d.getDate() - 28); return ymd(d); })();
   const L = S.sessions.filter(x => x.date > d28 && x.ext && x.ext.hr), cnt = HRZ.map(([, , a, b]) => L.filter(x => x.ext.hr / m >= a && x.ext.hr / m < b).reduce((s, x) => s + (+x.dur || 0), 0)), tot = cnt.reduce((a, b) => a + b, 0);
-  return `<div class="card"><b>❤️ Zones cardio</b><div class="mu tiny" style="margin-top:2px">FC max ${+S.profile.fcmax ? 'saisie' : 'estimée (208 − 0,7 × âge, ou la plus haute importée)'} : <b>${m}</b> bpm · <a style="color:var(--ac2)" onclick="const v=prompt('Ta FC max mesurée (bpm), vide pour l’estimation :',S.profile.fcmax||'');if(v!==null){S.profile.fcmax=+v||'';save();openCoach()}">modifier</a></div>
+  return `<div class="card"><b>❤️ Zones cardio</b><div class="mu tiny" style="margin-top:2px">FC max ${+(S.perf || {}).fcmax || +S.profile.fcmax ? 'saisie' : 'estimée (208 − 0,7 × âge, ou la plus haute importée)'} : <b>${m}</b> bpm · <a style="color:var(--ac2)" onclick="const v=prompt('Ta FC max mesurée (bpm), vide pour l’estimation :',(S.perf&&S.perf.fcmax)||S.profile.fcmax||'');if(v!==null){S.perf=S.perf||{};S.perf.fcmax=+v||'';S.profile.fcmax=+v||'';save();openCoach()}">modifier</a></div>
     ${HRZ.map(([z, n, a, b, c], i) => `<div class="zrow"><i style="background:${c}"></i><b>${z}</b><span>${n}</span><em>${Math.round(m * a)}–${Math.round(m * b)}</em>${tot ? `<small>${Math.round(cnt[i] / tot * 100)} %</small>` : ''}</div>`).join('')}
     <p class="mu tiny" style="margin:8px 0 0">${tot ? 'Répartition de tes séances importées sur 28 jours, d’après la fréquence cardiaque moyenne.' : 'Importe des activités avec cardio (Garmin, Strava) pour voir ta répartition.'} Une formule d’âge peut se tromper de plusieurs battements : une FC max mesurée est plus fiable.</p></div>`;
 }
@@ -374,7 +374,7 @@ async function bodySave() {
   if (b.poids && !(await bodyJump(b.poids, b.date))) return;
   if (!any && !pendingPhoto) return toast('Indique au moins une mesure ou une photo');
   if (pendingPhoto) { b.photo = 'ph_' + b.id; await idbPut(b.photo, pendingPhoto); pendingPhoto = null; }
-  if (b.poids) S.profile.poids = b.poids;
+  if (b.poids && !(S.body || []).some(x => x.poids && x.date > b.date)) S.profile.poids = b.poids; // une pesée antidatée ne remplace pas le poids actuel
   S.body.push(b); save(); closeSheet(); lastKey = ''; render(); toast('Mesure enregistrée ✅'); haptic(15);
 }
 // photos : IndexedDB (trop lourdes pour le stockage simple)

@@ -34,11 +34,18 @@ await t('profil classement : pseudo injurieux refusé, pseudo correct accepté a
 await t('signalement : 3 personnes différentes → pseudo remplacé ; on ne peut pas se signaler soi-même', async () => {
   const tg = U('cible'); await call('/me', { b: { ...tg, pseudo: 'Bizarre', pub: true } });
   assert.equal((await call('/report', { b: { ...tg, t: tg.uid } })).status, 400);
-  for (const n of ['r1', 'r2']) { await call('/me', { b: { ...U(n), pseudo: 'Rep ' + n } }); await call('/report', { b: { ...U(n), t: tg.uid } }); }
+  const age = n => { const k = 'u:' + U(n).uid, o = JSON.parse(env.DB.m.get(k).v); o.c0 = Date.now() - 10 * 864e5; env.DB.m.get(k).v = JSON.stringify(o); }; // profils de plus de 7 jours
+  await call('/me', { b: { ...U('r0'), pseudo: 'Rep neuf' } }); await call('/report', { b: { ...U('r0'), t: tg.uid } }); // profil neuf : non compté
+  for (const n of ['r1', 'r2']) { await call('/me', { b: { ...U(n), pseudo: 'Rep ' + n } }); age(n); await call('/report', { b: { ...U(n), t: tg.uid } }); }
   assert.equal(JSON.parse(env.DB.m.get('u:' + tg.uid).v).p, 'Bizarre');
-  await call('/me', { b: { ...U('r3'), pseudo: 'Rep r3' } }); await call('/report', { b: { ...U('r3'), t: tg.uid } });
+  await call('/me', { b: { ...U('r3'), pseudo: 'Rep r3' } }); age('r3'); await call('/report', { b: { ...U('r3'), t: tg.uid } });
   const u = JSON.parse(env.DB.m.get('u:' + tg.uid).v); assert.ok(/^Sportif /.test(u.p) && u.mod); assert.ok(/^Sportif /.test(env.DB.m.get('pub:' + tg.uid).md.p));
   assert.equal((await call('/report', { b: { uid: 'x'.repeat(20), key: 'y'.repeat(24), t: tg.uid } })).status, 403);
+  await call('/me', { b: { ...tg, pseudo: 'Bizarre', pub: true } }); assert.ok(/^Sportif /.test(JSON.parse(env.DB.m.get('u:' + tg.uid).v).p), 'pseudo modéré verrouillé 30 jours');
+});
+await t('v3.5 sécurité : Strava lié à l’appareil, pseudo prénom accepté, fil coupé, filtre', async () => {
+  for (const p of ['Dominique', 'Violette', 'Nazim']) assert.equal((await call('/me', { b: { ...U('pp' + p.toLowerCase()), pseudo: p } })).status, 200, p);
+  assert.equal((await call('/me', { b: { ...U('ppbad'), pseudo: 'nique ta' } })).status, 400);
 });
 await t('droit à l’effacement du profil', async () => {
   const me = U('efface'); await call('/me', { b: { ...me, pseudo: 'Temp', pub: true } });

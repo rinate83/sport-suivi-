@@ -185,7 +185,7 @@ async function qrRecvSheet() {
       if (r && /^AFX\|/.test(r.data)) { const [, i0, k, tot, p] = r.data.split('|'); if (!id) id = i0; if (i0 === id && !got[k]) { got[k] = p; n = +tot; haptic(8); } const have = Object.keys(got).length; $('#qrP').style.width = Math.round(have / n * 100) + '%'; $('#qrT').textContent = `${have} / ${n} codes reçus`;
         if (have === n) { stop(); try { const o = await unpackAll(Array.from({ length: n }, (_, i) => got[i]).join('')); if (!o || o.v !== 3) throw 0; const cur = svCount(S);
           if (cur && !await ask(`Remplacer les données de ce téléphone (${S.sessions.length} séances) par celles reçues (${o.sessions.length} séances) ?`)) return closeSheet();
-          await svPut('avant-transfert', JSON.stringify(S)); delete o._qr; S = migrate(Object.assign(blank(), o)); saveNow(); closeSheet(); render(); confetti(100); toast(`✅ ${o.sessions.length} séances transférées`); } catch (e) { $('#qrT').textContent = 'Transfert illisible : recommence.'; } return; } } }
+          await svPut('avant-transfert', JSON.stringify(S)); delete o._qr; S = migrate(Object.assign(blank(), o)); progReinstall(); saveNow(); closeSheet(); render(); confetti(100); toast(`✅ ${o.sessions.length} séances transférées`); } catch (e) { $('#qrT').textContent = 'Transfert illisible : recommence.'; } return; } } }
     requestAnimationFrame(loop);
   }; loop();
 }
@@ -646,7 +646,7 @@ function nextProgSession() {
 
 // ===================== v18.1 : où j'en suis dans mon programme, et quand faire la prochaine séance =====================
 const JRS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-const PP_PAT = { 1: [2], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
+const PP_PAT = { 1: [2], 2: [1, 4], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 const PP_HAUT = ['pecs', 'dorsaux', 'milieudos', 'trapezes', 'epaules', 'biceps', 'triceps', 'avantbras'], PP_BAS = ['quadris', 'fessiers', 'ischios', 'mollets', 'adducteurs', 'abducteurs'];
 // groupes musculaires principaux d'une séance (haut, bas, ou les deux) : sert à dire si on peut enchaîner
 function ppGroups(s) {
@@ -737,7 +737,8 @@ function progRaw() {
       <div class="grid2" style="margin-top:12px"><button class="btn" onclick="startTest()">${ic('test')}Refaire le test</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button></div></div>`
     : `<div class="card" style="border-color:rgba(245,158,11,.45)"><b>🧪 Avant de choisir : teste tes capacités</b><p class="mu small">Une séance structurée (échauffement + 5 tests) pour connaître ton niveau et adapter les séries, durées et allures du programme.</p><button class="btn pri w" onclick="startTest()">${ic('test')}Faire le test</button></div>`);
   const nx = nextProgSession(); h += '<!--§encours-->';
-  if (S.prog) { const p = PROGRAMS.find(x => x.id === S.prog.id); h += nx ? progCard(nx) : `<h3 class="sec">En cours</h3><div class="card"><div class="row"><div class="em" style="font-size:28px">${p.ic}</div><div style="flex:1"><b>${p.nom}</b><div class="mu small">Terminé 🏆 Refais le test pour mesurer tes progrès.</div></div></div><button class="btn dan w" style="margin-top:12px" onclick="S.prog=null;save();render()">Fermer ce programme</button></div>`; }
+  if (S.prog && !PROGRAMS.find(x => x.id === S.prog.id)) progReinstall(); if (S.prog && !PROGRAMS.find(x => x.id === S.prog.id)) { S.prog = null; save(); }
+  if (S.prog) { const p = PROGRAMS.find(x => x.id === S.prog.id); h += nx ? progCard(nx) : `<h3 class="sec">En cours</h3><div class="card"><div class="row"><div class="em" style="font-size:28px">${p.ic}</div><div style="flex:1"><b>${esc(p.nom)}</b><div class="mu small">Terminé 🏆 Refais le test pour mesurer tes progrès.</div></div></div><button class="btn dan w" style="margin-top:12px" onclick="S.prog=null;save();render()">Fermer ce programme</button></div>`; }
   const pr = S.profile.pratique || [];
   h += '<!--§sports-->' + `<h3 class="sec">Préparation pour tes sports <a onclick="sportsPicker()">${pr.length ? 'Modifier' : '+ Ajouter'}</a></h3>`;
   h += pr.length ? pr.map(k => `<button class="li" onclick="openSpec('${k}')"><span class="em" style="font-size:24px">${SPEC[k].ic}</span><span class="t"><b>Préparation ${esc(SPEC[k].nom)}</b><small>Niveau ${LV[specLevel(k)]} · ${esc(SPEC[k].qual)}</small></span>${ic('right')}</button>`).join('')

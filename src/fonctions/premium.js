@@ -153,7 +153,7 @@ function objFocus(e, G) {
   return ph && ph.k === 'affutage' ? 'Affûtage : volume réduit de 40 %, garde un peu d’intensité, dors beaucoup. Pas de nouveauté.' : ph && ph.k === 'recup' ? 'Récupération : marche, mobilité, rien d’intense.' : `Priorité de la semaine : ${weak ? `<b>${esc(weak.n)}</b> → ` : ''}${f}.`;
 }
 function objCard() {
-  const e = S.event, ph = phase(); if (!e || !ph || !e.type || e.type === 'compet') return typeof eventCard === 'function' ? eventCard() : '';
+  const e = S.event, ph = phase(); if (!e || !ph) return ''; if (!e.type || e.type === 'compet') return typeof eventCard === 'function' ? eventCard() : '';
   const G = objGap(e), TB = objTests(e), nextT = TB.find(d => d >= today() && !(e.tests || []).some(t => Math.abs(ppDays(t.date, d)) <= 10)), [pe, pn] = PH[ph.k];
   return `<div class="card" style="border-color:rgba(245,196,81,.45)"><div class="row" style="justify-content:space-between;gap:8px"><b>🎯 ${esc(e.nom)}</b><span class="small"><b>${ph.d > 0 ? 'J-' + ph.d : ph.d === 0 ? 'Jour J !' : 'terminé'}</b></span></div>
     <div class="mu tiny" style="margin-top:2px">${pe} Phase : ${pn}${nextT ? ` · prochain test blanc ${ppJour(nextT, today())}` : ''} ${PREM_TAG}</div>

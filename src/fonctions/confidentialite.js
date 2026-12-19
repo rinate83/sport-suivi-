@@ -27,22 +27,24 @@ function privacySheet() {
 }
 /* retirer un accord = arrêter la fonction ET effacer ce qui est sur le serveur */
 async function privRevokeRaw(k) {
-  const q = p => Promise.race([p, new Promise(r => setTimeout(r, 6000))]).catch(() => {});
-  if (k === 'sync' && S.syncCode) { await q(syncKey().then(x => srv('/sync/' + x.sid, { method: 'DELETE' }))); delete S.syncCode; }
+  // v18.6 : si le serveur ne répond pas (hors ligne), on garde les identifiants pour pouvoir réessayer, au lieu d'annoncer un effacement qui n'a pas eu lieu
+  let fail = false; const q = p => Promise.race([Promise.resolve(p).then(() => true), new Promise(r => setTimeout(() => r(false), 6000))]).catch(() => false).then(ok => { if (!ok) fail = true; return ok; });
+  if (k === 'sync' && S.syncCode) { if (await q(syncKey().then(x => srv('/sync/' + x.sid, { method: 'DELETE' })))) delete S.syncCode; }
   if (k === 'push') { await q((async () => { try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {} if (S.pushId) await srv('/sub/' + S.pushId, { method: 'DELETE' }); })()); S.pushOn = 0; }
   if (k === 'coach' || k === 'social') {
     if (S.myCoach) await q(api(`/coach/${S.myCoach.id}/leave`, auth())); if (S.coach && S.coach.space) await q(api(`/coach/${S.coach.space.id}/del`, auth()));
-    delete S.myCoach; delete S.coach;
+    if (!fail) { delete S.myCoach; delete S.coach; }
   }
-  if (k === 'social' && S.social && S.social.uid) { await q(api('/me', auth(), 'DELETE')); delete S.social; }
-  if (k === 'strava' && S.strava && S.strava.k) { await q(api('/strava/off', { k: S.strava.k })); delete S.strava; }
+  if (k === 'social' && S.social && S.social.uid) { if (S.coach && S.coach.space && !fail) await q(api(`/coach/${S.coach.space.id}/del`, auth())); if (await q(api('/me', auth(), 'DELETE'))) delete S.social; }
+  if (k === 'strava' && S.strava && S.strava.k) { if (await q(api('/strava/off', { k: S.strava.k }))) delete S.strava; }
   if (k === 'ai') { try { localStorage.removeItem(AIK); } catch (e) {} delete S.aiChat; delete S.aiLast; delete S.aiWeek; }
-  S.consent = S.consent || {}; delete S.consent[k];
+  S.consent = S.consent || {}; if (!fail) delete S.consent[k];
+  return !fail;
 }
 async function privRevoke(k) {
   const n = (PRIV_KINDS.find(x => x[0] === k) || [])[1] || k;
   if (!await ask(`Retirer ton accord pour « ${n} » ? La fonction sera arrêtée et tes données correspondantes effacées du serveur.`)) return;
-  toast('Effacement en cours…'); await privRevokeRaw(k); save(); closeSheet(); render(); toast('✅ Accord retiré, données effacées');
+  toast('Effacement en cours…'); const ok = await privRevokeRaw(k); save(); closeSheet(); render(); toast(ok ? '✅ Accord retiré, données effacées' : '⚠️ Serveur injoignable : rien n’a été effacé. Réessaie quand tu as du réseau.', 5000);
 }
 function errLog(msg, src) {
   try { const L = JSON.parse(localStorage.getItem(ERRK) || '[]'); L.push({ t: new Date().toISOString().slice(0, 16), v: typeof APP_VERSION !== 'undefined' ? APP_VERSION : '?', m: String(msg).slice(0, 200), s: String(src || '').slice(-80) }); localStorage.setItem(ERRK, JSON.stringify(L.slice(-20))); } catch (e) {}

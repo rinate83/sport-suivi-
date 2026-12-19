@@ -13,7 +13,7 @@ function bilan(period) {
   });
   prog.sort((x, y) => y[1] - x[1]);
   const Z = weekZones(Math.min(days, 14)), low = ['pecs', 'dorsaux', 'quadris', 'ischios', 'fessiers', 'epaules', 'abdos'].filter(k => (Z[k] || 0) < (days === 7 ? 4 : 8)), stg = stagnantList();
-  const reg = Math.round(Math.min(1, dset / goal) * 100);
+  const reg = Math.round(Math.min(1, cur.length / goal) * 100); // même compteur que l'accueil : des séances, pas des jours
   let tip = reg < 60 ? `Régularité d’abord : vise ${Math.ceil(goal)} séances, même courtes (20 min comptent).` : stg.length ? `Change quelque chose sur ${mvName({ mv: stg[0] })} : il stagne (voir solutions).` : low.length ? `Ajoute du travail pour : ${low.slice(0, 2).map(k => ZN[k]).join(' et ')}.` : prs.length ? 'Belle période : garde le cap et dors bien pour consolider ces records.' : 'Pense à augmenter légèrement les charges : la progression vient de là.';
   return { days, n: cur.length, mins, pmins, dset, goal, reg, prs, prog, low, stg, tip };
 }
@@ -40,7 +40,7 @@ function bilanVa(days) {
 function bilanJb() { return typeof jbOn === 'function' && jbOn() ? JB_Z.map(z => jbState(z)).filter(x => x.pct >= 60 || x.k === 'douleur').sort((a, b) => b.pct - a.pct) : []; }
 function weekAdvice(B) {
   const J = bilanJb(), pain = J.find(x => x.k === 'douleur'), over = J.find(x => x.k === 'depasse' || x.k === 'presque'), V = B.days === 7 ? bilanVa(7) : null;
-  if (pain) return `Douleur signalée sur ${JB_NOM_MIN[pain.z]} : ménage-les et consulte si ça dure. Tes séances du jour éviteront cette zone automatiquement.`;
+  if (pain) { const lv = Math.max(0, ...Object.entries(S.pain || {}).filter(([k]) => k === pain.z || k.startsWith(pain.z)).map(([, p]) => +p.lvl || 0)); return `Douleur signalée sur ${JB_NOM_MIN[pain.z]} : ménage-les et consulte si ça dure.${lv >= 4 ? ' Tes séances du jour éviteront cette zone automatiquement.' : ' Allège les exercices qui la sollicitent et arrête si la douleur monte.'}`; }
   if (over) return `${JB_NOM[over.z]} à ${over.pct} % de ton budget : répartis l’effort, tes séances du jour proposeront des exercices qui les épargnent.`;
   if (V && V.avg != null && V.avg < 70 && V.worst) return `Technique d’abord sur ${VA_FICHES[V.worst[0]].nom} (score moyen ${V.worst[1]}) : baisse un peu la charge et refilme une série.`;
   const t = S.tests.at(-1); if (t && daysSince(t.date) >= 90) return 'Ton test de capacités a plus de 3 mois : refais-le pour remettre tes charges à jour.';
@@ -65,7 +65,7 @@ function vCharges() {
     <div class="chips hs">${[[90, '3 mois'], [180, '6 mois'], [365, '1 an'], [9999, 'Tout']].map(([k, l]) => `<button class="chip ${CH.per === k ? 'on' : ''}" onclick="CH.per=${k};render()">${l}</button>`).join('')}</div>
     <div class="card" style="margin-top:10px"><canvas class="ch" id="liftChart" height="440"></canvas><div id="liftLeg"></div><p class="mu tiny" style="margin:6px 0 0">${{ max: 'Charge la plus lourde de chaque séance (kg)', rm: '1RM estimé (Epley) : comparable même si les répétitions changent', vol: 'Volume de la séance : répétitions × kg' }[CH.mode]}</p></div>
     <h3 class="sec">Exercices affichés (jusqu’à 5)</h3><div class="chips" style="flex-wrap:wrap">${M.map(m => `<button class="chip ${CH.sel.includes(m) ? 'on' : ''}" onclick="chTog('${m}')">${esc(mvName({ mv: m }))}</button>`).join('')}</div>`;
-  h += `<h3 class="sec">Résumé</h3>${CH.sel.map((m, i) => { const S0 = liftSeries(m, CH.mode); if (!S0.length) return ''; const a = S0[0][1], b = S0.at(-1)[1], p = a ? Math.round((b - a) / a * 100) : 0;
+  h += `<h3 class="sec">Résumé</h3>${CH.sel.map((m, i) => { const S0 = liftSeries(m, CH.mode).filter(p => p[0] >= Date.now() - CH.per * 864e5); if (!S0.length) return ''; const a = S0[0][1], b = S0.at(-1)[1], p = a ? Math.round((b - a) / a * 100) : 0;
     return `<button class="li" onclick="openMv('${m}')"><span class="em" style="color:${PAL[i]}">●</span><span class="t"><b>${esc(mvName({ mv: m }))}</b><small>${String(a).replace('.', ',')} → ${String(b).replace('.', ',')} ${CH.mode === 'vol' ? 'kg de volume' : 'kg'} · ${S0.length} séances</small></span><b style="color:${p >= 0 ? 'var(--ac2)' : '#fb7185'}">${p >= 0 ? '+' : ''}${p} %</b></button>`; }).join('')}`;
   $('#view').innerHTML = h + versionFooter();
   const lim = Date.now() - CH.per * 864e5, ser = CH.sel.map((m, i) => ({ n: mvName({ mv: m }), pts: liftSeries(m, CH.mode).filter(p => p[0] >= lim), col: PAL[i] }));

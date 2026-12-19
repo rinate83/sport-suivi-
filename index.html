@@ -2718,8 +2718,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '18.5', APP_DATE = '2026-12-18';
+const APP_VERSION = '18.6', APP_DATE = '2026-12-18';
 const CHANGELOG = [
+  ['18.6', '19/12/2026', 'Audit complet du code (3 auditeurs) : 40 corrections. Sécurité : connexion Strava liée à ton téléphone (ou code à recopier), page de retour Strava protégée, données reçues d’un client ou d’un coach vérifiées, effacement des données qui ne s’annonce plus réussi hors ligne, espace coach effacé avec le profil, statistiques publiques sans Strava, fil réellement masqué quand tu coupes le partage, réponses du serveur jamais gardées en cache. Bugs : onglet S’entraîner qui plantait après une restauration, test de capacités bloqué si tous les tests sont sautés, records qui disparaissaient après coup, RIR et repos par série perdus à l’enregistrement, préparation sportive allégée deux fois, analyse vidéo « série suivante » qui ne détectait plus rien, GPS bloqué après reprise d’une sortie, import Strava en double, une seule FC max et une seule VMA partout, compte à rebours décalé au changement d’heure, et d’autres plus petits.'],
   ['18.5', '19/12/2026', 'Ergonomie revue avec les lois de l’UX. Fin de séance : tes victoires d’abord (records, kg soulevés ou progrès par rapport à la dernière fois, ce qu’il reste pour boucler la semaine), puis le ressenti ; le reste est replié et le bouton Enregistrer reste toujours sous le pouce. Pendant la séance : une barre qui avance à chaque série et « Plus que 3 séries ! » quand la fin approche. Avant la séance : un seul gros bouton « C’est parti », les repos repliés (déjà réglés). Programme : on ne signale la semaine réécrite que si elle change, et « Arrêter le programme » n’est plus un gros bouton.'],
   ['18.4', '18/12/2026', '⭐ Premium (offert pendant la bêta). 1) Ton programme se réécrit chaque semaine selon ce que tu as vraiment fait : semaine allégée si la fatigue s’accumule, renforcée si tout passe, reprise après des séances manquées, et passage à la semaine en cours sans rattrapage. 2) Projections : date prévue pour atteindre ta charge visée, exercices bloqués avec 3 solutions appliquées en un clic. 3) Objectifs datés : concours (pompiers, gardien de la paix, autre), course, record ou compétition, avec plan à rebours, tests blancs et écart restant. 4) Saison sportive : tes matchs organisent le planning (veille légère, lendemain récup, pas de jambes lourdes à J-2). 5) Retour de blessure : contrôle de passage entre les phases et rapport PDF pour ton kiné.'],
   ['18.3', '18/12/2026', 'Charge d’entraînement vérifiée et corrigée : la moyenne de 4 semaines est calculée sur ton historique réel (avant, un nouvel utilisateur ou un historique de 3 semaines paraissait 15 à 200 % trop chargé et la jauge passait au rouge). La jauge n’apparaît qu’après 21 jours. La surcharge musculaire et l’habitude des articulations ne comptent plus les semaines d’avant ton inscription. Même effort par défaut partout quand tu ne notes pas ton ressenti (6/10), mêmes seuils partout (0,8 à 1,3 = équilibré), séances datées dans le futur ignorées, et la courbe forme/fatigue est en calibrage les 6 premières semaines.'],
@@ -4903,7 +4904,7 @@ async function syncDown(code) {
     try { await svPut('avant-restauration', JSON.stringify(S)); } catch (e) {}
     const keep = { server: S.server, devId: devId(), pushId: S.pushId, pushOn: S.pushOn };
     const trk = o._trk || {}; delete o._trk; for (const [k, v] of Object.entries(trk)) { try { await idbPut(k, v); } catch (e) {} }
-    S = migrate(Object.assign(blank(), o, keep, { syncCode: normCode(code).match(/.{5}/g).join('-'), syncT: +r.headers.get('X-Stamp') || Date.now() })); SYNC.newer = null; saveNow(); try { myExoSync(); } catch (e) {} closeSheet(); render();
+    S = migrate(Object.assign(blank(), o, keep, { syncCode: normCode(code).match(/.{5}/g).join('-'), syncT: +r.headers.get('X-Stamp') || Date.now() })); progReinstall(); SYNC.newer = null; saveNow(); try { myExoSync(); } catch (e) {} closeSheet(); render();
     toast(`☁️ Données récupérées ✅ · ${Object.keys(trk).length} tracés GPS (les photos restent sur l’ancien téléphone)`, 5000);
   } catch (e) { toast('⚠️ ' + e.message, 5000); }
 }
@@ -4924,7 +4925,9 @@ function syncRestoreForm() { sheet(`<h2>⬇️ Récupérer mes données</h2><p c
 function isoWeek(d = new Date()) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(), w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); return `${y}-W${String(w).padStart(2, '0')}`; }
 function socStats() {
   const m0 = ymd(monday(new Date())), W = S.sessions.filter(s => s.date >= m0 && !(s.ext && s.ext.src === 'strava')); // règles Strava : ses données ne sont pas montrées aux autres
-  return { w: isoWeek(), s: W.length, m: Math.round(W.reduce((a, s) => a + Math.min(+s.dur || 0, 180), 0)), xp: xpTotal(), rk: rankOf().i, str: streak(), b: (S.badges || []).length, ...(typeof monthStats === 'function' ? monthStats() : {}) };
+  // règle Strava : rien de calculé à partir de ses activités n'est montré aux autres (xp, série, rang aussi)
+  const all = S.sessions; S.sessions = all.filter(s => !(s.ext && s.ext.src === 'strava'));
+  try { return { w: isoWeek(), s: W.length, m: Math.round(W.reduce((a, s) => a + Math.min(+s.dur || 0, 180), 0)), xp: xpTotal(), rk: rankOf().i, str: streak(), b: (S.badges || []).length, ...(typeof monthStats === 'function' ? monthStats() : {}) }; } finally { S.sessions = all; }
 }
 async function api(path, body, method = 'POST') {
   const r = await srv(path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
@@ -5006,9 +5009,18 @@ async function coachKey(k) {
   if (CK[k]) return CK[k]; const enc = new TextEncoder(), base = await crypto.subtle.importKey('raw', enc.encode(k), 'PBKDF2', false, ['deriveKey']);
   return (CK[k] = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode('apexfit-coach-v1'), iterations: 120000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']));
 }
+// données reçues d'un autre téléphone (client ou coach) : chiffres forcés en nombres, dates vérifiées (pas d'HTML injecté)
+function cSan(o) {
+  if (!o || typeof o !== 'object') return o; const N = v => (isFinite(+v) ? +v : 0), D = v => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).slice(0, 10) : '');
+  if (o.week) o.week = { ...o.week, s: N(o.week.s) }; if (o.prog) o.prog = { ...o.prog, done: N(o.prog.done), total: N(o.prog.total), diff: o.prog.diff == null ? null : N(o.prog.diff) };
+  if (Array.isArray(o.pain)) o.pain = o.pain.map(p => ({ ...p, lvl: N(p.lvl), since: D(p.since) }));
+  if (Array.isArray(o.sessions)) o.sessions = o.sessions.map(x => ({ ...x, d: D(x.d), dur: x.dur == null ? null : N(x.dur), rpe: x.rpe == null ? null : N(x.rpe) }));
+  if (Array.isArray(o.body)) o.body = o.body.map(b => ({ ...b, d: D(b.d), kg: N(b.kg) }));
+  return o;
+}
 async function cFetch(path, opt = {}, extra = {}) { return srv(path, { ...opt, headers: { 'X-Uid': SO().uid, 'X-Key': SO().key, ...extra, ...(opt.headers || {}) } }); }
 async function cPut(path, obj, k, extra) { const r = await cFetch(path, { method: 'PUT', body: await seal(obj, await coachKey(k)) }, extra); const o = await r.json().catch(() => ({})); if (!r.ok) throw new Error(o.err || 'Erreur ' + r.status); return o; }
-async function cGet(path, k, extra) { const r = await cFetch(path, {}, extra); if (r.status === 404) return null; if (!r.ok) throw new Error('Erreur ' + r.status); const o = await unseal(await r.arrayBuffer(), await coachKey(k)); o._t = +r.headers.get('X-Stamp') || 0; o._r = +r.headers.get('X-Read') || 0; return o; }
+async function cGet(path, k, extra) { const r = await cFetch(path, {}, extra); if (r.status === 404) return null; if (!r.ok) throw new Error('Erreur ' + r.status); const o = await unseal(await r.arrayBuffer(), await coachKey(k)); cSan(o); o._t = +r.headers.get('X-Stamp') || 0; o._r = +r.headers.get('X-Read') || 0; return o; }
 function myCoachHtml() {
   const M = S.myCoach;
   if (!M) return `<div class="card"><b>🧑‍🏫 Tu as un coach ?</b><p class="mu small">Entre le code qu’il t’a donné. Tu choisiras ensuite ce que tu partages.</p><div class="row" style="gap:8px"><input class="in" id="cJ" placeholder="XXXXXXXX-XXXXXXXXXXXXXXXXXXXX" autocapitalize="characters" style="flex:1;font-family:ui-monospace,monospace;font-size:13px"><button class="btn pri" onclick="coachJoinForm($('#cJ').value)">OK</button></div></div>`;
@@ -5803,7 +5815,7 @@ function objFocus(e, G) {
   return ph && ph.k === 'affutage' ? 'Affûtage : volume réduit de 40 %, garde un peu d’intensité, dors beaucoup. Pas de nouveauté.' : ph && ph.k === 'recup' ? 'Récupération : marche, mobilité, rien d’intense.' : `Priorité de la semaine : ${weak ? `<b>${esc(weak.n)}</b> → ` : ''}${f}.`;
 }
 function objCard() {
-  const e = S.event, ph = phase(); if (!e || !ph || !e.type || e.type === 'compet') return typeof eventCard === 'function' ? eventCard() : '';
+  const e = S.event, ph = phase(); if (!e || !ph) return ''; if (!e.type || e.type === 'compet') return typeof eventCard === 'function' ? eventCard() : '';
   const G = objGap(e), TB = objTests(e), nextT = TB.find(d => d >= today() && !(e.tests || []).some(t => Math.abs(ppDays(t.date, d)) <= 10)), [pe, pn] = PH[ph.k];
   return `<div class="card" style="border-color:rgba(245,196,81,.45)"><div class="row" style="justify-content:space-between;gap:8px"><b>🎯 ${esc(e.nom)}</b><span class="small"><b>${ph.d > 0 ? 'J-' + ph.d : ph.d === 0 ? 'Jour J !' : 'terminé'}</b></span></div>
     <div class="mu tiny" style="margin-top:2px">${pe} Phase : ${pn}${nextT ? ` · prochain test blanc ${ppJour(nextT, today())}` : ''} ${PREM_TAG}</div>
@@ -5969,7 +5981,7 @@ function mvHist(mv) {
 function mvProgressHtml(mv) {
   const H = mvHist(mv); if (!H.length) return `<div class="tip">📈 Fais cet exercice une première fois : sa courbe de progression apparaîtra ici.</div>`;
   const k = H.some(x => x.rm) ? 'rm' : H.some(x => x.sec) ? 'sec' : 'reps', lab = { rm: '1RM estimé (kg)', sec: 'Meilleure tenue (s)', reps: 'Meilleure série (rép.)' }[k];
-  const first = H.find(x => x[k]), last = H.at(-1), best = Math.max(...H.map(x => x[k])), gain = first && first[k] ? Math.round((last[k] - first[k]) / first[k] * 100) : 0;
+  const first = H.find(x => x[k]), last = H.filter(x => x[k]).at(-1) || H.at(-1), best = Math.max(...H.map(x => x[k])), gain = first && first[k] ? Math.round((last[k] - first[k]) / first[k] * 100) : 0;
   window.__mvc = { pts: H.filter(x => x[k]).map(x => [x.date, Math.round(x[k] * 10) / 10]), lab };
   return `<h3 class="sec">📈 Ma progression</h3><div class="card"><div class="grid3"><div class="kpi"><div class="l">Séances</div><div class="v" style="font-size:20px">${H.length}</div></div><div class="kpi"><div class="l">Record</div><div class="v" style="font-size:20px">${Math.round(best * 10) / 10}</div></div><div class="kpi"><div class="l">Évolution</div><div class="v" style="font-size:20px;color:${gain >= 0 ? 'var(--ac2)' : 'var(--dan)'}">${gain >= 0 ? '+' : ''}${gain} %</div></div></div>
     <canvas class="ch" id="mvChart" height="180" style="margin-top:10px"></canvas><div class="mu tiny">${lab}, par séance${k === 'rm' ? ` · <a onclick="closeSheet();CH.sel=['${mv}'];go('charges')">courbes détaillées ›</a>` : ''}</div>
@@ -6034,7 +6046,7 @@ function libFromZone(k) { LX.q = ''; LX.path = [...ZPATH[k], 'z_' + k]; LX.mode 
 function readiness() {
   const r = readyToday(), L7 = loadStats(), parts = [];
   let q = null; if (r) { q = Math.round((r.avg - 1) / 4 * 100); parts.push(['Ressenti (sommeil, énergie, courbatures, stress)', q]); }
-  let ld = 80; if (L7.ratio != null && L7.hist) ld = L7.ratio > 1.5 ? 35 : L7.ratio > 1.3 ? 60 : L7.ratio < .8 ? 85 : 100; // mêmes seuils que la jauge : 0,8–1,3 = équilibré parts.push(['Ta semaine comparée à ton habitude (repère)', ld]);
+  let ld = 80; if (L7.ratio != null && L7.hist) ld = L7.ratio > 1.5 ? 35 : L7.ratio > 1.3 ? 60 : L7.ratio < .8 ? 85 : 100; parts.push(['Ta semaine comparée à ton habitude (repère)', ld]); // mêmes seuils que la jauge : 0,8–1,3 = équilibré
   const last = [...S.sessions].sort((a, b) => b.date.localeCompare(a.date))[0], ds = last ? daysSince(last.date) : 9;
   const hard = last && rpeOf(last) >= 8, rec = ds === 0 ? (hard ? 45 : 70) : ds === 1 ? (hard ? 65 : 85) : 100; parts.push(['Récupération depuis la dernière séance', rec]);
   const sl = sleepToday(); if (sl) parts.push([`Sommeil (${String(sl).replace('.', ',')} h)`, sleepScore(sl)]);
@@ -6328,7 +6340,7 @@ function quickTimer(sec) {
 }
 function quickTimerGo(sec) { clearInterval(window.__qt); awakeOn(); let r = sec; window.__qtEnd = Date.now() + sec * 1000; beep(880, 120); window.__qt = setInterval(() => { r--; const c = $('#qtC'); if (!c) { clearInterval(window.__qt); return awakeOff(); } c.textContent = mmss(Math.max(0, r)); if (r <= 3 && r > 0) beep(660, 100); if (r <= 0) { clearInterval(window.__qt); beep(990, 500); haptic([40, 60, 40]); say('Repos terminé'); awakeOff(); } }, 1000); }
 function guideSheet() {
-  const vma = (S.tests.findLast ? S.tests.findLast(t => t.info && t.info.vma) : null) || null, V = vma ? vma.info.vma : null;
+  const V = perf().vma || null; // même VMA que la page Entraînement (test, saisie ou profil coureur)
   sheet(`<h2>🎧 Cardio guidé à la voix</h2><p class="mu small">Téléphone dans la poche : la voix annonce chaque changement (« Accélère ! », « Récupère », tours restants). L’écran reste allumé.</p>
     <button class="li" onclick="closeSheet();abdosSheet()"><span class="em">🔥</span><span class="t"><b>Abdos en 8 minutes</b><small>8 exercices × 30 reps comptés au rythme · ≈ 8 min</small></span>${ic('play')}</button>
     <button class="li" onclick="closeSheet();startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})"><span class="em">⏳</span><span class="t"><b>Rameur, vélo… : je choisis ma durée</b><small>Compte à rebours de 1 à 240 min, répétitions, récup, cadence</small></span>${ic('right')}</button>
@@ -6338,7 +6350,7 @@ function guideSheet() {
 async function guideStart(id) {
   let g = GUIDES.find(x => x.id === id); if (id === 'perso') g = { id, n: 'Intervalles perso', ic: '✍️', sp: 'hiit', w: +$('#gw').value || 40, r: +$('#gr').value || 20, k: +$('#gk').value || 8, wu: 120, cd: 60 };
   const gr = guideRisk(g); if (gr && !await ask('⚠️ ' + gr + '\n\nLancer quand même ?')) return;
-  const V = (S.tests.findLast ? S.tests.findLast(x => x.info && x.info.vma) : null), pc = g.run && V ? ` · allure <b>${pace(60 / (V.info.vma * g.run))}</b> au km` : '', cd = (v) => g.cad ? ` · cadence <b>${v}</b> ${g.cad[2]}` : '';
+  const V = perf().vma || null, pc = g.run && V ? ` · allure <b>${pace(60 / (V * g.run))}</b> au km` : '', cd = (v) => g.cad ? ` · cadence <b>${v}</b> ${g.cad[2]}` : '';
   const tot = g.wu + g.k * g.w + (g.k - 1) * (g.r || 0) + g.cd, phs = [['wu', g.wu], ...Array.from({ length: g.k }, (_, i) => [['w', g.w], ...(g.r && i < g.k - 1 ? [['r', g.r]] : [])]).flat(), ['cd', g.cd]];
   briefSheet(`${g.ic} ${g.n} · ≈ ${Math.round(tot / 60)} min`, [['🚶', `<b>Échauffement : ${restTxt(g.wu)}</b> tranquille`], ['🔥', `<b>Effort : ${restTxt(g.w)}</b>${g.sp === 'hiit' ? ' à fond' : ' soutenu'}${pc}${cd(g.cad && g.cad[0])}`], ...(g.r ? [['😮‍💨', `<b>Récup : ${restTxt(g.r)}</b> facile${cd(g.cad && g.cad[1])}`]] : []), ['🔁', `<b>${g.k} fois</b>, puis ${restTxt(g.cd)} de retour au calme`]], profSvg(phs), () => guideRun(g));
 }
@@ -6350,7 +6362,7 @@ function guideRun(g) {
 }
 function guideNext() {
   GD.i++; if (GD.i >= GD.ph.length) return guideEnd(true); const [n, d, t, k] = GD.ph[GD.i]; GD.end = Date.now() + d * 1000; GD.half = false; GD.c3 = 4;
-  const g = GD.g, V = (S.tests.findLast ? S.tests.findLast(x => x.info && x.info.vma) : null), pc = t === 'w' && g.run && V ? ` à ${pace(60 / (V.info.vma * g.run))} au kilo` : '';
+  const g = GD.g, V = perf().vma || null, pc = t === 'w' && g.run && V ? ` à ${pace(60 / (V * g.run))} au kilo` : '';
   const left = g.k - (k || 0), cz = g.cad ? (t === 'w' ? `, cadence ${g.cad[0]}` : t === 'r' ? `, cadence ${g.cad[1]}` : '') : ''; cadOff(); if (g.cad && (t === 'w' || t === 'r')) cadOn(t === 'w' ? g.cad[0] : g.cad[1], '#guide');
   say(t === 'w' ? `${k === 0 ? 'C’est parti' : 'Accélère'} ! ${sayDur(d)}${pc}${cz}.${left === 1 ? ' Dernier effort, donne tout !' : left <= 3 ? ` Plus que ${left}.` : ''}` : t === 'r' ? `Récupère. ${sayDur(d)}${cz}.` : t === 'wu' ? `Échauffement, ${sayDur(d)}, tranquille.` : 'Retour au calme. Bravo !');
   beep(t === 'w' ? 990 : 660, 300); haptic(t === 'w' ? [30, 40, 30] : 20); guideDraw();
@@ -6832,22 +6844,24 @@ function privacySheet() {
 }
 /* retirer un accord = arrêter la fonction ET effacer ce qui est sur le serveur */
 async function privRevokeRaw(k) {
-  const q = p => Promise.race([p, new Promise(r => setTimeout(r, 6000))]).catch(() => {});
-  if (k === 'sync' && S.syncCode) { await q(syncKey().then(x => srv('/sync/' + x.sid, { method: 'DELETE' }))); delete S.syncCode; }
+  // v18.6 : si le serveur ne répond pas (hors ligne), on garde les identifiants pour pouvoir réessayer, au lieu d'annoncer un effacement qui n'a pas eu lieu
+  let fail = false; const q = p => Promise.race([Promise.resolve(p).then(() => true), new Promise(r => setTimeout(() => r(false), 6000))]).catch(() => false).then(ok => { if (!ok) fail = true; return ok; });
+  if (k === 'sync' && S.syncCode) { if (await q(syncKey().then(x => srv('/sync/' + x.sid, { method: 'DELETE' })))) delete S.syncCode; }
   if (k === 'push') { await q((async () => { try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {} if (S.pushId) await srv('/sub/' + S.pushId, { method: 'DELETE' }); })()); S.pushOn = 0; }
   if (k === 'coach' || k === 'social') {
     if (S.myCoach) await q(api(`/coach/${S.myCoach.id}/leave`, auth())); if (S.coach && S.coach.space) await q(api(`/coach/${S.coach.space.id}/del`, auth()));
-    delete S.myCoach; delete S.coach;
+    if (!fail) { delete S.myCoach; delete S.coach; }
   }
-  if (k === 'social' && S.social && S.social.uid) { await q(api('/me', auth(), 'DELETE')); delete S.social; }
-  if (k === 'strava' && S.strava && S.strava.k) { await q(api('/strava/off', { k: S.strava.k })); delete S.strava; }
+  if (k === 'social' && S.social && S.social.uid) { if (S.coach && S.coach.space && !fail) await q(api(`/coach/${S.coach.space.id}/del`, auth())); if (await q(api('/me', auth(), 'DELETE'))) delete S.social; }
+  if (k === 'strava' && S.strava && S.strava.k) { if (await q(api('/strava/off', { k: S.strava.k }))) delete S.strava; }
   if (k === 'ai') { try { localStorage.removeItem(AIK); } catch (e) {} delete S.aiChat; delete S.aiLast; delete S.aiWeek; }
-  S.consent = S.consent || {}; delete S.consent[k];
+  S.consent = S.consent || {}; if (!fail) delete S.consent[k];
+  return !fail;
 }
 async function privRevoke(k) {
   const n = (PRIV_KINDS.find(x => x[0] === k) || [])[1] || k;
   if (!await ask(`Retirer ton accord pour « ${n} » ? La fonction sera arrêtée et tes données correspondantes effacées du serveur.`)) return;
-  toast('Effacement en cours…'); await privRevokeRaw(k); save(); closeSheet(); render(); toast('✅ Accord retiré, données effacées');
+  toast('Effacement en cours…'); const ok = await privRevokeRaw(k); save(); closeSheet(); render(); toast(ok ? '✅ Accord retiré, données effacées' : '⚠️ Serveur injoignable : rien n’a été effacé. Réessaie quand tu as du réseau.', 5000);
 }
 function errLog(msg, src) {
   try { const L = JSON.parse(localStorage.getItem(ERRK) || '[]'); L.push({ t: new Date().toISOString().slice(0, 16), v: typeof APP_VERSION !== 'undefined' ? APP_VERSION : '?', m: String(msg).slice(0, 200), s: String(src || '').slice(-80) }); localStorage.setItem(ERRK, JSON.stringify(L.slice(-20))); } catch (e) {}
@@ -6875,7 +6889,7 @@ function bugSend() {
 // volume hebdo), et barèmes / programmes prévus aussi pour les athlètes très forts (niveau Élite)
 // =====================================================================
 // ---------- profil d’endurance ----------
-function perf() { S.perf = S.perf || {}; const t = (S.tests || []).filter(x => x.info && x.info.vma).at(-1); return { vma: +S.perf.vma || (t ? +t.info.vma.toFixed(1) : 0), fcmax: +S.perf.fcmax || (220 - (+S.profile.age || 30)), fcrep: +S.perf.fcrep || 0, ftp: +S.perf.ftp || 0, src: S.perf.vma ? 'saisie' : t ? 'test' : '' }; }
+function perf() { S.perf = S.perf || {}; const t = (S.tests || []).filter(x => x.info && x.info.vma).at(-1); return { vma: +S.perf.vma || (t ? +t.info.vma.toFixed(1) : 0), fcmax: hrMax(), fcrep: +S.perf.fcrep || 0, ftp: +S.perf.ftp || 0, src: S.perf.vma ? 'saisie' : t ? 'test' : '' }; }
 function perfSet(k, v) { S.perf = S.perf || {}; S.perf[k] = +String(v).replace(',', '.') || ''; save(); render(); }
 // meilleure performance récente (course ≥ 3 km) → VMA estimée (Léger : vitesse soutenue selon la durée)
 function vmaFromRuns() {
@@ -7545,7 +7559,7 @@ function qsPlan() {
   const lvl = isNewbie() ? 1 : userLvl();
   if (QS.obj === 'renfo') {
     const D = qsWithMat(() => { const a = DAY.alt, pg = S.prog; DAY.alt = 0; delete S.prog; try { return dayPlan(QS.min); } finally { DAY.alt = a; if (pg) S.prog = pg; } }); QS_S = D.s;
-    return `<div class="card"><b>${esc(D.s.nom)}</b><div class="mu small" style="margin:4px 0 8px">${D.s.items.length} exercices · ~${QS.min} min</div>${D.s.items.map(it => `<div class="small" style="padding:3px 0">• ${esc(mvName(it))} <span class="mu">${it.sets}×${it.sec ? it.sec + ' s' : it.reps}</span></div>`).join('')}</div>
+    return `<div class="card"><b>${esc(D.s.nom)}</b><div class="mu small" style="margin:4px 0 8px">${D.s.items.length} exercices · ~${QS.min} min</div>${D.s.items.map(it => `<div class="small" style="padding:3px 0">• ${esc(mvName(it))} <span class="mu">${esc(itPlan(it))}</span></div>`).join('')}</div>
       <button class="btn pri w" style="margin-top:10px" onclick="qsGo()">${ic('play')}C’est parti</button>`;
   }
   if (QS.obj === 'mobi') {
@@ -7723,7 +7737,8 @@ function gpsPos(pos) {
   const last = G.pts.at(-1), v = GSP[G.sp];
   if (last) {
     const d = hav2(last, p), dt = Math.max(1, (pos.timestamp - (G.lastTs || pos.timestamp)) / 1000), spd = d / dt;
-    if (spd > v.vmax * 1.6) return; // saut GPS impossible
+    if (spd > v.vmax * 1.6) { G.rej = (G.rej || 0) + 1; if (G.rej < 4) return; G.pts.push(p); G.lastTs = pos.timestamp; G.rej = 0; return gpsUi(); } // saut GPS : ignoré, mais après 4 refus de suite on repart de ce point (ex. reprise après interruption)
+    G.rej = 0;
     // pause automatique
     if (G.ap) { if (spd < v.ap) { G.stillSince = G.stillSince || Date.now(); if (!G.paused && Date.now() - G.stillSince > 12000) gpsPause(true); }
       else { G.stillSince = null; if (G.paused && G.auto) gpsResume(); } }
@@ -7821,7 +7836,7 @@ function gpsResumeCheck() {
 }
 function gpsRestore() {
   const o = JSON.parse(localStorage.getItem(GPS_KEY)); G = { sp: o.sp, ap: o.ap, vo: o.vo, t0: Date.now(), run: o.run, paused: true, auto: false, pts: o.pts, dist: o.dist, alt: o.pts.map(p => p[2]).filter(x => x != null).slice(-5), dplus: o.dplus, dminus: o.dminus || 0, vmax: o.vmax || 0, start: Date.now() - o.run * 1000, ref: null, splits: o.splits || [], go: true };
-  G.here = o.pts.at(-1); awakeOn(); gpsRender(); const cd = $('#gpsCd'); if (cd) cd.remove(); gpsWatch(); gpsUi();
+  G.here = o.pts.at(-1); G.lastTs = o.at || Date.now(); awakeOn(); gpsRender(); const cd = $('#gpsCd'); if (cd) cd.remove(); gpsWatch(); gpsUi();
 }
 // ---------- import de fichiers : on garde aussi le tracé ----------
 function trkFromImport(a) {
@@ -7832,7 +7847,7 @@ async function stravaConnect() {
   if (!SRV()) return toast('Indique d’abord le serveur (Profil › Notifications et sauvegarde en ligne)');
   if (!(S.consent || {}).strava) { if (!await ask('Bogatyr va importer tes activités Strava (parcours, durée, distance, pouls). Le serveur Bogatyr garde un accès en lecture seule à Strava, que tu peux retirer à tout moment. Ces données ne sont visibles que par toi.\n\nContinuer ?')) return; S.consent = Object.assign(S.consent || {}, { strava: today() }); }
   S.strava = Object.assign({ k: rid(40) }, S.strava || {}); save();
-  try { const r = await api('/strava/init', { k: S.strava.k, r: location.origin + location.pathname }); location.href = r.url; } catch (e) { toast('⚠️ ' + e.message, 5000); }
+  try { const r = await api('/strava/init', { k: S.strava.k, r: location.origin + location.pathname }); S.strava.pend = r.s; S.strava.pendT = Date.now(); save(); location.href = r.url; } catch (e) { toast('⚠️ ' + e.message, 5000); }
 }
 async function stravaStatus() { if (!STV().k || !SRV()) return; try { const r = await api('/strava/status', { k: STV().k }); S.strava.on = r.on; S.strava.n = r.n; save(); if (r.on && !STV().last) stravaSync(); } catch (e) {} }
 async function stravaSync(manual) {
@@ -7845,7 +7860,7 @@ async function stravaSync(manual) {
       for (const a of r.acts) {
         after = Math.max(after, Math.floor(new Date(a.start).getTime() / 1000) + 1); if (known.has(a.id)) continue;
         const sport = STRAVA_TYPE(a.type), sp = SPORTS[sport] || SPORTS.autre, start = (a.local || a.start).slice(0, 16);
-        if (starts.has(start + sport)) continue; // déjà importée par fichier
+        if (starts.has(start + sport) || (a.start && starts.has(String(a.start).slice(0, 16) + sport))) continue; // déjà importée par fichier (heure locale ou UTC)
         const s = { id: uid(), date: start.slice(0, 10), sport, nom: a.name || sp.nom, dur: Math.max(1, Math.round((a.sec || a.el || 0) / 60)), rpe: 0, notes: '', ext: { src: 'strava', strava: a.id, start, hr: a.hr ? Math.round(a.hr) : null, hrmax: a.hrmax || null, kcal: a.kj ? Math.round(a.kj) : null } };
         if (sp.dist && a.m) s.dist = sp.dist === 'm' ? Math.round(a.m) : +(a.m / 1000).toFixed(2); if (sp.deniv && a.asc) s.deniv = Math.round(a.asc);
         if (a.hrs && a.hrs.length > 5) s.hrd = { avg: s.ext.hr || Math.round(a.hrs.reduce((x, y) => x + y[1], 0) / a.hrs.length), max: a.hrmax || Math.max(...a.hrs.map(x => x[1])), src: 'strava', pts: a.hrs.map(([t, v]) => [t - a.hrs[0][0], v]) };
@@ -7863,8 +7878,14 @@ async function stravaSync(manual) {
   finally { V.busy = false; }
 }
 async function stravaOff() { if (!await ask('Déconnecter Strava ? Les activités déjà importées restent dans Bogatyr.')) return; try { await api('/strava/off', { k: STV().k }); } catch (e) {} delete S.strava; save(); render(); toast('Strava déconnecté'); }
+// connexion finie dans un autre navigateur (ex. iPhone) : Strava affiche un code à recopier ici (sécurité : personne d'autre ne peut rattacher ton compte)
+async function stravaClaim() {
+  const c = ($('#stvCode') || {}).value || ''; if (!/^\d{6}$/.test(c.trim())) return toast('Saisis le code à 6 chiffres affiché après Strava');
+  try { const r = await api('/strava/claim', { k: STV().k, s: STV().pend, code: c.trim() }); S.strava.on = true; S.strava.n = r.n; delete S.strava.pend; save(); render(); toast('🟧 Strava connecté : import des activités…', 3000); stravaSync(); } catch (e) { toast('⚠️ ' + e.message, 4000); }
+}
 function stravaCard() {
   const V = STV();
+  if (!V.on && V.pend && Date.now() - (V.pendT || 0) < 15 * 6e4) return `<div class="card" style="border-color:rgba(252,82,0,.5)"><b>🟧 Terminer la connexion Strava</b><div class="mu tiny" style="margin:4px 0 8px">Si une page t’a affiché un code à 6 chiffres après Strava, saisis-le ici.</div><div class="row" style="gap:8px"><input class="in" id="stvCode" inputmode="numeric" maxlength="6" placeholder="123456" style="flex:1"><button class="btn pri sm" onclick="stravaClaim()">Valider</button></div><a class="mu tiny" onclick="delete S.strava.pend;save();render()">Annuler</a></div>`;
   if (V.on) return `<div class="card row" style="gap:12px;border-color:rgba(252,82,0,.5)"><span style="font-size:26px">🟧</span><div style="flex:1"><b>Strava connecté${V.n ? ' · ' + esc(V.n) : ''}</b><div class="mu tiny">Import automatique · dernier : ${V.at ? new Date(V.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'}</div></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm" onclick="stravaSync(1)">Synchroniser</button><button class="btn sm ghost" onclick="stravaOff()">Déconnecter</button></div></div>`;
   return `<div class="card row" style="gap:12px;border-color:rgba(252,82,0,.5)"><span style="font-size:26px">🟧</span><div style="flex:1"><b>Connecter Strava</b><div class="mu tiny">Tes sorties (montre Garmin, Apple Watch, Coros…) arrivent toutes seules, avec parcours et pouls.</div></div><button class="btn sm pri" style="background:#fc5200;border-color:#fc5200" onclick="stravaConnect()">Connecter</button></div>`;
 }
@@ -8714,7 +8735,7 @@ function roundRect(x, a, b, w, h, r) { r = Math.min(r, w / 2, h / 2); x.beginPat
 
 function phase() {
   const e = S.event; if (!e || !e.date) return null;
-  const d = Math.ceil((parseD(e.date) - parseD(today())) / 864e5);
+  const d = Math.round((parseD(e.date) - parseD(today())) / 864e5); // jours calendaires (changement d'heure)
   if (d < -7) return null; if (d < 0) return { k: 'recup', d };
   const w = Math.ceil((d + 1) / 7);
   const k = w <= 1 ? 'affutage' : w <= 4 ? 'intensif' : w % 4 === 0 ? 'allegee' : w <= 12 ? 'construction' : 'fondation';
@@ -8747,7 +8768,7 @@ function eventCard() {
   return `<div class="card evcard" onclick="eventForm()"><div class="row"><div class="em" style="font-size:26px">${e}</div><div style="flex:1;min-width:0"><b>${esc(S.event.nom)} · ${p.d > 0 ? 'J-' + p.d : p.d === 0 ? 'aujourd’hui !' : 'terminé'}</b><div class="mu small">Phase : ${n}. ${t}</div></div></div></div>`;
 }
 // jours prévus par le programme suivi (selon la fréquence, à partir d'aujourd'hui)
-function defaultDays() { const p = S.prog && PROGRAMS.find(x => x.id === S.prog.id), f = p ? p.freq : (+S.profile.jours || 3); return { 2: [1, 4], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] }[f] || [0, 2, 4]; }
+function defaultDays() { const p = S.prog && PROGRAMS.find(x => x.id === S.prog.id), f = p ? p.freq : (+S.profile.jours || 3); return { 1: [2], 2: [1, 4], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] }[f] || [0, 2, 4]; }
 // jours fériés (France) : pas de séance planifiée d'office ces jours-là (Noël, Jour de l'an…) — on peut toujours s'entraîner
 function easterOf(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, da); }
 function isHoliday(d) { const md = d.slice(5); if (['01-01', '05-01', '05-08', '07-14', '08-15', '11-01', '11-11', '12-25'].includes(md)) return true; const y = +d.slice(0, 4), e = easterOf(y), add = n => { const x = new Date(e); x.setDate(x.getDate() + n); return ymd(x); }; return [add(1), add(39), add(50)].includes(d); }
@@ -9061,14 +9082,14 @@ function matTog(k) { const M = S.profile.mat = (S.profile.mat || []).slice(), i 
 function bodyKg() { if (+S.profile.poids) return +S.profile.poids; const b = (S.body || []).filter(x => +x.poids).sort((a, c) => a.date.localeCompare(c.date)).at(-1); return b ? +b.poids : 0; }
 // ===================== ZONES CARDIO =====================
 function hrMax() {
-  if (+S.profile.fcmax) return +S.profile.fcmax;
+  const saisie = +(S.perf || {}).fcmax || +S.profile.fcmax; if (saisie) return saisie; // une seule FC max saisie pour toute l'appli
   const seen = Math.max(0, ...S.sessions.filter(x => x.ext && x.ext.hrmax).map(x => x.ext.hrmax));
   return Math.max(seen, Math.round(208 - .7 * (+S.profile.age || 30)));
 }
 function zonesCard() {
   const m = hrMax(), d28 = (() => { const d = new Date(); d.setDate(d.getDate() - 28); return ymd(d); })();
   const L = S.sessions.filter(x => x.date > d28 && x.ext && x.ext.hr), cnt = HRZ.map(([, , a, b]) => L.filter(x => x.ext.hr / m >= a && x.ext.hr / m < b).reduce((s, x) => s + (+x.dur || 0), 0)), tot = cnt.reduce((a, b) => a + b, 0);
-  return `<div class="card"><b>❤️ Zones cardio</b><div class="mu tiny" style="margin-top:2px">FC max ${+S.profile.fcmax ? 'saisie' : 'estimée (208 − 0,7 × âge, ou la plus haute importée)'} : <b>${m}</b> bpm · <a style="color:var(--ac2)" onclick="const v=prompt('Ta FC max mesurée (bpm), vide pour l’estimation :',S.profile.fcmax||'');if(v!==null){S.profile.fcmax=+v||'';save();openCoach()}">modifier</a></div>
+  return `<div class="card"><b>❤️ Zones cardio</b><div class="mu tiny" style="margin-top:2px">FC max ${+(S.perf || {}).fcmax || +S.profile.fcmax ? 'saisie' : 'estimée (208 − 0,7 × âge, ou la plus haute importée)'} : <b>${m}</b> bpm · <a style="color:var(--ac2)" onclick="const v=prompt('Ta FC max mesurée (bpm), vide pour l’estimation :',(S.perf&&S.perf.fcmax)||S.profile.fcmax||'');if(v!==null){S.perf=S.perf||{};S.perf.fcmax=+v||'';S.profile.fcmax=+v||'';save();openCoach()}">modifier</a></div>
     ${HRZ.map(([z, n, a, b, c], i) => `<div class="zrow"><i style="background:${c}"></i><b>${z}</b><span>${n}</span><em>${Math.round(m * a)}–${Math.round(m * b)}</em>${tot ? `<small>${Math.round(cnt[i] / tot * 100)} %</small>` : ''}</div>`).join('')}
     <p class="mu tiny" style="margin:8px 0 0">${tot ? 'Répartition de tes séances importées sur 28 jours, d’après la fréquence cardiaque moyenne.' : 'Importe des activités avec cardio (Garmin, Strava) pour voir ta répartition.'} Une formule d’âge peut se tromper de plusieurs battements : une FC max mesurée est plus fiable.</p></div>`;
 }
@@ -9183,7 +9204,7 @@ async function bodySave() {
   if (b.poids && !(await bodyJump(b.poids, b.date))) return;
   if (!any && !pendingPhoto) return toast('Indique au moins une mesure ou une photo');
   if (pendingPhoto) { b.photo = 'ph_' + b.id; await idbPut(b.photo, pendingPhoto); pendingPhoto = null; }
-  if (b.poids) S.profile.poids = b.poids;
+  if (b.poids && !(S.body || []).some(x => x.poids && x.date > b.date)) S.profile.poids = b.poids; // une pesée antidatée ne remplace pas le poids actuel
   S.body.push(b); save(); closeSheet(); lastKey = ''; render(); toast('Mesure enregistrée ✅'); haptic(15);
 }
 // photos : IndexedDB (trop lourdes pour le stockage simple)
@@ -9476,7 +9497,7 @@ async function qrRecvSheet() {
       if (r && /^AFX\|/.test(r.data)) { const [, i0, k, tot, p] = r.data.split('|'); if (!id) id = i0; if (i0 === id && !got[k]) { got[k] = p; n = +tot; haptic(8); } const have = Object.keys(got).length; $('#qrP').style.width = Math.round(have / n * 100) + '%'; $('#qrT').textContent = `${have} / ${n} codes reçus`;
         if (have === n) { stop(); try { const o = await unpackAll(Array.from({ length: n }, (_, i) => got[i]).join('')); if (!o || o.v !== 3) throw 0; const cur = svCount(S);
           if (cur && !await ask(`Remplacer les données de ce téléphone (${S.sessions.length} séances) par celles reçues (${o.sessions.length} séances) ?`)) return closeSheet();
-          await svPut('avant-transfert', JSON.stringify(S)); delete o._qr; S = migrate(Object.assign(blank(), o)); saveNow(); closeSheet(); render(); confetti(100); toast(`✅ ${o.sessions.length} séances transférées`); } catch (e) { $('#qrT').textContent = 'Transfert illisible : recommence.'; } return; } } }
+          await svPut('avant-transfert', JSON.stringify(S)); delete o._qr; S = migrate(Object.assign(blank(), o)); progReinstall(); saveNow(); closeSheet(); render(); confetti(100); toast(`✅ ${o.sessions.length} séances transférées`); } catch (e) { $('#qrT').textContent = 'Transfert illisible : recommence.'; } return; } } }
     requestAnimationFrame(loop);
   }; loop();
 }
@@ -9937,7 +9958,7 @@ function nextProgSession() {
 
 // ===================== v18.1 : où j'en suis dans mon programme, et quand faire la prochaine séance =====================
 const JRS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-const PP_PAT = { 1: [2], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
+const PP_PAT = { 1: [2], 2: [1, 4], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 const PP_HAUT = ['pecs', 'dorsaux', 'milieudos', 'trapezes', 'epaules', 'biceps', 'triceps', 'avantbras'], PP_BAS = ['quadris', 'fessiers', 'ischios', 'mollets', 'adducteurs', 'abducteurs'];
 // groupes musculaires principaux d'une séance (haut, bas, ou les deux) : sert à dire si on peut enchaîner
 function ppGroups(s) {
@@ -10028,7 +10049,8 @@ function progRaw() {
       <div class="grid2" style="margin-top:12px"><button class="btn" onclick="startTest()">${ic('test')}Refaire le test</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button></div></div>`
     : `<div class="card" style="border-color:rgba(245,158,11,.45)"><b>🧪 Avant de choisir : teste tes capacités</b><p class="mu small">Une séance structurée (échauffement + 5 tests) pour connaître ton niveau et adapter les séries, durées et allures du programme.</p><button class="btn pri w" onclick="startTest()">${ic('test')}Faire le test</button></div>`);
   const nx = nextProgSession(); h += '<!--§encours-->';
-  if (S.prog) { const p = PROGRAMS.find(x => x.id === S.prog.id); h += nx ? progCard(nx) : `<h3 class="sec">En cours</h3><div class="card"><div class="row"><div class="em" style="font-size:28px">${p.ic}</div><div style="flex:1"><b>${p.nom}</b><div class="mu small">Terminé 🏆 Refais le test pour mesurer tes progrès.</div></div></div><button class="btn dan w" style="margin-top:12px" onclick="S.prog=null;save();render()">Fermer ce programme</button></div>`; }
+  if (S.prog && !PROGRAMS.find(x => x.id === S.prog.id)) progReinstall(); if (S.prog && !PROGRAMS.find(x => x.id === S.prog.id)) { S.prog = null; save(); }
+  if (S.prog) { const p = PROGRAMS.find(x => x.id === S.prog.id); h += nx ? progCard(nx) : `<h3 class="sec">En cours</h3><div class="card"><div class="row"><div class="em" style="font-size:28px">${p.ic}</div><div style="flex:1"><b>${esc(p.nom)}</b><div class="mu small">Terminé 🏆 Refais le test pour mesurer tes progrès.</div></div></div><button class="btn dan w" style="margin-top:12px" onclick="S.prog=null;save();render()">Fermer ce programme</button></div>`; }
   const pr = S.profile.pratique || [];
   h += '<!--§sports-->' + `<h3 class="sec">Préparation pour tes sports <a onclick="sportsPicker()">${pr.length ? 'Modifier' : '+ Ajouter'}</a></h3>`;
   h += pr.length ? pr.map(k => `<button class="li" onclick="openSpec('${k}')"><span class="em" style="font-size:24px">${SPEC[k].ic}</span><span class="t"><b>Préparation ${esc(SPEC[k].nom)}</b><small>Niveau ${LV[specLevel(k)]} · ${esc(SPEC[k].qual)}</small></span>${ic('right')}</button>`).join('')
@@ -10120,7 +10142,7 @@ function bilan(period) {
   });
   prog.sort((x, y) => y[1] - x[1]);
   const Z = weekZones(Math.min(days, 14)), low = ['pecs', 'dorsaux', 'quadris', 'ischios', 'fessiers', 'epaules', 'abdos'].filter(k => (Z[k] || 0) < (days === 7 ? 4 : 8)), stg = stagnantList();
-  const reg = Math.round(Math.min(1, dset / goal) * 100);
+  const reg = Math.round(Math.min(1, cur.length / goal) * 100); // même compteur que l'accueil : des séances, pas des jours
   let tip = reg < 60 ? `Régularité d’abord : vise ${Math.ceil(goal)} séances, même courtes (20 min comptent).` : stg.length ? `Change quelque chose sur ${mvName({ mv: stg[0] })} : il stagne (voir solutions).` : low.length ? `Ajoute du travail pour : ${low.slice(0, 2).map(k => ZN[k]).join(' et ')}.` : prs.length ? 'Belle période : garde le cap et dors bien pour consolider ces records.' : 'Pense à augmenter légèrement les charges : la progression vient de là.';
   return { days, n: cur.length, mins, pmins, dset, goal, reg, prs, prog, low, stg, tip };
 }
@@ -10147,7 +10169,7 @@ function bilanVa(days) {
 function bilanJb() { return typeof jbOn === 'function' && jbOn() ? JB_Z.map(z => jbState(z)).filter(x => x.pct >= 60 || x.k === 'douleur').sort((a, b) => b.pct - a.pct) : []; }
 function weekAdvice(B) {
   const J = bilanJb(), pain = J.find(x => x.k === 'douleur'), over = J.find(x => x.k === 'depasse' || x.k === 'presque'), V = B.days === 7 ? bilanVa(7) : null;
-  if (pain) return `Douleur signalée sur ${JB_NOM_MIN[pain.z]} : ménage-les et consulte si ça dure. Tes séances du jour éviteront cette zone automatiquement.`;
+  if (pain) { const lv = Math.max(0, ...Object.entries(S.pain || {}).filter(([k]) => k === pain.z || k.startsWith(pain.z)).map(([, p]) => +p.lvl || 0)); return `Douleur signalée sur ${JB_NOM_MIN[pain.z]} : ménage-les et consulte si ça dure.${lv >= 4 ? ' Tes séances du jour éviteront cette zone automatiquement.' : ' Allège les exercices qui la sollicitent et arrête si la douleur monte.'}`; }
   if (over) return `${JB_NOM[over.z]} à ${over.pct} % de ton budget : répartis l’effort, tes séances du jour proposeront des exercices qui les épargnent.`;
   if (V && V.avg != null && V.avg < 70 && V.worst) return `Technique d’abord sur ${VA_FICHES[V.worst[0]].nom} (score moyen ${V.worst[1]}) : baisse un peu la charge et refilme une série.`;
   const t = S.tests.at(-1); if (t && daysSince(t.date) >= 90) return 'Ton test de capacités a plus de 3 mois : refais-le pour remettre tes charges à jour.';
@@ -10172,7 +10194,7 @@ function vCharges() {
     <div class="chips hs">${[[90, '3 mois'], [180, '6 mois'], [365, '1 an'], [9999, 'Tout']].map(([k, l]) => `<button class="chip ${CH.per === k ? 'on' : ''}" onclick="CH.per=${k};render()">${l}</button>`).join('')}</div>
     <div class="card" style="margin-top:10px"><canvas class="ch" id="liftChart" height="440"></canvas><div id="liftLeg"></div><p class="mu tiny" style="margin:6px 0 0">${{ max: 'Charge la plus lourde de chaque séance (kg)', rm: '1RM estimé (Epley) : comparable même si les répétitions changent', vol: 'Volume de la séance : répétitions × kg' }[CH.mode]}</p></div>
     <h3 class="sec">Exercices affichés (jusqu’à 5)</h3><div class="chips" style="flex-wrap:wrap">${M.map(m => `<button class="chip ${CH.sel.includes(m) ? 'on' : ''}" onclick="chTog('${m}')">${esc(mvName({ mv: m }))}</button>`).join('')}</div>`;
-  h += `<h3 class="sec">Résumé</h3>${CH.sel.map((m, i) => { const S0 = liftSeries(m, CH.mode); if (!S0.length) return ''; const a = S0[0][1], b = S0.at(-1)[1], p = a ? Math.round((b - a) / a * 100) : 0;
+  h += `<h3 class="sec">Résumé</h3>${CH.sel.map((m, i) => { const S0 = liftSeries(m, CH.mode).filter(p => p[0] >= Date.now() - CH.per * 864e5); if (!S0.length) return ''; const a = S0[0][1], b = S0.at(-1)[1], p = a ? Math.round((b - a) / a * 100) : 0;
     return `<button class="li" onclick="openMv('${m}')"><span class="em" style="color:${PAL[i]}">●</span><span class="t"><b>${esc(mvName({ mv: m }))}</b><small>${String(a).replace('.', ',')} → ${String(b).replace('.', ',')} ${CH.mode === 'vol' ? 'kg de volume' : 'kg'} · ${S0.length} séances</small></span><b style="color:${p >= 0 ? 'var(--ac2)' : '#fb7185'}">${p >= 0 ? '+' : ''}${p} %</b></button>`; }).join('')}`;
   $('#view').innerHTML = h + versionFooter();
   const lim = Date.now() - CH.per * 864e5, ser = CH.sel.map((m, i) => ({ n: mvName({ mv: m }), pts: liftSeries(m, CH.mode).filter(p => p[0] >= lim), col: PAL[i] }));
@@ -10962,11 +10984,10 @@ async function storageBoot() {
     const o = JSON.parse(txt); if (!o || o.v !== 3) return;
     const newer = (o._ts || 0) > (S._ts || 0) + 2000, richer = svCount(o) > svCount(S);
     if (SV.corrupt || (!S._ts && richer) || (newer && svCount(o) >= svCount(S))) {
-      S = migrate(Object.assign(blank(), o)); saveNow(); render();
+      S = migrate(Object.assign(blank(), o)); progReinstall(); saveNow(); render();
       toast(`🛟 Progression restaurée depuis la copie de secours (${(o.sessions || []).length} séances).`, 5000);
     } else svMirror();
-  } catch (e) {}
-  liveResumeCheck();
+  } catch (e) {} finally { liveResumeCheck(); } // la séance en cours est toujours proposée à la reprise, même sans copie de secours
 }
 // enregistre tout dès que l’appli passe en arrière-plan (appel, verrouillage, changement d’appli)
 function flushAll() { try { if (L) livePersist(); if (TS) testPersist(); localStorage.setItem(KEY, JSON.stringify(S)); svMirror(); } catch (e) {} }
@@ -10982,7 +11003,7 @@ async function saveStatusHtml() {
 async function snapRestore(k) {
   try { const o = JSON.parse(await svGet(k)); if (!o || o.v !== 3) throw 0;
     if (!await ask(`Revenir à la copie du ${fmtDate(k.slice(5), { day: 'numeric', month: 'long' })} (${(o.sessions || []).length} séances) ? Les changements faits après seront perdus.`)) return;
-    await svPut('avant-restauration', JSON.stringify(S)); S = migrate(Object.assign(blank(), o)); saveNow(); render(); toast('🛟 Copie restaurée');
+    await svPut('avant-restauration', JSON.stringify(S)); S = migrate(Object.assign(blank(), o)); progReinstall(); saveNow(); render(); toast('🛟 Copie restaurée');
   } catch (e) { toast('Copie illisible'); }
 }
 // ---------- 9. transfert vers un autre téléphone par QR codes (sans serveur) ----------
@@ -11004,7 +11025,8 @@ async function wipeAll() {
   if (!await ask('Supprimer TOUTES tes données ?\n\nSur ce téléphone : profil, santé, séances, photos, tracés, réglages.\nSur le serveur : sauvegarde en ligne, rappels, classement, coach, Strava.\n\nConseil : fais d’abord une sauvegarde (Tout sauvegarder) si tu veux les garder.')) return;
   if (!await ask('Dernière confirmation : tout effacer définitivement ?')) return;
   toast('Effacement en cours…', 6000);
-  for (const [k] of PRIV_KINDS) { try { await privRevokeRaw(k); } catch (e) {} }
+  let bad = 0; for (const [k] of PRIV_KINDS) { try { if (!(await privRevokeRaw(k))) bad++; } catch (e) { bad++; } }
+  if (bad && !await ask('⚠️ Le serveur ne répond pas : tes données en ligne n’ont pas pu être effacées.\n\nSi tu effaces ce téléphone maintenant, tu ne pourras plus les supprimer depuis l’appli. Annule et réessaie avec du réseau (conseillé), ou continue quand même.', { ok: 'Effacer quand même', no: 'Annuler', danger: 1 })) return;
   try { Object.keys(localStorage).filter(k => /^(apexfit|bogatyr|bog_)/i.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
   for (const db of ['apexfit', 'apexfit-save']) { try { indexedDB.deleteDatabase(db); } catch (e) {} }
   try { sessionStorage.clear(); } catch (e) {}
@@ -11186,7 +11208,7 @@ async function importObj(d) {
     if (!d || d.v !== 3) return toast('Fichier invalide');
     const ph = d._photos || {}, raw = d._idb || {}; delete d._photos; delete d._idb; delete d._exported; delete d._app;
     if (S.sessions.length && !await ask(`Remplacer tes données actuelles (${S.sessions.length} séances) par cette sauvegarde (${(d.sessions || []).length} séances) ?`)) return;
-    S = migrate(Object.assign(blank(), d)); save(); try { myExoSync(); } catch (e) {}
+    S = migrate(Object.assign(blank(), d)); progReinstall(); save(); try { myExoSync(); } catch (e) {}
     for (const [k, u] of Object.entries(ph)) { try { await idbPut(k, await (await fetch(u)).blob()); } catch (e) {} }
     for (const [k, v] of Object.entries(raw)) { try { await idbPut(k, v); } catch (e) {} }
     render(); toast(`Données restaurées ✅ · ${(d.sessions || []).length} séances, ${Object.keys(raw).filter(k => /^trk_/.test(k)).length} tracés GPS`);
@@ -11241,7 +11263,7 @@ function loadStep(mv, kg) {
 function saveLive() {
   const s = { id: uid(), date: today(), ts: Date.now(), sport: L.sport, nom: L.nom, dur: +$('#fiT').value || 0, rpe: $('#fiR').dataset.set ? +$('#fiR').value : undefined, notes: $('#fiN').value.trim() };
   if ($('#fiD') && +$('#fiD').value) s.dist = +$('#fiD').value; if ($('#fiE') && +$('#fiE').value) s.deniv = +$('#fiE').value;
-  if (L.items) s.items = L.items.map(it => ({ mv: it.mv, n: it.n || mvName(it), rest: it.rest, ...(it.ss ? { ss: true } : {}), target: it.target || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), ...(it.soin ? { soin: it.soin } : {}), sets: it.sets.map(z => ({ reps: z.reps, kg: z.kg, sec: z.sec, done: !!z.done, ...(z.cnt != null ? { cnt: z.cnt } : {}), ...(z.spm ? { spm: z.spm } : {}), ...(z.m ? { m: z.m } : {}), ...(z.feel ? { feel: z.feel } : {}), ...(z.t ? { t: z.t } : {}), ...(z.w ? { w: z.w } : {}) })) }));
+  if (L.items) s.items = L.items.map(it => ({ mv: it.mv, n: it.n || mvName(it), rest: it.rest, ...(it.ss ? { ss: true } : {}), target: it.target || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.rv ? { rv: 1 } : {}), sets: it.sets.map(z => ({ reps: z.reps, kg: z.kg, sec: z.sec, done: !!z.done, ...(z.rir != null ? { rir: z.rir } : {}), ...(z.r != null ? { r: z.r } : {}), ...(z.cnt != null ? { cnt: z.cnt } : {}), ...(z.spm ? { spm: z.spm } : {}), ...(z.m ? { m: z.m } : {}), ...(z.feel ? { feel: z.feel } : {}), ...(z.t ? { t: z.t } : {}), ...(z.w ? { w: z.w } : {}) })) }));
   if (L.blocks) s.blocks = L.blocks.map(b => ({ t: b.t, d: b.d, done: b.done }));
   if (L.cardio && L.cardio.length) s.cardio = L.cardio.map(x => ({ ...x }));
   if ($('#fiPain')) s.pain = +$('#fiPain').value;
@@ -11543,7 +11565,7 @@ function edSave() {
   if (s.dist !== '' && s.dist != null && !(s.dist >= 0 && s.dist <= (SPORTS[s.sport].dist === 'm' ? 100000 : 1000))) return bad('Distance invalide');
   for (const it of s.items || []) { const timed = it.sets.some(z => z.sec != null); for (const z of it.sets) {
     if (timed && z.sec !== '' && z.sec != null && !(z.sec >= 1 && z.sec <= 3600)) return bad('Durée de série entre 1 s et 1 h');
-    if (!timed && !(z.reps === '' || z.reps == null || (z.reps >= 0 && z.reps <= 100))) return bad('Répétitions entre 0 et 100');
+    if (!timed && !(z.reps === '' || z.reps == null || (z.reps >= 0 && z.reps <= 500))) return bad('Répétitions entre 0 et 500');
     if (z.kg !== '' && z.kg != null && !(z.kg >= 0 && z.kg <= 500)) return bad('Charge entre 0 et 500 kg');
     if (!timed && typeof z.reps === 'number') z.reps = Math.round(z.reps); z.done = true; z.pr = false;
   } }
@@ -11765,7 +11787,7 @@ function startPicker(k) {
     ${tpl.length ? `<h3 class="sec">Mes séances types</h3>${tpl.map(t => `<button class="li" onclick="closeSheet();startTpl('${t.id}')"><span class="em">💾</span><span class="t"><b>${esc(t.nom)}</b><small>${esc(sessDesc(t))}</small></span>${ic('play')}</button>`).join('')}` : ''}
     ${ready.length ? `<h3 class="sec">Séances prêtes</h3>${ready.slice(0, 8).map(({ s, p }, i) => `<button class="li" onclick="closeSheet();startReady(${i})"><span class="em">${p.ic}</span><span class="t"><b>${esc(s.nom)}</b><small>${esc(p.nom)}</small></span>${ic('play')}</button>`).join('')}` : ''}`);
 }
-function startReady(i) { const r = READY[i]; if (r) startLive(personalize(JSON.parse(JSON.stringify(r.s)))); }
+function startReady(i) { const r = READY[i]; if (r) startLive(JSON.parse(JSON.stringify(r.s))); } // déjà personnalisée dans READY (sinon phase et allègements appliqués deux fois)
 function quickStart(sport, mv) { startLive({ sport, nom: mvById(mv).n, items: SPORTS[sport].kind === 'cardio' ? null : [newItem(mv)], blocks: SPORTS[sport].kind === 'cardio' ? [{ t: mvById(mv).n, d: mvById(mv).dose || '' }] : null }); }
 function newItem(mv) { const it = newItem0(mv); if (L && !L.tplMode) applySuggestions([it]); return it; }
 function newItem0(mv) {
@@ -11918,7 +11940,7 @@ function liveRest(i, d) { const it = L.items[i]; it.rest = clamp((it.rest || 0) 
 function cycleSetType(i, j) { setTypeSheet(i, j); }
 function workSec(z) { return z.sec != null ? +z.sec || 0 : 6 + (+z.reps || 0) * (+z.kg ? 3.5 : 2.8); }
 function prevItems(mv, s) { const before = S.sessions.filter(x => x !== s && x.id !== s.id && (x.date < s.date || (x.date === s.date && (x.ts || 0) < (s.ts || Date.now())))).sort((a, b) => b.date.localeCompare(a.date)); for (const x of before) { const it = (x.items || []).find(i => i.mv === mv && i.sets.some(z => z.done)); if (it) return it.sets.filter(z => z.done && z.w !== 'E'); } return null; }
-function allBefore(mv, s) { const out = []; S.sessions.forEach(x => { if (x === s || x.id === s.id) return; (x.items || []).forEach(it => { if (it.mv === mv) it.sets.forEach(z => { if (z.done && z.w !== 'E') out.push(z); }); }); }); return out; }
+function allBefore(mv, s) { const out = []; S.sessions.forEach(x => { if (x === s || x.id === s.id || !(x.date < s.date || (x.date === s.date && (x.ts || 0) < (s.ts || Date.now())))) return; (x.items || []).forEach(it => { if (it.mv === mv) it.sets.forEach(z => { if (z.done && z.w !== 'E') out.push(z); }); }); }); return out; }
 function sessTips(s, st) {
   const T = [], obj = S.profile.obj, wm = weekMuscles(s);
   if (st.restRatio != null && st.restRatio > 1.4) T.push(`⏱ Tes repos réels ont duré ${Math.round((st.restRatio - 1) * 100)} % de plus que prévu. Le minuteur sonne à la fin : reprendre à l’heure garde la séance dense et plus courte.`);
@@ -11974,7 +11996,7 @@ function startLive(sess, opt = {}) {
   L = { sport: sess.sport, nom: sess.nom, items: sess.items && !progItems ? sess.items.map(it => ({ mv: it.mv, n: it.n, rest: it.rest ?? 90, ...(it.ss ? { ss: true } : {}), ...(it.rv ? { rv: 1 } : {}), ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.iso ? { iso: 1 } : {}), sets: (it.sets || []).map(z => ({ ...z, done: false })) })) : null,
     blocks: sess.blocks ? sess.blocks.map(b => ({ ...b, done: false })) : null, start: Date.now(), src: opt.src || null, tplMode: !!opt.tplMode, dist: sess.dist || '', gw: sess.gw || null };
   // éléments de programme { mv, sets: nombre, reps|sec }
-  if (progItems) L.items = sess.items.map(it => ({ mv: it.mv, rest: it.rest ?? 90, target: it.test ? 0 : it.reps || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.pyrReps ? { pyr: 1 } : {}), ...(it.test ? { test: 1 } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.rm ? { rm: it.rm } : {}), ...(it.amrap ? { amrap: 1 } : {}), sets: Array.from({ length: it.sets }, (_, k) => it.sec ? { sec: it.sec, done: false } : { reps: it.pyrReps ? it.pyrReps[k] ?? it.reps : it.reps, kg: '', done: false }) }));
+  if (progItems) L.items = sess.items.map(it => ({ mv: it.mv, rest: it.rest ?? 90, target: it.test ? 0 : it.reps || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.pyrReps ? { pyr: 1 } : {}), ...(it.test ? { test: 1 } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.rm ? { rm: it.rm } : {}), ...(it.rx ? { rx: it.rx } : {}), ...(it.amrap ? { amrap: 1 } : {}), sets: Array.from({ length: it.sets }, (_, k) => it.sec ? { sec: it.sec, done: false } : { reps: it.pyrReps ? it.pyrReps[k] ?? it.reps : it.reps, kg: '', done: false }) }));
   if (L.items && !L.tplMode) { applySuggestions(L.items); rmApply(L.items); applyDeload(L.items); if (typeof applyRepShift === 'function') { applyRepShift(L.items); if (L.src && L.src.type === 'prog') applyWeekAdj(L.items); applySeason(L.items); } }
   document.body.style.overflow = 'hidden'; renderLive(); if (!L.tplMode) { bogSplash('AU COMBAT !', (L.nom || SPORTS[L.sport].nom) + ' · c’est parti', 1300); say('C’est parti : ' + (L.nom || SPORTS[L.sport].nom)); } if (sess.painRemoved && sess.painRemoved.length) setTimeout(() => toast(`🛡️ Adapté pour protéger : ${(sess.painZones || []).map(z => (typeof H_ZONES === 'function' && H_ZONES()[z] || z).toLowerCase()).join(', ')} — ` + sess.painRemoved.slice(0, 3).join(' · '), 5000), 1500); if (sess.phase && PH[sess.phase]) setTimeout(() => toast(PH[sess.phase][0] + ' Phase ' + PH[sess.phase][1] + ' : séance ajustée', 3000), 3200); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss((Date.now() - L.start) / 1000); }, 1000);
   awakeOn(); // l’écran ne se verrouille pas pendant la séance
@@ -12019,7 +12041,7 @@ async function setIn(i, j, f, el) {
   const it = L.items[i], z = it.sets[j], raw = String(el.value).trim().replace(',', '.'), back = () => { el.value = z[f] === '' || z[f] == null ? '' : String(z[f]).replace('.', ','); };
   if (raw === '') { z[f] = f === 'kg' ? '' : z[f]; if (f === 'kg') liveSaved(); return back(); }
   let n = +raw; if (!isFinite(n) || n < 0) { toast('Valeur invalide'); return back(); }
-  if (f === 'reps') { n = Math.round(n); if (n > 100) { toast('100 répétitions maximum par série'); return back(); } }
+  if (f === 'reps') { n = Math.round(n); if (n > 500) { toast('500 répétitions maximum par série'); return back(); } }
   if (f === 'sec') { n = Math.round(n); if (n < 1 || n > 3600) { toast('Entre 1 s et 1 h'); return back(); } }
   if (f === 'kg') {
     n = Math.round(n * 4) / 4; if (n > 500) { toast('500 kg maximum : vérifie la charge'); return back(); }
@@ -12087,7 +12109,7 @@ function finHighlights() {
   }
   // ce qui reste pour atteindre l'objectif suivant (semaine, programme)
   if (L.src && L.src.type === 'prog' && typeof progPlan === 'function') { const P = progPlan(); if (P) { const left = (P.inWk.length || P.perWk) - P.doneWk - 1; H.push(`<div class="fin-hl"><span>🎯</span><div><b>${left > 0 ? `Plus que ${left} séance${left > 1 ? 's' : ''} cette semaine` : `Semaine ${P.wk + 1} du programme bouclée !`}</b><div class="small">${esc(P.p.nom)}</div></div></div>`); } }
-  const n = S.sessions.filter(s => s.date.slice(0, 7) === today().slice(0, 7)).length + 1; if (H.length < 3) H.push(`<div class="fin-hl"><span>📅</span><div><b>${n}${n === 1 ? 're' : 'e'} séance du mois</b><div class="small">${streak() + 1 > 1 ? `${streak() + 1} jours d’affilée` : 'Chaque séance compte'}</div></div></div>`);
+  const n = S.sessions.filter(s => s.date.slice(0, 7) === today().slice(0, 7)).length + 1; if (H.length < 3) H.push(`<div class="fin-hl"><span>📅</span><div><b>${n}${n === 1 ? 're' : 'e'} séance du mois</b><div class="small">${(() => { const k = streak() + (S.sessions.some(s => s.date === today()) ? 0 : 1); return k > 1 ? `${k} jours d’affilée` : 'Chaque séance compte'; })()}</div></div></div>`);
   return `<div class="fin-hls">${H.join('')}</div>`;
 }
 async function finishLive() {
@@ -12947,6 +12969,7 @@ function scoreTest(res) {
   return { scores: sc, avg, level, levelTxt: NIV[level], info, warn, elite, res: { ...res }, v51: 1, v57: 1 };
 }
 function testResultHTML(r, fresh) {
+  if (!r.scores || !Object.keys(r.scores).length) return `<div class="card" style="text-align:center"><div style="font-size:34px">🛡️</div><b>Aucun test réalisé</b><p class="mu small">Tous les tests ont été sautés pour te protéger. Le bilan est reporté : refais le test quand tes zones sensibles iront mieux, ou demande l’avis de ton kiné.</p></div>`;
   const sc = r.scores, weak = Object.entries(sc).sort((a, b) => a[1] - b[1])[0], strong = Object.entries(sc).sort((a, b) => b[1] - a[1])[0], word = ['', 'Insuffisant', 'Faible', 'Moyen', 'Bon', 'Très bon'];
   let h = `<div class="card hero" style="text-align:center"><div class="mu small">Niveau global</div><div style="font-size:30px;font-weight:800;margin:4px 0">${r.levelTxt}</div><div class="mu small">Score moyen ${r.avg.toFixed(1)} / 5</div><div class="mu tiny" style="margin-top:6px;line-height:1.45">Repères : la population générale de ton âge et de ton sexe (pas des sportifs entraînés). « Confirmé » demande au moins 4 tests et aucun point faible ; « Élite » est réservé aux performances d’athlète (bien au-delà de « Très bon »).</div></div>
     <div class="card"><canvas id="radar" class="ch" height="300"></canvas><div class="mu tiny" style="margin:0 0 8px;line-height:1.45">Échelle (comparée aux personnes de ton âge et de ton sexe) : <b>Insuffisant</b> · <b>Faible</b> (sous la moyenne) · <b>Moyen</b> · <b>Bon</b> · <b>Très bon</b>. Chaque barre = 1 à 5.</div>${Object.entries(QUAL).filter(([k]) => sc[k]).map(([k, v]) => `<div class="score"><span>${v}</span><div class="pbar"><i style="width:${sc[k] * 20}%"></i></div><b style="width:78px;text-align:right;font-size:13px">${r.elite && r.elite[k] && sc[k] >= 5 ? 'Élite 🏅' : word[sc[k]]}</b></div><div class="mu tiny" style="margin:-4px 0 6px">${r.elite && r.elite[k] && sc[k] >= 5 ? 'au niveau des sportifs très entraînés' : PCTL[sc[k]]}</div>`).join('')}</div>${(r.warn || []).map(w => `<div class="tip" style="border-color:rgba(245,158,11,.5)">⚠️ ${w}</div>`).join('')}`;
@@ -14241,13 +14264,14 @@ async function vaLoad(prog) {
 async function vaCamera() {
   const v = $('#vaV'); if (!v || !VA) return;
   try {
-    VA.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } } });
+    const st0 = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } } }); if (!VA) { st0.getTracks().forEach(t => t.stop()); return; } VA.stream = st0;
   } catch (e) {
     const n = e && e.name; VA.err = n === 'NotAllowedError' || n === 'SecurityError' ? { t: 'Accès à la caméra refusé', d: 'Pour l’autoriser : Réglages du téléphone › Safari (ou ton navigateur) › Caméra › Autoriser, puis reviens ici. Tu peux aussi noter ta série à la main.', retry: `VA.step='cadrage';vaRender();vaCamera()` }
       : n === 'NotFoundError' || n === 'OverconstrainedError' ? { t: 'Aucune caméra trouvée', d: 'Cet appareil n’a pas de caméra utilisable.' } : n === 'NotReadableError' ? { t: 'Caméra déjà utilisée', d: 'Une autre appli utilise la caméra (appel vidéo, appareil photo…). Ferme-la, puis réessaie.', retry: `VA.step='cadrage';vaRender();vaCamera()` } : { t: 'La caméra n’a pas démarré', d: String(e && e.message || e).slice(0, 120) };
     VA.step = 'erreur'; return vaRender();
   }
-  if (!VA) return vaStopStream();
+  if (!VA || !$('#vaC') || !v.isConnected) { try { (VA && VA.stream || { getTracks: () => [] }).getTracks().forEach(t => t.stop()); } catch (e) {} return; } // fermé pendant l'ouverture de la caméra : on coupe le flux
+  VA.video = v; VA.lastVT = null; // nouvelle balise vidéo à chaque série
   v.srcObject = VA.stream; try { await v.play(); } catch (e) {}
   VA.sm = vaSmoother(); VA.frameOkSince = 0; VA.firstOk = 0; VA.run = true; VA.every = 1; VA.n = 0; VA.dms = 0; VA.cnv = $('#vaC'); VA.cx = VA.cnv.getContext('2d');
   clearInterval(VA.lt); VA.lt = setInterval(() => { if (VA && VA.run) vaLight(); }, 1000);
@@ -14441,7 +14465,7 @@ async function vaAskQuit() {
   if (await ask('Abandonner cette série ?\n\nLes répétitions comptées ne seront pas enregistrées.', { ok: 'Abandonner', no: 'Continuer' })) vaClose();
 }
 async function vaEndSet() {
-  if (!VA || VA.step !== 'direct') return; const reps = VA.E.reps.slice(), F = VA.F, sum = vaSummary(F, reps, VA.cal);
+  if (!VA || VA.step !== 'direct') return; VA.step = 'fin'; const reps = VA.E.reps.slice(), F = VA.F, sum = vaSummary(F, reps, VA.cal);
   VA.run = false; cancelAnimationFrame(VA.raf);
   const blob = await new Promise(res => { if (!VA.rec || VA.rec.state === 'inactive') return res(null); VA.rec.onstop = () => res(VA.chunks.length ? new Blob(VA.chunks, { type: VA.rec.mimeType || 'video/mp4' }) : null); try { VA.rec.stop(); } catch (e) { res(null); } });
   vaStopStream(); if (typeof awakeOff === 'function') awakeOff();
@@ -14713,6 +14737,8 @@ const KEY = 'apexfit_v3';
 let S = load();
 try { myExoSync(); } catch (e) {}
 try { bikeCatalog(); bikePlanInstall(); triPlanInstall(); tendonsInstall(); tendonize(); pbInstall(); } catch (e) { console.error(e); }
+// programmes construits à partir des données (sur mesure, vélo, tri…) : à reconstruire après chaque restauration de sauvegarde
+function progReinstall() { try { bikePlanInstall(); triPlanInstall(); pbInstall(); if (S.custom || (S.prog && S.prog.id === 'custom')) customProgInstall(); } catch (e) { console.error(e); } }
 try { themeApply(S.theme); lightApply(); } catch (e) {}
 const sessionsOf = sp => S.sessions.filter(x => !sp || x.sport === sp);
 const practiced = () => { const set = new Set([...(S.profile.sports || []), ...S.sessions.map(x => x.sport)]); return Object.keys(SPORTS).filter(k => set.has(k)); };
@@ -14762,7 +14788,7 @@ const hav = (a, b) => { const R = 6371000, r = Math.PI / 180, dLa = (b[0] - a[0]
 const XSPORT = s => { s = String(s || '').toLowerCase(); return /run|course|9\b/.test(s) ? 'course' : /bik|cycl|ride|vélo|velo|1\b/.test(s) ? 'velo' : /swim|nata/.test(s) ? 'natation' : /walk|hik|marche|rando/.test(s) ? 'marche' : /weight|strength|muscu/.test(s) ? 'muscu' : /yoga/.test(s) ? 'mobilite' : null; };
 
 const toDataURL = b => new Promise(r => { if (typeof b === 'string') return r(b); const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(null); f.readAsDataURL(b); });
-const daysSince = d => d ? Math.floor((Date.now() - parseD(d)) / 864e5) : 9999;
+const daysSince = d => d ? Math.round((parseD(today()) - parseD(typeof d === 'number' ? ymd(new Date(d)) : String(d).slice(0, 10))) / 864e5) : 9999; // jours calendaires (insensible au changement d'heure)
 const needBackup = () => S.sessions.length >= 5 && daysSince(S.lastBackup) > 14;
 
 // ===================== OBJECTIF COMPÉTITION : PÉRIODISATION =====================

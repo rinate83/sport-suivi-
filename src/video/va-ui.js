@@ -101,13 +101,14 @@ async function vaLoad(prog) {
 async function vaCamera() {
   const v = $('#vaV'); if (!v || !VA) return;
   try {
-    VA.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } } });
+    const st0 = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } } }); if (!VA) { st0.getTracks().forEach(t => t.stop()); return; } VA.stream = st0;
   } catch (e) {
     const n = e && e.name; VA.err = n === 'NotAllowedError' || n === 'SecurityError' ? { t: 'Accès à la caméra refusé', d: 'Pour l’autoriser : Réglages du téléphone › Safari (ou ton navigateur) › Caméra › Autoriser, puis reviens ici. Tu peux aussi noter ta série à la main.', retry: `VA.step='cadrage';vaRender();vaCamera()` }
       : n === 'NotFoundError' || n === 'OverconstrainedError' ? { t: 'Aucune caméra trouvée', d: 'Cet appareil n’a pas de caméra utilisable.' } : n === 'NotReadableError' ? { t: 'Caméra déjà utilisée', d: 'Une autre appli utilise la caméra (appel vidéo, appareil photo…). Ferme-la, puis réessaie.', retry: `VA.step='cadrage';vaRender();vaCamera()` } : { t: 'La caméra n’a pas démarré', d: String(e && e.message || e).slice(0, 120) };
     VA.step = 'erreur'; return vaRender();
   }
-  if (!VA) return vaStopStream();
+  if (!VA || !$('#vaC') || !v.isConnected) { try { (VA && VA.stream || { getTracks: () => [] }).getTracks().forEach(t => t.stop()); } catch (e) {} return; } // fermé pendant l'ouverture de la caméra : on coupe le flux
+  VA.video = v; VA.lastVT = null; // nouvelle balise vidéo à chaque série
   v.srcObject = VA.stream; try { await v.play(); } catch (e) {}
   VA.sm = vaSmoother(); VA.frameOkSince = 0; VA.firstOk = 0; VA.run = true; VA.every = 1; VA.n = 0; VA.dms = 0; VA.cnv = $('#vaC'); VA.cx = VA.cnv.getContext('2d');
   clearInterval(VA.lt); VA.lt = setInterval(() => { if (VA && VA.run) vaLight(); }, 1000);
@@ -301,7 +302,7 @@ async function vaAskQuit() {
   if (await ask('Abandonner cette série ?\n\nLes répétitions comptées ne seront pas enregistrées.', { ok: 'Abandonner', no: 'Continuer' })) vaClose();
 }
 async function vaEndSet() {
-  if (!VA || VA.step !== 'direct') return; const reps = VA.E.reps.slice(), F = VA.F, sum = vaSummary(F, reps, VA.cal);
+  if (!VA || VA.step !== 'direct') return; VA.step = 'fin'; const reps = VA.E.reps.slice(), F = VA.F, sum = vaSummary(F, reps, VA.cal);
   VA.run = false; cancelAnimationFrame(VA.raf);
   const blob = await new Promise(res => { if (!VA.rec || VA.rec.state === 'inactive') return res(null); VA.rec.onstop = () => res(VA.chunks.length ? new Blob(VA.chunks, { type: VA.rec.mimeType || 'video/mp4' }) : null); try { VA.rec.stop(); } catch (e) { res(null); } });
   vaStopStream(); if (typeof awakeOff === 'function') awakeOff();

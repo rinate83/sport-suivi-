@@ -6,7 +6,7 @@
 // volume hebdo), et barèmes / programmes prévus aussi pour les athlètes très forts (niveau Élite)
 // =====================================================================
 // ---------- profil d’endurance ----------
-function perf() { S.perf = S.perf || {}; const t = (S.tests || []).filter(x => x.info && x.info.vma).at(-1); return { vma: +S.perf.vma || (t ? +t.info.vma.toFixed(1) : 0), fcmax: +S.perf.fcmax || (220 - (+S.profile.age || 30)), fcrep: +S.perf.fcrep || 0, ftp: +S.perf.ftp || 0, src: S.perf.vma ? 'saisie' : t ? 'test' : '' }; }
+function perf() { S.perf = S.perf || {}; const t = (S.tests || []).filter(x => x.info && x.info.vma).at(-1); return { vma: +S.perf.vma || (t ? +t.info.vma.toFixed(1) : 0), fcmax: hrMax(), fcrep: +S.perf.fcrep || 0, ftp: +S.perf.ftp || 0, src: S.perf.vma ? 'saisie' : t ? 'test' : '' }; }
 function perfSet(k, v) { S.perf = S.perf || {}; S.perf[k] = +String(v).replace(',', '.') || ''; save(); render(); }
 // meilleure performance récente (course ≥ 3 km) → VMA estimée (Léger : vitesse soutenue selon la durée)
 function vmaFromRuns() {

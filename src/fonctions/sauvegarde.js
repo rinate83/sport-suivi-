@@ -21,11 +21,10 @@ async function storageBoot() {
     const o = JSON.parse(txt); if (!o || o.v !== 3) return;
     const newer = (o._ts || 0) > (S._ts || 0) + 2000, richer = svCount(o) > svCount(S);
     if (SV.corrupt || (!S._ts && richer) || (newer && svCount(o) >= svCount(S))) {
-      S = migrate(Object.assign(blank(), o)); saveNow(); render();
+      S = migrate(Object.assign(blank(), o)); progReinstall(); saveNow(); render();
       toast(`🛟 Progression restaurée depuis la copie de secours (${(o.sessions || []).length} séances).`, 5000);
     } else svMirror();
-  } catch (e) {}
-  liveResumeCheck();
+  } catch (e) {} finally { liveResumeCheck(); } // la séance en cours est toujours proposée à la reprise, même sans copie de secours
 }
 // enregistre tout dès que l’appli passe en arrière-plan (appel, verrouillage, changement d’appli)
 function flushAll() { try { if (L) livePersist(); if (TS) testPersist(); localStorage.setItem(KEY, JSON.stringify(S)); svMirror(); } catch (e) {} }
@@ -41,7 +40,7 @@ async function saveStatusHtml() {
 async function snapRestore(k) {
   try { const o = JSON.parse(await svGet(k)); if (!o || o.v !== 3) throw 0;
     if (!await ask(`Revenir à la copie du ${fmtDate(k.slice(5), { day: 'numeric', month: 'long' })} (${(o.sessions || []).length} séances) ? Les changements faits après seront perdus.`)) return;
-    await svPut('avant-restauration', JSON.stringify(S)); S = migrate(Object.assign(blank(), o)); saveNow(); render(); toast('🛟 Copie restaurée');
+    await svPut('avant-restauration', JSON.stringify(S)); S = migrate(Object.assign(blank(), o)); progReinstall(); saveNow(); render(); toast('🛟 Copie restaurée');
   } catch (e) { toast('Copie illisible'); }
 }
 // ---------- 9. transfert vers un autre téléphone par QR codes (sans serveur) ----------
@@ -63,7 +62,8 @@ async function wipeAll() {
   if (!await ask('Supprimer TOUTES tes données ?\n\nSur ce téléphone : profil, santé, séances, photos, tracés, réglages.\nSur le serveur : sauvegarde en ligne, rappels, classement, coach, Strava.\n\nConseil : fais d’abord une sauvegarde (Tout sauvegarder) si tu veux les garder.')) return;
   if (!await ask('Dernière confirmation : tout effacer définitivement ?')) return;
   toast('Effacement en cours…', 6000);
-  for (const [k] of PRIV_KINDS) { try { await privRevokeRaw(k); } catch (e) {} }
+  let bad = 0; for (const [k] of PRIV_KINDS) { try { if (!(await privRevokeRaw(k))) bad++; } catch (e) { bad++; } }
+  if (bad && !await ask('⚠️ Le serveur ne répond pas : tes données en ligne n’ont pas pu être effacées.\n\nSi tu effaces ce téléphone maintenant, tu ne pourras plus les supprimer depuis l’appli. Annule et réessaie avec du réseau (conseillé), ou continue quand même.', { ok: 'Effacer quand même', no: 'Annuler', danger: 1 })) return;
   try { Object.keys(localStorage).filter(k => /^(apexfit|bogatyr|bog_)/i.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
   for (const db of ['apexfit', 'apexfit-save']) { try { indexedDB.deleteDatabase(db); } catch (e) {} }
   try { sessionStorage.clear(); } catch (e) {}
@@ -245,7 +245,7 @@ async function importObj(d) {
     if (!d || d.v !== 3) return toast('Fichier invalide');
     const ph = d._photos || {}, raw = d._idb || {}; delete d._photos; delete d._idb; delete d._exported; delete d._app;
     if (S.sessions.length && !await ask(`Remplacer tes données actuelles (${S.sessions.length} séances) par cette sauvegarde (${(d.sessions || []).length} séances) ?`)) return;
-    S = migrate(Object.assign(blank(), d)); save(); try { myExoSync(); } catch (e) {}
+    S = migrate(Object.assign(blank(), d)); progReinstall(); save(); try { myExoSync(); } catch (e) {}
     for (const [k, u] of Object.entries(ph)) { try { await idbPut(k, await (await fetch(u)).blob()); } catch (e) {} }
     for (const [k, v] of Object.entries(raw)) { try { await idbPut(k, v); } catch (e) {} }
     render(); toast(`Données restaurées ✅ · ${(d.sessions || []).length} séances, ${Object.keys(raw).filter(k => /^trk_/.test(k)).length} tracés GPS`);
@@ -300,7 +300,7 @@ function loadStep(mv, kg) {
 function saveLive() {
   const s = { id: uid(), date: today(), ts: Date.now(), sport: L.sport, nom: L.nom, dur: +$('#fiT').value || 0, rpe: $('#fiR').dataset.set ? +$('#fiR').value : undefined, notes: $('#fiN').value.trim() };
   if ($('#fiD') && +$('#fiD').value) s.dist = +$('#fiD').value; if ($('#fiE') && +$('#fiE').value) s.deniv = +$('#fiE').value;
-  if (L.items) s.items = L.items.map(it => ({ mv: it.mv, n: it.n || mvName(it), rest: it.rest, ...(it.ss ? { ss: true } : {}), target: it.target || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), ...(it.soin ? { soin: it.soin } : {}), sets: it.sets.map(z => ({ reps: z.reps, kg: z.kg, sec: z.sec, done: !!z.done, ...(z.cnt != null ? { cnt: z.cnt } : {}), ...(z.spm ? { spm: z.spm } : {}), ...(z.m ? { m: z.m } : {}), ...(z.feel ? { feel: z.feel } : {}), ...(z.t ? { t: z.t } : {}), ...(z.w ? { w: z.w } : {}) })) }));
+  if (L.items) s.items = L.items.map(it => ({ mv: it.mv, n: it.n || mvName(it), rest: it.rest, ...(it.ss ? { ss: true } : {}), target: it.target || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.rv ? { rv: 1 } : {}), sets: it.sets.map(z => ({ reps: z.reps, kg: z.kg, sec: z.sec, done: !!z.done, ...(z.rir != null ? { rir: z.rir } : {}), ...(z.r != null ? { r: z.r } : {}), ...(z.cnt != null ? { cnt: z.cnt } : {}), ...(z.spm ? { spm: z.spm } : {}), ...(z.m ? { m: z.m } : {}), ...(z.feel ? { feel: z.feel } : {}), ...(z.t ? { t: z.t } : {}), ...(z.w ? { w: z.w } : {}) })) }));
   if (L.blocks) s.blocks = L.blocks.map(b => ({ t: b.t, d: b.d, done: b.done }));
   if (L.cardio && L.cardio.length) s.cardio = L.cardio.map(x => ({ ...x }));
   if ($('#fiPain')) s.pain = +$('#fiPain').value;
