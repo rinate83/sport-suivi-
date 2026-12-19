@@ -58,7 +58,7 @@ async function progSkipTo() {
 }
 function weekAdjHtml(P) {
   const A = weekReview(P), b = progBehind(P); if (!A && !b) return '';
-  const T = A ? WR_TXT[A.mode] : null;
+  const T = A && A.mode !== 'normal' ? WR_TXT[A.mode] : null; if (!T && !b) return ''; // semaine normale : rien à signaler (un seul message mis en avant)
   return `${T ? `<div class="pp-next" style="margin-top:8px;background:rgba(245,196,81,.07);border-color:rgba(245,196,81,.3)"><div class="small">${T[0]} <b>Semaine ${P.wk + 1} réécrite : ${T[1].toLowerCase()}</b> ${PREM_TAG}</div><div class="mu tiny" style="margin-top:3px">Pourquoi : ${esc(A.why.join(', '))}. ${T[2]}</div>${A.mode !== 'normal' ? `<a class="tiny" onclick="S.prog.adj={...S.prog.adj,mode:'normal',why:['remis à normal par toi']};save();render()">Garder la semaine prévue</a>` : ''}</div>` : ''}
     ${b ? `<div class="pp-next" style="margin-top:8px"><div class="small">⏳ <b>${b} semaine${b > 1 ? 's' : ''} de retard</b> sur le calendrier</div><div class="mu tiny" style="margin-top:3px">Tu peux continuer dans l’ordre, ou passer à la semaine en cours sans rattraper.</div><button class="btn sm" style="margin-top:6px" onclick="progSkipTo()">Passer à la semaine en cours</button></div>` : ''}`;
 }

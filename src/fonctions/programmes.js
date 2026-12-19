@@ -695,7 +695,7 @@ function progCard(nx) {
     <div class="pp-dots">${dots}</div>
     <div class="pp-next"><div class="small">${progPlanLine(P)}</div><div class="mu tiny" style="margin-top:4px">${P.why}</div>${P.st === 'repos' || P.st === 'fait' ? `<div class="mu tiny" style="margin-top:4px">💡 ${ppRestTip(P)}</div>` : ''}</div>${typeof weekAdjHtml === 'function' ? weekAdjHtml(P) : ''}
     <div class="grid2" style="margin-top:12px"><button class="btn ${P.st === 'repos' || P.st === 'fait' ? '' : 'pri'}" onclick="startProgSession()">${ic('play')}${P.st === 'repos' || P.st === 'fait' ? 'Faire quand même' : 'Démarrer'}</button><button class="btn" onclick="progPlanSheet()">📅 Mon planning</button></div>
-    <button class="btn ghost w sm" style="margin-top:8px" onclick="ask('Arrêter ce programme ?').then(o=>{if(o){S.prog=null;save();render()}})">Arrêter le programme</button></div>`;
+    <div style="text-align:center;margin-top:12px"><a class="mu tiny" onclick="ask('Arrêter ce programme ?\n\nTes séances déjà faites restent dans ton historique.',{ok:'Arrêter',danger:1}).then(o=>{if(o){S.prog=null;save();render()}})">Arrêter le programme</a></div></div>`;
 }
 // jours conseillés pour les séances restantes de la semaine (+ début de la suivante), en respectant les règles du programme
 function ppSchedule(P) {
@@ -730,7 +730,7 @@ function progPlanSheet() {
 function startProgSession(ex) { if (typeof rehPhaseInfo === 'function' && (rehPhaseInfo() || {}).need) return rehGateSheet(); const nx = nextProgSession(); if (nx) startLive(ex ? express(nx.s) : nx.s, { src: { type: 'prog', key: nx.s.key } }); }
 function progRaw() {
   const t = S.tests.at(-1), rec = recommend();
-  let h = `<!--§custom--><button class="li" style="border-color:rgba(34,197,94,.6);background:linear-gradient(135deg,rgba(34,197,94,.12),rgba(129,140,248,.1))" onclick="pbOpen()"><span class="em" style="font-size:26px">🛠️</span><span class="t"><b>Créer mon programme</b><small>10 questions : objectif, maxis, jours, temps, priorités, exercices, gênes, autre sport</small></span>${ic('right')}</button>`
+  let h = `<!--§custom--><button class="li" style="${S.prog ? '' : 'border-color:rgba(34,197,94,.6);background:linear-gradient(135deg,rgba(34,197,94,.12),rgba(129,140,248,.1))'}" onclick="pbOpen()"><span class="em" style="font-size:26px">🛠️</span><span class="t"><b>Créer mon programme</b><small>10 questions : objectif, maxis, jours, temps, priorités, exercices, gênes, autre sport</small></span>${ic('right')}</button>`
     + (S.pb && S.pb.T ? `<button class="li" onclick="PB_DRAFT=JSON.parse(JSON.stringify(S.pb));PB_WK=0;pbPreview()"><span class="em">📝</span><span class="t"><b>Modifier mon programme créé</b><small>Exercices, séries, puis relancer</small></span>${ic('right')}</button>` : '')
     + `<button class="li" onclick="customProgSheet()"><span class="em">🧬</span><span class="t"><b>Programme automatique rapide</b><small>Sans questions, à partir du profil</small></span>${ic('right')}</button>` + healthRehCard();
   h += '<!--§test-->' + (t ? `<div class="card"><div class="row"><div class="em" style="font-size:28px">🧪</div><div style="flex:1"><b>Ton niveau : ${t.levelTxt}</b><div class="mu small">Test du ${fmtDate(t.date, { day: 'numeric', month: 'long' })} · objectif ${OBJ[S.profile.obj].toLowerCase()}</div></div><button class="btn sm" onclick="showTest(${S.tests.length - 1})">Détail</button></div>

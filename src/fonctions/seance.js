@@ -627,16 +627,19 @@ function estDur(items) { return Math.round(items.reduce((a, it) => a + (it.rv &&
 function prepSheet(sess, opt) {
   PREP = { sess, opt };
   const its = sess.items;
-  sheet(`<h2>⏱ Avant de commencer</h2><p class="mu small">Règle le repos de chaque exercice. Durée estimée (échauffement compris) : <b id="prepDur" style="color:var(--tx)">${realDur(its)} min</b>.</p>
+  const go = `<button class="btn pri w big-cta" onclick="startLive(PREP.sess,Object.assign({},PREP.opt,{skipPrep:true}))">${ic('play')}C’est parti</button>`;
+  sheet(`<h2>⏱ Avant de commencer</h2><p class="mu small">${its.length} exercice${its.length > 1 ? 's' : ''} · durée estimée (échauffement compris) : <b id="prepDur" style="color:var(--tx)">${realDur(its)} min</b>. Les repos sont déjà réglés.</p>
+    ${typeof jbPrepHtml === 'function' ? jbPrepHtml(sess) : ''}${sess.jbSwap && sess.jbSwap.length ? `<div class="mu tiny" style="margin-top:6px">✓ Remplacés pour décharger : ${esc(sess.jbSwap.join(' · '))}</div>` : ''}
+    <div style="margin-top:12px">${go}</div>
+    <details class="fin-more" style="margin-top:12px"><summary>⏱ Régler les repos</summary>
     <h3 class="sec">Repos pour tous les exercices</h3><div class="chips" style="flex-wrap:wrap">${[30, 45, 60, 90, 120, 180].map(v => `<button class="chip" onclick="PREP.sess.items.forEach(i=>{if(i.rest)i.rest=${v}});prepSheet(PREP.sess,PREP.opt)">${restTxt(v)}</button>`).join('')}</div>
     <h3 class="sec">Exercice par exercice</h3>
     ${its.map((it, i) => `<div class="prow"><div style="flex:1;min-width:0"><b>${esc(mvName(it))}</b><div class="mu tiny">${esc(itPlan(it))}${it.tempo ? ' · ' + tempoLabel(it.tempo) : ''}${it.iso ? ' · 🧱 isométrie lourde' : ''}</div></div>
       ${it.rv ? '<span class="mu small">réglé par série</span>' : `<div class="stepper"><button onclick="prepRest(${i},-15)">−</button><span id="pr${i}">${restTxt(it.rest || 0)}</span><button onclick="prepRest(${i},15)">+</button></div>`}</div>`).join('')}
     <h3 class="sec">Exercices chronométrés (gainage, tenues…)</h3>
     <div class="chips">${[0, 5, 10].map(v => `<button class="chip ${(S.prepSec ?? 5) === v ? 'on' : ''}" onclick="S.prepSec=${v};save();prepSheet(PREP.sess,PREP.opt)">${v ? v + ' s pour se placer' : 'Départ immédiat'}</button>`).join('')}</div>
-    <label class="row" style="margin-top:14px;gap:10px"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--ac)" ${S.prepSheet === false ? '' : 'checked'} onchange="S.prepSheet=this.checked;save()"> <span class="small">Afficher cet écran avant chaque séance</span></label>
-    ${typeof jbPrepHtml === 'function' ? jbPrepHtml(sess) : ''}${sess.jbSwap && sess.jbSwap.length ? `<div class="mu tiny" style="margin-top:6px">✓ Remplacés pour décharger : ${esc(sess.jbSwap.join(' · '))}</div>` : ''}
-    <button class="btn pri w" style="margin-top:14px" onclick="startLive(PREP.sess,Object.assign({},PREP.opt,{skipPrep:true}))">${ic('play')}C’est parti</button>`);
+    </details>
+    <label class="row" style="margin-top:14px;gap:10px"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--ac)" ${S.prepSheet === false ? '' : 'checked'} onchange="S.prepSheet=this.checked;save()"> <span class="small">Afficher cet écran avant chaque séance</span></label>`);
 }
 function prepRest(i, d) { const it = PREP.sess.items[i]; it.rest = clamp((it.rest || 0) + d, 0, 600); $('#pr' + i).textContent = restTxt(it.rest); $('#prepDur').textContent = realDur(PREP.sess.items) + ' min'; }
 function rvToggle(i) { const it = L.items[i]; it.rv = it.rv ? 0 : 1; if (it.rv) it.sets.forEach(z => { if (z.r == null) z.r = +it.rest || 0; }); else { const v = it.sets.map(z => +z.r).filter(x => x >= 0); if (v.length) it.rest = v[0]; } renderLive(); }
@@ -711,7 +714,7 @@ function renderLive() {
   const sp = SPORTS[L.sport], force = !!L.items, hasKg0 = L.sport === 'muscu';
   let h = `<div class="lh lh2"><div class="lh-row"><button class="back btn sm ghost" onclick="quitLive()" aria-label="Quitter">${ic('x')}</button><span class="lh-sp">${sp.ic} ${sp.nom}${L.tplMode ? ' · séance type' : ''}</span><span style="flex:1"></span>
     ${S.easy && !L.tplMode ? `<button class="icob" onclick="lexiqueSheet()" aria-label="Lexique">❓</button>` : ''}${L.tplMode || !L.items || S.easy ? '' : `<button class="icob" onclick="duoToggle()" aria-label="Mode partenaire" style="${L.duo ? 'background:rgba(167,139,250,.25)' : ''}">👥</button>`}${L.tplMode ? '' : `<button class="icob" id="vBtn" onclick="toggleVoice()" aria-label="Annonces vocales">${S.voice ? '🔊' : '🔇'}</button>${L.tplMode ? '' : '<button class="icob" onclick="painForm()" aria-label="Signaler une douleur" title="Signaler une douleur">🩹</button>'}`}${L.tplMode ? '' : `<span class="svpill" id="svPill" title="Chaque série est sauvegardée automatiquement">💾 ✓</span><span class="clock" id="liveClock">${mmss((Date.now() - L.start) / 1000)}</span>`}<button class="btn sm pri" onclick="finishLive()">${L.tplMode ? 'Enregistrer' : 'Terminer'}</button></div>
-    <input class="in lh-name" value="${esc(L.nom)}" onchange="L.nom=this.value" aria-label="Nom de la séance" placeholder="Nom de la séance"></div>`;
+    <input class="in lh-name" value="${esc(L.nom)}" onchange="L.nom=this.value" aria-label="Nom de la séance" placeholder="Nom de la séance">${liveProg()}</div>`;
   if (force) {
     h += L.items.map((it, i) => {
       const last = lastPerf(it.mv), m = mvById(it.mv), timed = it.sets.some(z => z.sec != null);
@@ -794,6 +797,28 @@ ${n} ${n > 1 ? 'séries validées seront perdues' : 'série validée sera perdue
   if (ok && L) { PEN_GO = null; endLive(); toast('Séance abandonnée'); }
 }
 function endLive() { liveClear(); clearInterval(liveTick); clearInterval(L && L.t2); restStop(); awakeOff(); L = null; const el = $('#live'); if (el) el.remove(); document.body.style.overflow = ''; }
+// v18.5 (lois UX) — gradient d'objectif : la barre avance à chaque série validée, et « plus que N » quand la fin approche
+function liveProg() {
+  if (!L || !L.items || L.tplMode) return ''; const W = L.items.filter(it => !(typeof isWarm === 'function' && isWarm(it))).flatMap(it => it.sets.filter(z => z.w !== 'E')), n = W.length, d = W.filter(z => z.done).length; if (!n) return '';
+  const left = n - d, pct = Math.round(d / n * 100);
+  return `<div class="lprog" id="lprog"><div class="lprog-bar"><i style="width:${pct}%"></i></div><span>${left === 0 ? '✅ Tout est fait : touche Terminer' : left <= 3 && d ? `🔥 Plus que ${left} série${left > 1 ? 's' : ''} !` : `${d}/${n} séries`}</span></div>`;
+}
+// pic-fin : ce qu'on retient d'une séance, c'est son meilleur moment et sa fin → on montre d'abord les victoires
+function finHighlights() {
+  const H = [];
+  if (L.items) {
+    const P = []; L.items.forEach(it => it.sets.forEach(z => { if (z.pr && z.done) P.push(`${esc(mvName(it))} · ${z.kg ? fr(+z.kg, 1) + ' kg × ' + z.reps : z.reps + ' reps'}`); }));
+    if (P.length) H.push(`<div class="fin-hl gold"><span>🏆</span><div><b>${P.length > 1 ? P.length + ' records battus' : 'Nouveau record'}</b><div class="small">${P.slice(0, 3).join('<br>')}</div></div></div>`);
+    const vol = items => items.reduce((a, it) => a + (it.sets || []).filter(z => z.done && z.w !== 'E').reduce((b, z) => b + (+z.kg || 0) * (+z.reps || 0), 0), 0), v = vol(L.items);
+    const prev = S.sessions.filter(s => s.items && s.nom && s.nom === L.nom).at(-1), pv = prev ? vol(prev.items) : 0;
+    if (v && pv) { const dv = Math.round((v / pv - 1) * 100); if (dv >= 2) H.push(`<div class="fin-hl"><span>📈</span><div><b>+${dv} % de volume</b><div class="small">par rapport à la dernière fois (${Math.round(v).toLocaleString('fr-FR')} kg soulevés)</div></div></div>`); }
+    else if (v) H.push(`<div class="fin-hl"><span>💪</span><div><b>${Math.round(v).toLocaleString('fr-FR')} kg soulevés</b><div class="small">au total sur la séance</div></div></div>`);
+  }
+  // ce qui reste pour atteindre l'objectif suivant (semaine, programme)
+  if (L.src && L.src.type === 'prog' && typeof progPlan === 'function') { const P = progPlan(); if (P) { const left = (P.inWk.length || P.perWk) - P.doneWk - 1; H.push(`<div class="fin-hl"><span>🎯</span><div><b>${left > 0 ? `Plus que ${left} séance${left > 1 ? 's' : ''} cette semaine` : `Semaine ${P.wk + 1} du programme bouclée !`}</b><div class="small">${esc(P.p.nom)}</div></div></div>`); } }
+  const n = S.sessions.filter(s => s.date.slice(0, 7) === today().slice(0, 7)).length + 1; if (H.length < 3) H.push(`<div class="fin-hl"><span>📅</span><div><b>${n}${n === 1 ? 're' : 'e'} séance du mois</b><div class="small">${streak() + 1 > 1 ? `${streak() + 1} jours d’affilée` : 'Chaque séance compte'}</div></div></div>`);
+  return `<div class="fin-hls">${H.join('')}</div>`;
+}
 async function finishLive() {
   if (CT) ctStop();
   const sp = SPORTS[L.sport], dur = Math.max(1, Math.round((Date.now() - L.start) / 60000));
@@ -804,14 +829,17 @@ async function finishLive() {
     if (await ask('Aucune série validée\n\ncoche au moins une série (✓) pour enregistrer la séance, ou abandonne-la.', { ok: 'Abandonner la séance', no: 'Continuer' })) { PEN_GO = null; endLive(); toast('Séance abandonnée'); }
     return;
   }
-  sheet(`${objArt('casque', 'fin-obj', 'pop')}${S.manga === false ? '<h2>Bravo ! 🎉</h2>' : bogB(['VICTOIRE', 'Séance terminée. Tu as gagné ce combat.'], { cls: 'slam', tag: 'SÉANCE TERMINÉE' })}<p class="mu small">${L.items ? doneSets + ' séries validées · ' : ''}${hmin(dur)}</p>
+  sheet(`${S.manga === false ? objArt('casque', 'fin-obj', 'pop') : ''}${S.manga === false ? '<h2>Bravo ! 🎉</h2>' : bogB(['VICTOIRE', 'Séance terminée. Tu as gagné ce combat.'], { cls: 'slam', tag: 'SÉANCE TERMINÉE' })}<p class="mu small">${L.items ? doneSets + ' séries validées · ' : ''}${hmin(dur)}</p>
+    ${finHighlights()}${L.items ? '<div id="fiStats"></div>' : ''}
     <div class="grid2"><label class="f">Durée (min)<input class="in" type="number" id="fiT" value="${dur}" oninput="fiKcal()"></label>${sp.dist ? `<label class="f">Distance (${sp.dist})<input class="in" type="number" step="0.01" inputmode="decimal" id="fiD" value="${L.dist || ''}" oninput="fiKcal()"></label>` : '<span></span>'}</div>
     ${sp.deniv ? '<label class="f">Dénivelé + (m)<input class="in" type="number" id="fiE"></label>' : ''}
     <label class="f">Ressenti de l'effort : <b id="fiRv">à noter</b><input type="range" min="1" max="10" value="5" id="fiR" class="rpe-range unset" oninput="this.dataset.set=1;this.classList.remove('unset');$('#fiRv').textContent=this.value+'/10';fiKcal()"></label>${rpeBtns('fiR', 0)}<div class="mu tiny">Facultatif, mais utile : il sert à estimer ta charge et ta forme.</div>
-    <p class="mu small" id="fiK" onclick="kcalInfo()" style="margin:6px 0 0"></p>${L.items ? '<div id="fiStats"></div>' + coolHtml(L.items) : ''}${painHtml()}${typeof jbFinishHtml === 'function' ? jbFinishHtml() + jbFinishPainHtml() : ''}
+    <p class="mu small" id="fiK" onclick="kcalInfo()" style="margin:6px 0 0"></p>${painHtml()}${typeof jbFinishPainHtml === 'function' ? jbFinishPainHtml() : ''}
+    <details class="fin-more"><summary>Plus : articulations, retour au calme, notes, séance type</summary>
+    ${typeof jbFinishHtml === 'function' ? jbFinishHtml() : ''}${L.items ? coolHtml(L.items) : ''}
     <label class="f">Notes<textarea class="in" id="fiN" placeholder="Sensations, douleurs…"></textarea></label>
-    <label class="row" style="margin-top:14px;gap:10px;font-weight:650"><input type="checkbox" id="fiTpl" style="width:22px;height:22px;accent-color:var(--ac)" ${L.src && L.src.type === 'tpl' ? '' : ''}> Enregistrer comme séance type</label>
-    <button class="btn pri w" style="margin-top:14px" onclick="saveLive()">${ic('check')}Enregistrer la séance</button>`);
+    <label class="row" style="margin-top:14px;gap:10px;font-weight:650"><input type="checkbox" id="fiTpl" style="width:22px;height:22px;accent-color:var(--ac)"> Enregistrer comme séance type</label></details>
+    <div class="cta-dock"><button class="btn pri w big-cta" onclick="saveLive()">${ic('check')}Enregistrer la séance</button></div>`);
   fiKcal();
 }
 function fiKcal() { const el = $('#fiK'); if (!el || !L) return; const tmp = { id: 'live', date: today(), ts: Date.now(), sport: L.sport, dur: +$('#fiT').value || 0, rpe: $('#fiR').dataset.set ? +$('#fiR').value : 6, dist: $('#fiD') ? +$('#fiD').value : 0, items: L.items }, K = kcalOf(tmp); el.innerHTML = K ? `🔥 Dépense estimée : <b style="color:var(--tx)">${kcTxt(K.k)}</b> <span style="color:var(--ac2)">ⓘ</span>` : ''; const fs = $('#fiStats'); if (fs && L.items) { clearTimeout(fiKcal.t); fiKcal.t = setTimeout(() => { fs.innerHTML = statsHtml(tmp); }, fs.innerHTML ? 250 : 0); } }
