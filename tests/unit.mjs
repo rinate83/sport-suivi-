@@ -986,4 +986,10 @@ await t('v19.3 blessures partout : périostite + Achille + douleur 5/10 → séa
     assert.equal(NIV[1], 'Débutante'); assert.equal(WLV.deb, 'Débutante'); S().profile.sexe = 'h'; assert.equal(NIV[1], 'Débutant');
   } finally { L = L0; __ctx.S = s0; }
 });
+await t('v19.7 détente : 7 séances guidées, durées, textes répartis sur toute la durée, rien dans la charge', () => {
+  assert.equal(ZEN.length, 7); ZEN.forEach(z => { assert.ok(z.dur.length >= 3, z.id); assert.ok(z.pat || ZEN_TXT[z.g], z.id); });
+  const sc = ZEN.find(z => z.id === 'scan'), P = zenPlan(sc, 600); assert.equal(P[0][0], 0); assert.ok(P.at(-1)[0] > 480 && P.at(-1)[0] < 600, 'dernière consigne vers la fin');
+  assert.ok(P.every((x, i) => !i || x[0] > P[i - 1][0]));
+  const s0 = JSON.parse(JSON.stringify(S())); try { S().zen = [{ date: today(), id: 'coherence', min: 5 }]; assert.equal(zenWeek(), 5); assert.ok(!S().sessions.some(s => s.id === 'zen')); } finally { __ctx.S = s0; }
+});
 console.log(`\n${ok} tests réussis`);

@@ -1093,3 +1093,12 @@ body:has(#live):has(#sheetBg) #toasts{top:calc(env(safe-area-inset-top) + 10px);
 
 /* v19.5 : entre deux exercices — ajouter ici + superset */
 .between{display:flex;gap:8px;align-items:stretch;justify-content:center;margin:6px 0 12px}.between .sslink{margin:0}.between .addhere{flex:0 0 auto;padding-left:14px;padding-right:14px;color:var(--ac)}
+
+/* v19.7 : Détente — cercle qui respire */
+.guide.zen{background:radial-gradient(circle at 50% 35%,#0f3b2e 0%,#0b1020 70%)}
+.zen-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.zen-ring{width:min(72vw,300px);height:min(72vw,300px);border-radius:50%;border:2px dashed rgba(34,197,94,.35);display:grid;place-items:center}
+.zen-ball{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#86efac,#16a34a 55%,#065f46);box-shadow:0 0 60px rgba(34,197,94,.45);transform:scale(.42);transition:transform .1s linear}
+.zen-ph{font-size:34px;font-weight:800;letter-spacing:.5px}.zen-sub{color:var(--mu);font-size:14px}
+.zen-txt{min-height:72px;padding:0 26px;text-align:center;font-size:17px;line-height:1.45;color:#d1fae5;opacity:0;transition:opacity .8s}.zen-txt.on{opacity:1}
+.zen-bar{padding:0 26px}.zen-c{margin:8px 0;padding:12px}

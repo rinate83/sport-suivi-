@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '19.6', APP_DATE = '2026-12-20';
+const APP_VERSION = '19.7', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['19.7', '20/12/2026', 'Nouveau : Détente & respiration (S’entraîner › Séances guidées) — retour au calme après séance, cohérence cardiaque, soupir de récupération, respiration carrée, 4-7-8, scan corporel et pleine conscience, de 2 à 15 min, guidés à la voix avec un cercle qui respire. Bouton « Enregistrer + 3 min de retour au calme » en fin de séance. La musique continue pendant la séance.'],
   ['19.6', '20/12/2026', 'Métronome adapté au mouvement : leg curl et curl « plie / retiens », tirages et tractions « tire / retiens », extensions « tends / retiens », élévations et hip thrust « monte / descends ». Ces exercices commencent par l’effort. Alternatives d’un exercice : jamais un étirement à la place d’un exercice de force.'],
   ['19.5', '20/12/2026', 'Séance en cours : bouton « ＋ Ajouter ici » entre deux exercices, à côté du superset. Ajouté au milieu d’un superset, l’exercice rejoint l’enchaînement.'],
   ['19.4', '20/12/2026', 'Annonces vocales et bips joués par-dessus ta musique au lieu de la couper (iPhone). Remplacer un exercice : alternatives plus justes (même type d’exercice) et recherche dans toute la bibliothèque, ex. presse à cuisses → squat Smith machine.'],

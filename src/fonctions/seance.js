@@ -878,6 +878,7 @@ async function finishLive() {
     ${typeof jbFinishHtml === 'function' ? jbFinishHtml() : ''}${L.items ? coolHtml(L.items) : ''}
     <label class="f">Notes<textarea class="in" id="fiN" placeholder="Sensations, douleurs…"></textarea></label>
     <label class="row" style="margin-top:14px;gap:10px;font-weight:650"><input type="checkbox" id="fiTpl" style="width:22px;height:22px;accent-color:var(--ac)"> Enregistrer comme séance type</label></details>
+    <button class="btn ghost w" style="margin-top:10px" onclick="saveLive();setTimeout(()=>zenGo('calme',3),700)">🌿 Enregistrer + 3 min de retour au calme guidé</button>
     <div class="cta-dock"><button class="btn pri w big-cta" onclick="saveLive()">${ic('check')}Enregistrer la séance</button></div>`);
   fiKcal();
 }

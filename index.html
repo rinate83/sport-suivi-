@@ -1115,6 +1115,15 @@ body:has(#live):has(#sheetBg) #toasts{top:calc(env(safe-area-inset-top) + 10px);
 /* v19.5 : entre deux exercices — ajouter ici + superset */
 .between{display:flex;gap:8px;align-items:stretch;justify-content:center;margin:6px 0 12px}.between .sslink{margin:0}.between .addhere{flex:0 0 auto;padding-left:14px;padding-right:14px;color:var(--ac)}
 
+/* v19.7 : Détente — cercle qui respire */
+.guide.zen{background:radial-gradient(circle at 50% 35%,#0f3b2e 0%,#0b1020 70%)}
+.zen-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.zen-ring{width:min(72vw,300px);height:min(72vw,300px);border-radius:50%;border:2px dashed rgba(34,197,94,.35);display:grid;place-items:center}
+.zen-ball{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#86efac,#16a34a 55%,#065f46);box-shadow:0 0 60px rgba(34,197,94,.45);transform:scale(.42);transition:transform .1s linear}
+.zen-ph{font-size:34px;font-weight:800;letter-spacing:.5px}.zen-sub{color:var(--mu);font-size:14px}
+.zen-txt{min-height:72px;padding:0 26px;text-align:center;font-size:17px;line-height:1.45;color:#d1fae5;opacity:0;transition:opacity .8s}.zen-txt.on{opacity:1}
+.zen-bar{padding:0 26px}.zen-c{margin:8px 0;padding:12px}
+
 </style>
 </head>
 <body>
@@ -2740,8 +2749,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '19.6', APP_DATE = '2026-12-20';
+const APP_VERSION = '19.7', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['19.7', '20/12/2026', 'Nouveau : Détente & respiration (S’entraîner › Séances guidées) — retour au calme après séance, cohérence cardiaque, soupir de récupération, respiration carrée, 4-7-8, scan corporel et pleine conscience, de 2 à 15 min, guidés à la voix avec un cercle qui respire. Bouton « Enregistrer + 3 min de retour au calme » en fin de séance. La musique continue pendant la séance.'],
   ['19.6', '20/12/2026', 'Métronome adapté au mouvement : leg curl et curl « plie / retiens », tirages et tractions « tire / retiens », extensions « tends / retiens », élévations et hip thrust « monte / descends ». Ces exercices commencent par l’effort. Alternatives d’un exercice : jamais un étirement à la place d’un exercice de force.'],
   ['19.5', '20/12/2026', 'Séance en cours : bouton « ＋ Ajouter ici » entre deux exercices, à côté du superset. Ajouté au milieu d’un superset, l’exercice rejoint l’enchaînement.'],
   ['19.4', '20/12/2026', 'Annonces vocales et bips joués par-dessus ta musique au lieu de la couper (iPhone). Remplacer un exercice : alternatives plus justes (même type d’exercice) et recherche dans toute la bibliothèque, ex. presse à cuisses → squat Smith machine.'],
@@ -6974,6 +6984,99 @@ function countdown(sec, label, done) {
   document.body.appendChild(b); beep(880, 150); say(label + ', ' + sayDur(sec)); rest = { done, end: Date.now() + sec * 1000, hold: 1, t: setInterval(() => { r--; if (r === 10 && sec > 20) say('Dix secondes'); const t = $('#restT'); if (t) t.textContent = mmss(Math.max(0, r)); if (r === 3 || r === 2 || r === 1) beep(660, 100); if (r <= 0) { beep(990, 450); say('Terminé'); restDone(); } }, 1000) };
 }
 
+// ---------- v19.7 : Détente — respiration et méditation guidées (voix + cercle qui respire) ----------
+// Rien ne part au serveur. Les minutes de détente sont gardées à part (S.zen) : elles ne comptent ni dans la charge d’entraînement ni dans les séances.
+const ZEN = [
+  { id: 'calme', e: '🌿', n: 'Retour au calme après séance', d: 'Respiration lente puis relâchement des muscles un à un. Idéal juste après l’entraînement.', dur: [3, 5, 10], g: 'calme' },
+  { id: 'coherence', e: '💓', n: 'Cohérence cardiaque', d: 'Inspire 5 s, expire 5 s. Fait redescendre le cœur et le stress en quelques minutes.', dur: [3, 5, 10], pat: [['in', 5], ['out', 5]] },
+  { id: 'soupir', e: '😮‍💨', n: 'Soupir de récupération', d: 'Deux inspirations par le nez, une longue expiration par la bouche : le plus rapide pour souffler après un gros effort.', dur: [2, 3, 5], pat: [['in', 2.5], ['in2', 1], ['out', 6]] },
+  { id: 'carre', e: '🟩', n: 'Respiration carrée', d: '4 s pour inspirer, bloquer, expirer, bloquer. Recentre l’esprit avant une épreuve ou un examen.', dur: [3, 5, 10], pat: [['in', 4], ['hold', 4], ['out', 4], ['hold0', 4]] },
+  { id: '478', e: '🌙', n: 'Respiration 4-7-8', d: 'Inspire 4 s, bloque 7 s, expire 8 s. Pour couper avec la journée ou t’endormir.', dur: [3, 5, 8], pat: [['in', 4], ['hold', 7], ['out', 8]] },
+  { id: 'scan', e: '🫧', n: 'Scan corporel', d: 'Méditation guidée : tu parcours ton corps des pieds à la tête en relâchant chaque zone.', dur: [5, 10, 15], g: 'scan' },
+  { id: 'pleine', e: '🧠', n: 'Pleine conscience', d: 'Ancrer l’attention sur le souffle et laisser passer les pensées, sans les juger.', dur: [5, 10, 15], g: 'pleine' },
+];
+// textes guidés : [phrase, poids relatif du temps qui suit]
+const ZEN_TXT = {
+  calme: [['Installe-toi assis ou allongé. Ferme les yeux si tu veux.', 1], ['Inspire par le nez, et laisse l’air ressortir lentement par la bouche.', 2], ['Ton cœur ralentit. Laisse-le faire, sans forcer.', 2],
+    ['Serre fort les poings… et relâche complètement.', 1.4], ['Monte les épaules vers les oreilles… tiens… et laisse-les tomber.', 1.4], ['Contracte le ventre… puis relâche.', 1.2], ['Contracte les cuisses et les fessiers… puis relâche.', 1.4], ['Tire les pointes de pieds vers toi… puis relâche.', 1.2],
+    ['Sens la chaleur dans les muscles que tu viens de travailler.', 2], ['À chaque expiration, la tension descend un peu plus.', 2.4], ['Tu as fait le travail. Maintenant, ton corps récupère.', 2], ['Reviens doucement : bouge les doigts, les pieds, puis ouvre les yeux.', 1]],
+  scan: [['Allonge-toi ou assieds-toi confortablement. Ferme les yeux.', 1], ['Respire naturellement. Tu n’as rien à réussir, juste à observer.', 1.5], ['Porte ton attention sur tes pieds. Les orteils, la plante, les talons. Laisse-les devenir lourds.', 2], ['Remonte vers les mollets et les tibias. Relâche.', 1.6],
+    ['Les genoux, puis les cuisses. Sens leur poids sur le sol ou la chaise.', 1.8], ['Le bassin et le bas du dos. Laisse-les s’enfoncer.', 1.8], ['Le ventre, qui monte et descend avec le souffle.', 2], ['La poitrine, le haut du dos. Les épaules descendent.', 1.8], ['Les bras, les avant-bras, les mains. Les doigts se détendent.', 1.8],
+    ['Le cou, la nuque. Puis la mâchoire : desserre les dents.', 1.8], ['Le visage : le front, les yeux, les joues. Tout se lisse.', 1.8], ['Maintenant, sens ton corps en entier, d’un seul bloc, calme et lourd.', 2.5], ['Si une zone est encore tendue, envoie-lui ta respiration.', 2], ['Reviens doucement. Bouge un peu, étire-toi, puis ouvre les yeux.', 1]],
+  pleine: [['Assieds-toi, le dos droit sans être raide. Ferme les yeux ou baisse le regard.', 1], ['Pose ton attention sur ton souffle, là où tu le sens le mieux : le nez, la poitrine ou le ventre.', 2], ['Compte tes expirations, de un à dix. Puis recommence à un.', 2.5],
+    ['Si une pensée arrive, c’est normal. Note-la, comme un nuage qui passe, et reviens au souffle.', 2.5], ['Tu n’as rien à faire. Juste être là, maintenant.', 2], ['Écoute les sons autour de toi, sans les nommer. Puis reviens au souffle.', 2], ['Sens le poids de ton corps, les points de contact avec le sol.', 2],
+    ['Chaque fois que tu te perds et que tu reviens, c’est ça, l’entraînement de l’esprit.', 2.5], ['Pense à une chose pour laquelle tu es reconnaissant aujourd’hui.', 2], ['Prends une grande inspiration… et relâche. Ouvre les yeux quand tu es prêt.', 1]],
+};
+const ZEN_PH = { in: ['Inspire', 'par le nez', 1], in2: ['Encore un peu', 'remplis le haut des poumons', 1], hold: ['Bloque', 'poumons pleins, sans forcer', 1], out: ['Expire', 'lentement, par la bouche', 0], hold0: ['Bloque', 'poumons vides', 0] };
+let ZS = null;
+function zenSay(t, rate = .92) { if (S.zenVoice === false || !window.speechSynthesis || !t) return; if (typeof audioMix === 'function') audioMix(); try { if (speechSynthesis.speaking) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = rate; u.pitch = .95; const v = speechSynthesis.getVoices().find(x => /^fr/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) { /* voix indisponible */ } }
+function zenWeek() { const d0 = ymd(new Date(Date.now() - 6 * 864e5)); return (S.zen || []).filter(z => z.date >= d0).reduce((a, z) => a + (+z.min || 0), 0); }
+function zenSheet() {
+  const w = zenWeek();
+  sheet(`<h2>🧘 Détente & respiration</h2><p class="mu small">Guidé à la voix, avec un cercle qui respire. Mets des écouteurs si tu veux, ta musique peut continuer.${w ? ` <b style="color:var(--ac)">${w} min de détente ces 7 jours.</b>` : ''}</p>
+    ${ZEN.map(z => `<div class="card zen-c"><div class="row" style="gap:10px;align-items:flex-start"><span class="em" style="font-size:26px">${z.e}</span><div style="flex:1"><b>${z.n}</b><div class="mu small">${z.d}</div>
+      <div class="chips" style="margin-top:8px">${z.dur.map(m => `<button class="chip" onclick="zenGo('${z.id}',${m})">▶ ${m} min</button>`).join('')}</div></div></div></div>`).join('')}
+    <label class="row small" style="gap:8px;margin-top:6px"><input type="checkbox" ${S.zenVoice === false ? '' : 'checked'} onchange="S.zenVoice=this.checked;save()" style="accent-color:var(--ac)"> Voix qui guide</label>
+    <p class="mu tiny" style="margin-top:8px">Si tu as la tête qui tourne, reprends une respiration normale. Les pauses poumons pleins sont déconseillées en cas de problème cardiaque ou de grossesse : préfère la cohérence cardiaque.</p>`);
+}
+// plan : liste de segments [début s, fin s, texte] pour les séances guidées ; rythme de fond 5 s / 5 s
+function zenPlan(z, sec) {
+  if (!z.g) return [];
+  const T = ZEN_TXT[z.g], tot = T.reduce((a, x) => a + x[1], 0); let t = 0;
+  return T.map(([txt, w], k) => { const seg = [Math.round(t), txt, k]; t += w / tot * sec; return seg; });
+}
+function zenGo(id, min) {
+  const z = ZEN.find(x => x.id === id); if (!z) return; closeSheet(); zenStop(true);
+  const sec = min * 60, pat = z.pat || [['in', 5], ['out', 5]];
+  ZS = { z, min, sec, pat, cyc: pat.reduce((a, p) => a + p[1], 0), plan: zenPlan(z, sec), t0: Date.now() + 4000, pz: 0, lastPh: -1, lastTxt: -1, nCyc: -1 };
+  const d = document.createElement('div'); d.id = 'zen'; d.className = 'guide zen'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', z.n);
+  d.innerHTML = `<div class="gtop"><button class="btn sm ghost" onclick="zenStop()" aria-label="Arrêter">${ic('x')}</button><b>${z.e} ${esc(z.n)}</b><span class="mu tiny" id="znT">${min}:00</span></div>
+    <div class="zen-stage"><div class="zen-ring"><div class="zen-ball" id="znB"></div></div><div class="zen-ph" id="znP">Installe-toi</div><div class="zen-sub" id="znS">On commence dans quelques secondes</div></div>
+    <div class="zen-txt" id="znX"></div>
+    <div class="zen-bar"><div class="pbar"><i id="znG" style="width:0%"></i></div></div>
+    <div class="row" style="gap:10px;justify-content:center"><button class="btn" id="znPz" onclick="zenPause()">⏸ Pause</button><button class="btn" onclick="S.zenVoice=S.zenVoice===false;save();this.textContent=S.zenVoice===false?'🔇 Voix':'🔊 Voix'">${S.zenVoice === false ? '🔇 Voix' : '🔊 Voix'}</button></div>`;
+  document.body.appendChild(d); document.body.style.overflow = 'hidden'; if (typeof awakeOn === 'function') awakeOn();
+  zenSay(z.g ? 'Installe-toi confortablement. On commence.' : `${z.n}. Suis le cercle : il grandit quand tu inspires, il rétrécit quand tu expires.`);
+  ZS.iv = setInterval(zenTick, 100);
+}
+function zenPause() { if (!ZS) return; const b = $('#znPz'); if (ZS.pz) { ZS.t0 += Date.now() - ZS.pz; ZS.pz = 0; if (b) b.textContent = '⏸ Pause'; } else { ZS.pz = Date.now(); try { speechSynthesis.cancel(); } catch (e) { /* rien */ } if (b) b.textContent = '▶ Reprendre'; const p = $('#znP'); if (p) p.textContent = 'Pause'; } }
+function zenTick() {
+  if (!ZS || ZS.pz) return; const now = Date.now();
+  if (now < ZS.t0) { const s = $('#znS'); if (s) s.textContent = `Début dans ${Math.ceil((ZS.t0 - now) / 1000)} s`; return; }
+  const el = (now - ZS.t0) / 1000;
+  if (el >= ZS.sec) return zenEnd();
+  const T = $('#znT'); if (T) T.textContent = mmss(ZS.sec - el); const G = $('#znG'); if (G) G.style.width = (el / ZS.sec * 100).toFixed(1) + '%';
+  // phase de respiration
+  let t = el % ZS.cyc, k = 0; while (k < ZS.pat.length - 1 && t >= ZS.pat[k][1]) { t -= ZS.pat[k][1]; k++; }
+  const [key, d] = ZS.pat[k], P = ZN_PH(key), f = Math.min(1, t / d), cyc = Math.floor(el / ZS.cyc);
+  const e = (1 - Math.cos(Math.PI * f)) / 2, top = ZS.pat.some(p => p[0] === 'in2') ? .8 : 1;
+  const lv = key === 'in' ? top * e : key === 'in2' ? .8 + .2 * e : key === 'hold' ? 1 : key === 'hold0' ? 0 : 1 - e;
+  const b = $('#znB'); if (b) b.style.transform = `scale(${(.42 + .58 * lv).toFixed(3)})`;
+  if (k !== ZS.lastPh || cyc !== ZS.nCyc) {
+    ZS.lastPh = k; ZS.nCyc = cyc;
+    const p = $('#znP'), s = $('#znS'); if (p) p.textContent = P[0]; if (s) s.textContent = `${P[1]} · ${fr(d, d % 1 ? 1 : 0)} s`;
+    // voix : sur les respirations seules, chaque phase pendant les 6 premiers cycles puis un rappel tous les 5 cycles ; en séance guidée, le texte prime
+    if (!ZS.z.g && (cyc < 6 || cyc % 5 === 0)) zenSay(P[0], 1);
+  }
+  // textes guidés et encouragements
+  const plan = ZS.plan.length ? ZS.plan : [[Math.round(ZS.sec / 3), 'Relâche les épaules, la mâchoire. Tu fais ça très bien.', 0], [Math.round(ZS.sec * 2 / 3), 'Continue à ton rythme. Si tu te perds, reviens simplement au cercle.', 1], [Math.max(0, ZS.sec - 20), 'Encore quelques respirations.', 2]];
+  const cur = plan.filter(x => el >= x[0]).at(-1);
+  if (cur && cur[2] !== ZS.lastTxt) { ZS.lastTxt = cur[2]; const x = $('#znX'); if (x) { x.textContent = cur[1]; x.classList.remove('on'); void x.offsetWidth; x.classList.add('on'); } zenSay(cur[1]); }
+}
+function ZN_PH(k) { return ZEN_PH[k] || ZEN_PH.in; }
+function zenEnd() {
+  if (!ZS) return; const { z, min } = ZS; zenStop(true);
+  S.zen = (S.zen || []).concat({ date: today(), id: z.id, min }).slice(-400); save();
+  zenSay('C’est terminé. Prends un instant avant de te relever.');
+  sheet(`<h2>${z.e} Bravo</h2><p class="small">${min} min de ${esc(z.n.toLowerCase())}. Prends quelques secondes avant de te relever.</p><div class="card small">🧘 <b>${zenWeek()} min</b> de détente ces 7 jours.</div><button class="btn pri w" style="margin-top:12px" onclick="closeSheet()">Terminer</button><button class="btn ghost w" style="margin-top:8px" onclick="zenSheet()">Une autre séance</button>`);
+}
+function zenStop(silent) {
+  if (!ZS && !$('#zen')) return; if (ZS) clearInterval(ZS.iv); const el = ZS ? (Date.now() - ZS.t0) / 1000 : 0, part = ZS && !silent && el > 60 ? ZS : null; ZS = null;
+  const d = $('#zen'); if (d) d.remove(); document.body.style.overflow = ''; try { speechSynthesis.cancel(); } catch (e) { /* rien */ }
+  if (typeof awakeOff === 'function') awakeOff();
+  if (part) { S.zen = (S.zen || []).concat({ date: today(), id: part.z.id, min: Math.max(1, Math.round(el / 60)) }).slice(-400); save(); toast(`🧘 ${Math.round(el / 60)} min notées`); }
+}
+
 // ===================== Confidentialité, effacement, signalement =====================
 // (fonctions rangées par thème — voir src/ORDRE.txt)
 
@@ -7663,7 +7766,7 @@ function vProgrammes() {
     const tp = (S.templates || []).slice(-4).reverse();
     if (tp.length) h += `<h3 class="sec">Mes séances types</h3>` + tp.map(t => `<button class="li" onclick="startLive(JSON.parse(JSON.stringify(S.templates.find(x=>x.id==='${t.id}'))))"><span class="em">${(SPORTS[t.sport] || SPORTS.autre).ic}</span><span class="t"><b>${esc(t.nom)}</b><small>${(t.items || []).length} exercices</small></span>${ic('play')}</button>`).join('');
   } else if (trT === 'prog') h += (S.prog ? P.encours : '') + P.custom + `<h3 class="sec">Programmes tout prêts</h3>` + progFamilies() + P.sports;
-  else h += trainTools() + `<h3 class="sec">Séances guidées</h3><div class="tools">${[['🔥', 'Abdos 8 min', 'guidé à la voix', 'abdosSheet()'], ['🚣', 'Rameur', 'coups / min, minuteur', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})"], ['🧘', 'Mobilité', 'programmes', "trT='prog';OPEN.pf_mob=true;FOLDGO='pf_mob';render();foldScroll()"]].map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${s}</small></button>`).join('')}</div>`;
+  else h += trainTools() + `<h3 class="sec">Séances guidées</h3><div class="tools">${[['🧘', 'Détente', 'respiration, méditation', 'zenSheet()'], ['🔥', 'Abdos 8 min', 'guidé à la voix', 'abdosSheet()'], ['🚣', 'Rameur', 'coups / min, minuteur', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})"], ['🤸', 'Mobilité', 'programmes', "trT='prog';OPEN.pf_mob=true;FOLDGO='pf_mob';render();foldScroll()"]].map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${s}</small></button>`).join('')}</div>`;
   $('#view').innerHTML = h;
 }
 function secondSession(done, nx) {
@@ -12439,6 +12542,7 @@ async function finishLive() {
     ${typeof jbFinishHtml === 'function' ? jbFinishHtml() : ''}${L.items ? coolHtml(L.items) : ''}
     <label class="f">Notes<textarea class="in" id="fiN" placeholder="Sensations, douleurs…"></textarea></label>
     <label class="row" style="margin-top:14px;gap:10px;font-weight:650"><input type="checkbox" id="fiTpl" style="width:22px;height:22px;accent-color:var(--ac)"> Enregistrer comme séance type</label></details>
+    <button class="btn ghost w" style="margin-top:10px" onclick="saveLive();setTimeout(()=>zenGo('calme',3),700)">🌿 Enregistrer + 3 min de retour au calme guidé</button>
     <div class="cta-dock"><button class="btn pri w big-cta" onclick="saveLive()">${ic('check')}Enregistrer la séance</button></div>`);
   fiKcal();
 }
