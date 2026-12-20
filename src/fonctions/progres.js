@@ -176,8 +176,8 @@ function histList() {
 function histRows() {
   const L = histList(); if (!L.length) return `<div class="card empty"><div class="e">${objArt('rouleau', 'empty-obj')}</div>${S.sessions.length ? 'Aucune séance ne correspond.' : 'Aucune séance pour l’instant.'}<br><button class="btn pri" style="margin-top:10px" onclick="logForm()">✍️ Ajouter une séance déjà faite</button></div>`;
   let h = '', cur = '';
-  L.slice(0, HIST_N).forEach(s => { const m = s.date.slice(0, 7); if (m !== cur) { cur = m; const ML = L.filter(x => x.date.startsWith(m)), min = ML.reduce((a, x) => a + (+x.dur || 0), 0);
-      h += `<h3 class="sec cap1" style="margin-top:14px">${parseD(m + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })} <span class="mu tiny" style="font-weight:400;text-transform:none">${ML.length} séance${ML.length > 1 ? 's' : ''}${min ? ' · ' + hmin(min) : ''}</span></h3>`; }
+  L.slice(0, HIST_N).forEach(s => { const m = s.date.slice(0, 7); if (m !== cur) { cur = m; const MT = sessTot(L.filter(x => x.date.startsWith(m))), min = MT.min;
+      h += `<h3 class="sec cap1" style="margin-top:14px">${parseD(m + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })} <span class="mu tiny" style="font-weight:400;text-transform:none">${MT.n} séance${MT.n > 1 ? 's' : ''}${MT.nMini ? ` + ${MT.nMini} éclair` : ''}${min ? ' · ' + hmin(min) : ''}</span></h3>`; }
     h += CMPSEL ? sessRow(s).replace(`onclick="openSession('${s.id}')"`, `onclick="cmpTap('${s.id}')"`).replace('<button class="li"', `<button class="li ${CMPSEL.includes(s.id) ? 'sel' : ''}"`) : sessRow(s); });
   if (CMPSEL) h = `<div class="card cmp-hint">⚖️ Touche ${CMPSEL.length ? '1 autre séance' : '2 séances'} du même sport à comparer <button class="btn sm ghost" onclick="cmpMode()">Annuler</button></div>` + h;
   if (L.length > HIST_N) h += `<button class="btn ghost w" style="margin-top:10px" onclick="HIST_N+=60;histRun()">Voir les séances plus anciennes (${L.length - HIST_N})</button>`;
@@ -369,14 +369,14 @@ function spCard(k) {
   return `<button class="sp" style="--c:${sp.c}" onclick="go('sport',{sp:'${k}'})"><span class="e">${sp.ic}</span><span><b>${sp.nom}</b><br><small>${mo.length} ce mois · ${extra}</small></span></button>`;
 }
 // durée affichée : exacte (secondes) quand la séance est courte et chronométrée
-function durTxt(s) { return +s.sec > 0 && +s.sec < 600 ? (s.sec < 60 ? secTxt(s.sec) : fmtClock(s.sec)) : hmin(s.dur); }
+function durTxt(s) { const sc = +s.secR || +s.sec; return sc > 0 && sc < 600 ? (sc < 60 ? secTxt(sc) : fmtClock(sc)) : hmin(s.dur); } // v20.2 : durée réelle à la seconde (secR) avant la durée arrondie
 // exercices réellement faits (au moins une série validée) : c'est eux qu'on affiche, pas le programme prévu
 // (une séance prévue — programme, modèle — a « sets » en nombre, pas en liste : on montre alors tout le programme)
 const setsArr = it => Array.isArray(it && it.sets) ? it.sets : [];
 function doneItems(s) { const d = (s.items || []).filter(it => setsArr(it).some(z => z && z.done)); return d.length ? d : (s.items || []); }
 function sessDesc(s) { const D = s.items ? doneItems(s) : null; return D ? D.slice(0, 4).map(mvName).join(' · ') + (D.length > 4 ? ' …' : '') : (s.blocks || []).map(b => b.d).join(' · ').slice(0, 90); }
 function sessRow(s) {
-  const sp = SPORTS[s.sport], info = [s.dur ? durTxt(s) : '', s.dist ? (sp.dist === 'm' ? s.dist + ' m' : fr(+s.dist, 2) + ' km') : '', s.items ? s.items.length + ' exos' : '', s.rpe ? 'RPE ' + s.rpe : '', kc(s) ? '🔥 ' + kc(s) : ''].filter(Boolean).join(' · ');
+  const sp = SPORTS[s.sport], info = [s.dur ? durTxt(s) : '', s.dist ? (sp.dist === 'm' ? s.dist + ' m' : fr(+s.dist, 2) + ' km') : '', s.items ? s.items.length + ' exos' : '', s.rpe ? 'RPE ' + s.rpe : '', kc(s) ? '🔥 ' + kc(s) : '', s.mini ? '⚡ éclair, non comptée' : ''].filter(Boolean).join(' · ');
   return `<button class="li" onclick="openSession('${s.id}')"><span class="em" style="background:${sp.c}22">${sp.ic}</span><span class="t"><b>${esc(s.nom || sp.nom)}</b><small>${fmtDate(s.date, { weekday: 'short', day: 'numeric', month: 'short' })} · ${info}</small></span><span class="chev">${ic('right')}</span></button>`;
 }
 function openSession(id) {
