@@ -109,6 +109,8 @@ await t('v3.6 statistiques anonymes : dépôt nettoyé, tableau admin protégé,
   assert.equal((await call('/stats', { b: { id: 'pas-hex', m: mo, d: {} } })).status, 400);
   assert.equal((await call('/stats/admin', { m: 'GET' })).status, 403, 'sans clé admin');
   env.ADMIN_KEY = 'cle-test'; const A = await W.fetch(new Request('https://x.workers.dev/api/stats/admin', { headers: { 'X-Admin': 'cle-test' } }), env, { waitUntil() {} }).then(x => x.json());
+  const H = k => W.fetch(new Request('https://x.workers.dev/api/stats/admin', { headers: { 'X-Admin': k } }), env, { waitUntil() {} }).then(x => x.status);
+  assert.equal(await H(' Cle-Test '), 200, 'majuscule iPhone et espaces tolérés'); assert.equal(await H(encodeURIComponent('cle\u2014test')), 200, 'tiret long du clavier'); assert.equal(await H('autre'), 403, 'mauvaise clé refusée');
   assert.equal(A.cur.users, 1); assert.equal(A.cur.sp.muscu, 4); assert.equal(A.err[0].c, 2); delete env.ADMIN_KEY;
   await call('/stats', { b: { ids: [{ m: mo, id }] }, m: 'DELETE' }); assert.ok(!env.DB.m.has(`sx:${mo}:${id}`), 'effacé au retrait de l’accord');
 });
