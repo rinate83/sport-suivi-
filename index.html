@@ -2726,8 +2726,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '19.0.3', APP_DATE = '2026-12-20';
+const APP_VERSION = '19.1', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['19.1', '20/12/2026', 'Blessures : les programmes de rééducation ne sont plus vidés par le filtre de douleur ; une douleur 4-6/10 garde la zone en mouvement avec des soins doux ; soins des tendinites dosés (isométrie 4 × 45 s, charge lente 3 × 15) ; tendinite déclarée sans précision = soins quand même ; remplacements toujours du même type d’exercice.'],
   ['19.0.3', '20/12/2026', 'Tableau de bord : si la clé est refusée, l’appli dit pourquoi (clé absente du serveur, serveur pas à jour, ou différence de longueur/empreinte) — serveur 3.8.'],
   ['19.0.2', '20/12/2026', 'Plus de zoom quand tu appuies plusieurs fois vite. Les 6 appuis sur « Vérifier la mise à jour » comptent tous (le bouton ne se bloque plus pendant la vérification).'],
   ['19.0.1', '20/12/2026', 'Tableau de bord : une clé refusée n’est plus gardée (tu peux la retaper), vrai champ mot de passe, et le serveur ignore majuscules et caractères automatiques du clavier iPhone (serveur 3.7).'],
@@ -4148,17 +4149,17 @@ const INJ_RAW = [
   ['hernie_cervicale', 'Hernie cervicale', 'cou', 'hernie', 'nuque|shrug|tirage menton|pont de lutte|équilibre sur la tête|développé militaire|' + IMPACT, ['cou'], '', null, 'Douleur ou fourmillements dans le bras : avis médical.'],
   ['commotion', 'Commotion cérébrale', 'cou', 'autre', IMPACT + '|arraché|épaulé|équilibre sur les mains|handstand|roulade|tête en bas|tabata', [], 'velo', null, 'Reprise par étapes, sans contact ni effort maximal, avec l’accord du médecin.'],
   // épaule
-  ['coiffe', 'Tendinopathie de la coiffe des rotateurs', 'epaule', 'tendinite', 'développé militaire|derrière la nuque|rowing menton|tirage menton|dips|push press|arraché|épaulé|jeté|kipping|muscle-up|pull-over|handstand|équilibre sur les mains', ['isorotext', 'rotext', 'facepull'], '', 'reh_epaule', 'Rotation externe et face pull : à faire toute l’année.'],
-  ['conflit_epaule', 'Conflit sous-acromial (épaule qui pince)', 'epaule', 'tendinite', 'développé militaire|derrière la nuque|rowing menton|tirage menton|élévation latérale lourde|dips|push press|kipping|handstand', ['rotext', 'facepull', 'ytw'], '', 'reh_epaule', 'Bras sous l’horizontale tant que ça pince ; travaille les omoplates.'],
-  ['luxation_epaule', 'Luxation / instabilité de l’épaule', 'epaule', 'luxation', 'derrière la nuque|dips|pull-over|écarté|butterfly|traction large|arraché|kipping|muscle-up|handstand|développé militaire', ['isorotext', 'rotext'], '', 'reh_epaule', 'Évite bras levé + tourné vers l’arrière (position de luxation).'],
+  ['coiffe', 'Tendinopathie de la coiffe des rotateurs', 'epaule', 'tendinite', 'développé militaire|développé épaules|arnold|pompes? piquées|pike|derrière la nuque|rowing menton|tirage menton|dips|push press|arraché|épaulé|jeté|kipping|muscle-up|pull-over|handstand|équilibre sur les mains', ['isorotext', 'rotext', 'facepull'], '', 'reh_epaule', 'Rotation externe et face pull : à faire toute l’année.'],
+  ['conflit_epaule', 'Conflit sous-acromial (épaule qui pince)', 'epaule', 'tendinite', 'développé militaire|développé épaules|arnold|pompes? piquées|pike|derrière la nuque|rowing menton|tirage menton|élévation latérale lourde|dips|push press|kipping|handstand', ['rotext', 'facepull', 'ytw'], '', 'reh_epaule', 'Bras sous l’horizontale tant que ça pince ; travaille les omoplates.'],
+  ['luxation_epaule', 'Luxation / instabilité de l’épaule', 'epaule', 'luxation', 'derrière la nuque|dips|pull-over|écarté|butterfly|tractions? larges?|arraché|kipping|muscle-up|handstand|développé militaire', ['isorotext', 'rotext'], '', 'reh_epaule', 'Évite bras levé + tourné vers l’arrière (position de luxation).'],
   ['rupture_coiffe', 'Rupture / opération de la coiffe', 'epaule', 'operation', 'développé|traction|dips|pompe|rowing|tirage|arraché|épaulé|kettlebell', ['isoepaule'], '', 'reh_epaule', 'Selon le protocole du chirurgien : souvent 3 à 6 mois avant de recharger.'],
   ['capsulite', 'Capsulite rétractile (épaule gelée)', 'epaule', 'autre', 'développé militaire|derrière la nuque|traction|dips|handstand|arraché|pull-over', ['isoepaule'], '', 'reh_epaule', 'Mobilité douce et quotidienne, sans forcer la douleur.'],
   ['acromio', 'Entorse acromio-claviculaire', 'epaule', 'entorse', 'dips|développé couché|écarté|shrug|développé militaire|pompe', ['isoepaule'], '', 'reh_epaule', 'Pas d’appui lourd sur l’épaule pendant 4 à 8 semaines.'],
   ['pectoral', 'Déchirure du grand pectoral', 'epaule', 'dechirure', 'développé couché|développé incliné|écarté|dips|butterfly|pec deck|pull-over|pompe', ['isoepaule'], '', 'reh_epaule', 'Reprise du développé très progressive, prise serrée d’abord.'],
-  ['biceps_long', 'Tendinite du long biceps', 'epaule', 'tendinite', 'curl barre|traction supination|chin|pull-over|dips|développé couché', ['rotext', 'facepull'], '', 'reh_epaule', 'Charges légères en curl marteau, pas de prise supination lourde.'],
+  ['biceps_long', 'Tendinite du long biceps', 'epaule', 'tendinite', 'curl barre|tractions? supination|chin|pull-over|dips|développé couché', ['rotext', 'facepull'], '', 'reh_epaule', 'Charges légères en curl marteau, pas de prise supination lourde.'],
   // coude, poignet, main
-  ['epicondylite', 'Épicondylite (tennis elbow)', 'coude', 'tendinite', 'curl inversé|reverse curl|traction pronation|rowing barre|barre au front|extension des poignets', ['isowrist', 'wristecc'], '', 'reh_coude', 'Poignet isométrique puis excentrique : le traitement le plus efficace.'],
-  ['epitrochleite', 'Épitrochléite (golf elbow)', 'coude', 'tendinite', 'curl barre|traction supination|chin|flexion des poignets|pull-over', ['isowrist'], '', 'reh_coude', 'Prises neutres (marteau), charges légères au début.'],
+  ['epicondylite', 'Épicondylite (tennis elbow)', 'coude', 'tendinite', 'curl inversé|reverse curl|tractions? pronation|rowing barre|barre au front|extension des poignets', ['isowrist', 'wristecc'], '', 'reh_coude', 'Poignet isométrique puis excentrique : le traitement le plus efficace.'],
+  ['epitrochleite', 'Épitrochléite (golf elbow)', 'coude', 'tendinite', 'curl barre|tractions? supination|chin|flexion des poignets|pull-over', ['isowrist'], '', 'reh_coude', 'Prises neutres (marteau), charges légères au début.'],
   ['canal_carpien', 'Canal carpien', 'poignet', 'autre', 'pompe|planche|appui sur les mains|burpee|ours|mountain|front squat|flexion des poignets|extension des poignets', ['isowrist'], '', 'reh_poignet', 'Pompes sur poignées ou poings, poignets bien droits.'],
   ['entorse_poignet', 'Entorse / douleur du poignet (TFCC)', 'poignet', 'entorse', 'pompe|front squat|épaulé|clean|curl barre|dips|burpee|ours|mountain|handstand', ['isowrist'], '', 'reh_poignet', 'Poignet neutre ; haltères plutôt que barre droite.'],
   ['fracture_poignet', 'Fracture du poignet', 'poignet', 'fracture', 'pompe|front squat|épaulé|dips|burpee|planche|appui sur les mains|traction', ['isowrist'], '', 'reh_poignet', 'Charge progressive après consolidation, avec le kiné.'],
@@ -4169,7 +4170,9 @@ const INJ_RAW = [
   ['cotes', 'Côtes fêlées ou cassées', 'ventre', 'fracture', 'torsion|rotation|russian|crunch|sit-up|burpee|pompe|développé|tirage lourd|' + IMPACT, [], 'velo', null, 'Repos relatif 4 à 6 semaines ; marche et vélo doux.']
 ];
 const INJ = Object.fromEntries(INJ_RAW.map(([id, n, z, t, av, pre, run, reh, tip]) => [id, { id, n, z, t, av: new RegExp(av, 'i'), pre, run, reh, tip }]));
-const injOf = h => h && h.inj && INJ[h.inj];
+// v19.1 : antécédent déclaré sans blessure précise (ex. « tendinite · épaule ») → fiche la plus courante pour la zone, pour avoir quand même les soins et les mouvements à éviter
+const INJ_DEF = { tendinite: { genou: 'rotulien', cheville: 'achille', epaule: 'coiffe', coude: 'epicondylite', hanche: 'fessier' }, entorse: { cheville: 'entorse_cheville', genou: 'lli', poignet: 'entorse_poignet' }, lombalgie: { dos: 'lombalgie', cou: 'cervicalgie' }, hernie: { dos: 'hernie', cou: 'hernie_cervicale' }, luxation: { epaule: 'luxation_epaule' } };
+const injOf = h => h && (h.inj ? INJ[h.inj] : INJ[(INJ_DEF[h.type] || {})[h.zone]]);
 // blessures actives (niveau ≥ 1) avec leur fiche
 const injActive = () => ((S.health || {}).items || []).map(h => ({ h, i: injOf(h), l: hLevel(h) })).filter(x => x.i && x.l >= 1);
 
@@ -10992,7 +10995,7 @@ function mvRisk(mv) {
 }
 function healthFilter(s) {
   if (H_SKIP || !s || !S.health || !S.health.done) return s; if (!s.items) return injAdapt(s); const out = [];
-  const seen = new Set(s.items.flatMap(it => [it.mv, (mvById(it.mv) || {}).n])); s.items = s.items.map(it => { const r = !(mvById(it.mv) || {}).reh && mvRisk(it.mv); if (!r) return it; const alt = safeAlt(it.mv); out.push(mvName(it) + (alt ? ' → ' + alt.n : ''));
+  const seen = new Set(s.items.flatMap(it => [it.mv, (mvById(it.mv) || {}).n])); s.items = s.items.map(it => { const r = !(mvById(it.mv) || {}).reh && !it.soin && mvRisk(it.mv); if (!r) return it; const alt = safeAlt(it.mv, null, 1); out.push(mvName(it) + (alt ? ' → ' + alt.n : ''));
     if (alt && (seen.has(alt.id) || seen.has(alt.n))) return null; if (alt) { seen.add(alt.id); seen.add(alt.n); } return alt ? { ...it, mv: alt.id, n: undefined } : null; }).filter(Boolean);
   if (out.length) s.healthSwap = out; if (!s.items.length) s.items = [T('worlds', 2, 45, 10), T('chatvache', 1, 60, 10)];
   return injAdapt(s);
@@ -11031,17 +11034,29 @@ function injAdapt(s) {
   const nr = injNoRun();
   if (nr && ['course', 'marche'].includes(s.sport) && (s.sport === 'course' || nr.sp === 'natation')) {
     const to = SPORTS[nr.sp] ? nr.sp : 'velo'; notes.push(`${SPORTS[s.sport].nom} → ${SPORTS[to].nom.toLowerCase()} (même durée, même intensité) : ${nr.n.toLowerCase()}`);
-    s = { ...s, sport: to, nom: `${s.nom} · ${SPORTS[to].ic} ${SPORTS[to].nom.toLowerCase()} à la place`, blocks: (s.blocks || []).map(b => ({ ...b, d: String(b.d || '').replace(/course|courir|footing|foulée/gi, to === 'natation' ? 'nage' : 'pédalage') })) };
+    s = { ...s, sport: to, nom: `${s.nom} · ${SPORTS[to].ic} ${SPORTS[to].nom.toLowerCase()} à la place`, blocks: (s.blocks || []).map(b => ({ ...b, d: String(b.d || '').replace(/course|courir|footing|foulée/gi, to === 'natation' ? 'nage' : 'pédalage').replace(/pédalage lente/g, 'pédalage tranquille').replace(/marche rapide/g, to === 'natation' ? 'nage facile' : 'pédalage facile').replace(/(\d+ min) de marche/g, `$1 ${to === 'natation' ? 'de nage très facile' : 'de pédalage très facile'}`) })) };
   }
   // soins : 1 à 2 exercices de rééducation légers après l’échauffement des séances de renforcement
-  if (Array.isArray(s.items) && s.items.length && !s.items.some(it => Array.isArray(it.sets)) && ['muscu', 'hiit', 'mobilite'].includes(s.sport || 'muscu')) {
+  if (Array.isArray(s.items) && s.items.length && !s.items.some(it => Array.isArray(it.sets) || it.soin) && ['muscu', 'hiit', 'mobilite'].includes(s.sport || 'muscu')) {
     const have = new Set(s.items.map(it => it.mv)), add = [];
-    A.sort((a, b) => b.l - a.l).forEach(x => x.i.pre.forEach(mv => { const m = mvById(mv); if (add.length < 2 && m && matOk(m) && !have.has(mv) && !add.some(a => a.mv === mv)) add.push(m.t ? { ...T(mv, 2, Math.min(45, +m.t || 30), 30), soin: x.i.n } : { ...I(mv, 2, 12, 45), soin: x.i.n }); }));
+    // v19.1 : dose de soin selon la blessure. Tendon : isométrie 4 × 45 s (calme la douleur, Rio 2015) et charge lente 3 × 15 en 3 s / 3 s (Kongsgaard 2009) — un tendon guérit en travaillant, pas immobilisé
+    A.sort((a, b) => b.l - a.l).forEach(x => x.i.pre.forEach(mv => { const m = mvById(mv), td = x.i.t === 'tendinite'; if (add.length < 2 && m && matOk(m) && !have.has(mv) && !add.some(a => a.mv === mv)) add.push(soinItem(mv, td, x.i.n)); }));
     if (add.length) { let at = 0; while (at < s.items.length && isWarm(s.items[at])) at++; s.items = [...s.items.slice(0, at), ...add, ...s.items.slice(at)]; notes.push(`🩹 Soins ajoutés : ${add.map(a => mvName(a)).join(', ')}`); }
   }
   if (notes.length) s.healthSwap = notes;
   return s;
 }
+function soinItem(mv, tendon, why) {
+  const m = mvById(mv) || {}, iso = m.t || /isométri|tenue|chaise|espagnol/i.test(m.n || '');
+  return iso ? { ...T(mv, tendon ? 4 : 3, tendon ? 45 : 30, 60), soin: why } : { ...I(mv, 3, tendon ? 15 : 12, 60), ...(tendon ? { tempo: '3-0-3-0' } : {}), soin: why };
+}
+// exercice de soin : jamais retiré par les filtres de douleur (c’est lui qui soigne la zone)
+let SOIN_SET = null;
+function isSoin(it) { if (!SOIN_SET) SOIN_SET = new Set([...INJ_RAW.flatMap(r => r[5]), ...Object.values(typeof TISO === 'object' ? TISO : {}), 'isorotext', 'rotext', 'rotint', 'isoepaule', 'isowrist', 'wristecc']); const m = mvById(it.mv); return !!(it.soin || (m && m.reh) || SOIN_SET.has(it.mv)); }
+// l’exercice sollicite-t-il une zone douloureuse ? (nom et muscles + articulations du budget articulaire)
+function zoneHit(mv, zs) { if (mvZones(mv).some(z => zs.includes(z))) return true; const f = typeof jbFiche === 'function' ? jbFiche(mv) : null; return !!(f && zs.some(z => (f.z[z] || 0) >= 2)); } // ≥ 2 : la zone travaille vraiment (pas juste stabilisatrice)
+// soins doux par zone (douleur du jour sans blessure déclarée)
+const ZSOIN = { epaule: ['isorotext', 'isoepaule'], coude: ['isowrist', 'wristecc'], poignet: ['isowrist', 'poignetmob'], genou: ['squatesp', 'ponthold'], cheville: ['molletiso', 'alphabet'], hanche: ['ponthold', 'clam'], dos: ['birddog', 'curlup'], cou: ['cou'], ventre: ['transverse'] };
 // fiche « ce que l’appli adapte » pour une blessure
 function injCard(x) {
   const i = x.i, p = i.reh && PROGRAMS.find(q => q.id === i.reh);
@@ -11056,15 +11071,19 @@ function injSelect() {
 }
 function injPick(id) { const i = INJ[id]; if (i) { if ($('#hZ')) $('#hZ').value = i.z; if ($('#hT')) $('#hT').value = i.t; } obHD(); if (OB && OB.hd) OB.hd.i = id; }
 function filterPain(s) {
-  const zs = activePain(); if (!zs.length || !s.items) return s;
+  // rééducation (H_SKIP) : le programme EST le soin → seule une douleur du jour ≥ 7/10 retire des exercices
+  const zs = H_SKIP ? Object.entries(S.pain || {}).filter(([, p]) => p.lvl >= 7).map(([z]) => z) : activePain(); if (!zs.length || !s.items) return s;
   const out = [], keep = [];
-  s.items.forEach(it => { if (!mvZones(it.mv).some(z => zs.includes(z))) return keep.push(it); const a = typeof safeAlt === 'function' ? safeAlt(it.mv, zs) : null; out.push(mvName(it) + (a ? ' → ' + a.n : '')); if (a && !keep.some(k => k.mv === a.id)) keep.push({ ...it, mv: a.id, n: undefined }); });
-  if (out.length) { s.items = keep.length ? keep : [T('worlds', 2, 45, 10), T('chatvache', 1, 60, 10)]; s.painRemoved = out; s.painZones = zs; }
+  s.items.forEach(it => { if (isSoin(it) || !zoneHit(it.mv, zs)) return keep.push(it); const a = safeAlt(it.mv, zs, 1); out.push(mvName(it) + (a ? ' → ' + a.n : ' (retiré)')); if (a && !keep.some(k => k.mv === a.id)) keep.push({ ...it, mv: a.id, n: undefined }); });
+  // v19.1 : douleur du jour 4 à 6/10 → on garde la zone en mouvement avec des soins doux (≤ 3/10 pendant) ; 7/10 et plus → rien d’ajouté, avis médical
+  const P = S.pain || {}, add = [];
+  if (Array.isArray(s.items) && !s.items.some(it => Array.isArray(it.sets))) zs.filter(z => P[z] && P[z].lvl >= 4 && P[z].lvl <= 6).forEach(z => (ZSOIN[z] || []).forEach(mv => { const m = mvById(mv); if (add.length < 2 && m && matOk(m) && !keep.some(k => k.mv === mv) && !add.some(a => a.mv === mv)) add.push(soinItem(mv, true, 'douleur ' + (ZONES[z] || z).toLowerCase())); }));
+  if (out.length || add.length) { let at = 0; while (at < keep.length && isWarm(keep[at])) at++; keep.splice(at, 0, ...add); s.items = keep.length ? keep : [T('worlds', 2, 45, 10), T('chatvache', 1, 60, 10)]; s.painRemoved = out.concat(add.length ? ['🩹 Soins doux ajoutés : ' + add.map(a => mvName(a)).join(', ')] : []); s.painZones = zs; }
   return s;
 }
 function painForm() {
   const P = S.pain || {};
-  sheet(`<h2>🩹 Douleurs</h2><p class="mu small">Indique une gêne de 0 (rien) à 10. À partir de 4/10, les exercices qui sollicitent la zone sont retirés de tes séances.</p>
+  sheet(`<h2>🩹 Douleurs</h2><p class="mu small">Indique une gêne de 0 (rien) à 10. À partir de 4/10, les exercices qui chargent la zone sont remplacés, et des soins doux sont ajoutés : un tendon ou une articulation guérit en bougeant, avec une douleur ≤ 3/10 pendant l’exercice. À 7/10 et plus, rien n’est ajouté : repos relatif et avis médical.</p>
     ${Object.entries(ZONES).map(([z, n]) => `<div class="painrow"><span>${n}</span><input type="range" min="0" max="10" value="${P[z] ? P[z].lvl : 0}" data-z="${z}" oninput="this.nextElementSibling.textContent=this.value"><b>${P[z] ? P[z].lvl : 0}</b></div>`).join('')}
     <button class="btn pri w" style="margin-top:14px" onclick="savePain()">Enregistrer</button>
     <p class="mu tiny" style="margin-top:10px">Ceci n’est pas un diagnostic. Douleur forte (7/10 ou plus), qui dure plus d’une semaine, gonflement, fourmillements ou douleur la nuit : consulte un médecin ou un kinésithérapeute.</p>`);
@@ -11614,11 +11633,12 @@ function rmApply(items) {
 // ===================== v8.0 — Corrections de l’audit : santé partout, saisies fiables, sécurité =====================
 
 // ---------- remplaçant sûr d’un exercice (santé + douleurs du jour) ----------
-function safeAlt(mv, zs) {
-  const src = mvById(mv) || {}, bad = m => !m || m.id === mv || m.reh || mvRisk(m.id) || (zs && zs.length && mvZones(m.id).some(z => zs.includes(z)));
+function safeAlt(mv, zs, same) { // same : seulement un exercice qui travaille les mêmes muscles (sinon rien, plutôt qu’un exercice sans rapport)
+  const src = mvById(mv) || {}, bad = m => !m || m.id === mv || m.reh || (same && (m.s !== src.s || (src.cat && m.cat !== src.cat))) || mvRisk(m.id) || (zs && zs.length && (typeof zoneHit === 'function' ? zoneHit(m.id, zs) : mvZones(m.id).some(z => zs.includes(z))));
   const A = (typeof altsFor === 'function' ? altsFor(mv, 60) : []).filter(x => !bad(x)); let c = A.find(x => (x.niv || 1) <= (src.niv || 1)) || A[0]; if (c) return c;
   const pk = src.pk || [];
   c = LIB.filter(m => m.s === src.s && !bad(m) && (m.pk || []).some(k => pk.includes(k))).sort((a, b) => (a.niv || 1) - (b.niv || 1))[0]; if (c) return c;
+  if (same) return null;
   return ['shadow', 'climber', 'gainage', 'pontfessier', 'pompe', 'chatvache'].map(mvById).find(m => !bad(m)) || null;
 }
 function progHealthWhy(p) {
@@ -12001,7 +12021,7 @@ function applySuggestions(items) {
     const timed = it.sets.some(z => z.sec != null), tg = it.target || (timed ? 0 : Math.max(...it.sets.map(z => +z.reps || 0)));
     it.target = tg || it.target; let sg = suggest(it.mv, tg, timed);
     // v17.7 : jamais fait cet exercice → charge de départ estimée (1RM de l'historique ou d'après ton test, ton poids et ton niveau)
-    if (!sg && !timed && tg && !noKgOf(mvById(it.mv)) && it.rir == null && !it.rm && it.sets.every(z => z.kg === '' || z.kg == null)) {
+    if (!sg && !timed && tg && !it.soin && !noKgOf(mvById(it.mv)) && it.rir == null && !it.rm && it.sets.every(z => z.kg === '' || z.kg == null)) {
       const E = estE1(it.mv), rir = (RX_OBJ[S.profile.obj] || RX_OBJ.forme).rir, kg = kgFor(it.mv, E.e1, tg, rir);
       if (kg) sg = { kg, why: E.src === 'hist' ? `🎯 ${tg} répétitions en gardant ${rir} en réserve, d’après ton 1RM estimé (${Math.round(E.e1)} kg) : ${kgTxt(kg)} kg` : `🎯 1re fois : ${kgTxt(kg)} kg estimés d’après ton poids, ton niveau (${NIV[userLvl()].toLowerCase()}) et ton objectif. Fais la 1re série prudemment et ajuste : la suite progressera toute seule.`, first: 1 };
     }
@@ -12282,7 +12302,7 @@ function seanceApercu() {
   const body = its ? its.map((it, i) => `<div class="ap-it"><span class="ap-n">${i + 1}</span><div style="flex:1;min-width:0"><b onclick="openMv('${it.mv}',1)" style="cursor:pointer">${esc(mvName(it))}</b>
       <div class="ap-s">${esc(apSets(it))}</div>
       <div class="mu tiny">${it.rest ? '⏱ repos ' + restTxt(it.rest) : ''}${it.tempo ? ' · ' + esc(tempoLabel(it.tempo)) : ''}${it.rir != null ? ' · garde ' + it.rir + ' rép. en réserve' : ''}${it.ss ? ' · 🔗 enchaîné avec le suivant' : ''}</div>
-      ${it.sug && it.sug.why ? `<div class="mu tiny" style="color:#a5b4fc;margin-top:2px">${esc(it.sug.why)}</div>` : ''}</div></div>`).join('')
+      ${it.soin ? `<div class="mu tiny" style="color:#38bdf8;margin-top:2px">🩹 Soin (${esc(String(it.soin).toLowerCase())}) : léger, douleur ≤ 3/10 pendant. Un tendon guérit en travaillant.</div>` : ''}${it.sug && it.sug.why ? `<div class="mu tiny" style="color:#a5b4fc;margin-top:2px">${esc(it.sug.why)}</div>` : ''}</div></div>`).join('')
     : (sess.blocks || []).map((b, i) => `<div class="ap-it"><span class="ap-n">${i + 1}</span><div style="flex:1"><b>${esc(b.t)}</b><div class="ap-s">${esc(b.d)}</div></div></div>`).join('');
   sheet(`<h2>${SPORTS[sess.sport].ic} ${esc(sess.nom)}</h2>
     <p class="mu small">${esc(nx.p.nom)}${P ? ` · semaine ${P.wk + 1}/${P.nWk}` : ''}${its ? ` · ${its.length} exercice${its.length > 1 ? 's' : ''} · ${nSets} séries · ≈ ${realDur(its)} min` : ''}</p>

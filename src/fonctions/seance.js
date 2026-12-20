@@ -207,11 +207,12 @@ function rmApply(items) {
 // ===================== v8.0 — Corrections de l’audit : santé partout, saisies fiables, sécurité =====================
 
 // ---------- remplaçant sûr d’un exercice (santé + douleurs du jour) ----------
-function safeAlt(mv, zs) {
-  const src = mvById(mv) || {}, bad = m => !m || m.id === mv || m.reh || mvRisk(m.id) || (zs && zs.length && mvZones(m.id).some(z => zs.includes(z)));
+function safeAlt(mv, zs, same) { // same : seulement un exercice qui travaille les mêmes muscles (sinon rien, plutôt qu’un exercice sans rapport)
+  const src = mvById(mv) || {}, bad = m => !m || m.id === mv || m.reh || (same && (m.s !== src.s || (src.cat && m.cat !== src.cat))) || mvRisk(m.id) || (zs && zs.length && (typeof zoneHit === 'function' ? zoneHit(m.id, zs) : mvZones(m.id).some(z => zs.includes(z))));
   const A = (typeof altsFor === 'function' ? altsFor(mv, 60) : []).filter(x => !bad(x)); let c = A.find(x => (x.niv || 1) <= (src.niv || 1)) || A[0]; if (c) return c;
   const pk = src.pk || [];
   c = LIB.filter(m => m.s === src.s && !bad(m) && (m.pk || []).some(k => pk.includes(k))).sort((a, b) => (a.niv || 1) - (b.niv || 1))[0]; if (c) return c;
+  if (same) return null;
   return ['shadow', 'climber', 'gainage', 'pontfessier', 'pompe', 'chatvache'].map(mvById).find(m => !bad(m)) || null;
 }
 function progHealthWhy(p) {
@@ -594,7 +595,7 @@ function applySuggestions(items) {
     const timed = it.sets.some(z => z.sec != null), tg = it.target || (timed ? 0 : Math.max(...it.sets.map(z => +z.reps || 0)));
     it.target = tg || it.target; let sg = suggest(it.mv, tg, timed);
     // v17.7 : jamais fait cet exercice → charge de départ estimée (1RM de l'historique ou d'après ton test, ton poids et ton niveau)
-    if (!sg && !timed && tg && !noKgOf(mvById(it.mv)) && it.rir == null && !it.rm && it.sets.every(z => z.kg === '' || z.kg == null)) {
+    if (!sg && !timed && tg && !it.soin && !noKgOf(mvById(it.mv)) && it.rir == null && !it.rm && it.sets.every(z => z.kg === '' || z.kg == null)) {
       const E = estE1(it.mv), rir = (RX_OBJ[S.profile.obj] || RX_OBJ.forme).rir, kg = kgFor(it.mv, E.e1, tg, rir);
       if (kg) sg = { kg, why: E.src === 'hist' ? `🎯 ${tg} répétitions en gardant ${rir} en réserve, d’après ton 1RM estimé (${Math.round(E.e1)} kg) : ${kgTxt(kg)} kg` : `🎯 1re fois : ${kgTxt(kg)} kg estimés d’après ton poids, ton niveau (${NIV[userLvl()].toLowerCase()}) et ton objectif. Fais la 1re série prudemment et ajuste : la suite progressera toute seule.`, first: 1 };
     }
@@ -875,7 +876,7 @@ function seanceApercu() {
   const body = its ? its.map((it, i) => `<div class="ap-it"><span class="ap-n">${i + 1}</span><div style="flex:1;min-width:0"><b onclick="openMv('${it.mv}',1)" style="cursor:pointer">${esc(mvName(it))}</b>
       <div class="ap-s">${esc(apSets(it))}</div>
       <div class="mu tiny">${it.rest ? '⏱ repos ' + restTxt(it.rest) : ''}${it.tempo ? ' · ' + esc(tempoLabel(it.tempo)) : ''}${it.rir != null ? ' · garde ' + it.rir + ' rép. en réserve' : ''}${it.ss ? ' · 🔗 enchaîné avec le suivant' : ''}</div>
-      ${it.sug && it.sug.why ? `<div class="mu tiny" style="color:#a5b4fc;margin-top:2px">${esc(it.sug.why)}</div>` : ''}</div></div>`).join('')
+      ${it.soin ? `<div class="mu tiny" style="color:#38bdf8;margin-top:2px">🩹 Soin (${esc(String(it.soin).toLowerCase())}) : léger, douleur ≤ 3/10 pendant. Un tendon guérit en travaillant.</div>` : ''}${it.sug && it.sug.why ? `<div class="mu tiny" style="color:#a5b4fc;margin-top:2px">${esc(it.sug.why)}</div>` : ''}</div></div>`).join('')
     : (sess.blocks || []).map((b, i) => `<div class="ap-it"><span class="ap-n">${i + 1}</span><div style="flex:1"><b>${esc(b.t)}</b><div class="ap-s">${esc(b.d)}</div></div></div>`).join('');
   sheet(`<h2>${SPORTS[sess.sport].ic} ${esc(sess.nom)}</h2>
     <p class="mu small">${esc(nx.p.nom)}${P ? ` · semaine ${P.wk + 1}/${P.nWk}` : ''}${its ? ` · ${its.length} exercice${its.length > 1 ? 's' : ''} · ${nSets} séries · ≈ ${realDur(its)} min` : ''}</p>

@@ -913,5 +913,24 @@ await t('v18.9 statistiques anonymes : rien de personnel, Strava exclu, identifi
   assert.equal(statsOn(), !!(st.consent || {}).stats);
   st.sessions = sv.s; st.consent = sv.c; st.statsIds = sv.ids; save();
 });
+await t('v19.1 blessures : la rééducation n’est jamais vidée, la douleur garde la zone en mouvement, tendons dosés', () => {
+  const s0 = JSON.parse(JSON.stringify(S())), mo = n => { const d = new Date(); d.setMonth(d.getMonth() - n); return ymd(d).slice(0, 7); };
+  try {
+    Object.assign(S(), { sessions: [], tests: [], pain: {} }); S().profile.mat = ['salle']; S().profile.poids = 80;
+    // 1. tendinite d'Achille en rééducation : le mollet isométrique du programme reste (pas remplacé par des mountain climbers)
+    S().health = { done: true, conds: {}, items: [{ zone: 'cheville', type: 'tendinite', inj: 'achille', status: 'reeduc', date: mo(1) }] }; S().prog = { id: 'reh_achille', start: today(), done: [] };
+    let nx = nextProgSession(); assert.ok(nx.s.items.some(it => it.mv === 'molletiso'), JSON.stringify(nx.s.items.map(i => i.mv))); assert.ok(!nx.s.items.some(it => it.mv === 'climber'));
+    // 2. tendinite d'épaule sans blessure précise : soins ajoutés quand même, pas de développé au-dessus de la tête
+    S().health = { done: true, conds: {}, items: [{ zone: 'epaule', type: 'tendinite', status: 'gene', date: mo(2) }] }; S().prog = { id: 'hb', start: today(), done: [] };
+    nx = nextProgSession(); assert.ok(nx.s.items.some(it => it.soin), 'soins'); assert.ok(!nx.s.items.some(it => /militaire|épaules|piquée/i.test(mvName(it))), JSON.stringify(nx.s.items.map(mvName)));
+    // 3. tennis elbow : soins dosés comme un tendon (4 × 45 s isométrique, 3 × 15 lent) et pas de tractions pronation
+    S().health = { done: true, conds: {}, items: [{ zone: 'coude', type: 'tendinite', inj: 'epicondylite', status: 'gene', date: mo(2) }] };
+    nx = nextProgSession(); const so = nx.s.items.filter(it => it.soin); assert.ok(so.some(it => it.sec === 45 && it.sets === 4) && so.some(it => it.reps === 15 && it.tempo === '3-0-3-0'), JSON.stringify(so));
+    assert.ok(!nx.s.items.some(it => it.mv === 'tractions'), 'tractions pronation retirées');
+    // 4. douleur du jour 5/10 au coude : remplacements de même nature (jamais de la natation) + soins doux ; 8/10 : aucun soin ajouté
+    S().health = { done: true, conds: {}, items: [] }; S().pain = { coude: { lvl: 5, since: today() } };
+    nx = nextProgSession(); assert.ok(nx.s.items.every(it => (mvById(it.mv) || {}).s === 'muscu' || it.soin), JSON.stringify(nx.s.items.map(mvName))); assert.ok(nx.s.items.some(it => it.soin));
+    S().pain = { coude: { lvl: 8, since: today() } }; nx = nextProgSession(); assert.ok(!nx.s.items.some(it => it.soin && /douleur/.test(it.soin)));
+  } finally { __ctx.S = s0; }
+});
 console.log(`\n${ok} tests réussis`);
-
