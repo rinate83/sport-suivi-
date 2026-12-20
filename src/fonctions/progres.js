@@ -381,7 +381,7 @@ function openSession(id) {
   const s = S.sessions.find(x => x.id === id); if (!s) return; const sp = SPORTS[s.sport];
   let h = `<h2>${sp.ic} ${esc(s.nom || sp.nom)}</h2><p class="mu small cap1">${fmtDate(s.date)}</p><div class="grid3" style="margin-top:10px">
     <div class="kpi"><div class="l">Durée</div><div class="v">${s.dur ? durTxt(s) : '—'}</div></div>
-    <div class="kpi"><div class="l">${s.items ? 'Volume' : 'Distance'}</div><div class="v">${s.items ? Math.round(volKg(s)) + '<small> kg</small>' : s.dist ? (sp.dist === 'm' ? s.dist + '<small> m</small>' : (+s.dist).toFixed(2) + '<small> km</small>') : '—'}</div></div>
+    <div class="kpi"><div class="l">${s.items ? 'Volume' : 'Distance'}</div><div class="v">${s.items ? Math.round(volKg(s)) + '<small> kg</small>' : s.dist ? (sp.dist === 'm' ? s.dist + '<small> m</small>' : fr(+s.dist, 2) + '<small> km</small>') : '—'}</div></div>
     <div class="kpi"><div class="l">Ressenti</div><div class="v">${s.rpe ? s.rpe + '<small>/10</small>' : '—'}</div></div></div>`;
   h += chartBox(s) + tutBox(s) + cardBox(s) + pwBox(s) + aiSessBox(s);
   { const K = kcalOf(s); if (K) h += `<p class="mu small" style="margin-top:8px" onclick="kcalInfo()">🔥 Dépense : <b style="color:var(--tx)">${kcTxt(K.k)}</b> ${K.src === 'puissance' ? '(calculée avec la puissance)' : K.src ? '(mesurée par la montre)' : `(estimation · MET ${String(K.met).replace('.', ',')} · ${K.kg} kg${K.est ? ' par défaut' : ''})`} <span style="color:var(--ac2)">ⓘ</span></p>`; }
