@@ -42,6 +42,7 @@ base/37-kettlebell-heroes.js
 base/38-premium.js
 base/39-onglets-simples.js
 base/40-fin-de-chrono.js
+base/44-images-luminosite.js
 fonctions/accueil.js
 fonctions/accueil-plus.js
 fonctions/amis-partage.js

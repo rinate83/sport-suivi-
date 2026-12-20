@@ -216,7 +216,7 @@ function livePainAdapt() {
 function painForm() {
   const P = S.pain || {};
   sheet(`<h2>🩹 Douleurs</h2><p class="mu small">Indique une gêne de 0 (rien) à 10. À partir de 4/10, les exercices qui chargent la zone sont remplacés, et des soins doux sont ajoutés : un tendon ou une articulation guérit en bougeant, avec une douleur ≤ 3/10 pendant l’exercice. À 7/10 et plus, rien n’est ajouté : repos relatif et avis médical.</p>
-    ${Object.entries(ZONES).map(([z, n]) => `<div class="painrow"><span>${n}</span><input type="range" min="0" max="10" value="${P[z] ? P[z].lvl : 0}" data-z="${z}" oninput="this.nextElementSibling.textContent=this.value"><b>${P[z] ? P[z].lvl : 0}</b></div>`).join('')}
+    ${Object.entries(ZONES).map(([z, n]) => `<div class="painrow"><span>${n}</span><input type="range" min="0" max="10" value="${P[z] ? P[z].lvl : 0}" data-z="${z}" aria-label="Douleur ${esc((ZONES[z] || z).toLowerCase())}, de 0 à 10" oninput="this.nextElementSibling.textContent=this.value"><b>${P[z] ? P[z].lvl : 0}</b></div>`).join('')}
     <button class="btn pri w" style="margin-top:14px" onclick="savePain()">Enregistrer</button>
     <p class="mu tiny" style="margin-top:10px">Ceci n’est pas un diagnostic. Douleur forte (7/10 ou plus), qui dure plus d’une semaine, gonflement, fourmillements ou douleur la nuit : consulte un médecin ou un kinésithérapeute.</p>`);
 }

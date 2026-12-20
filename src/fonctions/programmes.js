@@ -36,7 +36,14 @@ async function applyUpdate() {
   try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) { await reg.update(); if (reg.waiting) reg.waiting.postMessage('skip'); } } catch (e) {}
   setTimeout(() => location.replace(location.pathname + '?maj=' + Date.now()), 600);
 }
-function changelogSheet() { sheet(`<h2>🆕 Historique des versions</h2>${CHANGELOG.map(([v, d, t], i) => `<div class="li" style="cursor:default"><span class="em" style="font-size:13px;font-weight:800;color:${i ? 'var(--mu)' : 'var(--ac2)'}">v${v}</span><span class="t"><b>${d}</b><small>${esc(t)}</small></span></div>`).join('')}`); }
+// v20.2 : nouveautés lisibles — version installée en tête, points séparés, anciennes versions repliées
+function clPoints(t) { const P = String(t).split(/\s*;\s+|\.\s+(?=[A-ZÀ-ÖÉÈ«0-9])/).map(x => x.replace(/\.$/, '').trim()).filter(Boolean); return P.length > 1 ? `<ul class="cl-ul">${P.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="small" style="margin:4px 0 0;line-height:1.5">${esc(t)}</p>`; }
+function changelogSheet(all) {
+  const L = all ? CHANGELOG : CHANGELOG.slice(0, 6);
+  sheet(`<h2>🆕 Nouveautés</h2><div class="card" style="border-color:rgba(var(--acR),.45)"><b>Tu as la version ${esc(APP_VERSION)}</b><div class="mu small">mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })}</div></div>
+    ${L.map(([v, d, t], i) => `<div class="card cl-v"><div class="row" style="justify-content:space-between;gap:8px"><b>Version ${esc(v)}</b><span class="mu tiny">${esc(d)}${i === 0 ? ' · actuelle' : ''}</span></div>${clPoints(t)}</div>`).join('')}
+    ${all ? '' : `<button class="btn w" onclick="changelogSheet(1)">Voir les ${CHANGELOG.length - L.length} versions plus anciennes</button>`}`);
+}
 function multiLine(c, series, opt = {}) {
   if (!c) return; const W = c.width = c.clientWidth * 2, H = c.height = opt.h || 440, x = c.getContext('2d'), P = 70; x.clearRect(0, 0, W, H);
   const all = series.flatMap(s => s.pts); if (!all.length) { x.fillStyle = '#64708a'; x.font = '26px system-ui'; x.textAlign = 'center'; x.fillText('Pas encore assez de données', W / 2, H / 2); return; }
@@ -836,7 +843,7 @@ function openSpec(k, re) {
     <button class="btn w" style="margin-top:12px" onclick="closeSheet();S.__se=null;S.season=S.season||{sport:'${k}',phase:'saison',wd:[],dates:[]};seasonSheet()">📅 Mes matchs et ma saison${typeof seasonOn === 'function' && seasonOn() ? ' ✓' : ''}</button>
     <label class="f" style="margin-top:14px">Niveau de la préparation</label>
     <div class="seg lv3">${[1, 2, 3].map(l => `<button class="${L === l ? 'on' : ''}" onclick="setSpecLvl('${k}',${l})">${LV[l]}${l === rec && t ? '<i>conseillé</i>' : ''}</button>`).join('')}</div>
-    <div class="tip" style="margin-top:10px">${t ? `🧪 D’après ton test (${esc(lvTxt(t))}), le niveau conseillé est <b>${LV[rec]}</b>. Chaque exercice est ensuite ajusté selon la qualité qu’il travaille : ${s.key.map(q => esc(QUAL[q]) + sc(q)).join(', ')}.` : '🧪 Fais le test de capacités pour obtenir un niveau conseillé et des exercices ajustés à tes points forts et faibles. <a onclick="closeSheet();startTest()" style="color:var(--ac2);font-weight:700">Faire le test</a>'}</div>
+    <div class="tip" style="margin-top:10px">${t ? `🧪 D’après ton test (${esc(lvTxt(t))}), le niveau conseillé est <b>${LV[rec]}</b>. Chaque exercice est ensuite ajusté selon la qualité qu’il travaille : ${s.key.map(q => esc(QUAL[q]) + sc(q)).join(', ')}.` : '🧪 Fais le test de capacités pour obtenir un niveau conseillé et des exercices ajustés à tes points forts et faibles. <a onclick="closeSheet();startTest()" style="color:var(--acT2);font-weight:700">Faire le test</a>'}</div>
     ${wq ? `<div class="tip" style="margin-top:8px;border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.08);color:#fde68a">🎯 Point faible détecté : <b>${esc(QUAL[wq])}</b>${sc(wq)}. Un exercice ciblé est ajouté à chaque séance.</div>` : ''}
     <div class="grid2" style="margin-top:12px"><div class="kpi"><div class="l">Qualités clés</div><div class="small" style="margin-top:4px">${esc(s.qual)}</div></div>
     <div class="kpi" style="border-color:rgba(244,63,94,.35)"><div class="l" style="color:#fda4af">Zones à protéger</div><div class="small" style="margin-top:4px">${esc(s.risques)}</div></div></div>
@@ -844,7 +851,7 @@ function openSpec(k, re) {
       <div class="spl">${x.items.map(it => `<div class="spi" onclick="openMv('${it.mv}',1)">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${typeof it.sets === 'number' ? it.sets + ' × ' + (it.sec ? secTxt(it.sec) : it.reps) : ''}${it.rest ? ' · repos ' + it.rest + ' s' : ''}</small></span>${it.fix ? '<em class="b fix">point faible</em>' : it.adj === 'up' ? '<em class="b up">▲ plus dur</em>' : it.adj === 'down' ? '<em class="b down">▼ plus facile</em>' : ''}</div>`).join('')}</div></div>`).join('')}
     ${S.prog && S.prog.id === 'sp_' + k ? `<div class="tip" style="margin-top:14px">✅ Préparation suivie : ${S.prog.done.length} séance(s) faite(s). Le niveau choisi s’applique aux prochaines séances.</div>` : `<button class="btn pri w" style="margin-top:14px" onclick="S.prog={id:'sp_${k}',start:today(),done:[]};save();closeSheet();go('home');toast('Préparation ${esc(s.nom)} lancée 💪')">Suivre la préparation (6 semaines, 2×/sem.)</button>`}
     <h3 class="sec">Conseils</h3><ul class="small" style="padding-left:18px;line-height:1.5">${s.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-    ${s.src && s.src.length ? `<p class="mu tiny" style="margin-top:12px">Sources : ${s.src.map(([a, u]) => `<a href="${u}" target="_blank" rel="noopener" style="color:var(--ac2)">${esc(a)}</a>`).join(' · ')}</p>` : ''}
+    ${s.src && s.src.length ? `<p class="mu tiny" style="margin-top:12px">Sources : ${s.src.map(([a, u]) => `<a href="${u}" target="_blank" rel="noopener" style="color:var(--acT2)">${esc(a)}</a>`).join(' · ')}</p>` : ''}
     <p class="mu tiny">En cas de douleur ou de blessure, demande l’avis d’un kiné ou d’un médecin. Les exercices avancés (pont de lutte, équilibre sur les mains…) se pratiquent idéalement avec un encadrement.</p>`;
   const sh = re && $('#sheetBg .sheet'); if (sh) { const st = sh.scrollTop; sh.innerHTML = '<div class="grab"></div>' + h; sh.scrollTop = st; } else sheet(h);
 }

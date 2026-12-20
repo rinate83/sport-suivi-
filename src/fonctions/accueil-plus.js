@@ -5,7 +5,7 @@ function homeKpis() {
   const R = readiness(), rec = muscleRecov(), low = Object.entries(rec).filter(([k]) => ['quadris', 'pecs', 'dorsaux', 'ischios', 'fessiers', 'epaules'].includes(k)).sort((a, b) => a[1] - b[1])[0];
   const J = typeof jbOn === 'function' && jbOn() ? JB_Z.map(z => jbState(z)).sort((a, b) => (b.k === 'douleur') - (a.k === 'douleur') || b.pct - a.pct)[0] : null, st = streak();
   const col = v => v >= 70 ? '#22c55e' : v >= 45 ? '#f59e0b' : '#f43f5e';
-  const T = (ico, v, l, c, a) => `<button class="hk" onclick="${a}"><span class="hk-i">${ico}</span><b style="color:${c || 'inherit'}">${v}</b><small>${l}</small></button>`;
+  const T = (ico, v, l, c, a) => `<button class="hk" onclick="${a}"><span class="hk-i">${ico}</span><b class="hc" style="--hc:${c || 'currentColor'}">${v}</b><small>${l}</small></button>`;
   return `<div class="hk-row">${T('⚡', R.score, 'forme', col(R.score), 'readinessSheet()')}${low ? T('🔋', low[1] + ' %', 'récup ' + esc(ZN[low[0]]).toLowerCase(), col(low[1]), 'recovSheet()') : ''}${J ? T('🦴', J.k === 'douleur' ? '🩹' : J.pct + ' %', esc(JB_NOM[J.z]).toLowerCase(), J.col, 'jbSheet()') : ''}${T('🔥', st, st > 1 ? 'jours de suite' : 'jour de suite', st ? '#f97316' : '', "go('sports',{t:'apercu'})")}</div>`;
 }
 var HH_I = 0;
@@ -28,7 +28,7 @@ function hhRecords() {
 function hhJoints() {
   if (typeof jbOn !== 'function' || !jbOn()) return '<div class="mu small" style="padding:18px 4px;text-align:center">Active le budget articulaire dans Profil › Santé pour suivre tes articulations.</div>';
   const Z = JB_Z.map(z => jbState(z)).sort((a, b) => b.pct - a.pct).slice(0, 5);
-  return Z.map(x => `<div style="margin:7px 0"><div class="row" style="justify-content:space-between"><span class="small">${x.ic} ${esc(JB_NOM[x.z])}</span><b class="small" style="color:${x.col}">${x.k === 'douleur' ? 'douleur' : x.pct + ' %'}</b></div><div class="pbar" style="margin-top:3px;height:6px"><i style="width:${Math.min(100, x.pct)}%;background:${x.col}"></i></div></div>`).join('') + '<div class="mu tiny" style="margin-top:4px">Charge des 7 derniers jours par rapport à ton budget (repère).</div>';
+  return Z.map(x => `<div style="margin:7px 0"><div class="row" style="justify-content:space-between"><span class="small">${x.ic} ${esc(JB_NOM[x.z])}</span><b class="small hc" style="--hc:${x.col}">${x.k === 'douleur' ? 'douleur' : x.pct + ' %'}</b></div><div class="pbar" style="margin-top:3px;height:6px"><i style="width:${Math.min(100, x.pct)}%;background:${x.col}"></i></div></div>`).join('') + '<div class="mu tiny" style="margin-top:4px">Charge des 7 derniers jours par rapport à ton budget (repère).</div>';
 }
 function hhChallenges() {
   const C = (SO().chCache || []).filter(c => c.joined && c.to >= today()); if (!SO().uid) return '<div class="mu small" style="padding:18px 4px;text-align:center">Crée ton profil d’amis pour rejoindre les défis du mois.</div>';

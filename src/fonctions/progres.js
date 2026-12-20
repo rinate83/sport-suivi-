@@ -128,7 +128,7 @@ function monthTrack(y, m) {
   const sd = sinceDay(), d1 = sd > k0 && sd <= k1 ? +sd.slice(8, 10) : sd > k1 ? nd0 + 1 : 1, nd = Math.max(0, nd0 - d1 + 1), past = Math.max(0, past0 - d1 + 1);
   const goal = Math.round((+S.profile.jours || 3) * nd / 7), soFar = Math.floor((+S.profile.jours || 3) * past / 7);
   const pk = ymd(new Date(y, m - 1, 1)), pk1 = ymd(new Date(y, m, 0)), pv = S.sessions.filter(s => s.date >= pk && s.date <= pk1), pvDays = new Set(pv.filter(s => +parseD(s.date).getDate() <= past).map(s => s.date)).size;
-  return { n: TT.n, days, min, km, goal, soFar, cur, pvDays, before: d1 > nd0 };
+  return { n: TT.n, days, min, km, goal, soFar, cur, pvDays, before: d1 > nd0, nd, d1, nd0, y, m };
 }
 // ---------- même charge depuis des semaines alors que tout est réussi : il faut augmenter ----------
 function stuckOf(mv) {
@@ -238,7 +238,7 @@ function cmpBest(s, mv) {
 }
 function cmpSheet(ida, idb) {
   let a = S.sessions.find(x => x.id === ida), b = S.sessions.find(x => x.id === idb); if (!a || !b) return; if (a.date < b.date) [a, b] = [b, a]; // a = la plus récente
-  const sp = SPORTS[a.sport], row = (l, va, vb, better) => { const d = better == null ? '' : better > 0 ? '<b style="color:var(--ac2)">▲</b>' : better < 0 ? '<b style="color:#fb7185">▼</b>' : '<span class="mu">=</span>';
+  const sp = SPORTS[a.sport], row = (l, va, vb, better) => { const d = better == null ? '' : better > 0 ? '<b style="color:var(--acT2)">▲</b>' : better < 0 ? '<b style="color:#fb7185">▼</b>' : '<span class="mu">=</span>';
     return `<tr><td class="mu small">${l}</td><td><b>${va}</b></td><td>${vb}</td><td style="text-align:center">${d}</td></tr>`; };
   const sg = (x, y, up = 1) => x == null || y == null || !isFinite(x) || !isFinite(y) || Math.abs(x - y) < 1e-9 ? (x == null || y == null ? null : 0) : (x > y ? 1 : -1) * up;
   const pc = s => s.dist && s.dur ? (s.sec ? s.sec / 60 : s.dur) / s.dist : null, K = s => (kcalOf(s) || {}).k || null, hr = s => s.hrd && s.hrd.avg || null;
@@ -386,7 +386,7 @@ function openSession(id) {
     <div class="kpi"><div class="l">${s.items ? 'Volume' : 'Distance'}</div><div class="v">${s.items ? Math.round(volKg(s)) + '<small> kg</small>' : s.dist ? (sp.dist === 'm' ? s.dist + '<small> m</small>' : fr(+s.dist, 2) + '<small> km</small>') : '—'}</div></div>
     <div class="kpi"><div class="l">Ressenti</div><div class="v">${s.rpe ? s.rpe + '<small>/10</small>' : '—'}</div></div></div>`;
   h += chartBox(s) + tutBox(s) + cardBox(s) + pwBox(s) + aiSessBox(s);
-  { const K = kcalOf(s); if (K) h += `<p class="mu small" style="margin-top:8px" onclick="kcalInfo()">🔥 Dépense : <b style="color:var(--tx)">${kcTxt(K.k)}</b> ${K.src === 'puissance' ? '(calculée avec la puissance)' : K.src ? '(mesurée par la montre)' : `(estimation · MET ${String(K.met).replace('.', ',')} · ${K.kg} kg${K.est ? ' par défaut' : ''})`} <span style="color:var(--ac2)">ⓘ</span></p>`; }
+  { const K = kcalOf(s); if (K) h += `<p class="mu small" style="margin-top:8px" onclick="kcalInfo()">🔥 Dépense : <b style="color:var(--tx)">${kcTxt(K.k)}</b> ${K.src === 'puissance' ? '(calculée avec la puissance)' : K.src ? '(mesurée par la montre)' : `(estimation · MET ${String(K.met).replace('.', ',')} · ${K.kg} kg${K.est ? ' par défaut' : ''})`} <span style="color:var(--acT2)">ⓘ</span></p>`; }
   if (s.sport === 'course' && s.dist && s.dur) h += `<p class="mu small">Allure moyenne : <b style="color:var(--tx)">${pace((s.sec ? s.sec / 60 : s.dur) / s.dist)}/km</b>${s.deniv ? ' · D+ ' + s.deniv + ' m' : ''}</p>`;
   if (s.items) { const sx = statsHtml(s); if (sx) h += `<h3 class="sec">Analyse de la séance</h3>` + sx + `<h3 class="sec">Détail des séries</h3>`; }
   if (s.items && s.items.every(it => Array.isArray(it.sets))) { const skip = s.items.filter(it => !it.sets.some(z => z.done)); if (skip.length && skip.length < s.items.length) h += `<p class="mu small" style="margin:6px 0 0">Non faits : ${skip.map(it => esc(mvName(it))).join(', ')}</p>`; }

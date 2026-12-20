@@ -198,7 +198,7 @@ function jbZonesSuivies() {
   return JB_Z.filter(z => jbStatus(z) !== 'normale').sort((a, b) => jbState(b).pct - jbState(a).pct).slice(0, 3);
 }
 function jbGauge(st, big) {
-  return `<div class="jb-g${big ? ' big' : ''}"><div class="row" style="justify-content:space-between"><b>${big ? 'Cette semaine' : JB_NOM[st.z]}</b><span class="small" style="color:${st.col}">${st.ic} ${st.k === 'douleur' ? st.txt : st.pct + ' %'}</span></div>
+  return `<div class="jb-g${big ? ' big' : ''}"><div class="row" style="justify-content:space-between"><b>${big ? 'Cette semaine' : JB_NOM[st.z]}</b><span class="small hc" style="--hc:${st.col}">${st.ic} ${st.k === 'douleur' ? st.txt : st.pct + ' %'}</span></div>
     <div class="jb-bar" role="img" aria-label="${JB_NOM[st.z]} : ${st.pct} % du budget, ${st.txt}"><i style="width:${Math.min(100, st.pct)}%;background:${st.col}"></i>${st.pct > 100 ? '<em></em>' : ''}</div><div class="mu tiny">${st.k === 'douleur' ? `${st.pct} % du budget · ` : ''}${st.txt}</div></div>`;
 }
 
@@ -387,7 +387,7 @@ function chargeData() {
 }
 function chargeCard() {
   const D = chargeData(); if (!D.J.length && !D.O.length && D.g.k === 0 && D.L7.ratio == null) return '';
-  return `<div class="card" onclick="chargeSheet()" role="button" aria-label="Charge de la semaine : détail"><div class="row" style="justify-content:space-between"><b>⚖️ Charge de la semaine</b><span class="small" style="color:${D.verdict[2]}">${D.verdict[0]} ${D.verdict[1]}</span></div>
+  return `<div class="card" onclick="chargeSheet()" role="button" aria-label="Charge de la semaine : détail"><div class="row" style="justify-content:space-between"><b>⚖️ Charge de la semaine</b><span class="small hc" style="--hc:${D.verdict[2]}">${D.verdict[0]} ${D.verdict[1]}</span></div>
     <div class="mu small" style="margin-top:4px;line-height:1.45">${D.why.length ? esc(D.why.slice(0, 2).join(' · ')) : esc(D.g.t)}</div>${D.J.map(st => jbGauge(st)).join('')}<div class="mu tiny" style="margin-top:6px">Touche pour le détail : global, muscles, articulations.</div></div>`;
 }
 function chargeSheet() {

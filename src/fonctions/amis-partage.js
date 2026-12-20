@@ -288,7 +288,7 @@ function vCoach() {
     else {
       const rows = CLIST.map(c => ({ c, d: CDATA[c.id] })).sort((a, b) => coachAlert(b.d) - coachAlert(a.d));
       const act = rows.filter(r => r.d && r.d.week && r.d.week.s > 0).length;
-      h += `<div class="grid3" style="margin:10px 0"><div class="card" style="text-align:center;margin:0"><b style="font-size:22px">${rows.length}</b><div class="mu tiny">clients</div></div><div class="card" style="text-align:center;margin:0"><b style="font-size:22px;color:var(--ac2)">${act}</b><div class="mu tiny">actifs cette semaine</div></div><div class="card" style="text-align:center;margin:0"><b style="font-size:22px;color:#f59e0b">${rows.filter(r => coachAlert(r.d) >= 2).length}</b><div class="mu tiny">à surveiller</div></div></div>`;
+      h += `<div class="grid3" style="margin:10px 0"><div class="card" style="text-align:center;margin:0"><b style="font-size:22px">${rows.length}</b><div class="mu tiny">clients</div></div><div class="card" style="text-align:center;margin:0"><b style="font-size:22px;color:var(--acT2)">${act}</b><div class="mu tiny">actifs cette semaine</div></div><div class="card" style="text-align:center;margin:0"><b style="font-size:22px;color:#f59e0b">${rows.filter(r => coachAlert(r.d) >= 2).length}</b><div class="mu tiny">à surveiller</div></div></div>`;
       h += rows.map(({ c, d }) => coachRow(c, d)).join('');
     }
     h += `<div class="mu tiny" style="text-align:center;margin:16px 0"><a onclick="CLIST=null;CDATA={};render()">Actualiser</a> · <a onclick="ask('Fermer ton espace coach sur ce téléphone ? (tes clients restent inscrits)').then(o=>{if(o){delete S.coach;save();render()}})">Fermer l’espace sur ce téléphone</a></div>`;

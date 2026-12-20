@@ -10,7 +10,7 @@ function testPass(ti) { const t = TESTS[ti]; delete TS.res[t.id]; if (t.cardio) 
 function testRestHTML(t, ti) {
   const r = TEST_REST[t.id]; if (!ti || !r) return '';
   return `<div class="card" style="border-color:rgba(56,189,248,.45);margin-bottom:12px"><b>⏸ Ne pas enchaîner : ${restTxt(r[0])} de récupération</b><div class="mu small" style="margin:4px 0 8px;line-height:1.45">${r[1]} Chaque test est un effort maximal : sans repos, les résultats suivants seraient faussés.</div>
-    <div class="row" style="gap:10px;flex-wrap:wrap"><span class="bigclock" id="tR" style="font-size:30px;margin:0">${mmss(r[0])}</span>${(TS.restOk || {})[ti] ? '<b style="color:var(--ac2)">✅ Récupéré</b>' : `<button class="btn sm" onclick="testRestGo(${ti},${r[0]})">${ic('play')}Lancer la récupération</button><button class="btn sm ghost" onclick="testRestSkip(${ti})">J’ai déjà récupéré</button>`}</div>${(TS.restOk || {})[ti] ? '' : '<div class="mu tiny" style="margin-top:6px">La saisie du résultat se débloque à la fin de la récupération.</div>'}</div>`;
+    <div class="row" style="gap:10px;flex-wrap:wrap"><span class="bigclock" id="tR" style="font-size:30px;margin:0">${mmss(r[0])}</span>${(TS.restOk || {})[ti] ? '<b style="color:var(--acT2)">✅ Récupéré</b>' : `<button class="btn sm" onclick="testRestGo(${ti},${r[0]})">${ic('play')}Lancer la récupération</button><button class="btn sm ghost" onclick="testRestSkip(${ti})">J’ai déjà récupéré</button>`}</div>${(TS.restOk || {})[ti] ? '' : '<div class="mu tiny" style="margin-top:6px">La saisie du résultat se débloque à la fin de la récupération.</div>'}</div>`;
 }
 // ---------- test : 5 s de préparation avant tout chrono ----------
 function testPrep(id, go) {
@@ -413,7 +413,7 @@ function startTest() {
 }
 function testShell(title, body, foot) {
   const n = TESTS.length + 3;
-  $('#live').innerHTML = `<div class="lh"><button class="back btn sm ghost" onclick="ask('Quitter le test ?').then(o=>{if(o){endTest()}})">${ic('x')}</button><div style="flex:1"><div class="test-step">Test de capacités · étape ${TS.step + 1}/${n}</div><b>${title}</b></div></div>
+  $('#live').innerHTML = `<div class="lh"><button class="back btn sm ghost" aria-label="Quitter le test" onclick="ask('Quitter le test ?').then(o=>{if(o){endTest()}})">${ic('x')}</button><div style="flex:1"><div class="test-step">Test de capacités · étape ${TS.step + 1}/${n}</div><b>${title}</b></div></div>
     <div class="pbar" style="margin:0 16px;height:5px"><i style="width:${(TS.step + 1) / n * 100}%"></i></div><div style="padding:16px">${body}</div>
     <div style="position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)"><div style="max-width:620px;margin:0 auto" class="grid2">${foot}</div></div>`;
 }

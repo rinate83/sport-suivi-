@@ -27,7 +27,7 @@ function zenSay(t, rate = .92) { if (S.zenVoice === false || !window.speechSynth
 function zenWeek() { const d0 = ymd(new Date(Date.now() - 6 * 864e5)); return (S.zen || []).filter(z => z.date >= d0).reduce((a, z) => a + (+z.min || 0), 0); }
 function zenSheet() {
   const w = zenWeek();
-  sheet(`<h2>🧘 Détente & respiration</h2><p class="mu small">Guidé à la voix, avec un cercle qui respire. Mets des écouteurs si tu veux, ta musique peut continuer.${w ? ` <b style="color:var(--ac)">${w} min de détente ces 7 jours.</b>` : ''}</p>
+  sheet(`<h2>🧘 Détente & respiration</h2><p class="mu small">Guidé à la voix, avec un cercle qui respire. Mets des écouteurs si tu veux, ta musique peut continuer.${w ? ` <b style="color:var(--acT)">${w} min de détente ces 7 jours.</b>` : ''}</p>
     ${ZEN.map(z => `<div class="card zen-c"><div class="row" style="gap:10px;align-items:flex-start"><span class="em" style="font-size:26px">${z.e}</span><div style="flex:1"><b>${z.n}</b><div class="mu small">${z.d}</div>
       <div class="chips" style="margin-top:8px">${z.dur.map(m => `<button class="chip" onclick="zenGo('${z.id}',${m})">▶ ${m} min</button>`).join('')}</div></div></div></div>`).join('')}
     <label class="row small" style="gap:8px;margin-top:6px"><input type="checkbox" ${S.zenVoice === false ? '' : 'checked'} onchange="S.zenVoice=this.checked;save()" style="accent-color:var(--ac)"> Voix qui guide</label>

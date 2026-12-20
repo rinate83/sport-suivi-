@@ -366,7 +366,8 @@ function mvImg(id, cls = '') {
   const m = IMG[id]; if (!m) return '';
   const src = i => `img/${m[2] || ''}${m[3] || id}-${i}.${m[0]}`;
   const ctl = cls === 'big' && m[1] > 1 ? `<span class="mvctl"><button onclick="event.stopPropagation();this.closest('.mvimg').classList.toggle('slow');this.textContent=this.closest('.mvimg').classList.contains('slow')?'🐢 Ralenti':'⏩ Normal'">⏩ Normal</button><button onclick="event.stopPropagation();const e=this.closest('.mvimg');e.classList.toggle('paused');this.textContent=e.classList.contains('paused')?'▶':'⏸'">⏸</button></span>` : '';
-  return `<span class="mvimg ${cls} ${m[1] > 1 ? 'anim' : ''}"><img src="${src(0)}" alt="" loading="lazy">${m[1] > 1 ? `<img src="${src(1)}" alt="" loading="lazy">` : ''}${ctl}</span>`;
+  const br = typeof IMG_BR === 'object' && m[0] === 'webp' ? IMG_BR[(m[2] || '') + (m[3] || id)] : 0; // v20.2 : photo sombre éclaircie
+  return `<span class="mvimg ${cls} ${m[1] > 1 ? 'anim' : ''}"${br ? ` style="--br:${br}"` : ''}><img src="${src(0)}" alt="" loading="lazy">${m[1] > 1 ? `<img src="${src(1)}" alt="" loading="lazy">` : ''}${ctl}</span>`;
 }
 function mvZones(mv) {
   if (mvZoneCache[mv]) return mvZoneCache[mv];

@@ -23,7 +23,7 @@ function firstStepsCard() {
   const L = firstSteps(), n = L.find(s => !s.ok), d = L.filter(s => s.ok).length;
   return `<div class="card" style="border-color:rgba(var(--acR),.5)"><div class="row" style="justify-content:space-between"><b>🚀 Tes premiers pas</b><span class="mu tiny">${d}/${L.length}</span></div>
     <div class="pbar" style="margin:8px 0 10px"><i style="width:${d / L.length * 100}%"></i></div>
-    ${L.map(s => `<div class="row small" style="padding:5px 0;gap:8px;${s.ok ? 'color:var(--ac2)' : s === n ? 'font-weight:800' : 'color:var(--mu)'}"><span>${s.ok ? '✅' : s === n ? '👉' : '⬜'}</span><span style="flex:1">${s.l}${s.opt ? ' <span class="mu tiny">(conseillé)</span>' : ''}</span></div>`).join('')}
+    ${L.map(s => `<div class="row small" style="padding:5px 0;gap:8px;${s.ok ? 'color:var(--acT2)' : s === n ? 'font-weight:800' : 'color:var(--mu)'}"><span>${s.ok ? '✅' : s === n ? '👉' : '⬜'}</span><span style="flex:1">${s.l}${s.opt ? ' <span class="mu tiny">(conseillé)</span>' : ''}</span></div>`).join('')}
     ${n ? `<div class="grid2" style="margin-top:10px"><button class="btn pri" style="${n.skip ? '' : 'grid-column:1/-1'}" onclick="${n.go}">${n.b}</button>${n.skip ? `<button class="btn ghost" onclick="${n.skip}">Plus tard</button>` : ''}</div>` : ''}
     <div class="mu tiny" style="text-align:right;margin-top:8px"><a onclick="S.stepsHide=1;save();render()">Masquer ce guide</a></div></div>`;
 }
@@ -141,13 +141,21 @@ function homeCal() {
   const y = calMonth.getFullYear(), m = calMonth.getMonth(), t = monthTrack(y, m), pc = clamp(Math.round(t.n / Math.max(1, t.goal) * 100), 0, 100);
   const late = t.cur && t.n < t.soFar, st = (v, l) => `<div style="flex:1;text-align:center"><b style="font-size:15px">${v}</b><div class="mu tiny">${l}</div></div>`;
   const s1 = `${calendar()}
-    <div class="row" style="margin-top:6px;gap:4px">${st(t.before ? '—' : t.n + '/' + t.goal, 'séances / objectif')}${st(t.days, 'jour' + (t.days > 1 ? 's' : '') + ' actif' + (t.days > 1 ? 's' : ''))}${st(hmin(t.min) || '0 min', 'au total')}${t.km ? st(t.km.toFixed(t.km < 100 ? 1 : 0).replace('.', ','), 'km') : ''}</div>
+    <div class="row" style="margin-top:6px;gap:4px"><div style="flex:1;text-align:center;cursor:pointer" role="button" tabindex="0" aria-label="Objectif du mois : explication" onclick="monthGoalInfo(${y},${m})"><b style="font-size:15px">${t.before ? '—' : t.n + '/' + t.goal}</b><div class="mu tiny">séances / objectif ⓘ</div></div>${st(t.days, 'jour' + (t.days > 1 ? 's' : '') + ' actif' + (t.days > 1 ? 's' : ''))}${st(hmin(t.min) || '0 min', 'au total')}${t.km ? st(t.km.toFixed(t.km < 100 ? 1 : 0).replace('.', ','), 'km') : ''}</div>
     <div class="pbar" style="margin:6px 2px 4px"><i style="width:${pc}%"></i></div>
     <div class="mu tiny hc-1l" style="text-align:center">${t.cur ? (t.before ? 'Profil créé après ce mois-ci : pas d’objectif' : t.n >= t.goal && t.goal ? '🏆 Objectif du mois atteint !' : late ? `⏳ ${t.soFar - t.n} séance${t.soFar - t.n > 1 ? 's' : ''} de retard sur l’objectif` : '✅ Dans les temps pour l’objectif du mois') : `Objectif : ${+S.profile.jours || 3} jours par semaine · ${pc} % atteint`}</div>`;
   const slides = [['📅 Calendrier', s1], ['🏅 Par sport', hcSports(y, m)], ['📆 Semaine par semaine', hcWeeks(y, m)], ['📈 Tendances', hcTrends(y, m)], ['💪 Mes progrès', progHtml(1)], ['🔋 Récupération', recovHtml(1)]];
   return `<div class="hcar-w"><div class="hcar" id="hcar" onscroll="hcarDot(this)">${slides.map(([n, b], i) => `<div class="card hcs">${i ? `<div class="hc-t"><b>${n}</b><span class="mu tiny cap1">${i === 5 ? 'en ce moment' : i === 4 ? (PG_W === 28 ? '4' : '12') + ' dernières semaines' : new Date(y, m, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span></div>` : ''}${b}</div>`).join('')}</div>
     <div class="hcdots">${slides.map(([n], i) => `<button aria-label="${esc(n)}" class="${i === HC_I ? 'on' : ''}" onclick="hcarGo(${i})"></button>`).join('')}</div>
     <div class="row" style="justify-content:center;gap:18px;margin-top:8px"><a class="mu small" style="cursor:pointer" onclick="go('sports',{t:'histo'})">📜 Toutes mes séances</a><a class="mu small" style="cursor:pointer" onclick="go('sports',{t:'apercu'})">💪 Mes progrès</a></div></div>`;
+}
+// v20.2 : objectif du mois expliqué, relié au nombre de séances par semaine choisi
+function monthGoalInfo(y, m) {
+  const t = monthTrack(y, m), j = +S.profile.jours || 3, part = t.d1 > 1 && !t.before;
+  sheet(`<h2>🎯 Objectif du mois</h2><p class="small" style="line-height:1.5">Il découle de ton rythme : <b>${j} séance${j > 1 ? 's' : ''} par semaine</b>.</p>
+    <div class="card small" style="line-height:1.6">${t.before ? 'Ton profil a été créé après ce mois : pas d’objectif pour lui.' : `${j} × ${t.nd} jour${t.nd > 1 ? 's' : ''} ÷ 7 = <b>${t.goal} séance${t.goal > 1 ? 's' : ''}</b> ${part ? `(à partir du ${t.d1}, jour de création de ton profil)` : 'sur le mois'}.<br>${t.cur ? `À ce jour, être « dans les temps » = au moins <b>${t.soFar}</b> séance${t.soFar > 1 ? 's' : ''}. Tu en as fait <b>${t.n}</b>.` : `Tu en as fait <b>${t.n}</b>.`}`}</div>
+    <p class="mu tiny" style="line-height:1.5">Seules les séances comptées font avancer la jauge (les séances éclair de moins de 2 min, sans série validée, ne comptent pas).</p>
+    <h3 class="sec">Changer mon rythme</h3><div class="chips">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button class="chip ${n === j ? 'on' : ''}" aria-pressed="${n === j}" onclick="S.profile.jours=${n};save();render();monthGoalInfo(${y},${m})">${n}/sem.</button>`).join('')}</div>`);
 }
 function hcarInit() { const c = $('#hcar'); if (!c) return; if (HC_I) { c.style.scrollBehavior = 'auto'; c.scrollLeft = HC_I * c.clientWidth; c.style.scrollBehavior = ''; } hcarFit(); }
 function hcarFit() { /* hauteur fixe identique pour toutes les diapos (CSS) */ }

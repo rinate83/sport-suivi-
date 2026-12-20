@@ -1059,4 +1059,15 @@ await t('v20.1 vague 2 : chiffres réconciliés, accords, recos blessure, offre,
     const a = simAt(0), b = simAt(100); assert.ok(Math.abs(hav2([a.lat, a.lon], [b.lat, b.lon]) - 100) < 1);
   } finally { __ctx.S = s0; }
 });
+await t('v20.2 vague 3 : images lisibles et justes, nouveautés, objectif du mois expliqué', () => {
+  const s0 = JSON.parse(JSON.stringify(S()));
+  try {
+    const ex = f => fs.existsSync(new URL('../img/' + f, import.meta.url));
+    assert.equal(IMG.pompegenoux[0], 'svg', 'demi-pompe : sa propre image'); assert.ok(ex('pompegenoux-0.svg') && ex('pompegenoux-1.svg') && ex('heelwalk-0.svg'));
+    Object.keys(IMG_BR).forEach(k => assert.ok(ex(k + '-0.webp'), 'photo éclaircie inconnue : ' + k));
+    ['pompegenoux', 'pompemur', 'squatchaise', 'dipschaise', 'heelwalk', 'molletiso', 'pont', 'gainage', 'chatvache'].forEach(id => assert.ok(IMG[id], 'image de base : ' + id));
+    assert.ok(/<ul/.test(clPoints('Un point ; deux points ; trois.')) && CHANGELOG[0][0] === APP_VERSION);
+    S().profile.jours = 3; S().profile.since = '2020-01-01'; const d = new Date(), t0 = monthTrack(d.getFullYear(), d.getMonth()); assert.equal(t0.goal, Math.round(3 * t0.nd / 7));
+  } finally { __ctx.S = s0; }
+});
 console.log(`\n${ok} tests réussis`);
