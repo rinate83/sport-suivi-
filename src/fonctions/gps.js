@@ -233,7 +233,8 @@ async function gpsStop() {
     ${rpeField('gR')}
     <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="ask('Supprimer cette sortie ?').then(o=>{if(o){gpsClear();closeSheet()}})">Supprimer</button><button class="btn pri" onclick="gpsSave('${sp}')">Enregistrer</button></div>`);
 }
-function gpsSaveTime(sp, sec) {
+async function gpsSaveTime(sp, sec) {
+  if (!(await shortOk(sec))) { gpsClear(); closeSheet(); return toast('Sortie non enregistrée'); }
   const km = parseFloat(String(($('#gDk') || {}).value || '').replace(',', '.'));
   const s = { id: uid(), date: today(), sport: sp, nom: (GSP[G && G.sp] || GSP.course).n + ' (chrono)', dur: Math.max(1, Math.round(sec / 60)), sec, rpe: rpeGet('gR'), notes: 'Sans GPS', ...(km > 0 && km < 500 ? { dist: +km.toFixed(2) } : {}) };
   S.sessions.push(s); if (typeof actShare === 'function') setTimeout(() => actShare(s, true), 500); gpsClear(); save(); closeSheet(); render(); toast(`✅ ${fmtClock(sec)} enregistré${s.dist ? ' · ' + fr(s.dist, 2) + ' km' : ' (sans distance)'}`, 3200);
@@ -241,6 +242,7 @@ function gpsSaveTime(sp, sec) {
 function gpsEnd() { try { G.map && G.map.remove(); } catch (e) {} G.map = null; if (G.wid != null) navigator.geolocation.clearWatch(G.wid); clearInterval(G.tick); clearInterval(G.warmT); const el = $('#gps'); if (el) el.remove(); document.body.style.overflow = ''; if (!S.awakeAll) awakeOff(); }
 function gpsClear() { try { localStorage.removeItem(GPS_KEY); } catch (e) {} G = null; }
 async function gpsSave(sp) {
+  if (G && gpsElapsed() < 120 && (G.dist || 0) < 300 && !(await shortOk(gpsElapsed()))) { gpsClear(); closeSheet(); return toast('Sortie non enregistrée'); }
   if (typeof gpsSmoothApply === 'function') gpsSmoothApply();
   const P = trkSimplify(G.pts), st = trkStats(P), id = uid(), t = gpsElapsed(), vmax = G.vmax, dem = G.dem, dmin = G.dminus;
   const s = { id, date: today(), sport: sp, nom: ($('#gN').value || GSP[G.sp].n).slice(0, 60), dur: Math.max(1, Math.round(t / 60)), dist: +(G.dist / 1000).toFixed(2), rpe: rpeGet('gR'), notes: typeof ivNotes === 'function' ? ivNotes(G.iv) : '', ...(G.iv && G.iv.res.length ? { iv: G.iv.res } : {}), trk: P.length,
@@ -844,7 +846,7 @@ function gpsGo() {
 }
 // ---------- échauffement cardio adapté ----------
 function warmCardioTxt() {
-  const Z = S.health && S.health.done ? healthZones() : {}, low = ['genou', 'cheville', 'hanche'].some(z => (Z[z] || 0) >= 2);
+  const low = lowerRisk().length > 0; // antécédent ou douleur du jour aux jambes : pas de sauts à l’échauffement
   return low ? '1 min 30 de cardio léger sans sauter (marche rapide, vélo ou rameur)' : '1 min 30 de cardio léger (jumping jacks, corde, rameur)';
 }
 function heatSheet() {

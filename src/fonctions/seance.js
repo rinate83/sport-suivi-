@@ -1,7 +1,7 @@
 // ===================== Séance en cours (séries, charges, progression automatique, remplacements) =====================
 // (fonctions rangées par thème — voir src/ORDRE.txt)
 
-function dayGo() { const D = window.__day; if (!D) return; closeSheet(); if (D.prog) { if (typeof rehPhaseInfo === 'function' && (rehPhaseInfo() || {}).need) return rehGateSheet(); const nx = nextProgSession(); if (nx) startLive(JSON.parse(JSON.stringify(D.s)), { src: { type: 'prog', key: nx.s.key } }); } else startLive(JSON.parse(JSON.stringify(D.s)), { skipPrep: false }); }
+function dayGo() { const D = window.__day; if (!D) return; closeSheet(); if (D.prog) { if (typeof rehPhaseInfo === 'function' && (rehPhaseInfo() || {}).need) return rehGateSheet(); const nx = nextProgSession(); if (nx) startLive(JSON.parse(JSON.stringify(D.s)), { src: { type: 'prog', key: nx.s.key }, guarded: 1 }); } else startLive(JSON.parse(JSON.stringify(D.s)), { skipPrep: false, guarded: 1 }); }
 // ---------- 2. remplacer un exercice ----------
 function altsFor(mv, n = 3) {
   const m = mvById(mv); if (!m) return []; const pk = m.pk || [], poly = isPoly(m), inSess = L ? L.items.map(x => x.mv) : [];
@@ -186,7 +186,7 @@ async function liveResumeCheck() {
 function liveResume(finish) {
   let o = null; try { o = JSON.parse(localStorage.getItem(LIVEKEY)); } catch (e) {} if (!o) return closeSheet();
   closeSheet(); const restEnd = o.restEnd; delete o.at; delete o.restEnd; L = o;
-  document.body.style.overflow = 'hidden'; renderLive(); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss((Date.now() - L.start) / 1000); }, 1000); awakeOn();
+  document.body.style.overflow = 'hidden'; renderLive(); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss(liveMs() / 1000); }, 1000); awakeOn();
   if (finish) return finishLive();
   if (restEnd > Date.now() + 3000) { const ns = (() => { for (let i = 0; i < L.items.length; i++) for (let j = L.items[i].sets.length - 1; j >= 0; j--) if (L.items[i].sets[j].done) return [i, j]; return null; })(); if (ns) { restStart(Math.round((restEnd - Date.now()) / 1000), ns[0], ns[1]); } }
   toast('⏯ Séance reprise'); setTimeout(timerCheck, 600);
@@ -709,20 +709,25 @@ function liveItems(sess, opt = {}) {
 }
 function startLive(sess, opt = {}) {
   if (sess && sess.bike && !(opt || {}).tplMode) return bkGo({ ...sess, src: opt.src || null });
+  if (!opt.guarded && !opt.tplMode && typeof guardSession === 'function') { sess = guardSession(sess, opt); opt = { ...opt, guarded: 1 }; }
   if (!opt.skipPrep && !opt.tplMode && sess.items && sess.items.length && S.prepSheet !== false) return prepSheet(sess, opt);
   closeSheet();
   L = { sport: sess.sport, nom: sess.nom, items: liveItems(sess, opt),
     blocks: sess.blocks ? sess.blocks.map(b => ({ ...b, done: false })) : null, start: Date.now(), src: opt.src || null, tplMode: !!opt.tplMode, dist: sess.dist || '', gw: sess.gw || null };
-  document.body.style.overflow = 'hidden'; renderLive(); if (!L.tplMode) { bogSplash('AU COMBAT !', (L.nom || SPORTS[L.sport].nom) + ' · c’est parti', 1300); say('C’est parti : ' + (L.nom || SPORTS[L.sport].nom)); } if (sess.painRemoved && sess.painRemoved.length) setTimeout(() => toast(`🛡️ Adapté pour protéger : ${(sess.painZones || []).map(z => (typeof H_ZONES === 'function' && H_ZONES()[z] || z).toLowerCase()).join(', ')} — ` + sess.painRemoved.slice(0, 3).join(' · '), 5000), 1500); if (sess.phase && PH[sess.phase]) setTimeout(() => toast(PH[sess.phase][0] + ' Phase ' + PH[sess.phase][1] + ' : séance ajustée', 3000), 3200); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss((Date.now() - L.start) / 1000); }, 1000);
+  document.body.style.overflow = 'hidden'; renderLive(); if (!L.tplMode) { bogSplash('AU COMBAT !', (L.nom || SPORTS[L.sport].nom) + ' · c’est parti', 1300); say('C’est parti : ' + (L.nom || SPORTS[L.sport].nom)); } if (sess.painRemoved && sess.painRemoved.length) setTimeout(() => toast(`🛡️ Adapté pour protéger : ${(sess.painZones || []).map(z => (typeof H_ZONES === 'function' && H_ZONES()[z] || z).toLowerCase()).join(', ')} — ` + sess.painRemoved.slice(0, 3).join(' · '), 5000), 1500); if (sess.healthSwap && sess.healthSwap.length) setTimeout(() => toast('🛡️ Adapté pour toi : ' + sess.healthSwap.slice(0, 3).join(' · '), 5000), 2300); if (sess.healthWarn && sess.healthWarn.length) setTimeout(() => toast(`⚠️ Déconseillé avec ta blessure ou ta douleur : ${sess.healthWarn.slice(0, 3).join(', ')}. Touche ⇄ pour remplacer.`, 6000), 1500); if (sess.phase && PH[sess.phase]) setTimeout(() => toast(PH[sess.phase][0] + ' Phase ' + PH[sess.phase][1] + ' : séance ajustée', 3000), 3200); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss(liveMs() / 1000); }, 1000);
   awakeOn(); // l’écran ne se verrouille pas pendant la séance
 }
+// v19.3 : pause en séance guidée — chrono figé, repos arrêté ; la durée enregistrée exclut la pause
+function liveMs() { return L ? (L.pause || Date.now()) - L.start : 0; }
+function livePause() { if (!L) return; if (L.pause) { L.start += Date.now() - L.pause; L.pause = 0; toast('▶️ C’est reparti'); } else { L.pause = Date.now(); restStop(); toast('⏸ Séance en pause : le chrono est arrêté'); } renderLive(); }
 function renderLive() {
   setTimeout(kgTip, 1800);
   let el = $('#live'); if (!el) { el = document.createElement('div'); el.id = 'live'; el.className = 'live'; document.body.appendChild(el); } el.classList.toggle('bigmode', !!S.big);
   const sp = SPORTS[L.sport], force = !!L.items, hasKg0 = L.sport === 'muscu';
   let h = `<div class="lh lh2"><div class="lh-row"><button class="back btn sm ghost" onclick="quitLive()" aria-label="Quitter">${ic('x')}</button><span class="lh-sp">${sp.ic} ${sp.nom}${L.tplMode ? ' · séance type' : ''}</span><span style="flex:1"></span>
-    ${S.easy && !L.tplMode ? `<button class="icob" onclick="lexiqueSheet()" aria-label="Lexique">❓</button>` : ''}${L.tplMode || !L.items || S.easy ? '' : `<button class="icob" onclick="duoToggle()" aria-label="Mode partenaire" style="${L.duo ? 'background:rgba(167,139,250,.25)' : ''}">👥</button>`}${L.tplMode ? '' : `<button class="icob" id="vBtn" onclick="toggleVoice()" aria-label="Annonces vocales">${S.voice ? '🔊' : '🔇'}</button>${L.tplMode ? '' : '<button class="icob" onclick="painForm()" aria-label="Signaler une douleur" title="Signaler une douleur">🩹</button>'}`}${L.tplMode ? '' : `<span class="svpill" id="svPill" title="Chaque série est sauvegardée automatiquement">💾 ✓</span><span class="clock" id="liveClock">${mmss((Date.now() - L.start) / 1000)}</span>`}<button class="btn sm pri" onclick="finishLive()">${L.tplMode ? 'Enregistrer' : 'Terminer'}</button></div>
+    ${S.easy && !L.tplMode ? `<button class="icob" onclick="lexiqueSheet()" aria-label="Lexique">❓</button>` : ''}${L.tplMode || !L.items || S.easy ? '' : `<button class="icob" onclick="duoToggle()" aria-label="Mode partenaire" style="${L.duo ? 'background:rgba(167,139,250,.25)' : ''}">👥</button>`}${L.tplMode ? '' : `<button class="icob" id="vBtn" onclick="toggleVoice()" aria-label="Annonces vocales">${S.voice ? '🔊' : '🔇'}</button>${L.tplMode ? '' : '<button class="icob" onclick="painForm()" aria-label="Signaler une douleur" title="Signaler une douleur">🩹</button>'}`}${L.tplMode ? '' : `<span class="svpill" id="svPill" title="Chaque série est sauvegardée automatiquement">💾 ✓</span><button class="icob" onclick="livePause()" aria-label="${L.pause ? 'Reprendre' : 'Mettre en pause'}">${L.pause ? '▶️' : '⏸'}</button><span class="clock" id="liveClock">${mmss(liveMs() / 1000)}</span>`}<button class="btn sm pri" onclick="finishLive()">${L.tplMode ? 'Enregistrer' : 'Terminer'}</button></div>
     <input class="in lh-name" value="${esc(L.nom)}" onchange="L.nom=this.value" aria-label="Nom de la séance" placeholder="Nom de la séance">${liveProg()}</div>`;
+  if (L.pause) h += `<div class="card" style="margin:10px 16px;border-color:rgba(34,197,94,.6);text-align:center"><b>⏸ Séance en pause</b><div class="mu small">Le chrono est arrêté. Reprends quand tu veux.</div><button class="btn pri w" style="margin-top:8px" onclick="livePause()">▶️ Reprendre</button></div>`;
   if (force) {
     h += L.items.map((it, i) => {
       const last = lastPerf(it.mv), m = mvById(it.mv), timed = it.sets.some(z => z.sec != null);
@@ -741,14 +746,14 @@ function renderLive() {
     }).join('');
     h += `<div style="padding:12px 16px"><button class="btn w" onclick="pickExo()">${ic('plus')}Ajouter un exercice</button>${L.items.length ? `<button class="btn w ${L.tplMode ? 'pri' : 'ghost'}" style="margin-top:8px" onclick="anaSheet('live')">🔍 Vérifier ma séance</button>` : ''}</div>`;
   } else {
-    h += `<div style="padding:14px 16px">${L.tplMode ? '' : `<div class="bigclock" id="liveClock2">${mmss((Date.now() - L.start) / 1000)}</div><p class="mu small" style="text-align:center;margin-top:-6px">Lance ton activité, l’écran reste allumé. Coche chaque étape.</p>${ctCard()}`}
+    h += `<div style="padding:14px 16px">${L.tplMode ? '' : `<div class="bigclock" id="liveClock2">${mmss(liveMs() / 1000)}</div><p class="mu small" style="text-align:center;margin-top:-6px">Lance ton activité, l’écran reste allumé. Coche chaque étape.</p>${ctCard()}`}
       ${L.gw && !L.tplMode ? `<button class="btn pri w" style="margin-bottom:10px" onclick="guideWalkRun(${L.gw.join(',')})">🎧 Me guider à la voix (course / marche)</button>` : ''}${L.blocks.map((b, i) => `<div class="block ${b.done ? 'done' : ''}" ${L.tplMode ? '' : `onclick="L.blocks[${i}].done=!L.blocks[${i}].done;renderLive()"`}><span class="ck">${b.done ? ic('check') : ''}</span><div style="flex:1">
         ${L.tplMode ? `<input class="in" style="margin:0 0 6px" value="${esc(b.t)}" onchange="L.blocks[${i}].t=this.value"><textarea class="in" style="margin:0;min-height:50px" onchange="L.blocks[${i}].d=this.value">${esc(b.d)}</textarea>` : `<b>${esc(b.t)}</b><div class="mu small">${esc(b.d)}</div>`}</div>
         ${L.tplMode ? `<button class="btn sm ghost" onclick="L.blocks.splice(${i},1);renderLive()">${ic('trash')}</button>` : ''}</div>`).join('')}
       <button class="btn w" style="margin-top:10px" onclick="L.blocks.push({t:'Étape',d:''});${L.tplMode ? '' : 'L.blocks.at(-1).t=prompt(\'Étape (ex. 6 × 400 m)\')||\'Étape\';'}renderLive()">${ic('plus')}Ajouter une étape</button></div>`;
   }
   $('#live').innerHTML = h; plFixIn($('#live')); a11yFix($('#live')); livePersist();
-  if (!force && !L.tplMode) { clearInterval(L.t2); L.t2 = setInterval(() => { const c = $('#liveClock2'); if (c) c.textContent = mmss((Date.now() - L.start) / 1000); else clearInterval(L.t2); }, 1000); }
+  if (!force && !L.tplMode) { clearInterval(L.t2); L.t2 = setInterval(() => { const c = $('#liveClock2'); if (c) c.textContent = mmss(liveMs() / 1000); else clearInterval(L.t2); }, 1000); }
 }
 function addSet(i) { const s = L.items[i].sets, p = s.at(-1) || { reps: 10, kg: '' }; s.push(p.sec != null ? { sec: p.sec } : { reps: p.reps, kg: p.kg }); if (L.items[i].rv) s.at(-1).r = p.r ?? L.items[i].rest ?? 90; renderLive(); }
 // saisie d'une série : virgule acceptée, valeurs bornées, confirmation si la charge est très au-dessus de l'habitude
@@ -769,6 +774,7 @@ async function setIn(i, j, f, el) {
   liveSaved();
 }
 function toggleSet(i, j) {
+  if (L && L.pause) livePause(); // valider une série relance la séance
   const it = L.items[i], z = it.sets[j];
   if (z.sec != null && !z.done) { const go = () => { countdown(z.sec, mvName(it), () => { cadOff(); cardAfter(it, z); z.done = true; z.t = Date.now(); renderLive(); setDoneFx(i, j); restCheckLong(i, j); afterSet(i, j); }); cadOn(cardSpm(it, z)); }; const pr = S.prepSec ?? 5; return pr ? countdown(pr, 'Mets-toi en place', go) : go(); }
   if (!z.done && z.sec == null && !(+z.reps >= 1)) { toast('Indique d’abord le nombre de répétitions'); return; }
@@ -833,11 +839,14 @@ function finHighlights() {
   const n = S.sessions.filter(s => s.date.slice(0, 7) === today().slice(0, 7)).length + 1; if (H.length < 3) H.push(`<div class="fin-hl"><span>📅</span><div><b>${n}${n === 1 ? 're' : 'e'} séance du mois</b><div class="small">${(() => { const k = streak() + (S.sessions.some(s => s.date === today()) ? 0 : 1); return k > 1 ? `${k} jours d’affilée` : 'Chaque séance compte'; })()}</div></div></div>`);
   return `<div class="fin-hls">${H.join('')}</div>`;
 }
+// v19.3 : une « séance » de quelques secondes ne doit ni gonfler les totaux, ni débloquer de badge sans que tu le décides
+async function shortOk(sec) { if (!(sec < 120)) return true; return ask(`Séance très courte (${fmtClock(Math.round(sec))})\n\nElle compterait dans tes totaux, ta série de jours et tes badges. L’enregistrer quand même ?`, { ok: 'Enregistrer', no: 'Ne pas enregistrer', danger: false }); }
 async function finishLive() {
   if (CT) ctStop();
-  const sp = SPORTS[L.sport], dur = Math.max(1, Math.round((Date.now() - L.start) / 60000));
+  const sp = SPORTS[L.sport], dur = Math.max(1, Math.round(liveMs() / 60000));
   if (L.tplMode) { const nom = L.nom.trim() || sp.nom, t = toTemplate({ sport: L.sport, items: L.items, blocks: L.blocks, dist: +L.dist || null }, nom), k = L.editId ? S.templates.findIndex(x => x.id === L.editId) : -1; if (k >= 0) { t.id = L.editId; S.templates[k] = t; } else S.templates.push(t); save(); endLive(); render(); toast(k >= 0 ? 'Séance type modifiée ✏️' : 'Séance type enregistrée 💾'); if ((t.items || []).length) setTimeout(() => anaSheet(t.id), 500); return; } // analyse automatique de la séance créée
   const doneSets = L.items ? L.items.reduce((a, it) => a + it.sets.filter(z => z.done).length, 0) : 1;
+  if (!L.items && !L.tplMode && !(L.blocks || []).some(b => b.done) && !(await shortOk(liveMs() / 1000))) { PEN_GO = null; endLive(); return toast('Séance non enregistrée'); }
   if (L.items && !doneSets) {
     // rien de coché : on ne peut pas enregistrer une séance vide → on le dit clairement et on propose de sortir
     if (await ask('Aucune série validée\n\ncoche au moins une série (✓) pour enregistrer la séance, ou abandonne-la.', { ok: 'Abandonner la séance', no: 'Continuer' })) { PEN_GO = null; endLive(); toast('Séance abandonnée'); }

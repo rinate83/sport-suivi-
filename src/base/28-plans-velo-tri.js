@@ -9,7 +9,7 @@
    - cycles 3 semaines de charge + 1 semaine allégée, progression de charge douce (≤ 5-8 points de forme / semaine)
    ===================================================================== */
 const lerp = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
-const PLV = [null, 'Débutant', 'Intermédiaire', 'Confirmé', 'Élite'];
+const PLV = new Proxy([null, 'Débutant', 'Intermédiaire', 'Confirmé', 'Élite'], { get: (a, k) => typeof a[k] === 'string' ? fem(a[k]) : a[k] });
 /* séries répétées sans imbrication : « 13x30s 125% r15s 50%, 3min 50%, 13x30s … » */
 const setsTx = (n, inner, rest = '3min 50%') => Array.from({ length: Math.max(1, n) }, () => inner).join(`, ${rest}, `);
 

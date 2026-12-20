@@ -20,10 +20,10 @@ const INJ_RAW = [
   ['achille', 'Tendinopathie d’Achille', 'cheville', 'tendinite', IMPACT + '|côte|mollets sautés', ['molletexc', 'molletisoL'], 'velo', 'reh_achille', 'Mollet lent et lourd 3 ×/sem. ; douleur ≤ 3/10 le lendemain.'],
   ['rupture_achille', 'Rupture du tendon d’Achille', 'cheville', 'operation', IMPACT + '|côte|course|mollet', ['molletiso'], 'velo', 'reh_achille', 'Reprise par paliers avec le kiné ; pas de saut avant 6 mois.'],
   ['fasciite', 'Fasciite plantaire (douleur sous le talon)', 'cheville', 'tendinite', IMPACT + '|course', ['molletexc', 'molletiso'], 'velo', 'reh_cheville', 'Chaussures amorties, étirements du mollet, mollets lents sur marche.'],
-  ['periostite', 'Périostite tibiale', 'cheville', 'tendinite', IMPACT + '|course', ['molletexc'], 'velo', 'reh_cheville', 'Repos de course 2 à 4 semaines, reprise très progressive.'],
-  ['fracture_fatigue', 'Fracture de fatigue (pied, tibia)', 'cheville', 'fracture', IMPACT + '|course|marche rapide', [], 'natation', 'reh_fracjambe', 'Zéro impact jusqu’à l’avis médical ; natation ou vélo léger.'],
+  ['periostite', 'Périostite tibiale', 'jambe', 'surmenage', IMPACT + '|course|footing|step|montée de genoux|fente|bulgare', ['molletiso', 'ankleband'], 'velo', 'reh_tibia', 'Pas de course ni de saut tant que le tibia fait mal au toucher ou à la marche. Vélo ou natation pour garder le cardio, mollets et tibial renforcés sans douleur (≤ 3/10). Reprise de la course en alternant marche et course.'],
+  ['fracture_fatigue', 'Fracture de fatigue (pied, tibia)', 'jambe', 'fracture', IMPACT + '|course|marche rapide', [], 'natation', 'reh_fracjambe', 'Zéro impact jusqu’à l’avis médical ; natation ou vélo léger.'],
   ['fracture_cheville', 'Fracture de la cheville', 'cheville', 'fracture', IMPACT + '|course', ['equilibre'], 'velo', 'reh_fracjambe', 'Reprise d’appui et d’équilibre selon le chirurgien.'],
-  ['mollet', 'Claquage du mollet', 'cheville', 'dechirure', IMPACT + '|côte', ['molletiso', 'molletexc'], 'velo', 'reh_achille', 'Isométrique d’abord, puis mollet lent, puis course.'],
+  ['mollet', 'Claquage du mollet', 'jambe', 'dechirure', IMPACT + '|côte', ['molletiso', 'molletexc'], 'velo', 'reh_achille', 'Isométrique d’abord, puis mollet lent, puis course.'],
   // cuisse et hanche
   ['ischio', 'Claquage / déchirure des ischio-jambiers', 'hanche', 'dechirure', 'sprint|nordic|soulevé de terre|good morning|jambes tendues|roumain|swing|grand écart|' + IMPACT, ['ponthold', 'pont'], 'velo', 'reh_genou', 'Pont isométrique tôt, puis Nordic plus tard : la meilleure prévention des récidives.'],
   ['quadri', 'Claquage du quadriceps', 'genou', 'dechirure', 'sprint|leg extension|extension des jambes|kick|' + IMPACT, ['squatesp'], 'velo', 'reh_genou', 'Isométrique sans douleur, puis charge progressive.'],
@@ -63,7 +63,7 @@ const INJ_RAW = [
 ];
 const INJ = Object.fromEntries(INJ_RAW.map(([id, n, z, t, av, pre, run, reh, tip]) => [id, { id, n, z, t, av: new RegExp(av, 'i'), pre, run, reh, tip }]));
 // v19.1 : antécédent déclaré sans blessure précise (ex. « tendinite · épaule ») → fiche la plus courante pour la zone, pour avoir quand même les soins et les mouvements à éviter
-const INJ_DEF = { tendinite: { genou: 'rotulien', cheville: 'achille', epaule: 'coiffe', coude: 'epicondylite', hanche: 'fessier' }, entorse: { cheville: 'entorse_cheville', genou: 'lli', poignet: 'entorse_poignet' }, lombalgie: { dos: 'lombalgie', cou: 'cervicalgie' }, hernie: { dos: 'hernie', cou: 'hernie_cervicale' }, luxation: { epaule: 'luxation_epaule' } };
+const INJ_DEF = { tendinite: { genou: 'rotulien', cheville: 'achille', jambe: 'achille', epaule: 'coiffe', coude: 'epicondylite', hanche: 'fessier' }, surmenage: { jambe: 'periostite', cheville: 'fracture_fatigue' }, dechirure: { jambe: 'mollet' }, entorse: { cheville: 'entorse_cheville', genou: 'lli', poignet: 'entorse_poignet' }, lombalgie: { dos: 'lombalgie', cou: 'cervicalgie' }, hernie: { dos: 'hernie', cou: 'hernie_cervicale' }, luxation: { epaule: 'luxation_epaule' } };
 const injOf = h => h && (h.inj ? INJ[h.inj] : INJ[(INJ_DEF[h.type] || {})[h.zone]]);
 // blessures actives (niveau ≥ 1) avec leur fiche
 const injActive = () => ((S.health || {}).items || []).map(h => ({ h, i: injOf(h), l: hLevel(h) })).filter(x => x.i && x.l >= 1);

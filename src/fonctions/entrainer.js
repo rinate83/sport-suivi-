@@ -1,7 +1,15 @@
 // ===================== Onglet S’entraîner (démarrage, favoris, séance du jour) =====================
 // (fonctions rangées par thème — voir src/ORDRE.txt)
 
+// v19.3 : la séance du jour passe par le garde-fou unique (blessures, douleur, niveau, matériel) dès l’aperçu
 function dayPlan(min) {
+  const o = dayPlan0(min); if (!o.s) return o; o.s.gen = 1;
+  o.s = guardSession(o.s, o.prog && S.prog ? { src: { type: 'prog' } } : {});
+  if (o.s.painRemoved && o.s.painRemoved.length) o.why.push(o.s.painRemoved.slice(0, 3).map(x => /^\p{Extended_Pictographic}/u.test(x) ? x : '🩹 ' + x).join(' · '));
+  if (o.s.healthSwap && o.s.healthSwap.length) o.why.push('🛡️ ' + o.s.healthSwap.slice(0, 3).join(' · '));
+  return o;
+}
+function dayPlan0(min) {
   const P = S.profile, R = readiness(), nx = nextProgSession(), Z = weekZones(), O = RX_OBJ[P.obj] || RX_OBJ.forme;
   const T = min || DAY.min, out = { why: [] }, mc = typeof matchCtx === 'function' ? matchCtx() : null;
   if (mc === 'match' || mc === 'veille') { const m = PROGRAMS.find(p => p.id === 'mobfull'); if (m) { out.s = JSON.parse(JSON.stringify(m.seances[0])); out.why.push(`${MC_TXT[mc][0]} ${MC_TXT[mc][1]} : ${MC_TXT[mc][2]}`); return out; } }

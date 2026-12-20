@@ -1116,7 +1116,7 @@ Object.assign(IMG, { shadow: ['svg', 2], sac: ['svg', 2], sprawl: ['svg', 2], cr
 const QK = { fh: 'force_haut', fb: 'force_bas', g: 'gainage', s: 'souplesse', c: 'cardio' };
 const X = (q, ...v) => ({ q: QK[q] || null, v: v.map(s => { const m = s.match(/^(\S+) (\d+)x(\d+)(s?)\/(\d+)$/); if (!m) throw new Error('dose ' + s); return m[4] ? T(m[1], +m[2], +m[3], +m[5]) : I(m[1], +m[2], +m[3], +m[5]); }) });
 const SS = (nom, sport, ...slots) => ({ nom, sport, slots });
-const LV = ['', 'Débutant', 'Intermédiaire', 'Confirmé'];
+const LV = new Proxy(['', 'Débutant', 'Intermédiaire', 'Confirmé'], { get: (a, k) => typeof a[k] === 'string' ? fem(a[k]) : a[k] });
 const SPCAT = { combat: '🥋 Sports de combat', collectif: '⚽ Sports collectifs', raquette: '🎾 Raquette', nature: '🏔️ Nature & glisse', precision: '🎯 Précision', endurance: '🚣 Endurance', art: '🤸 Gym, danse & athlé' };
 const O = k => { const s = SPEC_OLD[k]; return { nom: s.nom, ic: s.ic, qual: s.qual, risques: s.risques, tips: s.tips, src: s.src }; };
 const SPEC = {

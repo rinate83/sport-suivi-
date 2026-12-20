@@ -96,11 +96,12 @@ var PH = { fondation: ['🧱', 'Fondation', 'Construire la base : technique et v
   recup: ['🛌', 'Récupération', 'Semaine légère après l’objectif : bouge sans forcer.'] };
 
 // ===================== DOULEURS : retrait automatique des exercices =====================
-var ZONES = { cou: 'Cou', epaule: 'Épaule', coude: 'Coude', poignet: 'Poignet / main', dos: 'Bas du dos', hanche: 'Hanche / aine', genou: 'Genou', cheville: 'Cheville / pied' };
+var ZONES = { cou: 'Cou', epaule: 'Épaule', coude: 'Coude', poignet: 'Poignet / main', dos: 'Bas du dos', hanche: 'Hanche / aine', genou: 'Genou', jambe: 'Tibia / mollet / Achille', cheville: 'Cheville / pied' };
 var ZRE = { cou: /\bcou\b|nuque|pont de lutte/, epaule: /épaule|deltoïde|coiffe|pector|dips|développé|pompe|traction|y-t-w|équilibre sur les mains|élévation|face pull|oiseau|rowing|tirage|lancer|slam|cordes|serviette|pull-apart|uchi/,
   coude: /triceps|biceps|curl|dips|traction|coude|pompe/, poignet: /poignet|avant-bras|pompe|planche|ours|équilibre sur les mains|l-sit|burpee|grip|doigts|sac de frappe|mountain/,
   dos: /lombaire|soulevé|swing|good morning|superman|pont de lutte|rowing barre|kettlebell|get-up|turkish|russian/, hanche: /hanche|adduct|copenhague|kick|écart|pigeon|cosaque|fessier|fente/,
-  genou: /squat|fente|genou|quadri|saut|jump|pistol|thruster|wall ?ball|pop-up|descente de marche|chaise|cavalier|départ|burpee|bond|presse|leg|box|sprint|skipping/, cheville: /mollet|cheville|saut|corde|bond|départ|skipping|jump|sprint|tuck/ };
+  genou: /squat|fente|genou|quadri|saut|jump|pistol|thruster|wall ?ball|pop-up|descente de marche|chaise|cavalier|départ|burpee|bond|presse|leg|box|sprint|skipping/, cheville: /mollet|cheville|saut|corde|bond|départ|skipping|jump|sprint|tuck|fente/,
+  jambe: /mollet|tibia|achille|saut|jump|corde|bond|skipping|sprint|pogo|box|burpee|course|footing|step|montée de genoux|fente/ };
 const mvZoneCache = {};
 const activePain = () => [...new Set([...Object.entries(S.pain || {}).filter(([, p]) => p.lvl >= 4).map(([z]) => z), ...(S.health && S.health.done ? strictZones() : [])])]; // douleurs du jour + antécédents récents
 
@@ -193,7 +194,9 @@ let L = null, liveTick = null, rest = null;
 
 // ===================== PROGRAMMES =====================
 let progF = 'tous';
-const NIV = ['', 'Débutant', 'Intermédiaire', 'Confirmé', 'Élite'];
+// v19.3 : libellés accordés au féminin si le profil est « Femme » (Débutante, Confirmée, Avancée)
+function fem(t) { let f = false; try { f = S && S.profile && S.profile.sexe === 'f'; } catch (e) { /* profil pas encore chargé */ } return f ? String(t).replace(/\b(D|d)ébutant\b/g, '$1ébutante').replace(/\b(C|c)onfirmé\b/g, '$1onfirmée').replace(/\b(A|a)vancé\b/g, '$1vancée').replace(/\bentraîné\(e\)/g, 'entraînée') : t; }
+const NIV = new Proxy(['', 'Débutant', 'Intermédiaire', 'Confirmé', 'Élite'], { get: (a, k) => typeof a[k] === 'string' ? fem(a[k]) : a[k] });
 
 // ===================== TEST DE CAPACITÉS =====================
 let TS = null;

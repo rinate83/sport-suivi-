@@ -1086,3 +1086,7 @@ html,body,button,a,input,label,.card,.vfoot p{touch-action:manipulation}
 #top b .wm{height:22px}
 /* v19.2 : pendant une séance, les messages s’affichent en bas pour ne pas cacher le chrono */
 body:has(#live) #toasts{top:auto;bottom:calc(env(safe-area-inset-bottom) + 96px)}
+
+/* v19.3 : libellés de la barre du bas jamais coupés sur petit écran */
+.nav button{min-width:0;white-space:nowrap;letter-spacing:-.01em;font-size:min(12px,3.1vw)}
+body:has(#live):has(#sheetBg) #toasts{top:calc(env(safe-area-inset-top) + 10px);bottom:auto} /* une fenêtre est ouverte : le message repasse en haut pour ne pas la masquer */

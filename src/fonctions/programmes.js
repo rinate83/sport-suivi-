@@ -547,7 +547,7 @@ function pbDraw() {
   let b = '';
   if (k === 'obj') b = H('Quel est ton objectif principal ?') + pbChips('obj', [['muscle', '💪 Prise de muscle', 'Volume, 6 à 12 répétitions'], ['force', '🏋️ Force', 'Charges lourdes, 3 à 6 répétitions'], ['mixte', '⚡ Muscle + force', 'Les deux, en alternant les blocs'], ['seche', '🔥 Sèche / définition', 'Garder le muscle, plus de répétitions'], ['forme', '🙂 Remise en forme', 'Tout le corps, sans excès']])
     + `<label class="f" style="margin-top:14px">Matériel</label>` + `<div class="chips" style="flex-wrap:wrap;gap:8px">${[['salle', '🏢 Salle complète'], ['halteres', '🏋️ Haltères'], ['kb', '🛎️ Kettlebell'], ['barre', '🪜 Barre de traction'], ['aucun', '🏠 Rien (poids du corps)']].map(([v, l]) => `<button class="chip ${A.mat.includes(v) ? 'on' : ''}" onclick="pbToggle('mat','${v}')">${l}</button>`).join('')}</div>`;
-  else if (k === 'lvl') b = H('Ton niveau', 'Années d’entraînement régulier en musculation.') + pbChips('lvl', [[1, 'Débutant', 'moins d’1 an'], [2, 'Intermédiaire', '1 à 3 ans'], [3, 'Confirmé', '3 à 5 ans'], [4, 'Avancé', 'plus de 5 ans']])
+  else if (k === 'lvl') b = H('Ton niveau', 'Années d’entraînement régulier en musculation.') + pbChips('lvl', [[1, fem('Débutant'), 'moins d’1 an'], [2, 'Intermédiaire', '1 à 3 ans'], [3, 'Confirmé', '3 à 5 ans'], [4, 'Avancé', 'plus de 5 ans']])
     + `<label class="f" style="margin-top:14px">Tes maxis connus (1 répétition, kg) — facultatif</label><p class="mu tiny" style="margin:0 0 6px">Sert à calculer tes charges dès la 1re séance. Laisse vide si tu ne sais pas : l’appli les déduira de tes séances.</p>
       <div class="grid2">${['squat', 'dc', 'sdt', 'dm'].map(mv => `<label class="f" style="margin:0">${esc(mvName({ mv }))}<input class="in" id="pbrm_${mv}" inputmode="decimal" value="${A.rm[mv] || ''}" placeholder="kg"></label>`).join('')}</div>`;
   else if (k === 'days') b = H('Quels jours peux-tu t’entraîner ?', `${A.days.length} jour${A.days.length > 1 ? 's' : ''} choisi${A.days.length > 1 ? 's' : ''} (2 à 6).`) + `<div class="row" style="gap:6px;margin-top:10px">${PB_DAYS.map((d, i) => `<button class="chip ${A.days.includes(i) ? 'on' : ''}" style="flex:1;padding:12px 0" onclick="pbToggle('days',${i})">${d}</button>`).join('')}</div>`;
@@ -645,13 +645,13 @@ function progAdapt(s, p) {
 const LG_ALT = { molletisoL: 'molletiso', squatesp: 'chaise', isomtp: 'ponthold', isowrist: 'tenue', isorotext: 'isoepaule' };
 const LG_BEG = { burpee: ['squatchaise', 'mc', 'jj', 'shadow', 'fentes', 'pont', 'superman'], squatjump: ['squatchaise', 'chaise'], commando: ['gainage', 'mc'], pogo: ['mollets', 'jj'] };
 function levelGuard(s) {
-  if (!s || !Array.isArray(s.items) || s.items.some(it => Array.isArray(it.sets))) return s;
+  if (!s || !Array.isArray(s.items) || (!s.gen && s.items.some(it => Array.isArray(it.sets)))) return s;
   const lvl = userLvl(), notes = [], used = new Set(s.items.map(it => it.mv));
   const pick = (it, m, why, f) => { const a = altsFor(it.mv, 60).find(x => x && !used.has(x.id) && matOk(x) && x.s === m.s && !mvRisk(x.id) && (!f || f(x))); if (a) { used.add(a.id); notes.push(`${m.n} → ${a.n} (${why})`); } return a; };
   s.items = s.items.map(it => {
     let m = mvById(it.mv); if (!m) return it;
     if (!matOk(m)) { const fx = LG_ALT[it.mv] && mvById(LG_ALT[it.mv]), a = fx && matOk(fx) && !used.has(fx.id) ? fx : it.sec ? null : pick(it, m, 'matériel'); if (!a) { notes.push(`${m.n} retiré (matériel)`); return null; } if (a === fx) { used.add(a.id); notes.push(`${m.n} → ${a.n} (matériel)`); } it = { ...it, mv: a.id, n: undefined }; m = a; }
-    if (lvl <= 1 && it.iso) { it = { ...it, sets: Math.min(+it.sets || 3, 3), sec: Math.min(+it.sec || 30, 30), iso: 0, note: 'Isométrie modérée (tu débutes) : effort 5-6/10, aucune douleur' }; }
+    if (lvl <= 1 && it.iso && !Array.isArray(it.sets)) { it = { ...it, sets: Math.min(+it.sets || 3, 3), sec: Math.min(+it.sec || 30, 30), iso: 0, note: 'Isométrie modérée (tu débutes) : effort 5-6/10, aucune douleur' }; }
     if (lvl <= 1 && LG_BEG[it.mv]) { const names = new Set(s.items.map(x => (mvById(x.mv) || {}).n)), a = LG_BEG[it.mv].map(mvById).find(x => x && !used.has(x.id) && !names.has(x.n) && matOk(x)); if (a) { used.add(a.id); notes.push(`${m.n} → ${a.n} (version débutant)`); it = { ...it, mv: a.id, n: undefined }; } }
     return it;
   }).filter(Boolean);

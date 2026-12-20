@@ -32,6 +32,10 @@ Appli web installable (PWA) de suivi sportif, en JavaScript sans framework. Prop
 - Version de l’appli : `APP_VERSION` + historique des versions dans `src/base/06-programmes-sur-mesure.js` → **ajouter une entrée à chaque mise à jour**.
 
 ## Pièges connus
+- **Blessures** : toute séance démarre via `startLive`, qui passe par `guardSession` (sante.js) : douleur du jour, antécédents, niveau, matériel. Ne jamais lancer une séance générée sans ce passage. Les séances types de l’utilisateur ne sont pas modifiées, seulement signalées. Rééducation (`reh_*`) : le programme est le soin, ne pas le filtrer (sauf douleur ≥ 7/10).
+- Zones : `ZONES` / `ZRE` / `PRUD_RE` / `ZSOIN` incluent `jambe` (tibia, mollet, Achille) ; une nouvelle zone doit être ajoutée dans les quatre.
+- Libellés de niveau : passer par `fem()` (ou `NIV`, `WLV`, `LV`, `PLV`) pour l’accord au féminin.
+- Pas de commentaire `//` au milieu d’une ligne de code : il coupe la suite de la ligne.
 - Charge d’entraînement : moyenne chronique divisée par les semaines **réellement couvertes** par l’historique ; jauge seulement après 21 jours ; seuils 0,8–1,3 partout ; effort par défaut `rpeOf()` = 6.
 - Dates : `daysSince` en jours calendaires (changement d’heure) ; `ymd()` en heure locale.
 - Une seule FC max (`hrMax()`) et une seule VMA (`perf().vma`) pour toute l’appli.

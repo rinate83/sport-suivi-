@@ -1108,6 +1108,10 @@ html,body,button,a,input,label,.card,.vfoot p{touch-action:manipulation}
 /* v19.2 : pendant une séance, les messages s’affichent en bas pour ne pas cacher le chrono */
 body:has(#live) #toasts{top:auto;bottom:calc(env(safe-area-inset-bottom) + 96px)}
 
+/* v19.3 : libellés de la barre du bas jamais coupés sur petit écran */
+.nav button{min-width:0;white-space:nowrap;letter-spacing:-.01em;font-size:min(12px,3.1vw)}
+body:has(#live):has(#sheetBg) #toasts{top:calc(env(safe-area-inset-top) + 10px);bottom:auto} /* une fenêtre est ouverte : le message repasse en haut pour ne pas la masquer */
+
 </style>
 </head>
 <body>
@@ -2233,7 +2237,7 @@ Object.assign(IMG, { shadow: ['svg', 2], sac: ['svg', 2], sprawl: ['svg', 2], cr
 const QK = { fh: 'force_haut', fb: 'force_bas', g: 'gainage', s: 'souplesse', c: 'cardio' };
 const X = (q, ...v) => ({ q: QK[q] || null, v: v.map(s => { const m = s.match(/^(\S+) (\d+)x(\d+)(s?)\/(\d+)$/); if (!m) throw new Error('dose ' + s); return m[4] ? T(m[1], +m[2], +m[3], +m[5]) : I(m[1], +m[2], +m[3], +m[5]); }) });
 const SS = (nom, sport, ...slots) => ({ nom, sport, slots });
-const LV = ['', 'Débutant', 'Intermédiaire', 'Confirmé'];
+const LV = new Proxy(['', 'Débutant', 'Intermédiaire', 'Confirmé'], { get: (a, k) => typeof a[k] === 'string' ? fem(a[k]) : a[k] });
 const SPCAT = { combat: '🥋 Sports de combat', collectif: '⚽ Sports collectifs', raquette: '🎾 Raquette', nature: '🏔️ Nature & glisse', precision: '🎯 Précision', endurance: '🚣 Endurance', art: '🤸 Gym, danse & athlé' };
 const O = k => { const s = SPEC_OLD[k]; return { nom: s.nom, ic: s.ic, qual: s.qual, risques: s.risques, tips: s.tips, src: s.src }; };
 const SPEC = {
@@ -2733,8 +2737,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '19.2.1', APP_DATE = '2026-12-20';
+const APP_VERSION = '19.3', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['19.3', '20/12/2026', 'Blessures prises en compte PARTOUT : un seul garde-fou pour toutes les séances (programme, séance du jour, séances prêtes, express, mobilité) — sauts, course et fentes écartés si une jambe est blessée ou douloureuse, matériel vérifié, soins ajoutés ; course → vélo avec une jambe douloureuse ; WOD du jour et échauffement tiennent compte de la douleur du jour ; tes propres séances types ne sont pas modifiées mais les exercices déconseillés sont signalés. Douleur signalée pendant la séance : ce qui reste s’adapte tout de suite (remplacé ou arrêté, soins doux), et à 7/10 l’appli propose d’arrêter. Nouvelle zone « Tibia / mollet / Achille », type « Surmenage » et programme « Périostite tibiale » (8 semaines, reprise de la course marche/course). Bouton pause pendant la séance (chrono et repos arrêtés). Séance de moins de 2 min : confirmation avant de compter dans les totaux et badges. Libellés au féminin (Débutante, Confirmée…). Barre du bas jamais coupée.'],
   ['19.2.1', '20/12/2026', 'Séance interrompue toujours proposée en haut de l’accueil (« Reprendre »), même si la fenêtre de reprise a été recouverte. Création du profil : la reprise ne saute plus jamais l’étape santé, et le récapitulatif signale une santé non renseignée.'],
   ['19.2', '20/12/2026', 'Suite à un audit : listes de choix sans rectangle noir sur iPhone ; durée et effort jamais inventés (WOD, saisie, GPS) ; textes honnêtes (plus de « sans risque », nombre réel de programmes, premium offert pendant la bêta) ; garde-fous débutant et matériel (pas d’isométrie lourde au début, mollet lesté → poids du corps, burpees et sauts remplacés, WOD du jour à ton niveau, « Reprise après bébé » seulement si une naissance est indiquée) ; logo lisible ; messages en bas pendant la séance ; création du profil reprise là où tu t’étais arrêté, récapitulatif exact.'],
   ['19.1', '20/12/2026', 'Blessures : les programmes de rééducation ne sont plus vidés par le filtre de douleur ; une douleur 4-6/10 garde la zone en mouvement avec des soins doux ; soins des tendinites dosés (isométrie 4 × 45 s, charge lente 3 × 15) ; tendinite déclarée sans précision = soins quand même ; remplacements toujours du même type d’exercice.'],
@@ -3094,6 +3099,10 @@ PROGRAMS.push(
     ['Mobilité et appui', 3, 'Marche sans boiterie ni béquilles, cheville et genou mobiles.', (k) => [S1('Mobilité', [I('alphabet', 2, 1, 15), I('heelslide', 2, 15, 15), I('quadset', 3, 10, 30), I('ankleband', 3, 12, 30), T('equilibre', 3, 15, 30)]), S1('Marche', [T('active', 1, 600 + k * 300, 0)])]],
     ['Force', 4, 'Montée de marche et mini-squat sans douleur, équilibre 30 s.', (k) => [S1('Jambes', [I('minisquat', 3, 12, 45), I('stepup', 3, 10, 45), I('mollets', 3, 15, 45), I('pont', 3, 15, 45), T('equilibre', 3, 30, 30)])]],
     ['Retour', 3, 'Force et équilibre proches de l’autre jambe : reprise du sport sur avis médical.', (k) => [S1('Force et contrôle', [I('goblet', 3, 10, 60), I('fentes', 3, 10, 60), I('molletexc', 3, 12, 45), I('stepdown', 3, 8, 45), T('equilibre', 3, 45, 30)])]]]),
+  rehProg('reh_tibia', '🦴', 'Périostite tibiale (douleur du tibia)', 'Tibia', 8, 3, 'Douleur le long du bord interne du tibia, souvent après une hausse trop rapide de la course : on coupe l’impact sans arrêter de bouger, on renforce mollets et pied, puis on reprend la course en alternant marche et course.', 'Après avis médical si la douleur est localisée en un point précis du tibia, présente au repos ou la nuit (possible fracture de fatigue) : dans ce cas, pas de course avant le feu vert.', [
+    ['Décharger', 2, 'Marche de 30 min sans douleur, tibia qui ne fait plus mal au toucher.', (k) => [S1('Mollets et pied', [T('molletiso', 4, 30, 60), I('ankleband', 3, 15, 30), I('pont', 3, 15, 45), T('equilibre', 3, 20, 30)]), S1('Cardio sans impact', [T('active', 1, 1200 + k * 300, 0)], 'velo')]],
+    ['Renforcer', 3, '3 × 15 montées sur pointe sur une jambe et 30 sauts sur place légers sans douleur (≤ 3/10) le lendemain.', (k) => [S1('Force du mollet', [I('mollets', 3, RW(k / 2, 12, 20), 60), I('molletexc', 3, RW(k / 2, 8, 12), 60), I('ankleband', 3, 15, 30), T('equilibre', 3, 30, 30), I('stepdown', 3, 8, 45)])]],
+    ['Reprise de la course', 3, 'Course de 20 min continue sans douleur pendant ni le lendemain : reprise normale, + 10 % par semaine maximum.', (k) => [{ nom: 'Marche / course', sport: 'course', items: null, blocks: [{ t: 'Échauffement', d: '5 min de marche rapide' }, { t: 'Corps', d: `${4 + k * 2} × (2 min de course lente + 1 min de marche) — douleur ≤ 3/10, sinon marche` }, { t: 'Retour au calme', d: '5 min de marche + mollets étirés' }] }, S1('Entretien', [I('molletexc', 3, 12, 45), I('mollets', 3, 15, 45), T('equilibre', 3, 30, 30)])]]]),
   rehProg('reh_poignet', '✋', 'Après une fracture du poignet', 'Poignet', 8, 4, 'Après le plâtre : mobilité du poignet, force de prise, puis appui sur les mains (pompes au mur) progressivement.', 'Avec l’accord du médecin, une fois la consolidation confirmée.', [
     ['Mobilité', 3, 'Poignet qui plie et tourne presque autant que l’autre.', (k) => [S1('Poignet', [I('poignetmob', 3, 10, 15), I('grip', 3, 15, 30), T('etirpoignet', 2, 30, 15), I('extdoigts', 2, 20, 30)])]],
     ['Force', 3, 'Serrage fort sans douleur, porter 2-3 kg.', (k) => [S1('Avant-bras', [I('poignet', 3, 15, 45), I('wristecc', 3, 12, 45), I('grip', 3, 25, 30), I('pompemur', 3, 10, 45)])]],
@@ -3160,11 +3169,11 @@ document.addEventListener('keydown', e => { if (e.key !== 'Escape' || document.g
 // Le test de capacités, les programmes, la séance du jour, les alternatives et la bibliothèque en tiennent compte.
 // =====================================================================
 const H_TYPES = { operation: ['🔪', 'Opération'], ligament: ['🦵', 'Rupture de ligament'], entorse: ['🦶', 'Entorse'], fracture: ['🦴', 'Fracture'], tendinite: ['🔥', 'Tendinite'], luxation: ['💥', 'Luxation'],
-  hernie: ['🧍', 'Hernie discale / sciatique'], lombalgie: ['🪑', 'Lombalgie (mal de dos)'], dechirure: ['⚡', 'Déchirure / claquage musculaire'], cesarienne: ['🤱', 'Césarienne'], arthrose: ['🦿', 'Arthrose'], autre: ['📝', 'Autre'] };
+  hernie: ['🧍', 'Hernie discale / sciatique'], lombalgie: ['🪑', 'Lombalgie (mal de dos)'], dechirure: ['⚡', 'Déchirure / claquage musculaire'], surmenage: ['🦴', 'Surmenage (périostite, fracture de fatigue)'], cesarienne: ['🤱', 'Césarienne'], arthrose: ['🦿', 'Arthrose'], autre: ['📝', 'Autre'] };
 const H_STATUS = { reeduc: 'En rééducation / pas encore guéri', gene: 'Guéri mais encore gêné parfois', gueri: 'Guéri, plus aucune gêne' };
 const H_CONDS = { cardiaque: ['❤️', 'Problème cardiaque'], hypertension: ['🩸', 'Hypertension'], asthme: ['🫁', 'Asthme'], diabete: ['🍬', 'Diabète'], enceinte: ['🤰', 'Enceinte'], osteoporose: ['🦴', 'Ostéoporose'], vertiges: ['💫', 'Vertiges / malaises'], surpoids: ['⚖️', 'Surpoids important (articulations à ménager)'] };
 // exercices à risque quand une zone est « en prudence » (impact, charge maximale, amplitude extrême)
-const PRUD_RE = { genou: /saut|jump|bond|pistol|box|burpee|sprint|skipping|plyo|fente sautée|cosaque|squat profond|chaise au mur unipodale|course|corde/, cheville: /saut|jump|bond|corde|skipping|sprint|box|burpee|course|pas chassés|plyo/,
+const PRUD_RE = { jambe: /saut|jump|bond|corde|skipping|sprint|box|burpee|course|footing|pogo|plyo|montée de genoux/, genou: /saut|jump|bond|pistol|box|burpee|sprint|skipping|plyo|fente sautée|cosaque|squat profond|chaise au mur unipodale|course|corde/, cheville: /saut|jump|bond|corde|skipping|sprint|box|burpee|course|pas chassés|plyo/,
   hanche: /saut|grand écart|cosaque|pigeon|kick|sprint|fente sautée/, dos: /soulevé de terre(?! roumain haltères)|good morning|swing|rowing barre|sit-up|crunch|relevés|torsion|rotation|russian|hyperextension|squat barre|jefferson|zercher|arraché|épaulé|jeté/,
   epaule: /développé militaire|derrière la nuque|push press|arraché|épaulé|jeté|dips|lestée|muscle-up|kipping|équilibre sur les mains|handstand|pompes en équilibre|pull-over|lancer|slam/, coude: /barre au front|dips|skull|extension triceps allongé|lestée|muscle-up/,
   poignet: /pompes sur les poings|planche commando|burpee|équilibre sur les mains|handstand|ours|mountain|arraché|épaulé|front squat|clean/, cou: /pont de lutte|nuque|shrug|tirage menton/, ventre: /crunch|sit-up|relevé|roue|v-up|jackknife|portefeuille|dragon|hollow|saut|jump|burpee|soulevé/ };
@@ -3345,7 +3354,7 @@ const WODS = [
   WD('hsquat', 'Death by squats', 'maison', 'emom', { dur: 25, mat: ['aucun'], niv: 1, ladder: 1, rx: ['Minute 1 : 2 squats, puis +2 chaque minute', 'Jusqu’à ne plus réussir dans la minute'], sc: ['Minute 1 : 1 squat, puis +1 chaque minute', 'Jusqu’à ne plus réussir dans la minute'], deb: ['Minute 1 : 1 squat sur chaise (assis-debout), puis +1 chaque minute', 'Jusqu’à ne plus réussir dans la minute'], bench: ['17 min et +', '13 min et +', '9 min et +'] }),
   WD('hcindy', 'Cindy sans barre', 'maison', 'amrap', { dur: 20, mat: ['aucun'], niv: 2, rx: ['AMRAP 20 min :', '5 tirages sous une table (ou rowing serviette)', '10 pompes', '15 squats'], sc: ['AMRAP 20 min :', '5 tirages sous une table (ou rowing serviette)', '10 pompes sur les genoux', '15 squats'], deb: ['AMRAP 12 min :', '5 rowings serviette (debout, buste penché)', '8 pompes mains surélevées (table ou mur)', '12 squats sur chaise'], dl: { deb: 12 }, bench: ['20 tours et +', '14 tours et +', '8 tours et +'] }),
 ];
-const WLV = { rx: 'Rx (officielle)', sc: 'Allégée', deb: 'Débutant' };
+const WLV = new Proxy({ rx: 'Rx (officielle)', sc: 'Allégée', deb: 'Débutant' }, { get: (o, k) => typeof o[k] === 'string' ? fem(o[k]) : o[k] });
 const WMAT = { barre: 'barre', traction: 'barre de traction', kb: 'kettlebell', rameur: 'rameur', skierg: 'SkiErg', corde: 'corde à sauter', box: 'box', wallball: 'médecine-ball', anneaux: 'anneaux', gilet: 'gilet lesté', banc: 'banc', aucun: 'aucun' };
 const wodMatOk = w => { const M = S.profile.mat || [], sal = M.includes('salle'); return w.mat.every(m => m === 'aucun' || sal || /* gilet ou sac lesté : seulement si on a du matériel de charge */ ((m === 'gilet' || m === 'sac') && M.some(k => ['halteres', 'kb'].includes(k))) || (m === 'kb' && (M.includes('kb') || M.includes('halteres'))) || (m === 'halteres' && M.includes('halteres')) || (m === 'piscine' && M.includes('piscine')) || (m === 'traction' && M.includes('barre'))); };
 const wodBest = id => { const L = (S.wods || {})[id] || []; if (!L.length) return null; const w = WODS.find(x => x.id === id); const sc = r => r.lv === 'rx' ? 2 : r.lv === 'sc' ? 1 : 0;
@@ -3848,7 +3857,7 @@ const bikeExtra = () => pmcCard() + pwCurveCard();
    - cycles 3 semaines de charge + 1 semaine allégée, progression de charge douce (≤ 5-8 points de forme / semaine)
    ===================================================================== */
 const lerp = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
-const PLV = [null, 'Débutant', 'Intermédiaire', 'Confirmé', 'Élite'];
+const PLV = new Proxy([null, 'Débutant', 'Intermédiaire', 'Confirmé', 'Élite'], { get: (a, k) => typeof a[k] === 'string' ? fem(a[k]) : a[k] });
 /* séries répétées sans imbrication : « 13x30s 125% r15s 50%, 3min 50%, 13x30s … » */
 const setsTx = (n, inner, rest = '3min 50%') => Array.from({ length: Math.max(1, n) }, () => inner).join(`, ${rest}, `);
 
@@ -4138,10 +4147,10 @@ const INJ_RAW = [
   ['achille', 'Tendinopathie d’Achille', 'cheville', 'tendinite', IMPACT + '|côte|mollets sautés', ['molletexc', 'molletisoL'], 'velo', 'reh_achille', 'Mollet lent et lourd 3 ×/sem. ; douleur ≤ 3/10 le lendemain.'],
   ['rupture_achille', 'Rupture du tendon d’Achille', 'cheville', 'operation', IMPACT + '|côte|course|mollet', ['molletiso'], 'velo', 'reh_achille', 'Reprise par paliers avec le kiné ; pas de saut avant 6 mois.'],
   ['fasciite', 'Fasciite plantaire (douleur sous le talon)', 'cheville', 'tendinite', IMPACT + '|course', ['molletexc', 'molletiso'], 'velo', 'reh_cheville', 'Chaussures amorties, étirements du mollet, mollets lents sur marche.'],
-  ['periostite', 'Périostite tibiale', 'cheville', 'tendinite', IMPACT + '|course', ['molletexc'], 'velo', 'reh_cheville', 'Repos de course 2 à 4 semaines, reprise très progressive.'],
-  ['fracture_fatigue', 'Fracture de fatigue (pied, tibia)', 'cheville', 'fracture', IMPACT + '|course|marche rapide', [], 'natation', 'reh_fracjambe', 'Zéro impact jusqu’à l’avis médical ; natation ou vélo léger.'],
+  ['periostite', 'Périostite tibiale', 'jambe', 'surmenage', IMPACT + '|course|footing|step|montée de genoux|fente|bulgare', ['molletiso', 'ankleband'], 'velo', 'reh_tibia', 'Pas de course ni de saut tant que le tibia fait mal au toucher ou à la marche. Vélo ou natation pour garder le cardio, mollets et tibial renforcés sans douleur (≤ 3/10). Reprise de la course en alternant marche et course.'],
+  ['fracture_fatigue', 'Fracture de fatigue (pied, tibia)', 'jambe', 'fracture', IMPACT + '|course|marche rapide', [], 'natation', 'reh_fracjambe', 'Zéro impact jusqu’à l’avis médical ; natation ou vélo léger.'],
   ['fracture_cheville', 'Fracture de la cheville', 'cheville', 'fracture', IMPACT + '|course', ['equilibre'], 'velo', 'reh_fracjambe', 'Reprise d’appui et d’équilibre selon le chirurgien.'],
-  ['mollet', 'Claquage du mollet', 'cheville', 'dechirure', IMPACT + '|côte', ['molletiso', 'molletexc'], 'velo', 'reh_achille', 'Isométrique d’abord, puis mollet lent, puis course.'],
+  ['mollet', 'Claquage du mollet', 'jambe', 'dechirure', IMPACT + '|côte', ['molletiso', 'molletexc'], 'velo', 'reh_achille', 'Isométrique d’abord, puis mollet lent, puis course.'],
   // cuisse et hanche
   ['ischio', 'Claquage / déchirure des ischio-jambiers', 'hanche', 'dechirure', 'sprint|nordic|soulevé de terre|good morning|jambes tendues|roumain|swing|grand écart|' + IMPACT, ['ponthold', 'pont'], 'velo', 'reh_genou', 'Pont isométrique tôt, puis Nordic plus tard : la meilleure prévention des récidives.'],
   ['quadri', 'Claquage du quadriceps', 'genou', 'dechirure', 'sprint|leg extension|extension des jambes|kick|' + IMPACT, ['squatesp'], 'velo', 'reh_genou', 'Isométrique sans douleur, puis charge progressive.'],
@@ -4181,7 +4190,7 @@ const INJ_RAW = [
 ];
 const INJ = Object.fromEntries(INJ_RAW.map(([id, n, z, t, av, pre, run, reh, tip]) => [id, { id, n, z, t, av: new RegExp(av, 'i'), pre, run, reh, tip }]));
 // v19.1 : antécédent déclaré sans blessure précise (ex. « tendinite · épaule ») → fiche la plus courante pour la zone, pour avoir quand même les soins et les mouvements à éviter
-const INJ_DEF = { tendinite: { genou: 'rotulien', cheville: 'achille', epaule: 'coiffe', coude: 'epicondylite', hanche: 'fessier' }, entorse: { cheville: 'entorse_cheville', genou: 'lli', poignet: 'entorse_poignet' }, lombalgie: { dos: 'lombalgie', cou: 'cervicalgie' }, hernie: { dos: 'hernie', cou: 'hernie_cervicale' }, luxation: { epaule: 'luxation_epaule' } };
+const INJ_DEF = { tendinite: { genou: 'rotulien', cheville: 'achille', jambe: 'achille', epaule: 'coiffe', coude: 'epicondylite', hanche: 'fessier' }, surmenage: { jambe: 'periostite', cheville: 'fracture_fatigue' }, dechirure: { jambe: 'mollet' }, entorse: { cheville: 'entorse_cheville', genou: 'lli', poignet: 'entorse_poignet' }, lombalgie: { dos: 'lombalgie', cou: 'cervicalgie' }, hernie: { dos: 'hernie', cou: 'hernie_cervicale' }, luxation: { epaule: 'luxation_epaule' } };
 const injOf = h => h && (h.inj ? INJ[h.inj] : INJ[(INJ_DEF[h.type] || {})[h.zone]]);
 // blessures actives (niveau ≥ 1) avec leur fiche
 const injActive = () => ((S.health || {}).items || []).map(h => ({ h, i: injOf(h), l: hLevel(h) })).filter(x => x.i && x.l >= 1);
@@ -6052,7 +6061,7 @@ function libInner() {
   const qk = LX.ctx === 'pick' && LX.mode === 'quick' && !LX.path.length;
   let h = `<div class="seg" style="margin:10px 0">${LX.ctx === 'pick' ? `<button class="${qk ? 'on' : ''}" onclick="LX.mode='quick';LX.path=[];libRefresh()">⚡ Rapide</button>` : ''}<button class="${LX.mode === 'body' && !LX.path.length ? 'on' : ''}" onclick="LX.mode='body';LX.path=[];libRefresh()">🧍 Silhouette</button><button class="${LX.mode === 'tree' || LX.path.length ? 'on' : ''}" onclick="LX.mode='tree';libRefresh()">📁 Dossiers</button></div>
     <div class="chips hs">${EQG.map(([k, l]) => `<button class="chip ${LX.eq === k ? 'on' : ''}" onclick="LX.eq='${k}';libRefresh()">${l}</button>`).join('')}</div>
-    <div class="chips hs" style="margin-top:6px">${[[0, 'Tous niveaux'], [1, 'Débutant'], [2, 'Intermédiaire'], [3, 'Avancé']].map(([k, l]) => `<button class="chip ${LX.niv === k ? 'on' : ''}" onclick="LX.niv=${k};libRefresh()">${l}</button>`).join('')}
+    <div class="chips hs" style="margin-top:6px">${[[0, 'Tous niveaux'], [1, fem('Débutant')], [2, 'Intermédiaire'], [3, fem('Avancé')]].map(([k, l]) => `<button class="chip ${LX.niv === k ? 'on' : ''}" onclick="LX.niv=${k};libRefresh()">${l}</button>`).join('')}
     <button class="chip ${LX.sec ? 'on' : ''}" onclick="LX.sec=!LX.sec;libRefresh()" title="Inclure les exercices où ce muscle travaille en second">+ muscles secondaires</button></div>`;
   if (q) {
     const R = libSearch(LX.q, base);
@@ -6507,7 +6516,7 @@ function guideEnd(done) {
 // courir / marcher guidé à la voix (programme débutant)
 function guideWalkRun(c, m, k) { const g = { id: 'wr', n: `${k} × ${c} min course${m ? ' / ' + m + ' min marche' : ''}`, ic: '🏃‍♀️', sp: 'course', w: c * 60, r: m * 60, k, wu: 300, cd: 300 }; GUIDES.push(g); guideStart('wr'); GUIDES.pop(); }
 // cardio guidé : prévenir si les genoux / chevilles sont à ménager
-function guideRisk(g) { if (!S.health || !S.health.done) return ''; const pz = [...prudZones(), ...strictZones()].filter(z => ['genou', 'cheville', 'hanche'].includes(z)); return (g.sp === 'course' || g.sp === 'hiit') && pz.length ? `${pz.map(z => ZONES[z]).join(', ')} à ménager : préfère le vélo ou le rameur, sans sauts.` : medHigh() ? 'Effort intense : uniquement avec l’accord de ton médecin.' : ''; }
+function guideRisk(g) { const pz = lowerRisk(); if (!pz.length && (!S.health || !S.health.done)) return ''; return (g.sp === 'course' || g.sp === 'hiit') && pz.length ? `${pz.map(z => ZONES[z]).join(', ')} à ménager : préfère le vélo ou le rameur, sans sauts.` : medHigh() ? 'Effort intense : uniquement avec l’accord de ton médecin.' : ''; }
 function tempoParse(t) { const c = tempoCode(t); if (!c) return null; return c.split('-').map(x => x === 'X' ? .6 : +x); }
 function tempoLabel(t, long) {
   const p = tempoParse(t), c = tempoCode(t); if (!p) return '';
@@ -7543,7 +7552,15 @@ function enduAddSport() { const e = S.profile.endu, L = e === 'tri' ? ['natation
 // ===================== Onglet S’entraîner (démarrage, favoris, séance du jour) =====================
 // (fonctions rangées par thème — voir src/ORDRE.txt)
 
+// v19.3 : la séance du jour passe par le garde-fou unique (blessures, douleur, niveau, matériel) dès l’aperçu
 function dayPlan(min) {
+  const o = dayPlan0(min); if (!o.s) return o; o.s.gen = 1;
+  o.s = guardSession(o.s, o.prog && S.prog ? { src: { type: 'prog' } } : {});
+  if (o.s.painRemoved && o.s.painRemoved.length) o.why.push(o.s.painRemoved.slice(0, 3).map(x => /^\p{Extended_Pictographic}/u.test(x) ? x : '🩹 ' + x).join(' · '));
+  if (o.s.healthSwap && o.s.healthSwap.length) o.why.push('🛡️ ' + o.s.healthSwap.slice(0, 3).join(' · '));
+  return o;
+}
+function dayPlan0(min) {
   const P = S.profile, R = readiness(), nx = nextProgSession(), Z = weekZones(), O = RX_OBJ[P.obj] || RX_OBJ.forme;
   const T = min || DAY.min, out = { why: [] }, mc = typeof matchCtx === 'function' ? matchCtx() : null;
   if (mc === 'match' || mc === 'veille') { const m = PROGRAMS.find(p => p.id === 'mobfull'); if (m) { out.s = JSON.parse(JSON.stringify(m.seances[0])); out.why.push(`${MC_TXT[mc][0]} ${MC_TXT[mc][1]} : ${MC_TXT[mc][2]}`); return out; } }
@@ -7934,7 +7951,8 @@ async function gpsStop() {
     ${rpeField('gR')}
     <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="ask('Supprimer cette sortie ?').then(o=>{if(o){gpsClear();closeSheet()}})">Supprimer</button><button class="btn pri" onclick="gpsSave('${sp}')">Enregistrer</button></div>`);
 }
-function gpsSaveTime(sp, sec) {
+async function gpsSaveTime(sp, sec) {
+  if (!(await shortOk(sec))) { gpsClear(); closeSheet(); return toast('Sortie non enregistrée'); }
   const km = parseFloat(String(($('#gDk') || {}).value || '').replace(',', '.'));
   const s = { id: uid(), date: today(), sport: sp, nom: (GSP[G && G.sp] || GSP.course).n + ' (chrono)', dur: Math.max(1, Math.round(sec / 60)), sec, rpe: rpeGet('gR'), notes: 'Sans GPS', ...(km > 0 && km < 500 ? { dist: +km.toFixed(2) } : {}) };
   S.sessions.push(s); if (typeof actShare === 'function') setTimeout(() => actShare(s, true), 500); gpsClear(); save(); closeSheet(); render(); toast(`✅ ${fmtClock(sec)} enregistré${s.dist ? ' · ' + fr(s.dist, 2) + ' km' : ' (sans distance)'}`, 3200);
@@ -7942,6 +7960,7 @@ function gpsSaveTime(sp, sec) {
 function gpsEnd() { try { G.map && G.map.remove(); } catch (e) {} G.map = null; if (G.wid != null) navigator.geolocation.clearWatch(G.wid); clearInterval(G.tick); clearInterval(G.warmT); const el = $('#gps'); if (el) el.remove(); document.body.style.overflow = ''; if (!S.awakeAll) awakeOff(); }
 function gpsClear() { try { localStorage.removeItem(GPS_KEY); } catch (e) {} G = null; }
 async function gpsSave(sp) {
+  if (G && gpsElapsed() < 120 && (G.dist || 0) < 300 && !(await shortOk(gpsElapsed()))) { gpsClear(); closeSheet(); return toast('Sortie non enregistrée'); }
   if (typeof gpsSmoothApply === 'function') gpsSmoothApply();
   const P = trkSimplify(G.pts), st = trkStats(P), id = uid(), t = gpsElapsed(), vmax = G.vmax, dem = G.dem, dmin = G.dminus;
   const s = { id, date: today(), sport: sp, nom: ($('#gN').value || GSP[G.sp].n).slice(0, 60), dur: Math.max(1, Math.round(t / 60)), dist: +(G.dist / 1000).toFixed(2), rpe: rpeGet('gR'), notes: typeof ivNotes === 'function' ? ivNotes(G.iv) : '', ...(G.iv && G.iv.res.length ? { iv: G.iv.res } : {}), trk: P.length,
@@ -8545,7 +8564,7 @@ function gpsGo() {
 }
 // ---------- échauffement cardio adapté ----------
 function warmCardioTxt() {
-  const Z = S.health && S.health.done ? healthZones() : {}, low = ['genou', 'cheville', 'hanche'].some(z => (Z[z] || 0) >= 2);
+  const low = lowerRisk().length > 0; // antécédent ou douleur du jour aux jambes : pas de sauts à l’échauffement
   return low ? '1 min 30 de cardio léger sans sauter (marche rapide, vélo ou rameur)' : '1 min 30 de cardio léger (jumping jacks, corde, rameur)';
 }
 function heatSheet() {
@@ -9988,7 +10007,7 @@ function pbDraw() {
   let b = '';
   if (k === 'obj') b = H('Quel est ton objectif principal ?') + pbChips('obj', [['muscle', '💪 Prise de muscle', 'Volume, 6 à 12 répétitions'], ['force', '🏋️ Force', 'Charges lourdes, 3 à 6 répétitions'], ['mixte', '⚡ Muscle + force', 'Les deux, en alternant les blocs'], ['seche', '🔥 Sèche / définition', 'Garder le muscle, plus de répétitions'], ['forme', '🙂 Remise en forme', 'Tout le corps, sans excès']])
     + `<label class="f" style="margin-top:14px">Matériel</label>` + `<div class="chips" style="flex-wrap:wrap;gap:8px">${[['salle', '🏢 Salle complète'], ['halteres', '🏋️ Haltères'], ['kb', '🛎️ Kettlebell'], ['barre', '🪜 Barre de traction'], ['aucun', '🏠 Rien (poids du corps)']].map(([v, l]) => `<button class="chip ${A.mat.includes(v) ? 'on' : ''}" onclick="pbToggle('mat','${v}')">${l}</button>`).join('')}</div>`;
-  else if (k === 'lvl') b = H('Ton niveau', 'Années d’entraînement régulier en musculation.') + pbChips('lvl', [[1, 'Débutant', 'moins d’1 an'], [2, 'Intermédiaire', '1 à 3 ans'], [3, 'Confirmé', '3 à 5 ans'], [4, 'Avancé', 'plus de 5 ans']])
+  else if (k === 'lvl') b = H('Ton niveau', 'Années d’entraînement régulier en musculation.') + pbChips('lvl', [[1, fem('Débutant'), 'moins d’1 an'], [2, 'Intermédiaire', '1 à 3 ans'], [3, 'Confirmé', '3 à 5 ans'], [4, 'Avancé', 'plus de 5 ans']])
     + `<label class="f" style="margin-top:14px">Tes maxis connus (1 répétition, kg) — facultatif</label><p class="mu tiny" style="margin:0 0 6px">Sert à calculer tes charges dès la 1re séance. Laisse vide si tu ne sais pas : l’appli les déduira de tes séances.</p>
       <div class="grid2">${['squat', 'dc', 'sdt', 'dm'].map(mv => `<label class="f" style="margin:0">${esc(mvName({ mv }))}<input class="in" id="pbrm_${mv}" inputmode="decimal" value="${A.rm[mv] || ''}" placeholder="kg"></label>`).join('')}</div>`;
   else if (k === 'days') b = H('Quels jours peux-tu t’entraîner ?', `${A.days.length} jour${A.days.length > 1 ? 's' : ''} choisi${A.days.length > 1 ? 's' : ''} (2 à 6).`) + `<div class="row" style="gap:6px;margin-top:10px">${PB_DAYS.map((d, i) => `<button class="chip ${A.days.includes(i) ? 'on' : ''}" style="flex:1;padding:12px 0" onclick="pbToggle('days',${i})">${d}</button>`).join('')}</div>`;
@@ -10086,13 +10105,13 @@ function progAdapt(s, p) {
 const LG_ALT = { molletisoL: 'molletiso', squatesp: 'chaise', isomtp: 'ponthold', isowrist: 'tenue', isorotext: 'isoepaule' };
 const LG_BEG = { burpee: ['squatchaise', 'mc', 'jj', 'shadow', 'fentes', 'pont', 'superman'], squatjump: ['squatchaise', 'chaise'], commando: ['gainage', 'mc'], pogo: ['mollets', 'jj'] };
 function levelGuard(s) {
-  if (!s || !Array.isArray(s.items) || s.items.some(it => Array.isArray(it.sets))) return s;
+  if (!s || !Array.isArray(s.items) || (!s.gen && s.items.some(it => Array.isArray(it.sets)))) return s;
   const lvl = userLvl(), notes = [], used = new Set(s.items.map(it => it.mv));
   const pick = (it, m, why, f) => { const a = altsFor(it.mv, 60).find(x => x && !used.has(x.id) && matOk(x) && x.s === m.s && !mvRisk(x.id) && (!f || f(x))); if (a) { used.add(a.id); notes.push(`${m.n} → ${a.n} (${why})`); } return a; };
   s.items = s.items.map(it => {
     let m = mvById(it.mv); if (!m) return it;
     if (!matOk(m)) { const fx = LG_ALT[it.mv] && mvById(LG_ALT[it.mv]), a = fx && matOk(fx) && !used.has(fx.id) ? fx : it.sec ? null : pick(it, m, 'matériel'); if (!a) { notes.push(`${m.n} retiré (matériel)`); return null; } if (a === fx) { used.add(a.id); notes.push(`${m.n} → ${a.n} (matériel)`); } it = { ...it, mv: a.id, n: undefined }; m = a; }
-    if (lvl <= 1 && it.iso) { it = { ...it, sets: Math.min(+it.sets || 3, 3), sec: Math.min(+it.sec || 30, 30), iso: 0, note: 'Isométrie modérée (tu débutes) : effort 5-6/10, aucune douleur' }; }
+    if (lvl <= 1 && it.iso && !Array.isArray(it.sets)) { it = { ...it, sets: Math.min(+it.sets || 3, 3), sec: Math.min(+it.sec || 30, 30), iso: 0, note: 'Isométrie modérée (tu débutes) : effort 5-6/10, aucune douleur' }; }
     if (lvl <= 1 && LG_BEG[it.mv]) { const names = new Set(s.items.map(x => (mvById(x.mv) || {}).n)), a = LG_BEG[it.mv].map(mvById).find(x => x && !used.has(x.id) && !names.has(x.n) && matOk(x)); if (a) { used.add(a.id); notes.push(`${m.n} → ${a.n} (version débutant)`); it = { ...it, mv: a.id, n: undefined }; } }
     return it;
   }).filter(Boolean);
@@ -11043,7 +11062,7 @@ function healthFilter(s) {
 // ---------- programme de rééducation conseillé selon l’antécédent ----------
 function rehFor(h) {
   const z = h.zone, t = h.type; if (h.inj && INJ[h.inj] && INJ[h.inj].reh !== undefined) return INJ[h.inj].reh;
-  return z === 'genou' ? (t === 'operation' || t === 'ligament' ? 'reh_lca' : 'reh_genou') : z === 'cheville' ? (t === 'fracture' ? 'reh_fracjambe' : t === 'tendinite' ? 'reh_achille' : 'reh_cheville') : z === 'epaule' ? 'reh_epaule'
+  return z === 'genou' ? (t === 'operation' || t === 'ligament' ? 'reh_lca' : 'reh_genou') : z === 'jambe' ? (t === 'tendinite' ? 'reh_achille' : t === 'fracture' ? 'reh_fracjambe' : 'reh_tibia') : z === 'cheville' ? (t === 'fracture' ? 'reh_fracjambe' : t === 'tendinite' ? 'reh_achille' : t === 'surmenage' ? 'reh_tibia' : 'reh_cheville') : z === 'epaule' ? 'reh_epaule'
     : z === 'dos' ? 'reh_dos' : z === 'ventre' && t === 'cesarienne' ? 'reh_cesar' : z === 'coude' ? 'reh_coude' : z === 'poignet' ? 'reh_poignet' : z === 'hanche' ? 'reh_genou' : null;
 }
 function obHD() { if (!$('#hZ')) return; OB.hd = { z: $('#hZ').value, t: $('#hT').value, d: $('#hD').value, s: $('#hS').value, e: $('#hE').value, i: ($('#hI') || {}).value || '' }; }
@@ -11077,16 +11096,19 @@ function injAdapt(s) {
     s = { ...s, sport: to, nom: `${s.nom} · ${SPORTS[to].ic} ${SPORTS[to].nom.toLowerCase()} à la place`, blocks: (s.blocks || []).map(b => ({ ...b, d: String(b.d || '').replace(/course|courir|footing|foulée/gi, to === 'natation' ? 'nage' : 'pédalage').replace(/pédalage lente/g, 'pédalage tranquille').replace(/marche rapide/g, to === 'natation' ? 'nage facile' : 'pédalage facile').replace(/(\d+ min) de marche/g, `$1 ${to === 'natation' ? 'de nage très facile' : 'de pédalage très facile'}`) })) };
   }
   // soins : 1 à 2 exercices de rééducation légers après l’échauffement des séances de renforcement
-  if (Array.isArray(s.items) && s.items.length && !s.items.some(it => Array.isArray(it.sets) || it.soin) && ['muscu', 'hiit', 'mobilite'].includes(s.sport || 'muscu')) {
+  if (Array.isArray(s.items) && s.items.length && (s.gen || !s.items.some(it => Array.isArray(it.sets))) && !s.items.some(it => it.soin) && ['muscu', 'hiit', 'mobilite'].includes(s.sport || 'muscu')) {
     const have = new Set(s.items.map(it => it.mv)), add = [];
     // v19.1 : dose de soin selon la blessure. Tendon : isométrie 4 × 45 s (calme la douleur, Rio 2015) et charge lente 3 × 15 en 3 s / 3 s (Kongsgaard 2009) — un tendon guérit en travaillant, pas immobilisé
     A.sort((a, b) => b.l - a.l).forEach(x => x.i.pre.forEach(mv => { const m = mvById(mv), td = x.i.t === 'tendinite'; if (add.length < 2 && m && matOk(m) && !have.has(mv) && !add.some(a => a.mv === mv)) add.push(soinItem(mv, td, x.i.n)); }));
-    if (add.length) { let at = 0; while (at < s.items.length && isWarm(s.items[at])) at++; s.items = [...s.items.slice(0, at), ...add, ...s.items.slice(at)]; notes.push(`🩹 Soins ajoutés : ${add.map(a => mvName(a)).join(', ')}`); }
+    if (add.length) { let at = 0; while (at < s.items.length && isWarm(s.items[at])) at++; s.items = [...s.items.slice(0, at), ...add.map(a => soinFit(s, a)), ...s.items.slice(at)]; notes.push(`🩹 Soins ajoutés : ${add.map(a => mvName(a)).join(', ')}`); }
   }
   if (notes.length) s.healthSwap = notes;
   return s;
 }
+// séance construite série par série (séance du jour générée) : le soin prend le même format
+function soinFit(s, it) { if (!(s.items || []).some(x => Array.isArray(x.sets)) || Array.isArray(it.sets)) return it; return { ...it, sets: Array.from({ length: it.sets }, () => it.sec ? { sec: it.sec } : { reps: it.reps, kg: '' }) }; }
 function soinItem(mv, tendon, why) {
+  if (mv === 'alphabet') return { ...I(mv, 2, 1, 30), soin: why }; // une fois l’alphabet = une série
   const m = mvById(mv) || {}, iso = m.t || /isométri|tenue|chaise|espagnol/i.test(m.n || '');
   return iso ? { ...T(mv, tendon ? 4 : 3, tendon ? 45 : 30, 60), soin: why } : { ...I(mv, 3, tendon ? 15 : 12, 60), ...(tendon ? { tempo: '3-0-3-0' } : {}), soin: why };
 }
@@ -11094,9 +11116,28 @@ function soinItem(mv, tendon, why) {
 let SOIN_SET = null;
 function isSoin(it) { if (!SOIN_SET) SOIN_SET = new Set([...INJ_RAW.flatMap(r => r[5]), ...Object.values(typeof TISO === 'object' ? TISO : {}), 'isorotext', 'rotext', 'rotint', 'isoepaule', 'isowrist', 'wristecc']); const m = mvById(it.mv); return !!(it.soin || (m && m.reh) || SOIN_SET.has(it.mv)); }
 // l’exercice sollicite-t-il une zone douloureuse ? (nom et muscles + articulations du budget articulaire)
-function zoneHit(mv, zs) { if (mvZones(mv).some(z => zs.includes(z))) return true; const f = typeof jbFiche === 'function' ? jbFiche(mv) : null; return !!(f && zs.some(z => (f.z[z] || 0) >= 2)); } // ≥ 2 : la zone travaille vraiment (pas juste stabilisatrice)
+const LOW_Z = ['genou', 'cheville', 'jambe', 'hanche'];
+// zones des jambes à ménager : antécédent en prudence/protégé ou douleur du jour ≥ 4/10
+function lowerRisk() { const Z = S.health && S.health.done ? healthZones() : {}, P = S.pain || {}; return LOW_Z.filter(z => (Z[z] || 0) >= 2 || (P[z] && P[z].lvl >= 4)); }
+function zoneHit(mv, zs) { if (mvZones(mv).some(z => zs.includes(z))) return true; if (zs.some(z => LOW_Z.includes(z))) { const m = mvById(mv); if (m && IMPACT_RE.test(m.n)) return true; } // sauts et course : jamais avec une jambe douloureuse
+ const f = typeof jbFiche === 'function' ? jbFiche(mv) : null; return !!(f && zs.some(z => (f.z[z] || 0) >= 2)); } // ≥ 2 : la zone travaille vraiment (pas juste stabilisatrice)
 // soins doux par zone (douleur du jour sans blessure déclarée)
-const ZSOIN = { epaule: ['isorotext', 'isoepaule'], coude: ['isowrist', 'wristecc'], poignet: ['isowrist', 'poignetmob'], genou: ['squatesp', 'ponthold'], cheville: ['molletiso', 'alphabet'], hanche: ['ponthold', 'clam'], dos: ['birddog', 'curlup'], cou: ['cou'], ventre: ['transverse'] };
+const ZSOIN = { jambe: ['molletiso', 'ankleband'], epaule: ['isorotext', 'isoepaule'], coude: ['isowrist', 'wristecc'], poignet: ['isowrist', 'poignetmob'], genou: ['squatesp', 'ponthold'], cheville: ['molletiso', 'alphabet'], hanche: ['ponthold', 'clam'], dos: ['birddog', 'curlup'], cou: ['cou'], ventre: ['transverse'] };
+// v19.3 : GARDE-FOU UNIQUE — toute séance proposée par l’appli (programme, séance du jour, séance prête, express, mobilité…) passe ici avant de démarrer.
+// Séance construite par l’utilisateur (modèle, « refaire ») : rien n’est changé en douce, mais les exercices déconseillés sont signalés.
+function guardSession(s, opt = {}) {
+  if (!s || opt.tplMode || (opt.src && opt.src.type === 'tpl')) return s;
+  s = JSON.parse(JSON.stringify(s));
+  if (!s.gen && s.items && s.items.some(it => Array.isArray(it.sets))) { const zs = activePain(), w = s.items.filter(it => !isSoin(it) && (mvRisk(it.mv) || (zs.length && zoneHit(it.mv, zs)))).map(it => mvName(it)); if (w.length) s.healthWarn = w; return s; }
+  const reh = !!(opt.src && opt.src.type === 'prog' && S.prog && /^reh_/.test(S.prog.id));
+  H_SKIP = reh; try { s = healthFilter(filterPain(s)); } finally { H_SKIP = false; }
+  if (reh) return s;
+  s = levelGuard(s);
+  // course ou marche rapide avec une jambe douloureuse aujourd’hui → vélo, même durée et même intensité
+  const P = S.pain || {}, pz = ['genou', 'cheville', 'jambe'].filter(z => P[z] && P[z].lvl >= 4);
+  if (pz.length && s.sport === 'course') { s = { ...s, sport: 'velo', nom: `${s.nom} · 🚴 vélo à la place`, blocks: (s.blocks || []).map(b => ({ ...b, d: String(b.d || '').replace(/course|courir|footing|foulée/gi, 'pédalage').replace(/(\d+ min) de marche/g, '$1 de pédalage très facile') })) }; s.healthSwap = [...(s.healthSwap || []), `Course → vélo : douleur ${pz.map(z => ZONES[z].toLowerCase()).join(', ')}`]; }
+  return s;
+}
 // fiche « ce que l’appli adapte » pour une blessure
 function injCard(x) {
   const i = x.i, p = i.reh && PROGRAMS.find(q => q.id === i.reh);
@@ -11117,9 +11158,28 @@ function filterPain(s) {
   s.items.forEach(it => { if (isSoin(it) || !zoneHit(it.mv, zs)) return keep.push(it); const a = safeAlt(it.mv, zs, 1); out.push(mvName(it) + (a ? ' → ' + a.n : ' (retiré)')); if (a && !keep.some(k => k.mv === a.id)) keep.push({ ...it, mv: a.id, n: undefined }); });
   // v19.1 : douleur du jour 4 à 6/10 → on garde la zone en mouvement avec des soins doux (≤ 3/10 pendant) ; 7/10 et plus → rien d’ajouté, avis médical
   const P = S.pain || {}, add = [];
-  if (Array.isArray(s.items) && !s.items.some(it => Array.isArray(it.sets))) zs.filter(z => P[z] && P[z].lvl >= 4 && P[z].lvl <= 6).forEach(z => (ZSOIN[z] || []).forEach(mv => { const m = mvById(mv); if (add.length < 2 && m && matOk(m) && !keep.some(k => k.mv === mv) && !add.some(a => a.mv === mv)) add.push(soinItem(mv, true, 'douleur ' + (ZONES[z] || z).toLowerCase())); }));
-  if (out.length || add.length) { let at = 0; while (at < keep.length && isWarm(keep[at])) at++; keep.splice(at, 0, ...add); s.items = keep.length ? keep : [T('worlds', 2, 45, 10), T('chatvache', 1, 60, 10)]; s.painRemoved = out.concat(add.length ? ['🩹 Soins doux ajoutés : ' + add.map(a => mvName(a)).join(', ')] : []); s.painZones = zs; }
+  if (Array.isArray(s.items) && (s.gen || !s.items.some(it => Array.isArray(it.sets)))) zs.filter(z => P[z] && P[z].lvl >= 4 && P[z].lvl <= 6).forEach(z => (ZSOIN[z] || []).forEach(mv => { const m = mvById(mv); if (add.length < 2 && m && matOk(m) && !keep.some(k => k.mv === mv) && !add.some(a => a.mv === mv)) add.push(soinItem(mv, true, 'douleur ' + (ZONES[z] || z).toLowerCase())); }));
+  if (out.length || add.length) { let at = 0; while (at < keep.length && isWarm(keep[at])) at++; keep.splice(at, 0, ...add.map(a => soinFit(s, a))); s.items = keep.length ? keep : [T('worlds', 2, 45, 10), T('chatvache', 1, 60, 10)]; s.painRemoved = out.concat(add.length ? ['🩹 Soins doux ajoutés : ' + add.map(a => mvName(a)).join(', ')] : []); s.painZones = zs; }
   return s;
+}
+// v19.3 : douleur signalée PENDANT la séance → ce qui reste à faire s’adapte immédiatement
+// 4-6/10 : exercices qui chargent la zone remplacés (ou arrêtés), séries déjà faites gardées, soins doux ajoutés ; ≥ 7/10 : on propose d’arrêter
+function livePainAdapt() {
+  const zs = activePain(), P = S.pain || {}; if (!L || !L.items) { if (zs.length) toast('🩹 Noté : les prochaines séances seront adaptées.', 4000); return; }
+  if (!zs.length) { renderLive(); return toast('✅ Aucune douleur active'); }
+  const max = Math.max(0, ...zs.map(z => (P[z] || {}).lvl || 0)), ch = [];
+  L.items = L.items.flatMap(it => {
+    if (isSoin(it) || !zoneHit(it.mv, zs)) return [it];
+    const done = it.sets.filter(z => z.done), left = it.sets.filter(z => !z.done); if (!left.length) return [it];
+    const a = max <= 6 ? safeAlt(it.mv, zs, 1) : null;
+    if (a) { ch.push(`${mvName(it)} → ${a.n}`); return [...(done.length ? [{ ...it, sets: done }] : []), { ...it, mv: a.id, n: undefined, sug: null, sets: left.map(z => ({ ...z, kg: '', done: false })) }]; }
+    ch.push(`${mvName(it)} arrêté`); return done.length ? [{ ...it, sets: done }] : [];
+  });
+  if (max <= 6) { const add = []; zs.filter(z => P[z] && P[z].lvl >= 4).forEach(z => (ZSOIN[z] || []).forEach(mv => { const m = mvById(mv); if (add.length < 2 && m && matOk(m) && !L.items.some(k => k.mv === mv)) add.push(soinItem(mv, true, 'douleur ' + (ZONES[z] || z).toLowerCase())); }));
+    if (add.length) { L.items.push(...liveItems({ items: add }, {})); ch.push('soins doux ajoutés à la fin : ' + add.map(a => mvName(a)).join(', ')); } }
+  renderLive();
+  if (max >= 7) return ask('Douleur forte (' + max + '/10)\n\nArrête la séance ici : ce que tu as fait est enregistré. Glace, repos relatif, et si ça dure ou gonfle, consulte.', { ok: 'Terminer ici', no: 'Continuer sans la zone', danger: false }).then(o => { if (o) finishLive(); else toast(ch.length ? '🛡️ ' + ch.slice(0, 3).join(' · ') : '🛡️ Évite tout ce qui réveille la douleur', 5000); });
+  toast(ch.length ? '🛡️ Séance adaptée : ' + ch.slice(0, 3).join(' · ') : '🛡️ Rien à changer dans ce qui reste. Arrête un exercice si la douleur dépasse 3/10.', 6000);
 }
 function painForm() {
   const P = S.pain || {};
@@ -11391,6 +11451,7 @@ function savePain() {
   const P = S.pain || {}, n = {};
   $$('.painrow input').forEach(i => { const v = +i.value, z = i.dataset.z; if (v > 0) n[z] = { lvl: v, since: P[z] && P[z].lvl > 0 ? P[z].since : today() }; });
   S.pain = n; save(); closeSheet(); render();
+  if (typeof L !== 'undefined' && L && !L.tplMode && typeof livePainAdapt === 'function') return livePainAdapt(); // v19.3 : la séance en cours s’adapte tout de suite
   const bad = Object.entries(n).filter(([, p]) => p.lvl >= 7 || daysSince(p.since) > 7);
   toast(bad.length ? '⚠️ Douleur importante ou durable : demande l’avis d’un professionnel de santé' : activePain().length ? '🩹 Séances adaptées : exercices concernés retirés' : '✅ Aucune douleur active', 4000);
 }
@@ -11467,7 +11528,7 @@ function loadThumbs() { $$('img[data-ph]').forEach(async i => { i.src = await ph
 // ===================== Séance en cours (séries, charges, progression automatique, remplacements) =====================
 // (fonctions rangées par thème — voir src/ORDRE.txt)
 
-function dayGo() { const D = window.__day; if (!D) return; closeSheet(); if (D.prog) { if (typeof rehPhaseInfo === 'function' && (rehPhaseInfo() || {}).need) return rehGateSheet(); const nx = nextProgSession(); if (nx) startLive(JSON.parse(JSON.stringify(D.s)), { src: { type: 'prog', key: nx.s.key } }); } else startLive(JSON.parse(JSON.stringify(D.s)), { skipPrep: false }); }
+function dayGo() { const D = window.__day; if (!D) return; closeSheet(); if (D.prog) { if (typeof rehPhaseInfo === 'function' && (rehPhaseInfo() || {}).need) return rehGateSheet(); const nx = nextProgSession(); if (nx) startLive(JSON.parse(JSON.stringify(D.s)), { src: { type: 'prog', key: nx.s.key }, guarded: 1 }); } else startLive(JSON.parse(JSON.stringify(D.s)), { skipPrep: false, guarded: 1 }); }
 // ---------- 2. remplacer un exercice ----------
 function altsFor(mv, n = 3) {
   const m = mvById(mv); if (!m) return []; const pk = m.pk || [], poly = isPoly(m), inSess = L ? L.items.map(x => x.mv) : [];
@@ -11652,7 +11713,7 @@ async function liveResumeCheck() {
 function liveResume(finish) {
   let o = null; try { o = JSON.parse(localStorage.getItem(LIVEKEY)); } catch (e) {} if (!o) return closeSheet();
   closeSheet(); const restEnd = o.restEnd; delete o.at; delete o.restEnd; L = o;
-  document.body.style.overflow = 'hidden'; renderLive(); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss((Date.now() - L.start) / 1000); }, 1000); awakeOn();
+  document.body.style.overflow = 'hidden'; renderLive(); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss(liveMs() / 1000); }, 1000); awakeOn();
   if (finish) return finishLive();
   if (restEnd > Date.now() + 3000) { const ns = (() => { for (let i = 0; i < L.items.length; i++) for (let j = L.items[i].sets.length - 1; j >= 0; j--) if (L.items[i].sets[j].done) return [i, j]; return null; })(); if (ns) { restStart(Math.round((restEnd - Date.now()) / 1000), ns[0], ns[1]); } }
   toast('⏯ Séance reprise'); setTimeout(timerCheck, 600);
@@ -12175,20 +12236,25 @@ function liveItems(sess, opt = {}) {
 }
 function startLive(sess, opt = {}) {
   if (sess && sess.bike && !(opt || {}).tplMode) return bkGo({ ...sess, src: opt.src || null });
+  if (!opt.guarded && !opt.tplMode && typeof guardSession === 'function') { sess = guardSession(sess, opt); opt = { ...opt, guarded: 1 }; }
   if (!opt.skipPrep && !opt.tplMode && sess.items && sess.items.length && S.prepSheet !== false) return prepSheet(sess, opt);
   closeSheet();
   L = { sport: sess.sport, nom: sess.nom, items: liveItems(sess, opt),
     blocks: sess.blocks ? sess.blocks.map(b => ({ ...b, done: false })) : null, start: Date.now(), src: opt.src || null, tplMode: !!opt.tplMode, dist: sess.dist || '', gw: sess.gw || null };
-  document.body.style.overflow = 'hidden'; renderLive(); if (!L.tplMode) { bogSplash('AU COMBAT !', (L.nom || SPORTS[L.sport].nom) + ' · c’est parti', 1300); say('C’est parti : ' + (L.nom || SPORTS[L.sport].nom)); } if (sess.painRemoved && sess.painRemoved.length) setTimeout(() => toast(`🛡️ Adapté pour protéger : ${(sess.painZones || []).map(z => (typeof H_ZONES === 'function' && H_ZONES()[z] || z).toLowerCase()).join(', ')} — ` + sess.painRemoved.slice(0, 3).join(' · '), 5000), 1500); if (sess.phase && PH[sess.phase]) setTimeout(() => toast(PH[sess.phase][0] + ' Phase ' + PH[sess.phase][1] + ' : séance ajustée', 3000), 3200); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss((Date.now() - L.start) / 1000); }, 1000);
+  document.body.style.overflow = 'hidden'; renderLive(); if (!L.tplMode) { bogSplash('AU COMBAT !', (L.nom || SPORTS[L.sport].nom) + ' · c’est parti', 1300); say('C’est parti : ' + (L.nom || SPORTS[L.sport].nom)); } if (sess.painRemoved && sess.painRemoved.length) setTimeout(() => toast(`🛡️ Adapté pour protéger : ${(sess.painZones || []).map(z => (typeof H_ZONES === 'function' && H_ZONES()[z] || z).toLowerCase()).join(', ')} — ` + sess.painRemoved.slice(0, 3).join(' · '), 5000), 1500); if (sess.healthSwap && sess.healthSwap.length) setTimeout(() => toast('🛡️ Adapté pour toi : ' + sess.healthSwap.slice(0, 3).join(' · '), 5000), 2300); if (sess.healthWarn && sess.healthWarn.length) setTimeout(() => toast(`⚠️ Déconseillé avec ta blessure ou ta douleur : ${sess.healthWarn.slice(0, 3).join(', ')}. Touche ⇄ pour remplacer.`, 6000), 1500); if (sess.phase && PH[sess.phase]) setTimeout(() => toast(PH[sess.phase][0] + ' Phase ' + PH[sess.phase][1] + ' : séance ajustée', 3000), 3200); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss(liveMs() / 1000); }, 1000);
   awakeOn(); // l’écran ne se verrouille pas pendant la séance
 }
+// v19.3 : pause en séance guidée — chrono figé, repos arrêté ; la durée enregistrée exclut la pause
+function liveMs() { return L ? (L.pause || Date.now()) - L.start : 0; }
+function livePause() { if (!L) return; if (L.pause) { L.start += Date.now() - L.pause; L.pause = 0; toast('▶️ C’est reparti'); } else { L.pause = Date.now(); restStop(); toast('⏸ Séance en pause : le chrono est arrêté'); } renderLive(); }
 function renderLive() {
   setTimeout(kgTip, 1800);
   let el = $('#live'); if (!el) { el = document.createElement('div'); el.id = 'live'; el.className = 'live'; document.body.appendChild(el); } el.classList.toggle('bigmode', !!S.big);
   const sp = SPORTS[L.sport], force = !!L.items, hasKg0 = L.sport === 'muscu';
   let h = `<div class="lh lh2"><div class="lh-row"><button class="back btn sm ghost" onclick="quitLive()" aria-label="Quitter">${ic('x')}</button><span class="lh-sp">${sp.ic} ${sp.nom}${L.tplMode ? ' · séance type' : ''}</span><span style="flex:1"></span>
-    ${S.easy && !L.tplMode ? `<button class="icob" onclick="lexiqueSheet()" aria-label="Lexique">❓</button>` : ''}${L.tplMode || !L.items || S.easy ? '' : `<button class="icob" onclick="duoToggle()" aria-label="Mode partenaire" style="${L.duo ? 'background:rgba(167,139,250,.25)' : ''}">👥</button>`}${L.tplMode ? '' : `<button class="icob" id="vBtn" onclick="toggleVoice()" aria-label="Annonces vocales">${S.voice ? '🔊' : '🔇'}</button>${L.tplMode ? '' : '<button class="icob" onclick="painForm()" aria-label="Signaler une douleur" title="Signaler une douleur">🩹</button>'}`}${L.tplMode ? '' : `<span class="svpill" id="svPill" title="Chaque série est sauvegardée automatiquement">💾 ✓</span><span class="clock" id="liveClock">${mmss((Date.now() - L.start) / 1000)}</span>`}<button class="btn sm pri" onclick="finishLive()">${L.tplMode ? 'Enregistrer' : 'Terminer'}</button></div>
+    ${S.easy && !L.tplMode ? `<button class="icob" onclick="lexiqueSheet()" aria-label="Lexique">❓</button>` : ''}${L.tplMode || !L.items || S.easy ? '' : `<button class="icob" onclick="duoToggle()" aria-label="Mode partenaire" style="${L.duo ? 'background:rgba(167,139,250,.25)' : ''}">👥</button>`}${L.tplMode ? '' : `<button class="icob" id="vBtn" onclick="toggleVoice()" aria-label="Annonces vocales">${S.voice ? '🔊' : '🔇'}</button>${L.tplMode ? '' : '<button class="icob" onclick="painForm()" aria-label="Signaler une douleur" title="Signaler une douleur">🩹</button>'}`}${L.tplMode ? '' : `<span class="svpill" id="svPill" title="Chaque série est sauvegardée automatiquement">💾 ✓</span><button class="icob" onclick="livePause()" aria-label="${L.pause ? 'Reprendre' : 'Mettre en pause'}">${L.pause ? '▶️' : '⏸'}</button><span class="clock" id="liveClock">${mmss(liveMs() / 1000)}</span>`}<button class="btn sm pri" onclick="finishLive()">${L.tplMode ? 'Enregistrer' : 'Terminer'}</button></div>
     <input class="in lh-name" value="${esc(L.nom)}" onchange="L.nom=this.value" aria-label="Nom de la séance" placeholder="Nom de la séance">${liveProg()}</div>`;
+  if (L.pause) h += `<div class="card" style="margin:10px 16px;border-color:rgba(34,197,94,.6);text-align:center"><b>⏸ Séance en pause</b><div class="mu small">Le chrono est arrêté. Reprends quand tu veux.</div><button class="btn pri w" style="margin-top:8px" onclick="livePause()">▶️ Reprendre</button></div>`;
   if (force) {
     h += L.items.map((it, i) => {
       const last = lastPerf(it.mv), m = mvById(it.mv), timed = it.sets.some(z => z.sec != null);
@@ -12207,14 +12273,14 @@ function renderLive() {
     }).join('');
     h += `<div style="padding:12px 16px"><button class="btn w" onclick="pickExo()">${ic('plus')}Ajouter un exercice</button>${L.items.length ? `<button class="btn w ${L.tplMode ? 'pri' : 'ghost'}" style="margin-top:8px" onclick="anaSheet('live')">🔍 Vérifier ma séance</button>` : ''}</div>`;
   } else {
-    h += `<div style="padding:14px 16px">${L.tplMode ? '' : `<div class="bigclock" id="liveClock2">${mmss((Date.now() - L.start) / 1000)}</div><p class="mu small" style="text-align:center;margin-top:-6px">Lance ton activité, l’écran reste allumé. Coche chaque étape.</p>${ctCard()}`}
+    h += `<div style="padding:14px 16px">${L.tplMode ? '' : `<div class="bigclock" id="liveClock2">${mmss(liveMs() / 1000)}</div><p class="mu small" style="text-align:center;margin-top:-6px">Lance ton activité, l’écran reste allumé. Coche chaque étape.</p>${ctCard()}`}
       ${L.gw && !L.tplMode ? `<button class="btn pri w" style="margin-bottom:10px" onclick="guideWalkRun(${L.gw.join(',')})">🎧 Me guider à la voix (course / marche)</button>` : ''}${L.blocks.map((b, i) => `<div class="block ${b.done ? 'done' : ''}" ${L.tplMode ? '' : `onclick="L.blocks[${i}].done=!L.blocks[${i}].done;renderLive()"`}><span class="ck">${b.done ? ic('check') : ''}</span><div style="flex:1">
         ${L.tplMode ? `<input class="in" style="margin:0 0 6px" value="${esc(b.t)}" onchange="L.blocks[${i}].t=this.value"><textarea class="in" style="margin:0;min-height:50px" onchange="L.blocks[${i}].d=this.value">${esc(b.d)}</textarea>` : `<b>${esc(b.t)}</b><div class="mu small">${esc(b.d)}</div>`}</div>
         ${L.tplMode ? `<button class="btn sm ghost" onclick="L.blocks.splice(${i},1);renderLive()">${ic('trash')}</button>` : ''}</div>`).join('')}
       <button class="btn w" style="margin-top:10px" onclick="L.blocks.push({t:'Étape',d:''});${L.tplMode ? '' : 'L.blocks.at(-1).t=prompt(\'Étape (ex. 6 × 400 m)\')||\'Étape\';'}renderLive()">${ic('plus')}Ajouter une étape</button></div>`;
   }
   $('#live').innerHTML = h; plFixIn($('#live')); a11yFix($('#live')); livePersist();
-  if (!force && !L.tplMode) { clearInterval(L.t2); L.t2 = setInterval(() => { const c = $('#liveClock2'); if (c) c.textContent = mmss((Date.now() - L.start) / 1000); else clearInterval(L.t2); }, 1000); }
+  if (!force && !L.tplMode) { clearInterval(L.t2); L.t2 = setInterval(() => { const c = $('#liveClock2'); if (c) c.textContent = mmss(liveMs() / 1000); else clearInterval(L.t2); }, 1000); }
 }
 function addSet(i) { const s = L.items[i].sets, p = s.at(-1) || { reps: 10, kg: '' }; s.push(p.sec != null ? { sec: p.sec } : { reps: p.reps, kg: p.kg }); if (L.items[i].rv) s.at(-1).r = p.r ?? L.items[i].rest ?? 90; renderLive(); }
 // saisie d'une série : virgule acceptée, valeurs bornées, confirmation si la charge est très au-dessus de l'habitude
@@ -12235,6 +12301,7 @@ async function setIn(i, j, f, el) {
   liveSaved();
 }
 function toggleSet(i, j) {
+  if (L && L.pause) livePause(); // valider une série relance la séance
   const it = L.items[i], z = it.sets[j];
   if (z.sec != null && !z.done) { const go = () => { countdown(z.sec, mvName(it), () => { cadOff(); cardAfter(it, z); z.done = true; z.t = Date.now(); renderLive(); setDoneFx(i, j); restCheckLong(i, j); afterSet(i, j); }); cadOn(cardSpm(it, z)); }; const pr = S.prepSec ?? 5; return pr ? countdown(pr, 'Mets-toi en place', go) : go(); }
   if (!z.done && z.sec == null && !(+z.reps >= 1)) { toast('Indique d’abord le nombre de répétitions'); return; }
@@ -12299,11 +12366,14 @@ function finHighlights() {
   const n = S.sessions.filter(s => s.date.slice(0, 7) === today().slice(0, 7)).length + 1; if (H.length < 3) H.push(`<div class="fin-hl"><span>📅</span><div><b>${n}${n === 1 ? 're' : 'e'} séance du mois</b><div class="small">${(() => { const k = streak() + (S.sessions.some(s => s.date === today()) ? 0 : 1); return k > 1 ? `${k} jours d’affilée` : 'Chaque séance compte'; })()}</div></div></div>`);
   return `<div class="fin-hls">${H.join('')}</div>`;
 }
+// v19.3 : une « séance » de quelques secondes ne doit ni gonfler les totaux, ni débloquer de badge sans que tu le décides
+async function shortOk(sec) { if (!(sec < 120)) return true; return ask(`Séance très courte (${fmtClock(Math.round(sec))})\n\nElle compterait dans tes totaux, ta série de jours et tes badges. L’enregistrer quand même ?`, { ok: 'Enregistrer', no: 'Ne pas enregistrer', danger: false }); }
 async function finishLive() {
   if (CT) ctStop();
-  const sp = SPORTS[L.sport], dur = Math.max(1, Math.round((Date.now() - L.start) / 60000));
+  const sp = SPORTS[L.sport], dur = Math.max(1, Math.round(liveMs() / 60000));
   if (L.tplMode) { const nom = L.nom.trim() || sp.nom, t = toTemplate({ sport: L.sport, items: L.items, blocks: L.blocks, dist: +L.dist || null }, nom), k = L.editId ? S.templates.findIndex(x => x.id === L.editId) : -1; if (k >= 0) { t.id = L.editId; S.templates[k] = t; } else S.templates.push(t); save(); endLive(); render(); toast(k >= 0 ? 'Séance type modifiée ✏️' : 'Séance type enregistrée 💾'); if ((t.items || []).length) setTimeout(() => anaSheet(t.id), 500); return; } // analyse automatique de la séance créée
   const doneSets = L.items ? L.items.reduce((a, it) => a + it.sets.filter(z => z.done).length, 0) : 1;
+  if (!L.items && !L.tplMode && !(L.blocks || []).some(b => b.done) && !(await shortOk(liveMs() / 1000))) { PEN_GO = null; endLive(); return toast('Séance non enregistrée'); }
   if (L.items && !doneSets) {
     // rien de coché : on ne peut pas enregistrer une séance vide → on le dit clairement et on propose de sortir
     if (await ask('Aucune série validée\n\ncoche au moins une série (✓) pour enregistrer la séance, ou abandonne-la.', { ok: 'Abandonner la séance', no: 'Continuer' })) { PEN_GO = null; endLive(); toast('Séance abandonnée'); }
@@ -13182,7 +13252,7 @@ function scoreTest(res) {
 function testResultHTML(r, fresh) {
   if (!r.scores || !Object.keys(r.scores).length) return `<div class="card" style="text-align:center"><div style="font-size:34px">🛡️</div><b>Aucun test réalisé</b><p class="mu small">Tous les tests ont été sautés pour te protéger. Le bilan est reporté : refais le test quand tes zones sensibles iront mieux, ou demande l’avis de ton kiné.</p></div>`;
   const sc = r.scores, weak = Object.entries(sc).sort((a, b) => a[1] - b[1])[0], strong = Object.entries(sc).sort((a, b) => b[1] - a[1])[0], word = ['', 'Insuffisant', 'Faible', 'Moyen', 'Bon', 'Très bon'];
-  let h = `<div class="card hero" style="text-align:center"><div class="mu small">Niveau global</div><div style="font-size:30px;font-weight:800;margin:4px 0">${r.levelTxt}</div><div class="mu small">Score moyen ${r.avg.toFixed(1)} / 5</div><div class="mu tiny" style="margin-top:6px;line-height:1.45">Repères : la population générale de ton âge et de ton sexe (pas des sportifs entraînés). « Confirmé » demande au moins 4 tests et aucun point faible ; « Élite » est réservé aux performances d’athlète (bien au-delà de « Très bon »).</div></div>
+  let h = `<div class="card hero" style="text-align:center"><div class="mu small">Niveau global</div><div style="font-size:30px;font-weight:800;margin:4px 0">${esc(fem(r.levelTxt))}</div><div class="mu small">Score moyen ${r.avg.toFixed(1)} / 5</div><div class="mu tiny" style="margin-top:6px;line-height:1.45">Repères : la population générale de ton âge et de ton sexe (pas des sportifs entraînés). « Confirmé » demande au moins 4 tests et aucun point faible ; « Élite » est réservé aux performances d’athlète (bien au-delà de « Très bon »).</div></div>
     <div class="card"><canvas id="radar" class="ch" height="300"></canvas><div class="mu tiny" style="margin:0 0 8px;line-height:1.45">Échelle (comparée aux personnes de ton âge et de ton sexe) : <b>Insuffisant</b> · <b>Faible</b> (sous la moyenne) · <b>Moyen</b> · <b>Bon</b> · <b>Très bon</b>. Chaque barre = 1 à 5.</div>${Object.entries(QUAL).filter(([k]) => sc[k]).map(([k, v]) => `<div class="score"><span>${v}</span><div class="pbar"><i style="width:${sc[k] * 20}%"></i></div><b style="width:78px;text-align:right;font-size:13px">${r.elite && r.elite[k] && sc[k] >= 5 ? 'Élite 🏅' : word[sc[k]]}</b></div><div class="mu tiny" style="margin:-4px 0 6px">${r.elite && r.elite[k] && sc[k] >= 5 ? 'au niveau des sportifs très entraînés' : PCTL[sc[k]]}</div>`).join('')}</div>${(r.warn || []).map(w => `<div class="tip" style="border-color:rgba(245,158,11,.5)">⚠️ ${w}</div>`).join('')}`;
   const I = r.info, R = r.res;
   h += `<div class="card"><b>Tes mesures</b><div class="mu small" style="margin-top:6px;line-height:1.7">${R.pompes != null ? `Pompes : <b>${R.pompes}</b> · ` : ''}${R.squats != null ? `Squats/min : <b>${R.squats}</b> · ` : ''}${R.gainage != null ? `Gainage : <b>${R.gainage} s</b> · ` : ''}${R.tractions != null ? `Tractions : <b>${R.tractions}</b> · ` : ''}${R.souplesse != null ? `Souplesse : <b>${TESTS.find(t => t.id === 'souplesse').choices[R.souplesse]}</b>` : ''}
@@ -13225,8 +13295,10 @@ function weakKey(k) { const t = S.tests.at(-1); if (!t) return null; return SPEC
 
 // alerte santé : on cherche dans le texte de la version choisie les mouvements à risque pour les zones protégées
 function wodRisk(w, lv) {
-  if (!S.health || !S.health.done) return null; const txt = (w[lv] || []).join(' ').toLowerCase(), Z = healthZones();
-  const rx = { genou: /saut|jump|box|course|burpee|pistol|fente|squat|thruster|wall ball|double/, cheville: /saut|jump|box|course|burpee|corde|double/, dos: /soulevé|deadlift|épaulé|clean|arraché|snatch|swing|extension|abdos|sit-up|thruster/, epaule: /équilibre|hspu|jeté|jerk|push press|arraché|snatch|ohs|dips|muscle|traction|développé|wall ball|thruster/, coude: /dips|traction|muscle|pompe/, poignet: /pompe|burpee|épaulé|clean|front|hspu/, hanche: /squat|fente|pistol|saut|swing/, ventre: /abdos|sit-up|crunch|genoux aux coudes|burpee/ };
+  const P = S.pain || {}, hasP = Object.values(P).some(p => p.lvl >= 4); if ((!S.health || !S.health.done) && !hasP) return null; const txt = (w[lv] || []).join(' ').toLowerCase(), Z = Object.assign({}, S.health && S.health.done ? healthZones() : {});
+  Object.entries(P).forEach(([z, p]) => { if (p.lvl >= 4) Z[z] = Math.max(Z[z] || 0, 3); }); // douleur du jour = zone protégée
+  const ij = S.health && S.health.done ? injActive().find(x => x.l >= 2 && x.i.av.test(txt)) : null; if (ij) return { lvl: ij.l, z: [ij.i.z] };
+  const rx = { jambe: /saut|jump|box|course|run|burpee|corde|double|step|pogo|skipping/, genou: /saut|jump|box|course|burpee|pistol|fente|squat|thruster|wall ball|double/, cheville: /saut|jump|box|course|burpee|corde|double/, dos: /soulevé|deadlift|épaulé|clean|arraché|snatch|swing|extension|abdos|sit-up|thruster/, epaule: /équilibre|hspu|jeté|jerk|push press|arraché|snatch|ohs|dips|muscle|traction|développé|wall ball|thruster/, coude: /dips|traction|muscle|pompe/, poignet: /pompe|burpee|épaulé|clean|front|hspu/, hanche: /squat|fente|pistol|saut|swing/, ventre: /abdos|sit-up|crunch|genoux aux coudes|burpee/ };
   const hit = Object.keys(rx).filter(z => (Z[z] || 0) >= 2 && rx[z].test(txt)); if (hit.length) return { lvl: Math.max(...hit.map(z => Z[z])), z: hit };
   if (medHigh() && w.niv >= 2 && lv !== 'deb') return { lvl: 2, z: ['coeur'] }; return null;
 }
@@ -13237,7 +13309,7 @@ function vWods() {
   let h = `<h1 class="vt">🔥 WOD · Cross-training</h1><p class="mu small" style="margin:-4px 0 10px">${WODS.length} entraînements célèbres, chacun en 3 versions : officielle, allégée, débutant. ${done ? `${done} déjà réalisé${done > 1 ? 's' : ''}.` : ''}</p>
     <input class="in" placeholder="Rechercher (Fran, Murph, tractions…)" value="${esc(WQ)}" oninput="WQ=this.value;clearTimeout(window.__wq);window.__wq=setTimeout(()=>{render();const i=$('#view input');i&&(i.focus({preventScroll:true}),i.setSelectionRange(99,99));const n=$('#wodN');n&&n.scrollIntoView({block:'center'})},250)">
     <div class="chips" style="flex-wrap:nowrap;overflow-x:auto;margin:10px 0">${F.map(([k, l]) => `<button class="chip ${WF === k ? 'on' : ''}" onclick="WF='${k}';render()">${l}</button>`).join('')}</div>
-    <div class="chips" style="flex-wrap:nowrap;overflow-x:auto;margin:-2px 0 10px">${[[0, 'Tous niveaux'], [1, '● Débutant'], [2, '●● Intermédiaire'], [3, '●●● Confirmé'], [4, '●●●● Élite']].map(([k, l]) => `<button class="chip ${WN === k ? 'on' : ''}" onclick="WN=${k};render()">${l}</button>`).join('')}</div>`;
+    <div class="chips" style="flex-wrap:nowrap;overflow-x:auto;margin:-2px 0 10px">${[[0, 'Tous niveaux'], [1, '● ' + fem('Débutant')], [2, '●● Intermédiaire'], [3, '●●● Confirmé'], [4, '●●●● Élite']].map(([k, l]) => `<button class="chip ${WN === k ? 'on' : ''}" onclick="WN=${k};render()">${l}</button>`).join('')}</div>`;
   const today_ = typeof wodOfDay === 'function' ? wodOfDay() : WODS[Math.floor(Date.now() / 864e5) % WODS.length];
   if (WQ || WF !== 'all' || WN) h += `<div class="mu small" id="wodN" style="margin:4px 2px 8px" aria-live="polite">${L.length} résultat${L.length > 1 ? 's' : ''}${WQ ? ` pour « ${esc(WQ)} »` : ''}</div>`;
   if (WF === 'all' && !WQ) h += `<div class="card" style="border-color:rgba(249,115,22,.55);cursor:pointer" onclick="wodSheet('${today_.id}')"><div class="mu tiny">WOD DU JOUR</div><b style="font-size:20px">${WOD_TYPE[today_.type][0]} ${today_.n}</b><div class="mu small" style="line-height:1.5">${today_.rx.map(x => esc(x)).join('<br>')}</div></div>`;
@@ -13330,14 +13402,15 @@ function wodLog(id, lv, o = {}) {
 // durée enregistrée = temps réellement passé (chrono), sinon le temps noté, sinon la durée prévue du WOD (score saisi à la main)
 // v19.2 : jamais la durée prévue en cachette — chrono réel, sinon temps noté, sinon durée saisie (pré-remplie et visible)
 function wodDur(w, r, sec) { const m = +(($('#wD') || {}).value || 0), t = sec || (w.type === 'time' && r.sec) || m * 60 || (wodDurOf(w, r.lv) || w.cap || 15) * 60; return Math.max(1, Math.round(t / 60)); }
-function wodSave(id, lv, sec, cap) {
+async function wodSave(id, lv, sec, cap) {
   const w = WODS.find(x => x.id === id), g = s => +(($('#' + s) || {}).value || 0), r = { date: today(), lv };
+  if (sec && !(await shortOk(sec))) { closeSheet(); return toast('WOD non enregistré'); }
   if (w.type === 'time') { if (cap) { r.cap = 1; r.v = g('wV'); r.sec = w.cap * 60; } else { r.sec = g('wM') * 60 + g('wS'); if (!r.sec) return toast('Indique ton temps'); } }
   else if (w.type === 'amrap') { r.rounds = g('wR'); r.reps = g('wP'); r.v = r.rounds * 1000 + r.reps; }
   else { r.v = g('wV'); if (!r.v) return toast('Indique ton score'); }
   const prev = wodBest(id); S.wods = S.wods || {}; (S.wods[id] = S.wods[id] || []).push(r);
   const pr = !prev || wodBest(id) === r; const note = ($('#wNo') || {}).value || '';
-  closeSheet(); addSession({ id: uid(), date: today(), sport: 'hiit', nom: `WOD ${w.n} · ${lv === 'rx' ? 'Rx' : lv === 'sc' ? 'allégé' : 'débutant'}`, dur: wodDur(w, r, sec), ...(sec ? { sec } : w.type === 'time' && r.sec ? { sec: r.sec } : {}), rpe: rpeGet('wE'), notes: `${wodRes(w, r)}${note ? ' · ' + note : ''}`, wod: id });
+  closeSheet(); addSession({ id: uid(), date: today(), sport: 'hiit', nom: `WOD ${w.n} · ${lv === 'rx' ? 'Rx' : lv === 'sc' ? 'allégé' : fem('débutant')}`, dur: wodDur(w, r, sec), ...(sec ? { sec } : w.type === 'time' && r.sec ? { sec: r.sec } : {}), rpe: rpeGet('wE'), notes: `${wodRes(w, r)}${note ? ' · ' + note : ''}`, wod: id });
   if (pr && prev) setTimeout(() => toast(`🏅 Nouveau record sur ${w.n} !`, 4000), 800);
   const dF = (S.wodDefis || {})[id]; if (dF) { const won = w.type === 'time' ? (!r.cap && (dF.r.cap || r.sec < dF.r.sec)) : (r.v || 0) > (dF.r.v || 0); setTimeout(() => toast(won ? `🏆 Tu as battu ${dF.f} sur ${w.n} !` : `${dF.f} garde l’avantage… la revanche ?`, 4500), 1600); }
 }
@@ -13380,7 +13453,7 @@ async function wodChallenge(sid, wid) {
 // Quand un niveau n'est décrit que par ses adaptations (« Pompes genoux »), on affiche l'adaptation puis la liste complète à faire.
 function wodLines(w, lv) {
   const L = w[lv] || w.rx; if (lv === 'rx' || L.length > 1 || w.rx.length < 2 || /·/.test(L[0])) return L;
-  return [`✏️ Version ${lv === 'sc' ? 'allégée' : 'débutant'} : ${L[0]}`, 'À faire (en appliquant cette adaptation) :', ...w.rx];
+  return [`✏️ Version ${lv === 'sc' ? 'allégée' : fem('débutant')} : ${L[0]}`, 'À faire (en appliquant cette adaptation) :', ...w.rx];
 }
 const wodDurOf = (w, lv) => (w.dl && w.dl[lv]) || w.dur, wodRoundsOf = (w, lv) => (w.rl && w.rl[lv]) || w.rounds || 32;
 // ---------- WOD du jour compatible avec le profil ----------
@@ -15011,11 +15084,12 @@ var PH = { fondation: ['🧱', 'Fondation', 'Construire la base : technique et v
   recup: ['🛌', 'Récupération', 'Semaine légère après l’objectif : bouge sans forcer.'] };
 
 // ===================== DOULEURS : retrait automatique des exercices =====================
-var ZONES = { cou: 'Cou', epaule: 'Épaule', coude: 'Coude', poignet: 'Poignet / main', dos: 'Bas du dos', hanche: 'Hanche / aine', genou: 'Genou', cheville: 'Cheville / pied' };
+var ZONES = { cou: 'Cou', epaule: 'Épaule', coude: 'Coude', poignet: 'Poignet / main', dos: 'Bas du dos', hanche: 'Hanche / aine', genou: 'Genou', jambe: 'Tibia / mollet / Achille', cheville: 'Cheville / pied' };
 var ZRE = { cou: /\bcou\b|nuque|pont de lutte/, epaule: /épaule|deltoïde|coiffe|pector|dips|développé|pompe|traction|y-t-w|équilibre sur les mains|élévation|face pull|oiseau|rowing|tirage|lancer|slam|cordes|serviette|pull-apart|uchi/,
   coude: /triceps|biceps|curl|dips|traction|coude|pompe/, poignet: /poignet|avant-bras|pompe|planche|ours|équilibre sur les mains|l-sit|burpee|grip|doigts|sac de frappe|mountain/,
   dos: /lombaire|soulevé|swing|good morning|superman|pont de lutte|rowing barre|kettlebell|get-up|turkish|russian/, hanche: /hanche|adduct|copenhague|kick|écart|pigeon|cosaque|fessier|fente/,
-  genou: /squat|fente|genou|quadri|saut|jump|pistol|thruster|wall ?ball|pop-up|descente de marche|chaise|cavalier|départ|burpee|bond|presse|leg|box|sprint|skipping/, cheville: /mollet|cheville|saut|corde|bond|départ|skipping|jump|sprint|tuck/ };
+  genou: /squat|fente|genou|quadri|saut|jump|pistol|thruster|wall ?ball|pop-up|descente de marche|chaise|cavalier|départ|burpee|bond|presse|leg|box|sprint|skipping/, cheville: /mollet|cheville|saut|corde|bond|départ|skipping|jump|sprint|tuck|fente/,
+  jambe: /mollet|tibia|achille|saut|jump|corde|bond|skipping|sprint|pogo|box|burpee|course|footing|step|montée de genoux|fente/ };
 const mvZoneCache = {};
 const activePain = () => [...new Set([...Object.entries(S.pain || {}).filter(([, p]) => p.lvl >= 4).map(([z]) => z), ...(S.health && S.health.done ? strictZones() : [])])]; // douleurs du jour + antécédents récents
 
@@ -15108,7 +15182,9 @@ let L = null, liveTick = null, rest = null;
 
 // ===================== PROGRAMMES =====================
 let progF = 'tous';
-const NIV = ['', 'Débutant', 'Intermédiaire', 'Confirmé', 'Élite'];
+// v19.3 : libellés accordés au féminin si le profil est « Femme » (Débutante, Confirmée, Avancée)
+function fem(t) { let f = false; try { f = S && S.profile && S.profile.sexe === 'f'; } catch (e) { /* profil pas encore chargé */ } return f ? String(t).replace(/\b(D|d)ébutant\b/g, '$1ébutante').replace(/\b(C|c)onfirmé\b/g, '$1onfirmée').replace(/\b(A|a)vancé\b/g, '$1vancée').replace(/\bentraîné\(e\)/g, 'entraînée') : t; }
+const NIV = new Proxy(['', 'Débutant', 'Intermédiaire', 'Confirmé', 'Élite'], { get: (a, k) => typeof a[k] === 'string' ? fem(a[k]) : a[k] });
 
 // ===================== TEST DE CAPACITÉS =====================
 let TS = null;

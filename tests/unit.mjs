@@ -187,8 +187,8 @@ await t('v5.8 : 70 succès sans erreur, rangs, débutant, programmes féminins, 
   const d = new Date(); d.setDate(d.getDate() - 2); S().cycle = { start: ymd(d), len: 28 }; assert.equal(cyclePhase().n, 'Règles'); delete S().cycle;
   S().easy = true; Object.assign(S().profile, { obj: 'muscle' }); const sv = S().sessions; S().sessions = []; assert.ok(prescribe('squatchaise').sets <= 2 && prescribe('squatchaise').rest >= 75); S().sessions = sv; S().easy = false;
 });
-await t('v5.9 : 10 programmes de rééducation, phases et accord du kiné', () => {
-  const R = PROGRAMS.filter(p => p.reh); assert.equal(R.length, 10);
+await t('v5.9 + v19.3 : 11 programmes de rééducation (périostite ajoutée), phases et accord du kiné', () => {
+  const R = PROGRAMS.filter(p => p.reh); assert.equal(R.length, 11);
   R.forEach(p => { assert.equal(p.weeks.length, p.sem, p.id); assert.ok(p.phases.every(ph => ph[2].length > 10)); p.weeks.flat().forEach(s => (s.items || []).forEach(it => assert.ok(mvById(it.mv), p.id + ' : ' + it.mv))); });
   assert.ok(!recommend().some(x => x.p && x.p.reh), 'jamais proposé sans le demander');
   const c = R.find(p => p.id === 'reh_cesar'); assert.ok(!c.weeks.slice(0, 8).flat().some(s => (s.items || []).some(it => /crunch|jump|saut|burpee/.test(it.mv))));
@@ -947,9 +947,43 @@ await t('v19.2 audit : débutante sans matériel, durées et effort réels, nomb
     // durée d'un WOD chronométré : le temps réel, jamais la durée prévue
     const w = WODS.find(x => x.dur >= 10); assert.equal(wodDur(w, { lv: 'deb' }, 8), 1);
     // nombre de programmes annoncé = nombre réel
-    const c = progCount(); assert.ok(c.gen > 10 && c.sp > 10 && c.reh === 10); assert.ok(c.gen + c.sp < PROGRAMS.filter(p => !p.reh).length + 1);
+    const c = progCount(); assert.ok(c.gen > 10 && c.sp > 10 && c.reh === 11); assert.ok(c.gen + c.sp < PROGRAMS.filter(p => !p.reh).length + 1);
     // un circuit HIIT de 3 tours n'est pas un échauffement
     assert.ok(!isWarm({ mv: 'burpee', sets: 3, sec: 30, rest: 30 })); assert.ok(isWarm({ mv: 'jj', sets: 1, sec: 60, rest: 30 }));
   } finally { __ctx.S = s0; }
+});
+await t('v19.3 blessures partout : périostite + Achille + douleur 5/10 → séance du jour, programme, WOD, course, échauffement, séance en cours', () => {
+  const s0 = JSON.parse(JSON.stringify(S())), mo = n => { const d = new Date(); d.setMonth(d.getMonth() - n); return ymd(d).slice(0, 7); }, L0 = typeof L !== 'undefined' ? L : null;
+  const IMP = /saut|jump|burpee|corde|sprint|skipping|pogo|course|footing|bond/i;
+  try {
+    Object.assign(S(), { sessions: [], tests: [], templates: [] }); Object.assign(S().profile, { sexe: 'f', mat: ['aucun'], start: 'debut', poids: 60 });
+    S().health = { done: today(), asked: 1, conds: {}, items: [{ zone: 'jambe', type: 'surmenage', inj: 'periostite', status: 'reeduc', date: mo(1) }, { zone: 'cheville', type: 'tendinite', inj: 'achille', status: 'gene', date: mo(6) }] };
+    S().pain = { cheville: { lvl: 5, since: today() } };
+    // programme conseillé : le bon programme périostite
+    assert.equal(rehFor(S().health.items[0]), 'reh_tibia'); assert.ok(PROGRAMS.find(p => p.id === 'reh_tibia').weeks.length === 8);
+    // séance du jour générée : aucun saut ni course, rien qui demande du matériel, soins présents
+    S().prog = null; DAY.alt = 0; const D = dayPlan(30); assert.ok(D.s.items.every(it => !IMP.test(mvName(it)) && matOk(mvById(it.mv))), JSON.stringify(D.s.items.map(mvName))); assert.ok(D.s.items.some(it => it.soin), 'soins dans la séance du jour');
+    // séance de programme classique : idem, après le garde-fou unique
+    S().prog = { id: 'perte', start: today(), done: [] }; let g = guardSession(nextProgSession().s, { src: { type: 'prog' } });
+    assert.ok(g.items.every(it => !IMP.test(mvName(it)) && it.mv !== 'jj' && matOk(mvById(it.mv))), JSON.stringify(g.items.map(mvName)));
+    // séance de course → vélo
+    g = guardSession({ sport: 'course', nom: 'Footing', items: null, blocks: [{ t: 'Corps', d: '30 min de course lente' }] }, {}); assert.equal(g.sport, 'velo');
+    // WOD du jour : jamais un WOD à impact ; échauffement sans sauts
+    assert.ok(!wodRisk(wodOfDay(), 'deb')); assert.ok(/sans sauter/.test(warmCardioTxt()));
+    // séance type de l'utilisateur : rien de changé en douce, mais signalée
+    g = guardSession({ sport: 'hiit', nom: 'Ma séance', items: [{ mv: 'burpee', sets: [{ sec: 30 }] }, { mv: 'pompe', sets: [{ reps: 10 }] }] }, {}); assert.equal(g.items[0].mv, 'burpee'); assert.ok(g.healthWarn && g.healthWarn.length);
+    // rééducation : le programme n'est jamais vidé par la douleur 5/10
+    S().prog = { id: 'reh_tibia', start: today(), done: [] }; H_SKIP = true; g = guardSession(nextProgSession().s, { src: { type: 'prog' } }); H_SKIP = false; assert.ok(g.items.some(it => it.mv === 'molletiso'));
+    // douleur signalée PENDANT la séance : ce qui reste s'adapte, ce qui est fait est gardé
+    S().pain = {}; S().prog = null; __ctx.S = S(); globalThis.renderLive = () => {}; globalThis.toast = () => {};
+    L = { sport: 'muscu', nom: 'Test', start: Date.now() - 600000, items: [{ mv: 'squatjump', rest: 60, sets: [{ sec: 30, done: true }, { sec: 30, done: false }] }, { mv: 'pompe', rest: 60, sets: [{ reps: 10, done: false }] }] };
+    S().pain = { cheville: { lvl: 5, since: today() } }; livePainAdapt();
+    assert.ok(L.items.some(it => it.mv === 'squatjump' && it.sets.length === 1 && it.sets[0].done), 'série faite gardée');
+    assert.ok(!L.items.some(it => it.mv === 'squatjump' && it.sets.some(z => !z.done)), 'plus de sauts à faire'); assert.ok(L.items.some(it => it.mv === 'pompe')); assert.ok(L.items.some(it => it.soin));
+    // pause : le chrono s'arrête, la durée exclut la pause
+    L.pause = 0; const t0 = liveMs(); livePause(); const p0 = liveMs(); assert.ok(L.pause && Math.abs(p0 - t0) < 50); L.pause -= 60000; L.start -= 60000; livePause(); assert.ok(Math.abs(liveMs() - p0) < 200, 'la minute de pause ne compte pas');
+    // libellés au féminin
+    assert.equal(NIV[1], 'Débutante'); assert.equal(WLV.deb, 'Débutante'); S().profile.sexe = 'h'; assert.equal(NIV[1], 'Débutant');
+  } finally { L = L0; __ctx.S = s0; }
 });
 console.log(`\n${ok} tests réussis`);
