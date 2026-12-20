@@ -695,16 +695,20 @@ function statsHtml(s, st) {
     <h3 class="sec">💡 Conseils</h3>${st.tips.map(t => `<div class="tipx">${esc(t)}</div>`).join('')}
   </div>`;
 }
+// v19.0 : exercices de la séance tels qu’ils seront proposés (charges, séries, allègements) — sert au lancement ET à l’aperçu
+function liveItems(sess, opt = {}) {
+  const progItems = sess.items && sess.items.some(it => typeof it.sets === 'number');
+  let items = sess.items && !progItems ? sess.items.map(it => ({ mv: it.mv, n: it.n, rest: it.rest ?? 90, ...(it.ss ? { ss: true } : {}), ...(it.rv ? { rv: 1 } : {}), ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.iso ? { iso: 1 } : {}), sets: (it.sets || []).map(z => ({ ...z, done: false })) })) : null;
+  if (progItems) items = sess.items.map(it => ({ mv: it.mv, rest: it.rest ?? 90, target: it.test ? 0 : it.reps || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.pyrReps ? { pyr: 1 } : {}), ...(it.test ? { test: 1 } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.rm ? { rm: it.rm } : {}), ...(it.rx ? { rx: it.rx } : {}), ...(it.amrap ? { amrap: 1 } : {}), sets: Array.from({ length: it.sets }, (_, k) => it.sec ? { sec: it.sec, done: false } : { reps: it.pyrReps ? it.pyrReps[k] ?? it.reps : it.reps, kg: '', done: false }) }));
+  if (items && !opt.tplMode) { applySuggestions(items); rmApply(items); applyDeload(items); if (typeof applyRepShift === 'function') { applyRepShift(items); if (opt.src && opt.src.type === 'prog') applyWeekAdj(items); applySeason(items); } }
+  return items;
+}
 function startLive(sess, opt = {}) {
   if (sess && sess.bike && !(opt || {}).tplMode) return bkGo({ ...sess, src: opt.src || null });
   if (!opt.skipPrep && !opt.tplMode && sess.items && sess.items.length && S.prepSheet !== false) return prepSheet(sess, opt);
   closeSheet();
-  const progItems = sess.items && sess.items.some(it => typeof it.sets === 'number');
-  L = { sport: sess.sport, nom: sess.nom, items: sess.items && !progItems ? sess.items.map(it => ({ mv: it.mv, n: it.n, rest: it.rest ?? 90, ...(it.ss ? { ss: true } : {}), ...(it.rv ? { rv: 1 } : {}), ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.iso ? { iso: 1 } : {}), sets: (it.sets || []).map(z => ({ ...z, done: false })) })) : null,
+  L = { sport: sess.sport, nom: sess.nom, items: liveItems(sess, opt),
     blocks: sess.blocks ? sess.blocks.map(b => ({ ...b, done: false })) : null, start: Date.now(), src: opt.src || null, tplMode: !!opt.tplMode, dist: sess.dist || '', gw: sess.gw || null };
-  // éléments de programme { mv, sets: nombre, reps|sec }
-  if (progItems) L.items = sess.items.map(it => ({ mv: it.mv, rest: it.rest ?? 90, target: it.test ? 0 : it.reps || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.pyrReps ? { pyr: 1 } : {}), ...(it.test ? { test: 1 } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.rm ? { rm: it.rm } : {}), ...(it.rx ? { rx: it.rx } : {}), ...(it.amrap ? { amrap: 1 } : {}), sets: Array.from({ length: it.sets }, (_, k) => it.sec ? { sec: it.sec, done: false } : { reps: it.pyrReps ? it.pyrReps[k] ?? it.reps : it.reps, kg: '', done: false }) }));
-  if (L.items && !L.tplMode) { applySuggestions(L.items); rmApply(L.items); applyDeload(L.items); if (typeof applyRepShift === 'function') { applyRepShift(L.items); if (L.src && L.src.type === 'prog') applyWeekAdj(L.items); applySeason(L.items); } }
   document.body.style.overflow = 'hidden'; renderLive(); if (!L.tplMode) { bogSplash('AU COMBAT !', (L.nom || SPORTS[L.sport].nom) + ' · c’est parti', 1300); say('C’est parti : ' + (L.nom || SPORTS[L.sport].nom)); } if (sess.painRemoved && sess.painRemoved.length) setTimeout(() => toast(`🛡️ Adapté pour protéger : ${(sess.painZones || []).map(z => (typeof H_ZONES === 'function' && H_ZONES()[z] || z).toLowerCase()).join(', ')} — ` + sess.painRemoved.slice(0, 3).join(' · '), 5000), 1500); if (sess.phase && PH[sess.phase]) setTimeout(() => toast(PH[sess.phase][0] + ' Phase ' + PH[sess.phase][1] + ' : séance ajustée', 3000), 3200); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss((Date.now() - L.start) / 1000); }, 1000);
   awakeOn(); // l’écran ne se verrouille pas pendant la séance
 }
@@ -856,4 +860,27 @@ function camPick(i) {
   sheet(`<h2>🎥 ${esc(mvName(it))}</h2>
     <button class="li" onclick="closeSheet();vaFromLive(${i})"><span class="em">📹</span><span class="t"><b>Analyser mon mouvement</b><small>Compte tes répétitions, mesure ton amplitude et remplit la série</small></span>${ic('right')}</button>
     <button class="li" style="margin-top:8px" onclick="closeSheet();vidPick('${it.mv}')"><span class="em">🎬</span><span class="t"><b>Juste filmer</b><small>Garder une vidéo de la série pour la revoir</small></span>${ic('right')}</button>`);
+}
+// v19.0 : aperçu de la séance du jour avant de la lancer (exercices, séries, charges, repos) — touche la carte « Prochaine séance »
+function apSets(it) {
+  const W = it.sets.filter(z => z.w !== 'E'), E = it.sets.length - W.length, grp = [];
+  W.forEach(z => { const k = z.sec != null ? `${z.sec} s` : `${z.reps ?? '?'}${it.amrap ? '+' : ''}${+z.kg ? ' · ' + kgTxt(z.kg) + ' kg' : ''}`, g = grp.at(-1); if (g && g.k === k) g.n++; else grp.push({ k, n: 1 }); });
+  return (E ? `${E} échauff. + ` : '') + (it.pyr ? 'Pyramide ' + W.map(z => z.reps).join('-') : it.test ? 'Maximum de répétitions' : grp.map(g => `${g.n} × ${g.k}`).join(' puis '));
+}
+function seanceApercu() {
+  const nx = nextProgSession(); if (!nx) return dayPlanSheet();
+  const r = readyToday(), light = r && r.mode === 'light', sess = JSON.parse(JSON.stringify(light ? express(nx.s) : nx.s));
+  const its = sess.items ? liveItems(sess, { src: { type: 'prog', key: nx.s.key } }) : null, P = typeof progPlan === 'function' ? progPlan(nx) : null;
+  const nSets = its ? its.reduce((a, it) => a + it.sets.filter(z => z.w !== 'E').length, 0) : 0;
+  const body = its ? its.map((it, i) => `<div class="ap-it"><span class="ap-n">${i + 1}</span><div style="flex:1;min-width:0"><b onclick="openMv('${it.mv}',1)" style="cursor:pointer">${esc(mvName(it))}</b>
+      <div class="ap-s">${esc(apSets(it))}</div>
+      <div class="mu tiny">${it.rest ? '⏱ repos ' + restTxt(it.rest) : ''}${it.tempo ? ' · ' + esc(tempoLabel(it.tempo)) : ''}${it.rir != null ? ' · garde ' + it.rir + ' rép. en réserve' : ''}${it.ss ? ' · 🔗 enchaîné avec le suivant' : ''}</div>
+      ${it.sug && it.sug.why ? `<div class="mu tiny" style="color:#a5b4fc;margin-top:2px">${esc(it.sug.why)}</div>` : ''}</div></div>`).join('')
+    : (sess.blocks || []).map((b, i) => `<div class="ap-it"><span class="ap-n">${i + 1}</span><div style="flex:1"><b>${esc(b.t)}</b><div class="ap-s">${esc(b.d)}</div></div></div>`).join('');
+  sheet(`<h2>${SPORTS[sess.sport].ic} ${esc(sess.nom)}</h2>
+    <p class="mu small">${esc(nx.p.nom)}${P ? ` · semaine ${P.wk + 1}/${P.nWk}` : ''}${its ? ` · ${its.length} exercice${its.length > 1 ? 's' : ''} · ${nSets} séries · ≈ ${realDur(its)} min` : ''}</p>
+    ${r && r.mode === 'rest' ? '<div class="sug down">😴 Ta forme du jour conseille du repos : « Démarrer » proposera plutôt de la mobilité.</div>' : light ? '<div class="sug down">🟠 Version courte, adaptée à ta forme du jour.</div>' : ''}
+    <div class="ap-list">${body || '<p class="mu small">Pas de détail pour cette séance.</p>'}</div>
+    <p class="mu tiny" style="margin-top:8px">Les charges viennent de ton historique et de tes tests : tu pourras tout ajuster pendant la séance. Touche un exercice pour voir comment le faire.</p>
+    <button class="btn pri w big-cta" style="margin-top:12px" onclick="closeSheet();startAdapted()">${ic('play')}Démarrer</button>`);
 }
