@@ -935,7 +935,8 @@ body.verre .nav button{color:#4b5a56}
 .chip{min-height:40px}
 .chips .chip{padding-top:9px;padding-bottom:9px}
 /* rangées défilantes : un fondu à droite indique qu'il y a d'autres choix */
-.chips:not([style*="wrap"]){-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:24px}
+/* v19.2 : plus de masque en dégradé sur les listes de choix (Safari l’affichait en rectangle noir) : les choix passent à la ligne */
+.chips:not(.hs){flex-wrap:wrap;overflow:visible}
 
 /* v15.1 : nouveau logo (casque ornemental) sur la première page */
 .land-logo .land-logo-img{display:block;width:170px;height:auto;margin:0 auto}
@@ -1042,7 +1043,7 @@ body:not(.light) .land-logo .land-logo-img{filter:invert(1)}
 .met-demo2{background:#0b0f1d;border-radius:14px;padding:10px 12px;color:#fff}.met-demo2 .m2-curve{height:170px}
 @media (orientation:landscape) and (max-height:520px){.met2 .m2-cv{grid-column:2;grid-row:2/5}.met2 .m2-now,.met2 .m2-sub{grid-column:1}}
 @media (orientation:landscape) and (max-height:520px){.met2 .m2-btns .btn{min-height:44px;font-size:15px}.met2 .m2-rep b{font-size:min(16vh,72px)}.met2 .m2-now .m2-sec{font-size:min(22vh,90px)}.met2{gap:4px}}
-.rpe-range.unset{opacity:.45}
+.rpe-range.unset{opacity:0}
 /* v17.5 analyse vidéo lisible de loin */
 .vid-halo{position:absolute;inset:0;z-index:1;pointer-events:none;--hc:rgba(255,255,255,.25);box-shadow:inset 0 0 0 10px var(--hc);transition:box-shadow .2s,background .2s}
 .vid-halo.bien,.vid-halo.moyen,.vid-halo.mauvais{box-shadow:inset 0 0 0 22px var(--hc);background:color-mix(in srgb,var(--hc) 32%,transparent)}
@@ -1100,6 +1101,12 @@ details.fin-more{margin-top:14px;border:1px solid var(--line,rgba(255,255,255,.0
 .today.min .t-see{display:inline-block;margin-top:6px;font-size:13.5px;font-weight:700;color:var(--ac);background:none;border:0;padding:0;cursor:pointer}
 /* v19.0.2 : pas de zoom au double appui sur iPhone (le pincement pour zoomer reste possible) */
 html,body,button,a,input,label,.card,.vfoot p{touch-action:manipulation}
+
+/* v19.2 : le logo texte héritait du style du bouton .wm (bordure + marge intérieure) → image écrasée, lue « B GATYR » */
+#top b .wm,.land-wm .wm{padding:0;border:0;background:none;border-radius:0;box-sizing:content-box;object-fit:contain}
+#top b .wm{height:22px}
+/* v19.2 : pendant une séance, les messages s’affichent en bas pour ne pas cacher le chrono */
+body:has(#live) #toasts{top:auto;bottom:calc(env(safe-area-inset-bottom) + 96px)}
 
 </style>
 </head>
@@ -2726,8 +2733,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '19.1', APP_DATE = '2026-12-20';
+const APP_VERSION = '19.2', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['19.2', '20/12/2026', 'Suite à un audit : listes de choix sans rectangle noir sur iPhone ; durée et effort jamais inventés (WOD, saisie, GPS) ; textes honnêtes (plus de « sans risque », nombre réel de programmes, premium offert pendant la bêta) ; garde-fous débutant et matériel (pas d’isométrie lourde au début, mollet lesté → poids du corps, burpees et sauts remplacés, WOD du jour à ton niveau, « Reprise après bébé » seulement si une naissance est indiquée) ; logo lisible ; messages en bas pendant la séance ; création du profil reprise là où tu t’étais arrêté, récapitulatif exact.'],
   ['19.1', '20/12/2026', 'Blessures : les programmes de rééducation ne sont plus vidés par le filtre de douleur ; une douleur 4-6/10 garde la zone en mouvement avec des soins doux ; soins des tendinites dosés (isométrie 4 × 45 s, charge lente 3 × 15) ; tendinite déclarée sans précision = soins quand même ; remplacements toujours du même type d’exercice.'],
   ['19.0.3', '20/12/2026', 'Tableau de bord : si la clé est refusée, l’appli dit pourquoi (clé absente du serveur, serveur pas à jour, ou différence de longueur/empreinte) — serveur 3.8.'],
   ['19.0.2', '20/12/2026', 'Plus de zoom quand tu appuies plusieurs fois vite. Les 6 appuis sur « Vérifier la mise à jour » comptent tous (le bouton ne se bloque plus pendant la vérification).'],
@@ -3931,7 +3939,8 @@ const STRENGTH_P = ['fb', 'hb', 'force', 'remise', 'perte', 'maison', 'ppl6', 'p
 const TEMPO_MV = new Set(['squat', 'presse', 'presse1', 'bulgare', 'bulgareh', 'dc', 'dm', 'rowb', 'rowh', 'tractions', 'pompe', 'dips', 'hipthrust', 'sdtr', 'squatchaise', 'pompemur', 'rowinv', 'mollets', 'legext', 'legcurl', 'meadows', 'sealrow', 'rowappui', 'tirhoriz', 'beltsquat', 'hipthrustm', 'hipthrust1', 'zpress', 'vikingpress']);
 const LOWER = /squat|presse|bulgare|fente|sdt|hipthrust|mollet|legext|legcurl|pont|nordic|step|goblet/;
 const UPPER = /^(dc|dm|row|tractions|pompe|dips|tir|meadows|seal|zpress|viking|hspu|pompearch)/;
-const isWarm = it => it.sec && (it.rest || 0) <= 30;
+// échauffement = 1 ou 2 séries courtes chronométrées (un circuit HIIT de 3-4 tours n’en est pas un)
+const isWarm = it => it.sec && (it.rest || 0) <= 30 && (typeof it.sets === 'number' ? it.sets : (it.sets || []).length || 1) <= 2;
 /* tempo selon la phase : fondations (contrôle) → développement → force (intention explosive) */
 const phaseTempo = (pr, heavy) => heavy ? '2-0-X-0' : pr < .34 ? '3-1-1-0' : pr < .67 ? '3-0-1-0' : '2-0-X-0';
 
@@ -4389,10 +4398,10 @@ function firstStepsCard() {
 // ---------- page de présentation ----------
 function landingShow(fromProfile) {
   let el = $('#land'); if (!el) { el = document.createElement('div'); el.id = 'land'; document.body.appendChild(el); }
-  const nEx = LIB.length, nProg = PROGRAMS.filter(p => !p.reh).length, nReh = PROGRAMS.filter(p => p.reh).length;
-  const F = [['🩺', 'Adapté à ta santé', 'Antécédents datés, opérations, douleurs : les exercices à risque sont retirés et remplacés automatiquement.'],
+  const nEx = LIB.length, nProg = progCount().gen, nReh = PROGRAMS.filter(p => p.reh).length;
+  const F = [['🩺', 'Adapté à ta santé', 'Antécédents datés, opérations, douleurs : les exercices déconseillés sont remplacés, et des soins ajoutés. Ne remplace pas l’avis d’un kiné.'],
     ['🧪', 'Un vrai test de départ', 'Force, gainage, souplesse, cardio : ton niveau réel, refait toutes les 6 semaines.'],
-    ['📋', `${nProg} programmes`, 'Du tout premier pas à l’élite : musculation, maison, course, vélo, natation, mobilité.'],
+    ['📋', `${nProg} programmes + ${progCount().sp} sports`, 'Du tout premier pas à l’élite : musculation, maison, course, vélo, natation, mobilité.'],
     ['🩹', `${nReh} programmes de rééducation`, 'Genou, épaule, dos, cheville, césarienne… par phases, avec l’accord de ton kiné.'],
     ['📚', `${nExFmt(nEx)} exercices animés`, 'Position de départ et d’arrivée en boucle, consignes, erreurs à éviter.'],
     ['🏆', 'Entre amis', 'Groupes et classements qui récompensent la régularité, pas l’excès.'],
@@ -5685,7 +5694,7 @@ function chNotice() {
 // 1. programme qui se réécrit chaque semaine · 2. projections et stagnations · 3. objectifs datés et concours
 // 4. saison sportive (matchs) · 5. retour de blessure par étapes (contrôle de passage + rapport PDF)
 // Tout est calculé sur le téléphone.
-const PREM_TAG = '<span class="prem">⭐ Premium</span>';
+const PREM_TAG = '<span class="prem" title="Fonction premium, offerte pendant la bêta">⭐ Premium · offert (bêta)</span>';
 const ymdAdd = (d, n) => ymd(new Date(Date.parse(d + 'T12:00:00') + n * 864e5));
 
 // ---------- 1. PROGRAMME QUI SE RÉÉCRIT CHAQUE SEMAINE ----------
@@ -7592,7 +7601,7 @@ function vProgrammes() {
   if (trT === 'go') {
     h += `<button class="btn pri w qs-go" style="margin:12px 0 4px" onclick="qsSheet()">${objArt('kettlebell-peche', 'qs-art')}▶️ Je m’entraîne maintenant <small>3 questions, 10 secondes</small></button>` + favHtml() + redoLine() + startGrid() + (S.prog ? P.encours : (S.tests.length ? '' : P.test) + P.rec);
     h += `<button class="li" style="margin-top:10px" onclick="rehSheet()"><span class="em">🩹</span><span class="t"><b>Rééducation</b><small>Genou, dos, épaule, cheville… par phases, avec l’accord de ton kiné</small></span>${ic('right')}</button>`;
-    h += S.prog ? '' : `<button class="li" style="margin-top:10px" onclick="trT='prog';render()"><span class="em">📋</span><span class="t"><b>Choisir ou créer un programme</b><small>Plus de 60 programmes, ou le tien en 10 questions</small></span>${ic('right')}</button>`;
+    h += S.prog ? '' : `<button class="li" style="margin-top:10px" onclick="trT='prog';render()"><span class="em">📋</span><span class="t"><b>Choisir ou créer un programme</b><small>${progCount().gen} programmes, ${progCount().sp} préparations par sport, ou le tien en 10 questions</small></span>${ic('right')}</button>`;
     const tp = (S.templates || []).slice(-4).reverse();
     if (tp.length) h += `<h3 class="sec">Mes séances types</h3>` + tp.map(t => `<button class="li" onclick="startLive(JSON.parse(JSON.stringify(S.templates.find(x=>x.id==='${t.id}'))))"><span class="em">${(SPORTS[t.sport] || SPORTS.autre).ic}</span><span class="t"><b>${esc(t.nom)}</b><small>${(t.items || []).length} exercices</small></span>${ic('play')}</button>`).join('');
   } else if (trT === 'prog') h += (S.prog ? P.encours : '') + P.custom + `<h3 class="sec">Programmes tout prêts</h3>` + progFamilies() + P.sports;
@@ -7907,7 +7916,7 @@ async function gpsStop() {
     if (!G) return; gpsPause(); gpsEnd(); const sp = G.sp === 'marche' ? 'marche' : G.sp;
     sheet(`<h2>⏱ ${G.noGps ? 'Sortie au chrono' : 'Sortie sans tracé'}</h2><p class="mu small">Temps : <b>${fmtClock(t)}</b>. ${G.noGps ? 'Pas de GPS : ni parcours ni distance mesurés.' : 'Le GPS n’a pas capté de parcours.'} Tu peux enregistrer la durée (et la distance si tu la connais), ou ne rien garder.</p>
       <label class="f">Distance connue (km, facultatif)<input class="in" id="gDk" inputmode="decimal" placeholder="ex. 5"></label>
-      <label class="f">Effort ressenti : <b id="gRv">6</b>/10<input type="range" min="1" max="10" value="6" id="gR" oninput="$('#gRv').textContent=this.value" style="width:100%"></label>
+      ${rpeField('gR')}
       <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="gpsClear();closeSheet();toast('Rien n’a été enregistré')">Ne rien enregistrer</button><button class="btn pri" onclick="gpsSaveTime('${sp}',${Math.round(t)})">Enregistrer la durée</button></div>`);
     return;
   }
@@ -7915,12 +7924,12 @@ async function gpsStop() {
   gpsPause(); const sp = G.sp === 'marche' ? 'marche' : G.sp, lost = Math.round(Math.max(G.gap || 0, G.hid || 0)), bad = lost >= Math.max(90, t * .08);
   sheet(`<h2>🏁 Bravo !</h2>${bad ? `<div class="tip" style="border-color:rgba(245,158,11,.6);margin-bottom:8px">⚠️ <b>Le GPS a été coupé pendant ${Math.round(lost / 60)} min</b> (écran verrouillé ou appli en arrière-plan). Sur iPhone, une appli web ne peut pas suivre ta position écran éteint : la distance et l’allure sont <b>sous-estimées</b>.<label class="f" style="margin-top:8px">Distance réelle (km, celle de ta montre ou de Strava)<input class="in" id="gDx" inputmode="decimal" placeholder="ex. 9,79"></label></div>` : ''}<div class="grid3" style="margin:10px 0"><div class="kpi"><div class="l">Distance</div><div class="v">${fr(G.dist / 1000, 2)}<small> km</small></div></div><div class="kpi"><div class="l">Temps</div><div class="v">${fmtClock(t)}</div></div><div class="kpi"><div class="l">${['velo', 'ski'].includes(G.sp) ? 'Vitesse moy.' : 'Allure'}</div><div class="v">${['velo', 'ski'].includes(G.sp) ? kmh(G.dist / Math.max(1, t)) + '<small> km/h</small>' : fmtPace(t, G.dist)}</div></div></div>
     <label class="f">Nom<input class="in" id="gN" value="${G.iv ? esc(G.iv.n) : GSP[G.sp].n + ' ' + (new Date().getHours() < 12 ? 'du matin' : new Date().getHours() < 18 ? 'de l’après-midi' : 'du soir')}"></label>
-    <label class="f">Effort ressenti (1 = très facile, 10 = maximal)<input type="range" min="1" max="10" value="6" id="gR" oninput="$('#gRv').textContent=this.value" style="width:100%"><b id="gRv">6</b>/10</label>
+    ${rpeField('gR')}
     <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="ask('Supprimer cette sortie ?').then(o=>{if(o){gpsClear();closeSheet()}})">Supprimer</button><button class="btn pri" onclick="gpsSave('${sp}')">Enregistrer</button></div>`);
 }
 function gpsSaveTime(sp, sec) {
   const km = parseFloat(String(($('#gDk') || {}).value || '').replace(',', '.'));
-  const s = { id: uid(), date: today(), sport: sp, nom: (GSP[G && G.sp] || GSP.course).n + ' (chrono)', dur: Math.max(1, Math.round(sec / 60)), sec, rpe: +(($('#gR') || {}).value || 6), notes: 'Sans GPS', ...(km > 0 && km < 500 ? { dist: +km.toFixed(2) } : {}) };
+  const s = { id: uid(), date: today(), sport: sp, nom: (GSP[G && G.sp] || GSP.course).n + ' (chrono)', dur: Math.max(1, Math.round(sec / 60)), sec, rpe: rpeGet('gR'), notes: 'Sans GPS', ...(km > 0 && km < 500 ? { dist: +km.toFixed(2) } : {}) };
   S.sessions.push(s); if (typeof actShare === 'function') setTimeout(() => actShare(s, true), 500); gpsClear(); save(); closeSheet(); render(); toast(`✅ ${fmtClock(sec)} enregistré${s.dist ? ' · ' + fr(s.dist, 2) + ' km' : ' (sans distance)'}`, 3200);
 }
 function gpsEnd() { try { G.map && G.map.remove(); } catch (e) {} G.map = null; if (G.wid != null) navigator.geolocation.clearWatch(G.wid); clearInterval(G.tick); clearInterval(G.warmT); const el = $('#gps'); if (el) el.remove(); document.body.style.overflow = ''; if (!S.awakeAll) awakeOff(); }
@@ -7928,7 +7937,7 @@ function gpsClear() { try { localStorage.removeItem(GPS_KEY); } catch (e) {} G =
 async function gpsSave(sp) {
   if (typeof gpsSmoothApply === 'function') gpsSmoothApply();
   const P = trkSimplify(G.pts), st = trkStats(P), id = uid(), t = gpsElapsed(), vmax = G.vmax, dem = G.dem, dmin = G.dminus;
-  const s = { id, date: today(), sport: sp, nom: ($('#gN').value || GSP[G.sp].n).slice(0, 60), dur: Math.max(1, Math.round(t / 60)), dist: +(G.dist / 1000).toFixed(2), rpe: +$('#gR').value, notes: typeof ivNotes === 'function' ? ivNotes(G.iv) : '', ...(G.iv && G.iv.res.length ? { iv: G.iv.res } : {}), trk: P.length,
+  const s = { id, date: today(), sport: sp, nom: ($('#gN').value || GSP[G.sp].n).slice(0, 60), dur: Math.max(1, Math.round(t / 60)), dist: +(G.dist / 1000).toFixed(2), rpe: rpeGet('gR'), notes: typeof ivNotes === 'function' ? ivNotes(G.iv) : '', ...(G.iv && G.iv.res.length ? { iv: G.iv.res } : {}), trk: P.length,
     ext: { src: 'gps', start: new Date(Date.now() - t * 1000).toISOString().slice(0, 16) }, splits: st.splits.filter(x => !x.part).map(x => x.sec) };
   if (SPORTS[sp] && SPORTS[sp].deniv) s.deniv = st.dplus; s.sec = Math.round(t);
   const fx = parseFloat(String(($('#gDx') || {}).value || '').replace(',', '.')); if (fx > s.dist && fx < 500) { s.distGps = s.dist; s.dist = +fx.toFixed(2); s.splits = []; s.notes = (s.notes ? s.notes + ' · ' : '') + 'Distance corrigée (GPS coupé)'; }
@@ -8972,7 +8981,7 @@ function hLevel(h) {
   if (h.status === 'gene') return m < strictUntil ? 3 : 2;
   return m < strictUntil ? 3 : m < prudUntil ? 2 : m < vigUntil || h.type === 'arthrose' ? 1 : 0;
 }
-function onboardStart(edit) { OB = { step: edit === 'sante' ? 3 : 0, edit: !!edit }; S.health = S.health || { items: [], conds: {} }; onboardRender(); }
+function onboardStart(edit) { const back = !edit && S.obStep > 0 && S.profile.prenom; OB = { step: edit === 'sante' ? 3 : back ? Math.min(S.obStep, 4) : 0, edit: !!edit }; if (back) setTimeout(() => toast('↩️ On reprend là où tu t’étais arrêté'), 400); S.health = S.health || { items: [], conds: {} }; onboardRender(); }
 function obShell(title, body, foot) {
   const N = 5; let el = $('#onb'); if (!el) { el = document.createElement('div'); el.id = 'onb'; el.className = 'live'; document.body.appendChild(el); }
   el.innerHTML = `<div class="lh"><div style="flex:1"><div class="test-step">Création de ton profil · ${OB.step + 1}/${N}</div><b>${title}</b></div>${OB.edit || S.health.done ? `<button class="btn sm ghost" onclick="onboardClose()">${ic('x')}</button>` : ''}</div>
@@ -8980,10 +8989,10 @@ function obShell(title, body, foot) {
     <div style="position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)"><div style="max-width:620px;margin:0 auto" class="grid2">${foot}</div></div>`;
 }
 function onboardClose() { const el = $('#onb'); if (el) el.remove(); OB = null; render(); }
-function onboardRender() { const r = onboardRender0(); try { obHDRestore(); } catch (e) {} return r; }
+function onboardRender() { if (OB && !OB.edit && OB.step > 0) { S.obStep = OB.step; save(); } const r = onboardRender0(); try { obHDRestore(); } catch (e) {} return r; } // v19.2 : étape retenue → reprise au bon endroit si l’appli est fermée
 function onboardRender0() {
   const P = S.profile, H = S.health, st = OB.step, back = st ? `<button class="btn" onclick="obSave();OB.step--;onboardRender()">Retour</button>` : '<span></span>', next = l => `<button class="btn pri" onclick="if(obSave()!==false){OB.step++;onboardRender()}">${l || 'Continuer'}</button>`;
-  if (st === 0) return obShell('Bienvenue sur Bogatyr 👋', `${OB.edit ? '' : installHintOnb()}<p class="mu">Quelques questions (2 minutes) pour un programme vraiment adapté à toi, sans risque de blessure. Tout reste sur ton téléphone : rien n’est envoyé sans ton accord.</p>
+  if (st === 0) return obShell('Bienvenue sur Bogatyr 👋', `${OB.edit ? '' : installHintOnb()}<p class="mu">Quelques questions (2 minutes) pour un programme adapté à ton niveau, ton matériel et tes antécédents. Tout reste sur ton téléphone : rien n’est envoyé sans ton accord.</p>
     <div class="grid2"><label class="f">Prénom<input class="in" id="oP" value="${esc(P.prenom || '')}"></label>${birthInput('oA')}</div>
     <div class="grid3"><label class="f">Sexe<select class="in" id="oS"><option value="" ${!P.sexe ? 'selected' : ''} disabled>Choisir…</option><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option><option value="n" ${P.sexe === 'n' ? 'selected' : ''}>Ne pas préciser</option></select></label><label class="f">Taille (cm)<input class="in" type="text" inputmode="numeric" id="oT" placeholder="ex. 175" value="${P.taille || ''}"></label><label class="f">Poids (kg)<input class="in" type="text" inputmode="decimal" id="oW" placeholder="ex. 72,5" value="${P.poids ? String(P.poids).replace('.', ',') : ''}"></label></div>${OB.edit ? '' : privCheckHtml()}`, `${back}${next()}`);
   if (st === 1) return obShell('Ton point de départ', `<label class="f">Aujourd’hui, tu es…</label>${Object.entries(STARTS).map(([k, [e, l]]) => `<button class="li ${P.start === k ? 'sel' : ''}" onclick="S.profile.start='${k}';onboardRender()"><span class="em">${e}</span><span class="t"><b>${l}</b></span>${P.start === k ? ic('check') : ''}</button>`).join('')}
@@ -9007,7 +9016,7 @@ function onboardRender0() {
   }
   // récapitulatif : ce que l’appli adapte
   const Z = healthZones(), C = H.conds || {}, prot = Object.entries(Z).filter(([, l]) => l), reh = (H.items || []).filter(h => hLevel(h) >= 2).map(rehFor).filter(Boolean), r0 = reh[0] && PROGRAMS.find(p => p.id === reh[0]);
-  return obShell('Ton profil est prêt ✅', `<div class="card"><b>${esc(P.prenom || 'Toi')}</b>, ${P.age || '?'} ans · ${STARTS[P.start] ? STARTS[P.start][1].toLowerCase() : ''} · objectif ${OBJ[P.obj].toLowerCase()} · ${+P.jours || '?'} séances/semaine</div>
+  return obShell('Ton profil est prêt ✅', `<div class="card"><b>${esc(P.prenom || 'Toi')}</b>${obAge() ? ', ' + obAge() + ' ans' : ''}${STARTS[P.start] ? ' · ' + STARTS[P.start][1].toLowerCase() : ''}${OBJ[P.obj] ? ' · objectif ' + OBJ[P.obj].toLowerCase() : ''}${+P.jours ? ' · ' + P.jours + ' séance' + (P.jours > 1 ? 's' : '') + '/semaine' : ''}<div class="mu small" style="margin-top:4px">🏋️ Matériel : ${esc((P.mat || ['aucun']).map(m => ({ aucun: 'rien (maison)', halteres: 'haltères', kb: 'kettlebell', barre: 'barre de traction', salle: 'salle de sport', piscine: 'piscine', velo: 'vélo' })[m] || m).join(', '))} · 🩺 ${(H.items || []).length ? (H.items || []).length + ' antécédent' + ((H.items || []).length > 1 ? 's' : '') : H.none ? 'rien à signaler' : 'aucun antécédent indiqué'}</div><button class="btn sm ghost" style="margin-top:6px" onclick="OB.step=1;onboardRender()">Corriger</button></div>
     <h3 class="sec">Ce que l’appli adapte pour toi</h3>
     ${prot.length ? prot.map(([z, l]) => `<div class="li" style="cursor:default"><span class="em">${['', '🟢', '🟠', '🔴'][l]}</span><span class="t"><b>${H_ZONES()[z]} : ${['', 'vigilance', 'prudence', 'zone protégée'][l]}</b><small>${['', 'Échauffement ciblé et attention aux sensations.', 'Pas d’impact (sauts, course), pas de charge maximale : variantes plus douces proposées automatiquement.', 'Les exercices qui la sollicitent sont retirés et remplacés. Le test évite cette zone.'][l]}</small></span></div>`).join('') : '<div class="mu small">Aucune zone à protéger : programmes complets.</div>'}
     ${Object.keys(C).filter(k => C[k]).length ? `<div class="tip" style="margin-top:10px;border-color:rgba(244,63,94,.45)">🩺 ${Object.keys(C).filter(k => C[k]).map(k => H_CONDS[k][1]).join(', ')} : ${medHigh() ? 'demande l’accord de ton médecin avant les efforts intenses. Pendant le test et les séances, arrête-toi à un effort « dur mais confortable » (7/10), sans bloquer la respiration ; le test d’effort cardio maximal est évité.' : 'penses-y avant chaque séance (échauffement plus long, collation ou inhalateur à portée de main).'}</div>` : ''}
@@ -9034,7 +9043,8 @@ function obAddH(auto) {
   S.health.items = S.health.items || []; S.health.items.push(h); OB.hd = null; save(); haptic(10);
   if (auto) toast(`🩺 Antécédent ajouté : ${h.inj ? INJ[h.inj].n : H_TYPES[h.type][1] + ' · ' + H_ZONES()[h.zone]}`); else onboardRender(); return true;
 }
-function obFinish() { const first = !OB.edit; if (!S.profile.since) S.profile.since = today(); S.health.done = today(); S.health.v = 1; save(); const el = $('#onb'); if (el) el.remove(); OB = null; mvZoneCacheReset(); render(); toast('✅ Profil enregistré : séances et test adaptés', 3000); if (first) setTimeout(installNudge, 1200); }
+function obAge() { const P = S.profile; return +P.age || (P.naissance ? Math.floor((Date.now() - Date.parse(P.naissance)) / 31557600000) : 0); }
+function obFinish() { const first = !OB.edit; delete S.obStep; if (!S.profile.since) S.profile.since = today(); S.health.done = today(); S.health.v = 1; save(); const el = $('#onb'); if (el) el.remove(); OB = null; mvZoneCacheReset(); render(); toast('✅ Profil enregistré : séances et test adaptés', 3000); if (first) setTimeout(installNudge, 1200); }
 // ---------- découpage des sections du profil (réutilisées dans Progrès) ----------
 function profilSegs() { const parts = profilRaw().split(/<!--§(\w+)-->/), o = { head: parts[0] }; for (let i = 1; i < parts.length; i += 2) o[parts[i]] = parts[i + 1]; return o; }
 function vProfil() {
@@ -9430,6 +9440,8 @@ function updTap() {
   const now = Date.now(); if (now - UPD_T.t > 2500) UPD_T.n = 0; UPD_T.t = now; UPD_T.n++;
   if (UPD_T.n === 1) checkUpdate(1); else if (UPD_T.n >= 6) { UPD_T.n = 0; closeSheet(); statsAdmin(); }
 }
+// v19.2 : nombres annoncés = nombres réels (programmes généraux, préparations par sport, rééducation)
+function progCount() { const P = PROGRAMS.filter(p => !p.reh && !p._tendon && p.id !== 'custom'); return { gen: P.filter(p => !p.spec && !/^(sp_|tendons)/.test(p.id)).length, sp: P.filter(p => p.spec || /^sp_/.test(p.id)).length, reh: PROGRAMS.filter(p => p.reh).length }; }
 function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="updTap()">🔄 Vérifier la mise à jour</button><p onclick="changelogSheet()">Bogatyr v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
 // mise à jour sans geste de rechargement (appli installée sur l’écran d’accueil)
 async function checkUpdate(manual) {
@@ -9757,7 +9769,7 @@ function sessTUT(s) { return (s.items || []).reduce((a, it) => a + (it.sets || [
 function isoItem(z, pr, deb) { const sec = Math.round(lerp(30, 45, pr) / 5) * 5, mv = TISO[z]; return { mv, sets: Math.round(lerp(deb ? 3 : 4, 5, pr)), sec: mv === 'isomtp' ? 5 : mv === 'copenhague' || mv === 'isorotext' || mv === 'ponthold' ? Math.min(sec, 30) : sec, rest: mv === 'isomtp' ? 120 : 90, iso: 1, note: 'Isométrie lourde : effort fort (7-8/10), douleur ≤ 3/10' }; }
 function tendonize() {
   for (const p of PROGRAMS) {
-    if (p._tendon || p.spec || /^(reh_|v_|tri_|bikeplan|triplan|tendons|sp_)/.test(p.id)) continue;
+    if (p._tendon || p.spec || p.debut || /^(reh_|v_|tri_|bikeplan|triplan|tendons|sp_)/.test(p.id)) continue; // v19.2 : pas d’isométrie lourde dans les programmes « premiers pas »
     const sp = p.id.startsWith('sp_') ? p.id.slice(3) : null; if (!sp && !STRENGTH_P.includes(p.id)) continue;
     const zones = sp ? SPORT_TENDONS[sp] || ['genou', 'achille'] : ['genou', 'achille', 'epaule'], deb = (p.niv || 1) <= 1;
     const weeks = p.weeks || (p.seances ? [p.seances] : []), N = weeks.length;
@@ -10059,6 +10071,26 @@ function progAdapt(s, p) {
   }
   return s;
 }
+// v19.2 : garde-fous niveau et matériel, appliqués à chaque séance de programme
+// - exercice sans le matériel nécessaire → variante faisable (ex. mollet lesté → mollet isométrique au poids du corps), sinon retiré
+// - débutant : isométrie « lourde » ramenée à modérée (3 × 30 s max, effort 5-6/10), burpees et sauts remplacés par une version simple
+// remplacements fixes et sensés (une isométrie reste une isométrie, un saut devient un mouvement sans impact)
+const LG_ALT = { molletisoL: 'molletiso', squatesp: 'chaise', isomtp: 'ponthold', isowrist: 'tenue', isorotext: 'isoepaule' };
+const LG_BEG = { burpee: ['squatchaise', 'mc', 'jj', 'shadow', 'fentes', 'pont', 'superman'], squatjump: ['squatchaise', 'chaise'], commando: ['gainage', 'mc'], pogo: ['mollets', 'jj'] };
+function levelGuard(s) {
+  if (!s || !Array.isArray(s.items) || s.items.some(it => Array.isArray(it.sets))) return s;
+  const lvl = userLvl(), notes = [], used = new Set(s.items.map(it => it.mv));
+  const pick = (it, m, why, f) => { const a = altsFor(it.mv, 60).find(x => x && !used.has(x.id) && matOk(x) && x.s === m.s && !mvRisk(x.id) && (!f || f(x))); if (a) { used.add(a.id); notes.push(`${m.n} → ${a.n} (${why})`); } return a; };
+  s.items = s.items.map(it => {
+    let m = mvById(it.mv); if (!m) return it;
+    if (!matOk(m)) { const fx = LG_ALT[it.mv] && mvById(LG_ALT[it.mv]), a = fx && matOk(fx) && !used.has(fx.id) ? fx : it.sec ? null : pick(it, m, 'matériel'); if (!a) { notes.push(`${m.n} retiré (matériel)`); return null; } if (a === fx) { used.add(a.id); notes.push(`${m.n} → ${a.n} (matériel)`); } it = { ...it, mv: a.id, n: undefined }; m = a; }
+    if (lvl <= 1 && it.iso) { it = { ...it, sets: Math.min(+it.sets || 3, 3), sec: Math.min(+it.sec || 30, 30), iso: 0, note: 'Isométrie modérée (tu débutes) : effort 5-6/10, aucune douleur' }; }
+    if (lvl <= 1 && LG_BEG[it.mv]) { const names = new Set(s.items.map(x => (mvById(x.mv) || {}).n)), a = LG_BEG[it.mv].map(mvById).find(x => x && !used.has(x.id) && !names.has(x.n) && matOk(x)); if (a) { used.add(a.id); notes.push(`${m.n} → ${a.n} (version débutant)`); it = { ...it, mv: a.id, n: undefined }; } }
+    return it;
+  }).filter(Boolean);
+  if (notes.length) s.healthSwap = [...(s.healthSwap || []), ...notes];
+  return s;
+}
 // carte « planifie ta semaine » : le week-end pour la semaine suivante, le lundi pour la semaine en cours
 function planPrompt() {
   const d = new Date().getDay(), off = d === 6 || d === 0 ? 1 : d === 1 ? 0 : null; if (off == null) return '';
@@ -10070,7 +10102,7 @@ function nextProgSession() {
   if (!S.prog) return null; const p = PROGRAMS.find(x => x.id === S.prog.id); if (!p) return null;
   const all = progSessions(p).map((s, i) => ({ ...s, key: s.key || String(i) })), s = all.find(x => !S.prog.done.includes(x.key));
   H_SKIP = !!p.reh; const ps = s ? applyDiff(personalize(JSON.parse(JSON.stringify(s))), diffOf(p.id)) : null; H_SKIP = false; // rééducation : exercices choisis pour la zone, validés par le kiné
-  return s ? { p, s: p.reh ? ps : progAdapt(healthFilter(ps), p), done: S.prog.done.length, total: all.length } : null;
+  return s ? { p, s: p.reh ? ps : levelGuard(progAdapt(healthFilter(ps), p)), done: S.prog.done.length, total: all.length } : null;
 }
 
 // ===================== v18.1 : où j'en suis dans mon programme, et quand faire la prochaine séance =====================
@@ -10890,7 +10922,7 @@ function logForm(k, date) {
   sheet(`<h2>Enregistrer une séance</h2><label class="f">Sport<select class="in" id="lfS" onchange="lfFields()">${sports.map(s => `<option value="${s}" ${s === sp ? 'selected' : ''}>${SPORTS[s].ic} ${SPORTS[s].nom}</option>`).join('')}</select></label>
     <div class="grid2"><label class="f">Date<input class="in" type="date" id="lfD" max="${today()}" value="${date || today()}"></label><label class="f">Durée (min)<input class="in" type="number" inputmode="numeric" id="lfT" placeholder="45"></label></div>
     <div id="lfX"></div><label class="f">Nom (facultatif)<input class="in" id="lfN" placeholder="Ex. : Sortie du dimanche"></label>
-    <label class="f">Ressenti de l'effort : <b id="lfRv">6</b>/10<input type="range" min="1" max="10" value="6" id="lfR" oninput="$('#lfRv').textContent=this.value"></label>
+    ${rpeField('lfR', 'Ressenti de l’effort')}
     <label class="f">Notes<textarea class="in" id="lfNo" placeholder="Météo, sensations, douleurs…"></textarea></label>
     <button class="btn pri w" style="margin-top:14px" onclick="lfSave()">${ic('check')}Enregistrer</button>
     <p class="mu tiny" style="text-align:center;margin-top:8px">Pour la musculation, utilise plutôt « Démarrer » : séries, charges et repos sont suivis.</p>`);
@@ -10907,7 +10939,7 @@ function lfSave() {
   if (dur < 0 || dur > 900) return toast('Durée entre 1 et 900 min');
   if (dist < 0 || dist > (SPORTS[sport].dist === 'm' ? 100000 : 1000)) return toast('Distance invalide');
   if (!dur && !dist && !($('#lfSec') && $('#lfSec').value)) return toast('Indique au moins une durée ou une distance');
-  const s = { id: uid(), date: dt, sport, nom: $('#lfN').value.trim() || SPORTS[sport].nom, dur, rpe: +$('#lfR').value, notes: $('#lfNo').value.trim() };
+  const s = { id: uid(), date: dt, sport, nom: $('#lfN').value.trim() || SPORTS[sport].nom, dur, rpe: rpeGet('lfR'), notes: $('#lfNo').value.trim() };
   if (dist) s.dist = dist; if ($('#lfDe') && +$('#lfDe').value) s.deniv = +$('#lfDe').value;
   const ex = $('#lfSec') && ivParse($('#lfSec').value, 'course'); if (ex) { s.sec = ex; if (!dur) s.dur = Math.max(1, Math.round(ex / 60)); }
   addSession(s); closeSheet();
@@ -11017,7 +11049,7 @@ function healthSection() {
 }
 function healthHomeCard() {
   if (S.health && S.health.done) return '';
-  return `<div class="card row" style="gap:12px;border-color:rgba(56,189,248,.5);cursor:pointer" onclick="onboardStart(${S.sessions.length ? "'sante'" : ''})"><span style="font-size:28px">🩺</span><div style="flex:1"><b>${S.sessions.length ? 'Complète ton profil santé' : 'Crée ton profil'}</b><div class="mu small">Antécédents, blessures, opérations : pour des exercices adaptés et sans risque.</div></div>${ic('right')}</div>`;
+  return `<div class="card row" style="gap:12px;border-color:rgba(56,189,248,.5);cursor:pointer" onclick="onboardStart(${S.sessions.length ? "'sante'" : ''})"><span style="font-size:28px">🩺</span><div style="flex:1"><b>${S.sessions.length ? 'Complète ton profil santé' : 'Crée ton profil'}</b><div class="mu small">Antécédents, blessures, opérations : pour des exercices adaptés à tes antécédents.</div></div>${ic('right')}</div>`;
 }
 function healthRehCard() {
   if (!S.health || !S.health.done) return ''; const ids = [...new Set((S.health.items || []).filter(h => hLevel(h) >= 2).map(rehFor).filter(Boolean))];
@@ -11120,7 +11152,7 @@ async function storageBoot() {
       S = migrate(Object.assign(blank(), o)); progReinstall(); saveNow(); render();
       toast(`🛟 Progression restaurée depuis la copie de secours (${(o.sessions || []).length} séances).`, 5000);
     } else svMirror();
-  } catch (e) {} finally { liveResumeCheck(); } // la séance en cours est toujours proposée à la reprise, même sans copie de secours
+  } catch (e) {} finally { setTimeout(liveResumeCheck, 900); } /* v19.2 : après l’affichage de l’accueil, pour que la fenêtre ne soit pas recouverte */ // la séance en cours est toujours proposée à la reprise, même sans copie de secours
 }
 // enregistre tout dès que l’appli passe en arrière-plan (appel, verrouillage, changement d’appli)
 function flushAll() { try { if (L) livePersist(); if (TS) testPersist(); localStorage.setItem(KEY, JSON.stringify(S)); svMirror(); } catch (e) {} }
@@ -11807,6 +11839,9 @@ function lightApply() {
 function lookSet(k) { S.look = k; S.light = k !== 'sombre'; save(); lightApply(); haptic(10); render(); toast(k === 'verre' ? '🫧 Style verre' : k === 'clair' ? '☀️ Mode clair' : '🌙 Mode sombre'); }
 function lightSet(v) { lookSet(v ? 'clair' : 'sombre'); }
 // ---------- Effort de fin de séance : 10 boutons au lieu du curseur ----------
+// v19.2 : effort jamais pré-rempli — tant que rien n'est touché, il n'est pas enregistré (la charge utilise alors la valeur neutre de rpeOf)
+function rpeField(id, label = 'Effort ressenti') { return `<label class="f">${label} : <b id="${id}v">à noter</b><input type="range" min="1" max="10" value="5" id="${id}" class="rpe-range unset" oninput="this.dataset.set=1;this.classList.remove('unset');$('#${id}v').textContent=this.value+'/10'"></label>${rpeBtns(id, 0)}<div class="mu tiny">Facultatif : laisse vide si tu ne sais pas.</div>`; }
+function rpeGet(id) { const r = $('#' + id); return r && r.dataset.set ? +r.value : undefined; }
 function rpeBtns(id, v = 7) {
   return `<div class="rpe-row" role="group" aria-label="Effort de 1 à 10">${Array.from({ length: 10 }, (_, i) => `<button type="button" class="rpe-b ${i + 1 === v ? 'on' : ''}" onclick="const r=$('#${id}');r.value=${i + 1};r.dispatchEvent(new Event('input'));[...this.parentNode.children].forEach(b=>b.classList.remove('on'));this.classList.add('on')">${i + 1}</button>`).join('')}</div><div class="row mu tiny" style="justify-content:space-between;margin-top:4px"><span>très facile</span><span>maximum</span></div>`;
 }
@@ -13168,7 +13203,7 @@ function recommend(r) {
   const ok = p => p.mat === 'aucun' || (p.mat === 'kb' && (mat.includes('kb') || mat.includes('salle'))) || (p.mat === 'salle' && mat.includes('salle')) || (p.mat === 'piscine' && mat.includes('piscine')) || (p.mat === 'velo' && mat.includes('velo'));
   const weakCardio = t && t.scores && t.scores.cardio && t.scores.cardio <= 2;
   const pr = P.pratique || [];
-  return PROGRAMS.filter(ok).filter(p => !p.reh).filter(p => P.sexe === 'f' || !['postpartum', 'feminin'].includes(p.id)) /* programmes au féminin : seulement si « Femme » a été indiqué */.filter(p => typeof progHealthOk !== 'function' || progHealthOk(p)).filter(p => !p.spec || pr.includes(p.spec)).map(p => ({ p, s: (S.easy ? (p.debut ? -3 : p.niv > 1 ? 2 : 0) : (p.debut && lvl >= 2 ? 4 : 0)) + ((p.id === 'postpartum' || p.id === 'feminin') && P.sexe !== 'f' ? 99 : 0) + (p.spec ? -1 : 0) + (p.obj === P.obj ? 0 : 3) + Math.abs(p.niv - (typeof progQLvl === 'function' ? progQLvl(p, lvl, t) : lvl)) * 1.5 + (p.freq > (+P.jours || 3) ? 2 : 0) + (weakCardio && p.obj === 'endurance' && p.niv === 1 ? -1 : 0) })).sort((a, b) => a.s - b.s).map(x => x.p);
+  return PROGRAMS.filter(ok).filter(p => !p.reh).filter(p => P.sexe === 'f' || !['postpartum', 'feminin'].includes(p.id)).filter(p => p.id !== 'postpartum' || ((S.health || {}).items || []).some(h => h.type === 'cesarienne' && monthsSince(h.date) < 18) || (P.obj === 'postpartum')) /* v19.2 : « Reprise après bébé » seulement si une naissance récente est indiquée, pas juste parce qu’on est une femme */ /* programmes au féminin : seulement si « Femme » a été indiqué */.filter(p => typeof progHealthOk !== 'function' || progHealthOk(p)).filter(p => !p.spec || pr.includes(p.spec)).map(p => ({ p, s: (S.easy ? (p.debut ? -3 : p.niv > 1 ? 2 : 0) : (p.debut && lvl >= 2 ? 4 : 0)) + ((p.id === 'postpartum' || p.id === 'feminin') && P.sexe !== 'f' ? 99 : 0) + (p.spec ? -1 : 0) + (p.obj === P.obj ? 0 : 3) + Math.abs(p.niv - (typeof progQLvl === 'function' ? progQLvl(p, lvl, t) : lvl)) * 1.5 + (p.freq > (+P.jours || 3) ? 2 : 0) + (weakCardio && p.obj === 'endurance' && p.niv === 1 ? -1 : 0) })).sort((a, b) => a.s - b.s).map(x => x.p);
 }
 function qLvl(q, L) {
   const t = S.tests.at(-1); if (!q || !t || !t.scores || t.scores[q] == null) return L;
@@ -13280,12 +13315,13 @@ function wodLog(id, lv, o = {}) {
     : w.type === 'emom' && o.timed ? wodEmomRes(w, o)
     : `<label class="f">${w.type === 'emom' ? 'Minutes réussies' : 'Total (' + (w.score || 'répétitions') + ')'}<input class="in" type="number" inputmode="numeric" id="wV" value="${o.reps || ''}"></label>${o.reps ? '<p class="mu tiny">Compté pendant le chrono, corrige si besoin.</p>' : ''}`;
   sheet(`<h2>📝 ${w.n} · ${WLV[lv]}</h2>${inp}
-    <label class="f">Effort ressenti<input type="range" min="1" max="10" value="8" id="wE" oninput="$('#wEv').textContent=this.value" style="width:100%"><b id="wEv">8</b>/10</label>
+    ${rpeField('wE')}${o.timed ? '' : `<label class="f">Durée réelle (min)<input class="in" type="number" inputmode="numeric" id="wD" value="${wodDurOf(w, lv) || w.cap || ''}"></label>`}
     <label class="f">Note (charges, adaptations…)<input class="in" id="wNo" maxlength="120"></label>
-    <button class="btn pri w" style="margin-top:10px" onclick="wodSave('${id}','${lv}',${sec},${o.capHit ? 1 : 0})">Enregistrer</button>`);
+    <button class="btn pri w" style="margin-top:10px" onclick="wodSave('${id}','${lv}',${o.timed ? Math.max(1, sec) : 0},${o.capHit ? 1 : 0})">Enregistrer</button>`);
 }
 // durée enregistrée = temps réellement passé (chrono), sinon le temps noté, sinon la durée prévue du WOD (score saisi à la main)
-function wodDur(w, r, sec) { const t = sec || (w.type === 'time' && r.sec) || (wodDurOf(w, r.lv) || w.cap || 15) * 60; return Math.max(1, Math.round(t / 60)); }
+// v19.2 : jamais la durée prévue en cachette — chrono réel, sinon temps noté, sinon durée saisie (pré-remplie et visible)
+function wodDur(w, r, sec) { const m = +(($('#wD') || {}).value || 0), t = sec || (w.type === 'time' && r.sec) || m * 60 || (wodDurOf(w, r.lv) || w.cap || 15) * 60; return Math.max(1, Math.round(t / 60)); }
 function wodSave(id, lv, sec, cap) {
   const w = WODS.find(x => x.id === id), g = s => +(($('#' + s) || {}).value || 0), r = { date: today(), lv };
   if (w.type === 'time') { if (cap) { r.cap = 1; r.v = g('wV'); r.sec = w.cap * 60; } else { r.sec = g('wM') * 60 + g('wS'); if (!r.sec) return toast('Indique ton temps'); } }
@@ -13293,7 +13329,7 @@ function wodSave(id, lv, sec, cap) {
   else { r.v = g('wV'); if (!r.v) return toast('Indique ton score'); }
   const prev = wodBest(id); S.wods = S.wods || {}; (S.wods[id] = S.wods[id] || []).push(r);
   const pr = !prev || wodBest(id) === r; const note = ($('#wNo') || {}).value || '';
-  closeSheet(); addSession({ id: uid(), date: today(), sport: 'hiit', nom: `WOD ${w.n} · ${lv === 'rx' ? 'Rx' : lv === 'sc' ? 'allégé' : 'débutant'}`, dur: wodDur(w, r, sec), ...(sec ? { sec } : w.type === 'time' && r.sec ? { sec: r.sec } : {}), rpe: g('wE') || 8, notes: `${wodRes(w, r)}${note ? ' · ' + note : ''}`, wod: id });
+  closeSheet(); addSession({ id: uid(), date: today(), sport: 'hiit', nom: `WOD ${w.n} · ${lv === 'rx' ? 'Rx' : lv === 'sc' ? 'allégé' : 'débutant'}`, dur: wodDur(w, r, sec), ...(sec ? { sec } : w.type === 'time' && r.sec ? { sec: r.sec } : {}), rpe: rpeGet('wE'), notes: `${wodRes(w, r)}${note ? ' · ' + note : ''}`, wod: id });
   if (pr && prev) setTimeout(() => toast(`🏅 Nouveau record sur ${w.n} !`, 4000), 800);
   const dF = (S.wodDefis || {})[id]; if (dF) { const won = w.type === 'time' ? (!r.cap && (dF.r.cap || r.sec < dF.r.sec)) : (r.v || 0) > (dF.r.v || 0); setTimeout(() => toast(won ? `🏆 Tu as battu ${dF.f} sur ${w.n} !` : `${dF.f} garde l’avantage… la revanche ?`, 4500), 1600); }
 }
@@ -13341,8 +13377,9 @@ function wodLines(w, lv) {
 const wodDurOf = (w, lv) => (w.dl && w.dl[lv]) || w.dur, wodRoundsOf = (w, lv) => (w.rl && w.rl[lv]) || w.rounds || 32;
 // ---------- WOD du jour compatible avec le profil ----------
 function wodOfDay() {
-  const d = Math.floor(Date.now() / 864e5), L = WODS.filter(w => !wodRisk(w, 'deb') && !wodRisk(w, 'sc') && wodMatOk(w));
-  const pool = L.length ? L : WODS; return pool[d % pool.length];
+  // v19.2 : sûr pour ta santé et ton matériel d’abord, puis à ton niveau (débutant : difficulté 1) si possible
+  const d = Math.floor(Date.now() / 864e5), lv = userLvl(), safe = WODS.filter(w => !wodRisk(w, 'deb') && !wodRisk(w, 'sc') && wodMatOk(w)), L = safe.filter(w => (w.niv || 1) <= Math.max(1, lv));
+  const pool = L.length ? L : safe.length ? safe : WODS; return pool[d % pool.length];
 }
 // ---------- Badges des héros (bogatyrs) ----------
 function heroGap() { const D = [...new Set(S.sessions.map(s => s.date))].sort(); for (let i = 1; i < D.length; i++) if ((parseD(D[i]) - parseD(D[i - 1])) / 864e5 >= 30) return 1; return 0; }

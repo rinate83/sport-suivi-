@@ -381,6 +381,9 @@ function lightApply() {
 function lookSet(k) { S.look = k; S.light = k !== 'sombre'; save(); lightApply(); haptic(10); render(); toast(k === 'verre' ? '🫧 Style verre' : k === 'clair' ? '☀️ Mode clair' : '🌙 Mode sombre'); }
 function lightSet(v) { lookSet(v ? 'clair' : 'sombre'); }
 // ---------- Effort de fin de séance : 10 boutons au lieu du curseur ----------
+// v19.2 : effort jamais pré-rempli — tant que rien n'est touché, il n'est pas enregistré (la charge utilise alors la valeur neutre de rpeOf)
+function rpeField(id, label = 'Effort ressenti') { return `<label class="f">${label} : <b id="${id}v">à noter</b><input type="range" min="1" max="10" value="5" id="${id}" class="rpe-range unset" oninput="this.dataset.set=1;this.classList.remove('unset');$('#${id}v').textContent=this.value+'/10'"></label>${rpeBtns(id, 0)}<div class="mu tiny">Facultatif : laisse vide si tu ne sais pas.</div>`; }
+function rpeGet(id) { const r = $('#' + id); return r && r.dataset.set ? +r.value : undefined; }
 function rpeBtns(id, v = 7) {
   return `<div class="rpe-row" role="group" aria-label="Effort de 1 à 10">${Array.from({ length: 10 }, (_, i) => `<button type="button" class="rpe-b ${i + 1 === v ? 'on' : ''}" onclick="const r=$('#${id}');r.value=${i + 1};r.dispatchEvent(new Event('input'));[...this.parentNode.children].forEach(b=>b.classList.remove('on'));this.classList.add('on')">${i + 1}</button>`).join('')}</div><div class="row mu tiny" style="justify-content:space-between;margin-top:4px"><span>très facile</span><span>maximum</span></div>`;
 }

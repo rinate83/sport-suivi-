@@ -101,12 +101,13 @@ function wodLog(id, lv, o = {}) {
     : w.type === 'emom' && o.timed ? wodEmomRes(w, o)
     : `<label class="f">${w.type === 'emom' ? 'Minutes réussies' : 'Total (' + (w.score || 'répétitions') + ')'}<input class="in" type="number" inputmode="numeric" id="wV" value="${o.reps || ''}"></label>${o.reps ? '<p class="mu tiny">Compté pendant le chrono, corrige si besoin.</p>' : ''}`;
   sheet(`<h2>📝 ${w.n} · ${WLV[lv]}</h2>${inp}
-    <label class="f">Effort ressenti<input type="range" min="1" max="10" value="8" id="wE" oninput="$('#wEv').textContent=this.value" style="width:100%"><b id="wEv">8</b>/10</label>
+    ${rpeField('wE')}${o.timed ? '' : `<label class="f">Durée réelle (min)<input class="in" type="number" inputmode="numeric" id="wD" value="${wodDurOf(w, lv) || w.cap || ''}"></label>`}
     <label class="f">Note (charges, adaptations…)<input class="in" id="wNo" maxlength="120"></label>
-    <button class="btn pri w" style="margin-top:10px" onclick="wodSave('${id}','${lv}',${sec},${o.capHit ? 1 : 0})">Enregistrer</button>`);
+    <button class="btn pri w" style="margin-top:10px" onclick="wodSave('${id}','${lv}',${o.timed ? Math.max(1, sec) : 0},${o.capHit ? 1 : 0})">Enregistrer</button>`);
 }
 // durée enregistrée = temps réellement passé (chrono), sinon le temps noté, sinon la durée prévue du WOD (score saisi à la main)
-function wodDur(w, r, sec) { const t = sec || (w.type === 'time' && r.sec) || (wodDurOf(w, r.lv) || w.cap || 15) * 60; return Math.max(1, Math.round(t / 60)); }
+// v19.2 : jamais la durée prévue en cachette — chrono réel, sinon temps noté, sinon durée saisie (pré-remplie et visible)
+function wodDur(w, r, sec) { const m = +(($('#wD') || {}).value || 0), t = sec || (w.type === 'time' && r.sec) || m * 60 || (wodDurOf(w, r.lv) || w.cap || 15) * 60; return Math.max(1, Math.round(t / 60)); }
 function wodSave(id, lv, sec, cap) {
   const w = WODS.find(x => x.id === id), g = s => +(($('#' + s) || {}).value || 0), r = { date: today(), lv };
   if (w.type === 'time') { if (cap) { r.cap = 1; r.v = g('wV'); r.sec = w.cap * 60; } else { r.sec = g('wM') * 60 + g('wS'); if (!r.sec) return toast('Indique ton temps'); } }
@@ -114,7 +115,7 @@ function wodSave(id, lv, sec, cap) {
   else { r.v = g('wV'); if (!r.v) return toast('Indique ton score'); }
   const prev = wodBest(id); S.wods = S.wods || {}; (S.wods[id] = S.wods[id] || []).push(r);
   const pr = !prev || wodBest(id) === r; const note = ($('#wNo') || {}).value || '';
-  closeSheet(); addSession({ id: uid(), date: today(), sport: 'hiit', nom: `WOD ${w.n} · ${lv === 'rx' ? 'Rx' : lv === 'sc' ? 'allégé' : 'débutant'}`, dur: wodDur(w, r, sec), ...(sec ? { sec } : w.type === 'time' && r.sec ? { sec: r.sec } : {}), rpe: g('wE') || 8, notes: `${wodRes(w, r)}${note ? ' · ' + note : ''}`, wod: id });
+  closeSheet(); addSession({ id: uid(), date: today(), sport: 'hiit', nom: `WOD ${w.n} · ${lv === 'rx' ? 'Rx' : lv === 'sc' ? 'allégé' : 'débutant'}`, dur: wodDur(w, r, sec), ...(sec ? { sec } : w.type === 'time' && r.sec ? { sec: r.sec } : {}), rpe: rpeGet('wE'), notes: `${wodRes(w, r)}${note ? ' · ' + note : ''}`, wod: id });
   if (pr && prev) setTimeout(() => toast(`🏅 Nouveau record sur ${w.n} !`, 4000), 800);
   const dF = (S.wodDefis || {})[id]; if (dF) { const won = w.type === 'time' ? (!r.cap && (dF.r.cap || r.sec < dF.r.sec)) : (r.v || 0) > (dF.r.v || 0); setTimeout(() => toast(won ? `🏆 Tu as battu ${dF.f} sur ${w.n} !` : `${dF.f} garde l’avantage… la revanche ?`, 4500), 1600); }
 }
@@ -162,8 +163,9 @@ function wodLines(w, lv) {
 const wodDurOf = (w, lv) => (w.dl && w.dl[lv]) || w.dur, wodRoundsOf = (w, lv) => (w.rl && w.rl[lv]) || w.rounds || 32;
 // ---------- WOD du jour compatible avec le profil ----------
 function wodOfDay() {
-  const d = Math.floor(Date.now() / 864e5), L = WODS.filter(w => !wodRisk(w, 'deb') && !wodRisk(w, 'sc') && wodMatOk(w));
-  const pool = L.length ? L : WODS; return pool[d % pool.length];
+  // v19.2 : sûr pour ta santé et ton matériel d’abord, puis à ton niveau (débutant : difficulté 1) si possible
+  const d = Math.floor(Date.now() / 864e5), lv = userLvl(), safe = WODS.filter(w => !wodRisk(w, 'deb') && !wodRisk(w, 'sc') && wodMatOk(w)), L = safe.filter(w => (w.niv || 1) <= Math.max(1, lv));
+  const pool = L.length ? L : safe.length ? safe : WODS; return pool[d % pool.length];
 }
 // ---------- Badges des héros (bogatyrs) ----------
 function heroGap() { const D = [...new Set(S.sessions.map(s => s.date))].sort(); for (let i = 1; i < D.length; i++) if ((parseD(D[i]) - parseD(D[i - 1])) / 864e5 >= 30) return 1; return 0; }

@@ -30,10 +30,10 @@ function firstStepsCard() {
 // ---------- page de présentation ----------
 function landingShow(fromProfile) {
   let el = $('#land'); if (!el) { el = document.createElement('div'); el.id = 'land'; document.body.appendChild(el); }
-  const nEx = LIB.length, nProg = PROGRAMS.filter(p => !p.reh).length, nReh = PROGRAMS.filter(p => p.reh).length;
-  const F = [['🩺', 'Adapté à ta santé', 'Antécédents datés, opérations, douleurs : les exercices à risque sont retirés et remplacés automatiquement.'],
+  const nEx = LIB.length, nProg = progCount().gen, nReh = PROGRAMS.filter(p => p.reh).length;
+  const F = [['🩺', 'Adapté à ta santé', 'Antécédents datés, opérations, douleurs : les exercices déconseillés sont remplacés, et des soins ajoutés. Ne remplace pas l’avis d’un kiné.'],
     ['🧪', 'Un vrai test de départ', 'Force, gainage, souplesse, cardio : ton niveau réel, refait toutes les 6 semaines.'],
-    ['📋', `${nProg} programmes`, 'Du tout premier pas à l’élite : musculation, maison, course, vélo, natation, mobilité.'],
+    ['📋', `${nProg} programmes + ${progCount().sp} sports`, 'Du tout premier pas à l’élite : musculation, maison, course, vélo, natation, mobilité.'],
     ['🩹', `${nReh} programmes de rééducation`, 'Genou, épaule, dos, cheville, césarienne… par phases, avec l’accord de ton kiné.'],
     ['📚', `${nExFmt(nEx)} exercices animés`, 'Position de départ et d’arrivée en boucle, consignes, erreurs à éviter.'],
     ['🏆', 'Entre amis', 'Groupes et classements qui récompensent la régularité, pas l’excès.'],

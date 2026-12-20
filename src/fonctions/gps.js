@@ -222,7 +222,7 @@ async function gpsStop() {
     if (!G) return; gpsPause(); gpsEnd(); const sp = G.sp === 'marche' ? 'marche' : G.sp;
     sheet(`<h2>⏱ ${G.noGps ? 'Sortie au chrono' : 'Sortie sans tracé'}</h2><p class="mu small">Temps : <b>${fmtClock(t)}</b>. ${G.noGps ? 'Pas de GPS : ni parcours ni distance mesurés.' : 'Le GPS n’a pas capté de parcours.'} Tu peux enregistrer la durée (et la distance si tu la connais), ou ne rien garder.</p>
       <label class="f">Distance connue (km, facultatif)<input class="in" id="gDk" inputmode="decimal" placeholder="ex. 5"></label>
-      <label class="f">Effort ressenti : <b id="gRv">6</b>/10<input type="range" min="1" max="10" value="6" id="gR" oninput="$('#gRv').textContent=this.value" style="width:100%"></label>
+      ${rpeField('gR')}
       <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="gpsClear();closeSheet();toast('Rien n’a été enregistré')">Ne rien enregistrer</button><button class="btn pri" onclick="gpsSaveTime('${sp}',${Math.round(t)})">Enregistrer la durée</button></div>`);
     return;
   }
@@ -230,12 +230,12 @@ async function gpsStop() {
   gpsPause(); const sp = G.sp === 'marche' ? 'marche' : G.sp, lost = Math.round(Math.max(G.gap || 0, G.hid || 0)), bad = lost >= Math.max(90, t * .08);
   sheet(`<h2>🏁 Bravo !</h2>${bad ? `<div class="tip" style="border-color:rgba(245,158,11,.6);margin-bottom:8px">⚠️ <b>Le GPS a été coupé pendant ${Math.round(lost / 60)} min</b> (écran verrouillé ou appli en arrière-plan). Sur iPhone, une appli web ne peut pas suivre ta position écran éteint : la distance et l’allure sont <b>sous-estimées</b>.<label class="f" style="margin-top:8px">Distance réelle (km, celle de ta montre ou de Strava)<input class="in" id="gDx" inputmode="decimal" placeholder="ex. 9,79"></label></div>` : ''}<div class="grid3" style="margin:10px 0"><div class="kpi"><div class="l">Distance</div><div class="v">${fr(G.dist / 1000, 2)}<small> km</small></div></div><div class="kpi"><div class="l">Temps</div><div class="v">${fmtClock(t)}</div></div><div class="kpi"><div class="l">${['velo', 'ski'].includes(G.sp) ? 'Vitesse moy.' : 'Allure'}</div><div class="v">${['velo', 'ski'].includes(G.sp) ? kmh(G.dist / Math.max(1, t)) + '<small> km/h</small>' : fmtPace(t, G.dist)}</div></div></div>
     <label class="f">Nom<input class="in" id="gN" value="${G.iv ? esc(G.iv.n) : GSP[G.sp].n + ' ' + (new Date().getHours() < 12 ? 'du matin' : new Date().getHours() < 18 ? 'de l’après-midi' : 'du soir')}"></label>
-    <label class="f">Effort ressenti (1 = très facile, 10 = maximal)<input type="range" min="1" max="10" value="6" id="gR" oninput="$('#gRv').textContent=this.value" style="width:100%"><b id="gRv">6</b>/10</label>
+    ${rpeField('gR')}
     <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="ask('Supprimer cette sortie ?').then(o=>{if(o){gpsClear();closeSheet()}})">Supprimer</button><button class="btn pri" onclick="gpsSave('${sp}')">Enregistrer</button></div>`);
 }
 function gpsSaveTime(sp, sec) {
   const km = parseFloat(String(($('#gDk') || {}).value || '').replace(',', '.'));
-  const s = { id: uid(), date: today(), sport: sp, nom: (GSP[G && G.sp] || GSP.course).n + ' (chrono)', dur: Math.max(1, Math.round(sec / 60)), sec, rpe: +(($('#gR') || {}).value || 6), notes: 'Sans GPS', ...(km > 0 && km < 500 ? { dist: +km.toFixed(2) } : {}) };
+  const s = { id: uid(), date: today(), sport: sp, nom: (GSP[G && G.sp] || GSP.course).n + ' (chrono)', dur: Math.max(1, Math.round(sec / 60)), sec, rpe: rpeGet('gR'), notes: 'Sans GPS', ...(km > 0 && km < 500 ? { dist: +km.toFixed(2) } : {}) };
   S.sessions.push(s); if (typeof actShare === 'function') setTimeout(() => actShare(s, true), 500); gpsClear(); save(); closeSheet(); render(); toast(`✅ ${fmtClock(sec)} enregistré${s.dist ? ' · ' + fr(s.dist, 2) + ' km' : ' (sans distance)'}`, 3200);
 }
 function gpsEnd() { try { G.map && G.map.remove(); } catch (e) {} G.map = null; if (G.wid != null) navigator.geolocation.clearWatch(G.wid); clearInterval(G.tick); clearInterval(G.warmT); const el = $('#gps'); if (el) el.remove(); document.body.style.overflow = ''; if (!S.awakeAll) awakeOff(); }
@@ -243,7 +243,7 @@ function gpsClear() { try { localStorage.removeItem(GPS_KEY); } catch (e) {} G =
 async function gpsSave(sp) {
   if (typeof gpsSmoothApply === 'function') gpsSmoothApply();
   const P = trkSimplify(G.pts), st = trkStats(P), id = uid(), t = gpsElapsed(), vmax = G.vmax, dem = G.dem, dmin = G.dminus;
-  const s = { id, date: today(), sport: sp, nom: ($('#gN').value || GSP[G.sp].n).slice(0, 60), dur: Math.max(1, Math.round(t / 60)), dist: +(G.dist / 1000).toFixed(2), rpe: +$('#gR').value, notes: typeof ivNotes === 'function' ? ivNotes(G.iv) : '', ...(G.iv && G.iv.res.length ? { iv: G.iv.res } : {}), trk: P.length,
+  const s = { id, date: today(), sport: sp, nom: ($('#gN').value || GSP[G.sp].n).slice(0, 60), dur: Math.max(1, Math.round(t / 60)), dist: +(G.dist / 1000).toFixed(2), rpe: rpeGet('gR'), notes: typeof ivNotes === 'function' ? ivNotes(G.iv) : '', ...(G.iv && G.iv.res.length ? { iv: G.iv.res } : {}), trk: P.length,
     ext: { src: 'gps', start: new Date(Date.now() - t * 1000).toISOString().slice(0, 16) }, splits: st.splits.filter(x => !x.part).map(x => x.sec) };
   if (SPORTS[sp] && SPORTS[sp].deniv) s.deniv = st.dplus; s.sec = Math.round(t);
   const fx = parseFloat(String(($('#gDx') || {}).value || '').replace(',', '.')); if (fx > s.dist && fx < 500) { s.distGps = s.dist; s.dist = +fx.toFixed(2); s.splits = []; s.notes = (s.notes ? s.notes + ' · ' : '') + 'Distance corrigée (GPS coupé)'; }

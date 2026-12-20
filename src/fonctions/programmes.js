@@ -7,6 +7,8 @@ function updTap() {
   const now = Date.now(); if (now - UPD_T.t > 2500) UPD_T.n = 0; UPD_T.t = now; UPD_T.n++;
   if (UPD_T.n === 1) checkUpdate(1); else if (UPD_T.n >= 6) { UPD_T.n = 0; closeSheet(); statsAdmin(); }
 }
+// v19.2 : nombres annoncés = nombres réels (programmes généraux, préparations par sport, rééducation)
+function progCount() { const P = PROGRAMS.filter(p => !p.reh && !p._tendon && p.id !== 'custom'); return { gen: P.filter(p => !p.spec && !/^(sp_|tendons)/.test(p.id)).length, sp: P.filter(p => p.spec || /^sp_/.test(p.id)).length, reh: PROGRAMS.filter(p => p.reh).length }; }
 function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="updTap()">🔄 Vérifier la mise à jour</button><p onclick="changelogSheet()">Bogatyr v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
 // mise à jour sans geste de rechargement (appli installée sur l’écran d’accueil)
 async function checkUpdate(manual) {
@@ -334,7 +336,7 @@ function sessTUT(s) { return (s.items || []).reduce((a, it) => a + (it.sets || [
 function isoItem(z, pr, deb) { const sec = Math.round(lerp(30, 45, pr) / 5) * 5, mv = TISO[z]; return { mv, sets: Math.round(lerp(deb ? 3 : 4, 5, pr)), sec: mv === 'isomtp' ? 5 : mv === 'copenhague' || mv === 'isorotext' || mv === 'ponthold' ? Math.min(sec, 30) : sec, rest: mv === 'isomtp' ? 120 : 90, iso: 1, note: 'Isométrie lourde : effort fort (7-8/10), douleur ≤ 3/10' }; }
 function tendonize() {
   for (const p of PROGRAMS) {
-    if (p._tendon || p.spec || /^(reh_|v_|tri_|bikeplan|triplan|tendons|sp_)/.test(p.id)) continue;
+    if (p._tendon || p.spec || p.debut || /^(reh_|v_|tri_|bikeplan|triplan|tendons|sp_)/.test(p.id)) continue; // v19.2 : pas d’isométrie lourde dans les programmes « premiers pas »
     const sp = p.id.startsWith('sp_') ? p.id.slice(3) : null; if (!sp && !STRENGTH_P.includes(p.id)) continue;
     const zones = sp ? SPORT_TENDONS[sp] || ['genou', 'achille'] : ['genou', 'achille', 'epaule'], deb = (p.niv || 1) <= 1;
     const weeks = p.weeks || (p.seances ? [p.seances] : []), N = weeks.length;
@@ -636,6 +638,26 @@ function progAdapt(s, p) {
   }
   return s;
 }
+// v19.2 : garde-fous niveau et matériel, appliqués à chaque séance de programme
+// - exercice sans le matériel nécessaire → variante faisable (ex. mollet lesté → mollet isométrique au poids du corps), sinon retiré
+// - débutant : isométrie « lourde » ramenée à modérée (3 × 30 s max, effort 5-6/10), burpees et sauts remplacés par une version simple
+// remplacements fixes et sensés (une isométrie reste une isométrie, un saut devient un mouvement sans impact)
+const LG_ALT = { molletisoL: 'molletiso', squatesp: 'chaise', isomtp: 'ponthold', isowrist: 'tenue', isorotext: 'isoepaule' };
+const LG_BEG = { burpee: ['squatchaise', 'mc', 'jj', 'shadow', 'fentes', 'pont', 'superman'], squatjump: ['squatchaise', 'chaise'], commando: ['gainage', 'mc'], pogo: ['mollets', 'jj'] };
+function levelGuard(s) {
+  if (!s || !Array.isArray(s.items) || s.items.some(it => Array.isArray(it.sets))) return s;
+  const lvl = userLvl(), notes = [], used = new Set(s.items.map(it => it.mv));
+  const pick = (it, m, why, f) => { const a = altsFor(it.mv, 60).find(x => x && !used.has(x.id) && matOk(x) && x.s === m.s && !mvRisk(x.id) && (!f || f(x))); if (a) { used.add(a.id); notes.push(`${m.n} → ${a.n} (${why})`); } return a; };
+  s.items = s.items.map(it => {
+    let m = mvById(it.mv); if (!m) return it;
+    if (!matOk(m)) { const fx = LG_ALT[it.mv] && mvById(LG_ALT[it.mv]), a = fx && matOk(fx) && !used.has(fx.id) ? fx : it.sec ? null : pick(it, m, 'matériel'); if (!a) { notes.push(`${m.n} retiré (matériel)`); return null; } if (a === fx) { used.add(a.id); notes.push(`${m.n} → ${a.n} (matériel)`); } it = { ...it, mv: a.id, n: undefined }; m = a; }
+    if (lvl <= 1 && it.iso) { it = { ...it, sets: Math.min(+it.sets || 3, 3), sec: Math.min(+it.sec || 30, 30), iso: 0, note: 'Isométrie modérée (tu débutes) : effort 5-6/10, aucune douleur' }; }
+    if (lvl <= 1 && LG_BEG[it.mv]) { const names = new Set(s.items.map(x => (mvById(x.mv) || {}).n)), a = LG_BEG[it.mv].map(mvById).find(x => x && !used.has(x.id) && !names.has(x.n) && matOk(x)); if (a) { used.add(a.id); notes.push(`${m.n} → ${a.n} (version débutant)`); it = { ...it, mv: a.id, n: undefined }; } }
+    return it;
+  }).filter(Boolean);
+  if (notes.length) s.healthSwap = [...(s.healthSwap || []), ...notes];
+  return s;
+}
 // carte « planifie ta semaine » : le week-end pour la semaine suivante, le lundi pour la semaine en cours
 function planPrompt() {
   const d = new Date().getDay(), off = d === 6 || d === 0 ? 1 : d === 1 ? 0 : null; if (off == null) return '';
@@ -647,7 +669,7 @@ function nextProgSession() {
   if (!S.prog) return null; const p = PROGRAMS.find(x => x.id === S.prog.id); if (!p) return null;
   const all = progSessions(p).map((s, i) => ({ ...s, key: s.key || String(i) })), s = all.find(x => !S.prog.done.includes(x.key));
   H_SKIP = !!p.reh; const ps = s ? applyDiff(personalize(JSON.parse(JSON.stringify(s))), diffOf(p.id)) : null; H_SKIP = false; // rééducation : exercices choisis pour la zone, validés par le kiné
-  return s ? { p, s: p.reh ? ps : progAdapt(healthFilter(ps), p), done: S.prog.done.length, total: all.length } : null;
+  return s ? { p, s: p.reh ? ps : levelGuard(progAdapt(healthFilter(ps), p)), done: S.prog.done.length, total: all.length } : null;
 }
 
 // ===================== v18.1 : où j'en suis dans mon programme, et quand faire la prochaine séance =====================

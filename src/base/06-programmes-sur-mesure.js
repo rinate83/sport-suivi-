@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '19.1', APP_DATE = '2026-12-20';
+const APP_VERSION = '19.2', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['19.2', '20/12/2026', 'Suite à un audit : listes de choix sans rectangle noir sur iPhone ; durée et effort jamais inventés (WOD, saisie, GPS) ; textes honnêtes (plus de « sans risque », nombre réel de programmes, premium offert pendant la bêta) ; garde-fous débutant et matériel (pas d’isométrie lourde au début, mollet lesté → poids du corps, burpees et sauts remplacés, WOD du jour à ton niveau, « Reprise après bébé » seulement si une naissance est indiquée) ; logo lisible ; messages en bas pendant la séance ; création du profil reprise là où tu t’étais arrêté, récapitulatif exact.'],
   ['19.1', '20/12/2026', 'Blessures : les programmes de rééducation ne sont plus vidés par le filtre de douleur ; une douleur 4-6/10 garde la zone en mouvement avec des soins doux ; soins des tendinites dosés (isométrie 4 × 45 s, charge lente 3 × 15) ; tendinite déclarée sans précision = soins quand même ; remplacements toujours du même type d’exercice.'],
   ['19.0.3', '20/12/2026', 'Tableau de bord : si la clé est refusée, l’appli dit pourquoi (clé absente du serveur, serveur pas à jour, ou différence de longueur/empreinte) — serveur 3.8.'],
   ['19.0.2', '20/12/2026', 'Plus de zoom quand tu appuies plusieurs fois vite. Les 6 appuis sur « Vérifier la mise à jour » comptent tous (le bouton ne se bloque plus pendant la vérification).'],

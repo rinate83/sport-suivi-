@@ -2,7 +2,7 @@
 // 1. programme qui se réécrit chaque semaine · 2. projections et stagnations · 3. objectifs datés et concours
 // 4. saison sportive (matchs) · 5. retour de blessure par étapes (contrôle de passage + rapport PDF)
 // Tout est calculé sur le téléphone.
-const PREM_TAG = '<span class="prem">⭐ Premium</span>';
+const PREM_TAG = '<span class="prem" title="Fonction premium, offerte pendant la bêta">⭐ Premium · offert (bêta)</span>';
 const ymdAdd = (d, n) => ymd(new Date(Date.parse(d + 'T12:00:00') + n * 864e5));
 
 // ---------- 1. PROGRAMME QUI SE RÉÉCRIT CHAQUE SEMAINE ----------

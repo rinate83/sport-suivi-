@@ -24,6 +24,7 @@ const STRENGTH_P = ['fb', 'hb', 'force', 'remise', 'perte', 'maison', 'ppl6', 'p
 const TEMPO_MV = new Set(['squat', 'presse', 'presse1', 'bulgare', 'bulgareh', 'dc', 'dm', 'rowb', 'rowh', 'tractions', 'pompe', 'dips', 'hipthrust', 'sdtr', 'squatchaise', 'pompemur', 'rowinv', 'mollets', 'legext', 'legcurl', 'meadows', 'sealrow', 'rowappui', 'tirhoriz', 'beltsquat', 'hipthrustm', 'hipthrust1', 'zpress', 'vikingpress']);
 const LOWER = /squat|presse|bulgare|fente|sdt|hipthrust|mollet|legext|legcurl|pont|nordic|step|goblet/;
 const UPPER = /^(dc|dm|row|tractions|pompe|dips|tir|meadows|seal|zpress|viking|hspu|pompearch)/;
-const isWarm = it => it.sec && (it.rest || 0) <= 30;
+// échauffement = 1 ou 2 séries courtes chronométrées (un circuit HIIT de 3-4 tours n’en est pas un)
+const isWarm = it => it.sec && (it.rest || 0) <= 30 && (typeof it.sets === 'number' ? it.sets : (it.sets || []).length || 1) <= 2;
 /* tempo selon la phase : fondations (contrôle) → développement → force (intention explosive) */
 const phaseTempo = (pr, heavy) => heavy ? '2-0-X-0' : pr < .34 ? '3-1-1-0' : pr < .67 ? '3-0-1-0' : '2-0-X-0';

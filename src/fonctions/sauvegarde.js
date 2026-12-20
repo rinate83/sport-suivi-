@@ -24,7 +24,7 @@ async function storageBoot() {
       S = migrate(Object.assign(blank(), o)); progReinstall(); saveNow(); render();
       toast(`🛟 Progression restaurée depuis la copie de secours (${(o.sessions || []).length} séances).`, 5000);
     } else svMirror();
-  } catch (e) {} finally { liveResumeCheck(); } // la séance en cours est toujours proposée à la reprise, même sans copie de secours
+  } catch (e) {} finally { setTimeout(liveResumeCheck, 900); } /* v19.2 : après l’affichage de l’accueil, pour que la fenêtre ne soit pas recouverte */ // la séance en cours est toujours proposée à la reprise, même sans copie de secours
 }
 // enregistre tout dès que l’appli passe en arrière-plan (appel, verrouillage, changement d’appli)
 function flushAll() { try { if (L) livePersist(); if (TS) testPersist(); localStorage.setItem(KEY, JSON.stringify(S)); svMirror(); } catch (e) {} }

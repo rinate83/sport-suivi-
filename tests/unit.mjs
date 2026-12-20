@@ -933,4 +933,23 @@ await t('v19.1 blessures : la rééducation n’est jamais vidée, la douleur ga
     S().pain = { coude: { lvl: 8, since: today() } }; nx = nextProgSession(); assert.ok(!nx.s.items.some(it => it.soin && /douleur/.test(it.soin)));
   } finally { __ctx.S = s0; }
 });
+await t('v19.2 audit : débutante sans matériel, durées et effort réels, nombres honnêtes', () => {
+  const s0 = JSON.parse(JSON.stringify(S()));
+  try {
+    Object.assign(S(), { sessions: [], tests: [], pain: {} }); Object.assign(S().profile, { sexe: 'f', mat: ['aucun'], start: 'debut', obj: 'forme', poids: 60 }); S().health = { done: true, items: [], conds: {} };
+    // aucun exercice sans le matériel, pas d'isométrie lourde, pas de burpees pour une débutante
+    for (const id of ['maison', 'perte', 'remise', 'premiers']) { S().prog = { id, start: today(), done: [] }; const nx = nextProgSession();
+      nx.s.items.forEach(it => { const m = mvById(it.mv); assert.ok(matOk(m), id + ' matériel : ' + m.n); assert.ok(!it.iso, id + ' iso lourde'); assert.ok(it.mv !== 'burpee' && it.mv !== 'molletisoL', id + ' : ' + m.n); }); }
+    // « Reprise après bébé » pas recommandée juste parce qu'on est une femme
+    assert.ok(!recommend().some(x => (x.p || x).id === 'postpartum'));
+    // WOD du jour à la difficulté 1 pour une débutante
+    assert.equal(wodOfDay().niv || 1, 1);
+    // durée d'un WOD chronométré : le temps réel, jamais la durée prévue
+    const w = WODS.find(x => x.dur >= 10); assert.equal(wodDur(w, { lv: 'deb' }, 8), 1);
+    // nombre de programmes annoncé = nombre réel
+    const c = progCount(); assert.ok(c.gen > 10 && c.sp > 10 && c.reh === 10); assert.ok(c.gen + c.sp < PROGRAMS.filter(p => !p.reh).length + 1);
+    // un circuit HIIT de 3 tours n'est pas un échauffement
+    assert.ok(!isWarm({ mv: 'burpee', sets: 3, sec: 30, rest: 30 })); assert.ok(isWarm({ mv: 'jj', sets: 1, sec: 60, rest: 30 }));
+  } finally { __ctx.S = s0; }
+});
 console.log(`\n${ok} tests réussis`);

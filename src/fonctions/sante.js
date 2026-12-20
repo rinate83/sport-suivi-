@@ -76,7 +76,7 @@ function healthSection() {
 }
 function healthHomeCard() {
   if (S.health && S.health.done) return '';
-  return `<div class="card row" style="gap:12px;border-color:rgba(56,189,248,.5);cursor:pointer" onclick="onboardStart(${S.sessions.length ? "'sante'" : ''})"><span style="font-size:28px">🩺</span><div style="flex:1"><b>${S.sessions.length ? 'Complète ton profil santé' : 'Crée ton profil'}</b><div class="mu small">Antécédents, blessures, opérations : pour des exercices adaptés et sans risque.</div></div>${ic('right')}</div>`;
+  return `<div class="card row" style="gap:12px;border-color:rgba(56,189,248,.5);cursor:pointer" onclick="onboardStart(${S.sessions.length ? "'sante'" : ''})"><span style="font-size:28px">🩺</span><div style="flex:1"><b>${S.sessions.length ? 'Complète ton profil santé' : 'Crée ton profil'}</b><div class="mu small">Antécédents, blessures, opérations : pour des exercices adaptés à tes antécédents.</div></div>${ic('right')}</div>`;
 }
 function healthRehCard() {
   if (!S.health || !S.health.done) return ''; const ids = [...new Set((S.health.items || []).filter(h => hLevel(h) >= 2).map(rehFor).filter(Boolean))];

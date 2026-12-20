@@ -31,7 +31,7 @@ function hLevel(h) {
   if (h.status === 'gene') return m < strictUntil ? 3 : 2;
   return m < strictUntil ? 3 : m < prudUntil ? 2 : m < vigUntil || h.type === 'arthrose' ? 1 : 0;
 }
-function onboardStart(edit) { OB = { step: edit === 'sante' ? 3 : 0, edit: !!edit }; S.health = S.health || { items: [], conds: {} }; onboardRender(); }
+function onboardStart(edit) { const back = !edit && S.obStep > 0 && S.profile.prenom; OB = { step: edit === 'sante' ? 3 : back ? Math.min(S.obStep, 4) : 0, edit: !!edit }; if (back) setTimeout(() => toast('↩️ On reprend là où tu t’étais arrêté'), 400); S.health = S.health || { items: [], conds: {} }; onboardRender(); }
 function obShell(title, body, foot) {
   const N = 5; let el = $('#onb'); if (!el) { el = document.createElement('div'); el.id = 'onb'; el.className = 'live'; document.body.appendChild(el); }
   el.innerHTML = `<div class="lh"><div style="flex:1"><div class="test-step">Création de ton profil · ${OB.step + 1}/${N}</div><b>${title}</b></div>${OB.edit || S.health.done ? `<button class="btn sm ghost" onclick="onboardClose()">${ic('x')}</button>` : ''}</div>
@@ -39,10 +39,10 @@ function obShell(title, body, foot) {
     <div style="position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)"><div style="max-width:620px;margin:0 auto" class="grid2">${foot}</div></div>`;
 }
 function onboardClose() { const el = $('#onb'); if (el) el.remove(); OB = null; render(); }
-function onboardRender() { const r = onboardRender0(); try { obHDRestore(); } catch (e) {} return r; }
+function onboardRender() { if (OB && !OB.edit && OB.step > 0) { S.obStep = OB.step; save(); } const r = onboardRender0(); try { obHDRestore(); } catch (e) {} return r; } // v19.2 : étape retenue → reprise au bon endroit si l’appli est fermée
 function onboardRender0() {
   const P = S.profile, H = S.health, st = OB.step, back = st ? `<button class="btn" onclick="obSave();OB.step--;onboardRender()">Retour</button>` : '<span></span>', next = l => `<button class="btn pri" onclick="if(obSave()!==false){OB.step++;onboardRender()}">${l || 'Continuer'}</button>`;
-  if (st === 0) return obShell('Bienvenue sur Bogatyr 👋', `${OB.edit ? '' : installHintOnb()}<p class="mu">Quelques questions (2 minutes) pour un programme vraiment adapté à toi, sans risque de blessure. Tout reste sur ton téléphone : rien n’est envoyé sans ton accord.</p>
+  if (st === 0) return obShell('Bienvenue sur Bogatyr 👋', `${OB.edit ? '' : installHintOnb()}<p class="mu">Quelques questions (2 minutes) pour un programme adapté à ton niveau, ton matériel et tes antécédents. Tout reste sur ton téléphone : rien n’est envoyé sans ton accord.</p>
     <div class="grid2"><label class="f">Prénom<input class="in" id="oP" value="${esc(P.prenom || '')}"></label>${birthInput('oA')}</div>
     <div class="grid3"><label class="f">Sexe<select class="in" id="oS"><option value="" ${!P.sexe ? 'selected' : ''} disabled>Choisir…</option><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option><option value="n" ${P.sexe === 'n' ? 'selected' : ''}>Ne pas préciser</option></select></label><label class="f">Taille (cm)<input class="in" type="text" inputmode="numeric" id="oT" placeholder="ex. 175" value="${P.taille || ''}"></label><label class="f">Poids (kg)<input class="in" type="text" inputmode="decimal" id="oW" placeholder="ex. 72,5" value="${P.poids ? String(P.poids).replace('.', ',') : ''}"></label></div>${OB.edit ? '' : privCheckHtml()}`, `${back}${next()}`);
   if (st === 1) return obShell('Ton point de départ', `<label class="f">Aujourd’hui, tu es…</label>${Object.entries(STARTS).map(([k, [e, l]]) => `<button class="li ${P.start === k ? 'sel' : ''}" onclick="S.profile.start='${k}';onboardRender()"><span class="em">${e}</span><span class="t"><b>${l}</b></span>${P.start === k ? ic('check') : ''}</button>`).join('')}
@@ -66,7 +66,7 @@ function onboardRender0() {
   }
   // récapitulatif : ce que l’appli adapte
   const Z = healthZones(), C = H.conds || {}, prot = Object.entries(Z).filter(([, l]) => l), reh = (H.items || []).filter(h => hLevel(h) >= 2).map(rehFor).filter(Boolean), r0 = reh[0] && PROGRAMS.find(p => p.id === reh[0]);
-  return obShell('Ton profil est prêt ✅', `<div class="card"><b>${esc(P.prenom || 'Toi')}</b>, ${P.age || '?'} ans · ${STARTS[P.start] ? STARTS[P.start][1].toLowerCase() : ''} · objectif ${OBJ[P.obj].toLowerCase()} · ${+P.jours || '?'} séances/semaine</div>
+  return obShell('Ton profil est prêt ✅', `<div class="card"><b>${esc(P.prenom || 'Toi')}</b>${obAge() ? ', ' + obAge() + ' ans' : ''}${STARTS[P.start] ? ' · ' + STARTS[P.start][1].toLowerCase() : ''}${OBJ[P.obj] ? ' · objectif ' + OBJ[P.obj].toLowerCase() : ''}${+P.jours ? ' · ' + P.jours + ' séance' + (P.jours > 1 ? 's' : '') + '/semaine' : ''}<div class="mu small" style="margin-top:4px">🏋️ Matériel : ${esc((P.mat || ['aucun']).map(m => ({ aucun: 'rien (maison)', halteres: 'haltères', kb: 'kettlebell', barre: 'barre de traction', salle: 'salle de sport', piscine: 'piscine', velo: 'vélo' })[m] || m).join(', '))} · 🩺 ${(H.items || []).length ? (H.items || []).length + ' antécédent' + ((H.items || []).length > 1 ? 's' : '') : H.none ? 'rien à signaler' : 'aucun antécédent indiqué'}</div><button class="btn sm ghost" style="margin-top:6px" onclick="OB.step=1;onboardRender()">Corriger</button></div>
     <h3 class="sec">Ce que l’appli adapte pour toi</h3>
     ${prot.length ? prot.map(([z, l]) => `<div class="li" style="cursor:default"><span class="em">${['', '🟢', '🟠', '🔴'][l]}</span><span class="t"><b>${H_ZONES()[z]} : ${['', 'vigilance', 'prudence', 'zone protégée'][l]}</b><small>${['', 'Échauffement ciblé et attention aux sensations.', 'Pas d’impact (sauts, course), pas de charge maximale : variantes plus douces proposées automatiquement.', 'Les exercices qui la sollicitent sont retirés et remplacés. Le test évite cette zone.'][l]}</small></span></div>`).join('') : '<div class="mu small">Aucune zone à protéger : programmes complets.</div>'}
     ${Object.keys(C).filter(k => C[k]).length ? `<div class="tip" style="margin-top:10px;border-color:rgba(244,63,94,.45)">🩺 ${Object.keys(C).filter(k => C[k]).map(k => H_CONDS[k][1]).join(', ')} : ${medHigh() ? 'demande l’accord de ton médecin avant les efforts intenses. Pendant le test et les séances, arrête-toi à un effort « dur mais confortable » (7/10), sans bloquer la respiration ; le test d’effort cardio maximal est évité.' : 'penses-y avant chaque séance (échauffement plus long, collation ou inhalateur à portée de main).'}</div>` : ''}
@@ -93,7 +93,8 @@ function obAddH(auto) {
   S.health.items = S.health.items || []; S.health.items.push(h); OB.hd = null; save(); haptic(10);
   if (auto) toast(`🩺 Antécédent ajouté : ${h.inj ? INJ[h.inj].n : H_TYPES[h.type][1] + ' · ' + H_ZONES()[h.zone]}`); else onboardRender(); return true;
 }
-function obFinish() { const first = !OB.edit; if (!S.profile.since) S.profile.since = today(); S.health.done = today(); S.health.v = 1; save(); const el = $('#onb'); if (el) el.remove(); OB = null; mvZoneCacheReset(); render(); toast('✅ Profil enregistré : séances et test adaptés', 3000); if (first) setTimeout(installNudge, 1200); }
+function obAge() { const P = S.profile; return +P.age || (P.naissance ? Math.floor((Date.now() - Date.parse(P.naissance)) / 31557600000) : 0); }
+function obFinish() { const first = !OB.edit; delete S.obStep; if (!S.profile.since) S.profile.since = today(); S.health.done = today(); S.health.v = 1; save(); const el = $('#onb'); if (el) el.remove(); OB = null; mvZoneCacheReset(); render(); toast('✅ Profil enregistré : séances et test adaptés', 3000); if (first) setTimeout(installNudge, 1200); }
 // ---------- découpage des sections du profil (réutilisées dans Progrès) ----------
 function profilSegs() { const parts = profilRaw().split(/<!--§(\w+)-->/), o = { head: parts[0] }; for (let i = 1; i < parts.length; i += 2) o[parts[i]] = parts[i + 1]; return o; }
 function vProfil() {
