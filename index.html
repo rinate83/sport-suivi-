@@ -2737,9 +2737,10 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '19.3', APP_DATE = '2026-12-20';
+const APP_VERSION = '19.4', APP_DATE = '2026-12-20';
 const CHANGELOG = [
-  ['19.3', '20/12/2026', 'Blessures prises en compte PARTOUT : un seul garde-fou pour toutes les séances (programme, séance du jour, séances prêtes, express, mobilité) — sauts, course et fentes écartés si une jambe est blessée ou douloureuse, matériel vérifié, soins ajoutés ; course → vélo avec une jambe douloureuse ; WOD du jour et échauffement tiennent compte de la douleur du jour ; tes propres séances types ne sont pas modifiées mais les exercices déconseillés sont signalés. Douleur signalée pendant la séance : ce qui reste s’adapte tout de suite (remplacé ou arrêté, soins doux), et à 7/10 l’appli propose d’arrêter. Nouvelle zone « Tibia / mollet / Achille », type « Surmenage » et programme « Périostite tibiale » (8 semaines, reprise de la course marche/course). Bouton pause pendant la séance (chrono et repos arrêtés). Séance de moins de 2 min : confirmation avant de compter dans les totaux et badges. Libellés au féminin (Débutante, Confirmée…). Barre du bas jamais coupée.'],
+  ['19.4', '20/12/2026', 'Annonces vocales et bips joués par-dessus ta musique au lieu de la couper (iPhone). Remplacer un exercice : alternatives plus justes (même type d’exercice) et recherche dans toute la bibliothèque, ex. presse à cuisses → squat Smith machine.'],
+  ['{cur}', '20/12/2026', 'Blessures prises en compte PARTOUT : un seul garde-fou pour toutes les séances (programme, séance du jour, séances prêtes, express, mobilité) — sauts, course et fentes écartés si une jambe est blessée ou douloureuse, matériel vérifié, soins ajoutés ; course → vélo avec une jambe douloureuse ; WOD du jour et échauffement tiennent compte de la douleur du jour ; tes propres séances types ne sont pas modifiées mais les exercices déconseillés sont signalés. Douleur signalée pendant la séance : ce qui reste s’adapte tout de suite (remplacé ou arrêté, soins doux), et à 7/10 l’appli propose d’arrêter. Nouvelle zone « Tibia / mollet / Achille », type « Surmenage » et programme « Périostite tibiale » (8 semaines, reprise de la course marche/course). Bouton pause pendant la séance (chrono et repos arrêtés). Séance de moins de 2 min : confirmation avant de compter dans les totaux et badges. Libellés au féminin (Débutante, Confirmée…). Barre du bas jamais coupée.'],
   ['19.2.1', '20/12/2026', 'Séance interrompue toujours proposée en haut de l’accueil (« Reprendre »), même si la fenêtre de reprise a été recouverte. Création du profil : la reprise ne saute plus jamais l’étape santé, et le récapitulatif signale une santé non renseignée.'],
   ['19.2', '20/12/2026', 'Suite à un audit : listes de choix sans rectangle noir sur iPhone ; durée et effort jamais inventés (WOD, saisie, GPS) ; textes honnêtes (plus de « sans risque », nombre réel de programmes, premium offert pendant la bêta) ; garde-fous débutant et matériel (pas d’isométrie lourde au début, mollet lesté → poids du corps, burpees et sauts remplacés, WOD du jour à ton niveau, « Reprise après bébé » seulement si une naissance est indiquée) ; logo lisible ; messages en bas pendant la séance ; création du profil reprise là où tu t’étais arrêté, récapitulatif exact.'],
   ['19.1', '20/12/2026', 'Blessures : les programmes de rééducation ne sont plus vidés par le filtre de douleur ; une douleur 4-6/10 garde la zone en mouvement avec des soins doux ; soins des tendinites dosés (isométrie 4 × 45 s, charge lente 3 × 15) ; tendinite déclarée sans précision = soins quand même ; remplacements toujours du même type d’exercice.'],
@@ -6901,7 +6902,10 @@ function ffSetting() {
   return `<div class="row" style="justify-content:space-between;gap:10px;margin-top:10px"><div><b>🔴 Fin de chrono visible</b><div class="mu tiny">5 dernières secondes : bords rouges qui pulsent en fin d’effort, verts en fin de récup, gros compte à rebours.</div></div>
     <button class="chip ${S.ffx === false ? '' : 'on'}" onclick="S.ffx=S.ffx===false?true:false;save();render()">${S.ffx === false ? 'Non' : 'Oui'}</button></div>`;
 }
-function beep(f = 880, ms = 180) { try { const a = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)()), o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.25, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + ms / 1000); o.start(); o.stop(a.currentTime + ms / 1000); } catch (e) {} try { navigator.vibrate && navigator.vibrate(200); } catch (e) {} }
+// v19.4 : bips et voix joués PAR-DESSUS la musique d’une autre appli au lieu de la couper (session audio « ambient », iPhone iOS 16.4+)
+function audioMix() { try { if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient'; } catch (e) { /* navigateur sans cette fonction */ } }
+audioMix();
+function beep(f = 880, ms = 180) { audioMix(); try { const a = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)()), o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.25, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + ms / 1000); o.start(); o.stop(a.currentTime + ms / 1000); } catch (e) {} try { navigator.vibrate && navigator.vibrate(200); } catch (e) {} }
 function metOf(s) {
   const r = rpeOf(s), h = (+s.dur || 0) / 60, km = distKm(s), kmh = h ? km / h : 0, mph = kmh / 1.609;
   switch (s.sport) {
@@ -6919,8 +6923,8 @@ function metOf(s) {
 function setRest(it, j) { const z = (it.sets || [])[j] || {}; return it.rv && z.r != null ? +z.r || 0 : it.rest != null ? +it.rest || 0 : 60; }
 // ===================== MODE SALLE : VOIX ET GRAND AFFICHAGE =====================
 function say(t) {
-  if (!S.voice || !window.speechSynthesis) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = 1.05; const v = speechSynthesis.getVoices().find(x => /^fr/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {}
+  if (!S.voice || !window.speechSynthesis) return; audioMix();
+  try { if (speechSynthesis.speaking) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = 1.05; const v = speechSynthesis.getVoices().find(x => /^fr/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {}
 }
 function toggleVoice() { S.voice = !S.voice; save(); if (S.voice) say('Voix activée'); toast(S.voice ? '🔊 Annonces vocales activées' : '🔇 Annonces vocales coupées'); const b = $('#vBtn'); if (b) b.textContent = S.voice ? '🔊' : '🔇'; }
 function setRestAdj(i, j, d) { const it = L.items[i], z = it.sets[j]; z.r = clamp(setRest(it, j) + d, 0, 600); const e = $('#sr' + i + '_' + j); if (e) e.textContent = restTxt(z.r); livePersist(); }
@@ -11532,15 +11536,25 @@ function dayGo() { const D = window.__day; if (!D) return; closeSheet(); if (D.p
 // ---------- 2. remplacer un exercice ----------
 function altsFor(mv, n = 3) {
   const m = mvById(mv); if (!m) return []; const pk = m.pk || [], poly = isPoly(m), inSess = L ? L.items.map(x => x.mv) : [];
-  return LIB.filter(x => x.id !== mv && !x.dup && !inSess.includes(x.id) && (x.pk || []).some(k => pk.includes(k)) && matOk(x) && x.cat !== 'etir' && (['cardio', 'plio'].includes(x.cat) === ['cardio', 'plio'].includes(m.cat)))
-    .map(x => [(x.pk[0] === pk[0] ? 4 : 0) + (isPoly(x) === poly ? 3 : 0) + (ESSENTIELS.includes(x.id) ? 2 : 0) + (x.ext ? 0 : 2) - Math.abs((x.niv || 1) - (m.niv || 1)) + (lastPerf(x.id) ? 1 : 0), x])
+  // v19.4 : même sport et même type d’exercice (plus de gamme de course ou de battement de natation pour remplacer une presse), même famille de muscles en priorité
+  const same = x => x.s === m.s || (['muscu', 'hiit'].includes(x.s) && ['muscu', 'hiit'].includes(m.s) && x.cat === m.cat);
+  return LIB.filter(x => x.id !== mv && !x.dup && !x.reh && !inSess.includes(x.id) && same(x) && (!m.cat || !x.cat || x.cat === m.cat || (m.cat === 'force' && x.cat === 'machine')) && (x.pk || []).some(k => pk.includes(k)) && matOk(x) && x.cat !== 'etir' && (['cardio', 'plio'].includes(x.cat) === ['cardio', 'plio'].includes(m.cat)))
+    .map(x => [(x.pk[0] === pk[0] ? 4 : 0) + (x.g === m.g ? 3 : 0) + ((x.sk || []).some(k => (m.sk || []).includes(k)) ? 2 : 0) + (isPoly(x) === poly ? 3 : 0) + (ESSENTIELS.includes(x.id) ? 2 : 0) + (x.ext ? 0 : 2) - Math.abs((x.niv || 1) - (m.niv || 1)) + (lastPerf(x.id) ? 1 : 0), x])
     .sort((a, b) => b[0] - a[0]).slice(0, n).map(x => x[1]);
 }
 function swapSheet(i) {
-  const it = L.items[i], A = altsFor(it.mv, 8);
+  const it = L.items[i], A = altsFor(it.mv, 12);
   sheet(`<h2>⇄ Remplacer ${esc(mvName(it))}</h2><p class="mu small">Mêmes muscles, avec ton matériel. Machine prise ou douleur : choisis une alternative.</p>
     ${A.map((m, k) => `${k === 3 ? '<details><summary class="mu small" style="margin:8px 2px">Plus d’alternatives</summary>' : ''}<button class="li" onclick="swapDo(${i},'${m.id}')">${mvImg(m.id, 'thumb') || '<span class="em">🏋️</span>'}<span class="t"><b>${esc(m.n)}</b><small>${esc(m.mat)} · ${(m.pk || []).map(z => ZN[z]).join(', ')}</small></span>${lvl(m.niv)}</button>`).join('')}${A.length > 3 ? '</details>' : ''}
-    ${A.length ? '' : '<div class="empty">Aucune alternative avec ton matériel. Ajoute du matériel dans ton profil.</div>'}`);
+    ${A.length ? '' : '<div class="empty">Aucune alternative avec ton matériel. Ajoute du matériel dans ton profil.</div>'}
+    <div class="sec-t" style="margin-top:14px">Pas dans la liste ?</div><input class="in" type="search" placeholder="🔍 Cherche un exercice (ex. squat smith)" oninput="swapFind(${i}, this.value)" autocomplete="off"><div id="swapRes"></div>`);
+}
+// v19.4 : recherche dans toute la bibliothèque pour remplacer un exercice (ex. presse à cuisses → squat Smith machine)
+function swapFind(i, q) {
+  const n = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), W = n(q).split(/\s+/).filter(Boolean), el = $('#swapRes'); if (!el) return;
+  if (!W.length) { el.innerHTML = ''; return; }
+  const cur = L.items[i].mv, R = LIB.filter(x => !x.dup && x.id !== cur && W.every(w => n(x.n + ' ' + (x.al || '') + ' ' + x.mat).includes(w))).sort((a, b) => (matOk(b) - matOk(a)) || a.n.length - b.n.length).slice(0, 12);
+  el.innerHTML = R.length ? R.map(m => `<button class="li" onclick="swapDo(${i},'${m.id}')">${mvImg(m.id, 'thumb') || '<span class="em">🏋️</span>'}<span class="t"><b>${esc(m.n)}</b><small>${esc(m.mat)}${matOk(m) ? '' : ' · pas dans ton matériel'}</small></span></button>`).join('') : '<div class="mu small" style="padding:8px 2px">Aucun exercice trouvé.</div>';
 }
 function swapDo(i, id) { const old = L.items[i], it = newItem(id); it.sets = it.sets.slice(0, Math.max(1, old.sets.length)); while (it.sets.length < old.sets.length) it.sets.push({ ...it.sets.at(-1) }); if (old.ss) it.ss = true; L.items[i] = it; closeSheet(); renderLive();
   if (L.src && L.src.type === 'prog' && S.prog) toastAction('⇄ ' + mvName(it) + ' : le garder pour tout le programme ?', 'Oui, toujours', () => { const m = S.swaps = S.swaps || {}, k = S.prog.id; (m[k] = m[k] || {})[old.mv] = id; save(); toast('✓ Remplacé dans toutes les prochaines séances'); });

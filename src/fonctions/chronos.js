@@ -465,7 +465,10 @@ function ffSetting() {
   return `<div class="row" style="justify-content:space-between;gap:10px;margin-top:10px"><div><b>🔴 Fin de chrono visible</b><div class="mu tiny">5 dernières secondes : bords rouges qui pulsent en fin d’effort, verts en fin de récup, gros compte à rebours.</div></div>
     <button class="chip ${S.ffx === false ? '' : 'on'}" onclick="S.ffx=S.ffx===false?true:false;save();render()">${S.ffx === false ? 'Non' : 'Oui'}</button></div>`;
 }
-function beep(f = 880, ms = 180) { try { const a = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)()), o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.25, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + ms / 1000); o.start(); o.stop(a.currentTime + ms / 1000); } catch (e) {} try { navigator.vibrate && navigator.vibrate(200); } catch (e) {} }
+// v19.4 : bips et voix joués PAR-DESSUS la musique d’une autre appli au lieu de la couper (session audio « ambient », iPhone iOS 16.4+)
+function audioMix() { try { if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient'; } catch (e) { /* navigateur sans cette fonction */ } }
+audioMix();
+function beep(f = 880, ms = 180) { audioMix(); try { const a = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)()), o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.25, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + ms / 1000); o.start(); o.stop(a.currentTime + ms / 1000); } catch (e) {} try { navigator.vibrate && navigator.vibrate(200); } catch (e) {} }
 function metOf(s) {
   const r = rpeOf(s), h = (+s.dur || 0) / 60, km = distKm(s), kmh = h ? km / h : 0, mph = kmh / 1.609;
   switch (s.sport) {
@@ -483,8 +486,8 @@ function metOf(s) {
 function setRest(it, j) { const z = (it.sets || [])[j] || {}; return it.rv && z.r != null ? +z.r || 0 : it.rest != null ? +it.rest || 0 : 60; }
 // ===================== MODE SALLE : VOIX ET GRAND AFFICHAGE =====================
 function say(t) {
-  if (!S.voice || !window.speechSynthesis) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = 1.05; const v = speechSynthesis.getVoices().find(x => /^fr/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {}
+  if (!S.voice || !window.speechSynthesis) return; audioMix();
+  try { if (speechSynthesis.speaking) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = 1.05; const v = speechSynthesis.getVoices().find(x => /^fr/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {}
 }
 function toggleVoice() { S.voice = !S.voice; save(); if (S.voice) say('Voix activée'); toast(S.voice ? '🔊 Annonces vocales activées' : '🔇 Annonces vocales coupées'); const b = $('#vBtn'); if (b) b.textContent = S.voice ? '🔊' : '🔇'; }
 function setRestAdj(i, j, d) { const it = L.items[i], z = it.sets[j]; z.r = clamp(setRest(it, j) + d, 0, 600); const e = $('#sr' + i + '_' + j); if (e) e.textContent = restTxt(z.r); livePersist(); }

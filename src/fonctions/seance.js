@@ -5,15 +5,25 @@ function dayGo() { const D = window.__day; if (!D) return; closeSheet(); if (D.p
 // ---------- 2. remplacer un exercice ----------
 function altsFor(mv, n = 3) {
   const m = mvById(mv); if (!m) return []; const pk = m.pk || [], poly = isPoly(m), inSess = L ? L.items.map(x => x.mv) : [];
-  return LIB.filter(x => x.id !== mv && !x.dup && !inSess.includes(x.id) && (x.pk || []).some(k => pk.includes(k)) && matOk(x) && x.cat !== 'etir' && (['cardio', 'plio'].includes(x.cat) === ['cardio', 'plio'].includes(m.cat)))
-    .map(x => [(x.pk[0] === pk[0] ? 4 : 0) + (isPoly(x) === poly ? 3 : 0) + (ESSENTIELS.includes(x.id) ? 2 : 0) + (x.ext ? 0 : 2) - Math.abs((x.niv || 1) - (m.niv || 1)) + (lastPerf(x.id) ? 1 : 0), x])
+  // v19.4 : même sport et même type d’exercice (plus de gamme de course ou de battement de natation pour remplacer une presse), même famille de muscles en priorité
+  const same = x => x.s === m.s || (['muscu', 'hiit'].includes(x.s) && ['muscu', 'hiit'].includes(m.s) && x.cat === m.cat);
+  return LIB.filter(x => x.id !== mv && !x.dup && !x.reh && !inSess.includes(x.id) && same(x) && (!m.cat || !x.cat || x.cat === m.cat || (m.cat === 'force' && x.cat === 'machine')) && (x.pk || []).some(k => pk.includes(k)) && matOk(x) && x.cat !== 'etir' && (['cardio', 'plio'].includes(x.cat) === ['cardio', 'plio'].includes(m.cat)))
+    .map(x => [(x.pk[0] === pk[0] ? 4 : 0) + (x.g === m.g ? 3 : 0) + ((x.sk || []).some(k => (m.sk || []).includes(k)) ? 2 : 0) + (isPoly(x) === poly ? 3 : 0) + (ESSENTIELS.includes(x.id) ? 2 : 0) + (x.ext ? 0 : 2) - Math.abs((x.niv || 1) - (m.niv || 1)) + (lastPerf(x.id) ? 1 : 0), x])
     .sort((a, b) => b[0] - a[0]).slice(0, n).map(x => x[1]);
 }
 function swapSheet(i) {
-  const it = L.items[i], A = altsFor(it.mv, 8);
+  const it = L.items[i], A = altsFor(it.mv, 12);
   sheet(`<h2>⇄ Remplacer ${esc(mvName(it))}</h2><p class="mu small">Mêmes muscles, avec ton matériel. Machine prise ou douleur : choisis une alternative.</p>
     ${A.map((m, k) => `${k === 3 ? '<details><summary class="mu small" style="margin:8px 2px">Plus d’alternatives</summary>' : ''}<button class="li" onclick="swapDo(${i},'${m.id}')">${mvImg(m.id, 'thumb') || '<span class="em">🏋️</span>'}<span class="t"><b>${esc(m.n)}</b><small>${esc(m.mat)} · ${(m.pk || []).map(z => ZN[z]).join(', ')}</small></span>${lvl(m.niv)}</button>`).join('')}${A.length > 3 ? '</details>' : ''}
-    ${A.length ? '' : '<div class="empty">Aucune alternative avec ton matériel. Ajoute du matériel dans ton profil.</div>'}`);
+    ${A.length ? '' : '<div class="empty">Aucune alternative avec ton matériel. Ajoute du matériel dans ton profil.</div>'}
+    <div class="sec-t" style="margin-top:14px">Pas dans la liste ?</div><input class="in" type="search" placeholder="🔍 Cherche un exercice (ex. squat smith)" oninput="swapFind(${i}, this.value)" autocomplete="off"><div id="swapRes"></div>`);
+}
+// v19.4 : recherche dans toute la bibliothèque pour remplacer un exercice (ex. presse à cuisses → squat Smith machine)
+function swapFind(i, q) {
+  const n = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), W = n(q).split(/\s+/).filter(Boolean), el = $('#swapRes'); if (!el) return;
+  if (!W.length) { el.innerHTML = ''; return; }
+  const cur = L.items[i].mv, R = LIB.filter(x => !x.dup && x.id !== cur && W.every(w => n(x.n + ' ' + (x.al || '') + ' ' + x.mat).includes(w))).sort((a, b) => (matOk(b) - matOk(a)) || a.n.length - b.n.length).slice(0, 12);
+  el.innerHTML = R.length ? R.map(m => `<button class="li" onclick="swapDo(${i},'${m.id}')">${mvImg(m.id, 'thumb') || '<span class="em">🏋️</span>'}<span class="t"><b>${esc(m.n)}</b><small>${esc(m.mat)}${matOk(m) ? '' : ' · pas dans ton matériel'}</small></span></button>`).join('') : '<div class="mu small" style="padding:8px 2px">Aucun exercice trouvé.</div>';
 }
 function swapDo(i, id) { const old = L.items[i], it = newItem(id); it.sets = it.sets.slice(0, Math.max(1, old.sets.length)); while (it.sets.length < old.sets.length) it.sets.push({ ...it.sets.at(-1) }); if (old.ss) it.ss = true; L.items[i] = it; closeSheet(); renderLive();
   if (L.src && L.src.type === 'prog' && S.prog) toastAction('⇄ ' + mvName(it) + ' : le garder pour tout le programme ?', 'Oui, toujours', () => { const m = S.swaps = S.swaps || {}, k = S.prog.id; (m[k] = m[k] || {})[old.mv] = id; save(); toast('✓ Remplacé dans toutes les prochaines séances'); });
