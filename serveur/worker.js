@@ -7,7 +7,7 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '3.7';
+const VERSION = '3.8';
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
@@ -301,9 +301,10 @@ const adminNorm = k => String(k || '').normalize('NFKC').replace(/[\u200B-\u200D
 async function stats(req, env, b) {
   if (b === 'admin' && req.method === 'GET') {
     // 3.7 : clé comparée sans tenir compte des majuscules, espaces, guillemets ou tirets « intelligents » du clavier iPhone
-    if (!env.ADMIN_KEY) return json({ ok: false, err: 'ADMIN_KEY absente du serveur : ajoute-la dans Workers › sport-suivi › Settings › Variables and Secrets (type Secret), pas dans Build.', code: 'nokey' }, 403);
+    if (!env.ADMIN_KEY) return json({ ok: false, err: 'ADMIN_KEY absente du serveur : ajoute-la dans Workers › sport-suivi › Settings › Variables and Secrets (type Secret), pas dans Build.', code: 'nokey', v: VERSION }, 403);
     let h = req.headers.get('X-Admin') || ''; try { h = decodeURIComponent(h); } catch (e) { /* clé envoyée telle quelle */ }
-    if (adminNorm(h) !== adminNorm(env.ADMIN_KEY)) return json({ ok: false, err: 'clé admin refusée', code: 'bad' }, 403);
+    // 3.8 : diagnostic — longueur et empreinte courte (4 caractères, inutilisable pour deviner la clé) pour repérer une faute de frappe
+    if (adminNorm(h) !== adminNorm(env.ADMIN_KEY)) { const K = adminNorm(env.ADMIN_KEY), d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(K))); return json({ ok: false, err: 'clé admin refusée', code: 'bad', v: VERSION, len: [...K].length, fp: [...d.slice(0, 2)].map(x => x.toString(16).padStart(2, '0')).join('') }, 403); }
     const mo = new Date().toISOString().slice(0, 7), L = await env.DB.list({ prefix: 'sx:' + mo + ':' }), R = (await Promise.all(L.keys.slice(0, 500).map(k => env.DB.get(k.name, 'json')))).filter(Boolean);
     const avg = f => { const v = R.map(f).filter(x => typeof x === 'number' && isFinite(x)); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : null; }, pct = f => R.length ? Math.round(R.filter(f).length / R.length * 100) : null, sum = f => R.reduce((a, r) => a + (+f(r) || 0), 0);
     const fe = { f: sum(r => r.feel && r.feel.f), j: sum(r => r.feel && r.feel.j), d: sum(r => r.feel && r.feel.d) }, ft = fe.f + fe.j + fe.d, sp = {}, v = {}, F = {};
