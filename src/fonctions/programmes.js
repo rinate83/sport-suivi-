@@ -9,7 +9,7 @@ function updTap() {
 }
 // v19.2 : nombres annoncés = nombres réels (programmes généraux, préparations par sport, rééducation)
 function progCount() { const P = PROGRAMS.filter(p => !p.reh && !p._tendon && p.id !== 'custom'); return { gen: P.filter(p => !p.spec && !/^(sp_|tendons)/.test(p.id)).length, sp: P.filter(p => p.spec || /^sp_/.test(p.id)).length, reh: PROGRAMS.filter(p => p.reh).length }; }
-function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="updTap()">🔄 Vérifier la mise à jour</button><p onclick="changelogSheet()">Bogatyr v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
+function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="updTap()">🔄 Vérifier la mise à jour</button><button class="btn sm ghost" style="margin-left:6px" onclick="bugReport()">🐞 Signaler un problème</button><p onclick="changelogSheet()">Bogatyr v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
 // mise à jour sans geste de rechargement (appli installée sur l’écran d’accueil)
 async function checkUpdate(manual) {
   if (!manual && (L || TS)) return; // pas d’interruption pendant une séance ou un test

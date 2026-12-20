@@ -2749,8 +2749,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '19.7', APP_DATE = '2026-12-20';
+const APP_VERSION = '19.8', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['19.8', '20/12/2026', 'Signaler un problème sans compte : le signalement (texte, capture facultative, erreurs techniques) part directement à l’équipe Bogatyr. Bouton en bas de chaque page et proposition automatique après un souci technique. Tableau de bord admin : liste des signalements, capture, « Traité », « Copier pour Claude » (serveur 3.9).'],
   ['19.7', '20/12/2026', 'Nouveau : Détente & respiration (S’entraîner › Séances guidées) — retour au calme après séance, cohérence cardiaque, soupir de récupération, respiration carrée, 4-7-8, scan corporel et pleine conscience, de 2 à 15 min, guidés à la voix avec un cercle qui respire. Bouton « Enregistrer + 3 min de retour au calme » en fin de séance. La musique continue pendant la séance.'],
   ['19.6', '20/12/2026', 'Métronome adapté au mouvement : leg curl et curl « plie / retiens », tirages et tractions « tire / retiens », extensions « tends / retiens », élévations et hip thrust « monte / descends ». Ces exercices commencent par l’effort. Alternatives d’un exercice : jamais un étirement à la place d’un exercice de force.'],
   ['19.5', '20/12/2026', 'Séance en cours : bouton « ＋ Ajouter ici » entre deux exercices, à côté du superset. Ajouté au milieu d’un superset, l’exercice rejoint l’enchaînement.'],
@@ -6033,7 +6034,32 @@ async function statsAdmin() {
     <h3 class="sec">Santé de l’appli</h3><div class="card">${row('Budget articulaire activé', (M.jbPct ?? '—') + ' %')}${row('Zones presque au budget (moy.)', M.jbAlert ?? '—')}${row('Sorties GPS coupées', `${M.gpsGap ?? 0} / ${M.gps ?? 0}`)}${row('Installée sur l’écran d’accueil', (M.pwaPct ?? '—') + ' %')}${row('Versions', esc(Object.entries(M.v || {}).map(([k, v]) => k + ' (' + v + ')').join(', ') || '—'))}</div>
     <h3 class="sec">Fonctions utilisées</h3><div class="card">${Object.entries(M.f || {}).map(([k, v]) => row(esc({ amis: '👥 Profil d’amis', defis: '🏁 Défis rejoints', obj: '🎯 Objectif daté', saison: '⚽ Saison sportive', strava: '🟧 Strava connecté', rappels: '🔔 Rappels' }[k] || k), v + ' %')).join('') || '—'}${row('Sports', esc(Object.entries(M.sp || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => (SPORTS[k] ? SPORTS[k].ic : '') + ' ' + v).join(' · ') || '—'))}</div>
     <h3 class="sec">🐞 Erreurs (30 j)</h3><div class="card small">${(A.err || []).length ? A.err.map(e => `<div style="margin:6px 0"><b>${e.c}×</b> <span class="mu">(${e.u} pers.)</span> ${esc(e.m)}</div>`).join('') : 'Aucune erreur remontée 🎉'}</div>
+    <h3 class="sec">🐞 Signalements</h3><div id="admBugs" class="mu small">Chargement…</div>
     <button class="btn ghost w sm" style="margin-top:10px" onclick="delete S.adminKey;save();closeSheet()">Oublier la clé sur ce téléphone</button>`);
+  admBugs();
+}
+// v19.8 : signalements envoyés par les utilisateurs (lecture, capture, classement, copie pour correction)
+let ADM_B = [];
+async function admReq(path, method = 'GET') { const r = await fetch(SRV() + '/api/bug/' + path, { method, headers: { 'X-Admin': encodeURIComponent(S.adminKey || ''), 'Content-Type': 'application/json' }, body: method === 'POST' ? '{}' : undefined, cache: 'no-store' }); const o = await r.json().catch(() => ({})); if (!r.ok || o.ok === false) throw new Error(o.err || 'Erreur ' + r.status); return o; }
+async function admBugs() {
+  const el = $('#admBugs'); if (!el) return;
+  try { ADM_B = (await admReq('admin')).list || []; } catch (e) { el.textContent = '⚠️ ' + e.message; return; }
+  const L = [...ADM_B].sort((a, b) => (a.done - b.done) || b.at.localeCompare(a.at));
+  el.className = ''; el.innerHTML = L.length ? `<p class="mu small">${L.filter(x => !x.done).length} à traiter · ${L.length} au total (gardés 6 mois)</p>` + L.map(x => `<div class="card small" style="margin:8px 0;${x.done ? 'opacity:.55' : ''}">
+    <div class="row" style="justify-content:space-between"><b>${x.done ? '✅' : '🆕'} ${esc(new Date(x.at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</b><span class="mu tiny">v${esc(x.v)} · ${esc(x.os)}</span></div>
+    ${x.who || x.scr ? `<div class="mu tiny">${x.who ? '👤 ' + esc(x.who) : ''}${x.who && x.scr ? ' · ' : ''}${x.scr ? '📍 ' + esc(x.scr) : ''}</div>` : ''}
+    <div style="white-space:pre-wrap;margin:6px 0">${esc(x.t)}</div>
+    ${x.err && x.err.length ? `<details><summary class="mu tiny">${x.err.length} erreur(s) technique(s)</summary><pre style="white-space:pre-wrap;font-size:11px">${esc(x.err.join('\n'))}</pre></details>` : ''}
+    <div id="bs_${x.id}"></div>
+    <div class="chips" style="margin-top:6px">${x.shot ? `<button class="chip" onclick="admShot('${x.id}')">📷 Capture</button>` : ''}<button class="chip" onclick="admCopy('${x.id}')">📋 Copier pour Claude</button><button class="chip" onclick="admDone('${x.id}')">${x.done ? '↩️ Rouvrir' : '✓ Traité'}</button><button class="chip" onclick="admDel('${x.id}')">🗑</button></div></div>`).join('') : '<p class="mu small">Aucun signalement pour l’instant.</p>';
+}
+async function admShot(id) { const el = $('#bs_' + id); if (!el) return; el.innerHTML = '<span class="mu tiny">Chargement…</span>'; try { const o = await admReq('shot?id=' + id); el.innerHTML = o.shot && /^data:image\//.test(o.shot) ? `<img src="${o.shot}" style="max-width:100%;border-radius:10px;margin-top:6px">` : '<span class="mu tiny">Capture expirée</span>'; } catch (e) { el.textContent = '⚠️ ' + e.message; } }
+async function admDone(id) { try { await admReq('done?id=' + id, 'POST'); admBugs(); } catch (e) { toast('⚠️ ' + e.message); } }
+async function admDel(id) { if (!(await ask('Supprimer ce signalement ?', { ok: 'Supprimer', danger: true }))) return; try { await admReq('del?id=' + id, 'POST'); admBugs(); } catch (e) { toast('⚠️ ' + e.message); } }
+function admCopy(id) {
+  const x = ADM_B.find(b => b.id === id); if (!x) return;
+  const t = `Signalement Bogatyr du ${new Date(x.at).toLocaleString('fr-FR')}\nVersion ${x.v} · ${x.os}${x.scr ? ' · écran : ' + x.scr : ''}\n\n${x.t}${x.err && x.err.length ? '\n\nErreurs :\n' + x.err.join('\n') : ''}${x.shot ? '\n\n(capture d’écran disponible dans le tableau de bord)' : ''}`;
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('📋 Copié : colle-le dans ta discussion avec Claude'), () => ask(t, { ok: 'OK' }));
 }
 
 // ===================== Bibliothèque d’exercices, recherche FR/EN =====================
@@ -7128,22 +7154,44 @@ async function privRevoke(k) {
   toast('Effacement en cours…'); const ok = await privRevokeRaw(k); save(); closeSheet(); render(); toast(ok ? '✅ Accord retiré, données effacées' : '⚠️ Serveur injoignable : rien n’a été effacé. Réessaie quand tu as du réseau.', 5000);
 }
 function errLog(msg, src) {
-  try { const L = JSON.parse(localStorage.getItem(ERRK) || '[]'); L.push({ t: new Date().toISOString().slice(0, 16), v: typeof APP_VERSION !== 'undefined' ? APP_VERSION : '?', m: String(msg).slice(0, 200), s: String(src || '').slice(-80) }); localStorage.setItem(ERRK, JSON.stringify(L.slice(-20))); } catch (e) {}
+  try { const L = JSON.parse(localStorage.getItem(ERRK) || '[]'); L.push({ t: new Date().toISOString().slice(0, 16), v: typeof APP_VERSION !== 'undefined' ? APP_VERSION : '?', m: String(msg).slice(0, 200), s: String(src || '').slice(-80) }); localStorage.setItem(ERRK, JSON.stringify(L.slice(-20))); if (!/ResizeObserver|Script error|AbortError|NotAllowedError/i.test(String(msg))) bugNudge(); } catch (e) {}
 }
-function bugReport() {
-  let L = []; try { L = JSON.parse(localStorage.getItem(ERRK) || '[]'); } catch (e) {}
-  sheet(`<h2>🐞 Signaler un problème</h2><p class="mu small">Décris ce qui ne marche pas. Tu peux joindre les erreurs techniques notées sur ce téléphone (aucune donnée personnelle : seulement le message d’erreur, l’heure et la version).</p>
-    <label class="f">Que s’est-il passé ?<textarea class="in" id="bgT" rows="4" placeholder="ex. En lançant ma séance vélo, l’écran reste noir…"></textarea></label>
-    <label class="row" style="gap:10px;margin:6px 0"><input type="checkbox" id="bgE" ${L.length ? 'checked' : 'disabled'}><span class="small">Joindre les ${L.length} erreur${L.length > 1 ? 's' : ''} technique${L.length > 1 ? 's' : ''} notée${L.length > 1 ? 's' : ''}</span></label>
-    ${L.length ? `<details class="small mu"><summary>Voir</summary><pre style="white-space:pre-wrap;font-size:11px">${esc(L.slice(-8).map(x => `${x.t} v${x.v} ${x.m} ${x.s}`).join('\n'))}</pre></details>` : ''}
-    <button class="btn pri w" style="margin-top:10px" onclick="bugSend()">Envoyer le signalement</button><p class="mu tiny" style="margin-top:8px">Ouvre une page de signalement sur GitHub (compte gratuit nécessaire), avec ton texte prérempli.</p>`);
+// v19.8 : signalement envoyé directement au serveur Bogatyr (sans compte), lu dans le tableau de bord admin ; capture d’écran facultative
+let BUG_SHOT = null;
+function bugReport(pre) {
+  let L = []; try { L = JSON.parse(localStorage.getItem(ERRK) || '[]'); } catch (e) { /* rien */ }
+  BUG_SHOT = null;
+  sheet(`<h2>🐞 Signaler un problème</h2><p class="mu small">Un bug, un calcul bizarre, un exercice mal adapté ? Décris-le : ça part directement à l’équipe Bogatyr, sans compte.</p>
+    <label class="f">Que s’est-il passé ?<textarea class="in" id="bgT" rows="4" placeholder="ex. En lançant ma séance vélo, l’écran reste noir…">${esc(pre || '')}</textarea></label>
+    <label class="f">Capture d’écran (facultatif)<input class="in" type="file" accept="image/*" id="bgS" onchange="bugShot(this)"></label><div id="bgSp"></div>
+    ${L.length ? `<label class="row" style="gap:10px;margin:6px 0"><input type="checkbox" id="bgE" checked><span class="small">Joindre les ${L.length} erreur${L.length > 1 ? 's' : ''} technique${L.length > 1 ? 's' : ''} notée${L.length > 1 ? 's' : ''} sur ce téléphone</span></label>` : ''}
+    <label class="f">Pour te répondre (facultatif)<input class="in" id="bgW" maxlength="60" placeholder="prénom, pseudo…" value="${esc((S.soc && S.soc.pseudo) || '')}"></label>
+    <details class="small mu"><summary>Ce qui sera envoyé</summary><div style="margin-top:6px">Ton texte, la version de l’appli (${APP_VERSION}), le type de téléphone, l’écran où tu étais${L.length ? ', les erreurs techniques si la case est cochée' : ''}, la capture si tu en ajoutes une, et le prénom si tu le laisses. Rien d’autre : pas tes séances ni tes données de santé. Gardé 6 mois, lu seulement par l’éditeur.</div></details>
+    <button class="btn pri w" style="margin-top:10px" id="bgGo" onclick="bugSend()">Envoyer le signalement</button>`);
 }
-function bugSend() {
-  const t = ($('#bgT') || {}).value || '', withE = ($('#bgE') || {}).checked; let L = []; try { L = JSON.parse(localStorage.getItem(ERRK) || '[]'); } catch (e) {}
+function bugShot(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return; const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => { const k = Math.min(1, 1100 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    let q = .7, d = c.toDataURL('image/jpeg', q); while (d.length > 400000 && q > .3) { q -= .1; d = c.toDataURL('image/jpeg', q); } BUG_SHOT = d.length <= 410000 ? d : null;
+    const p = $('#bgSp'); if (p) p.innerHTML = BUG_SHOT ? `<img src="${BUG_SHOT}" style="max-width:100%;max-height:200px;border-radius:10px;margin:4px 0"><button class="btn sm ghost" onclick="BUG_SHOT=null;$('#bgSp').innerHTML='';$('#bgS').value=''">Retirer</button>` : '<span class="mu small">Image trop lourde</span>'; };
+  img.onerror = () => toast('Image illisible'); img.src = url;
+}
+async function bugSend() {
+  const t = ($('#bgT') || {}).value || '', withE = ($('#bgE') || {}).checked; let EL = []; try { EL = JSON.parse(localStorage.getItem(ERRK) || '[]'); } catch (e) { /* rien */ }
   if (t.trim().length < 5) return toast('Décris le problème en quelques mots');
-  const body = `${t.trim()}\n\n---\nVersion : ${APP_VERSION} · ${navigator.userAgent.replace(/\(([^)]*)\)/, m => m.slice(0, 60) + ')')}${withE && L.length ? '\n\nErreurs :\n```\n' + L.slice(-8).map(x => `${x.t} v${x.v} ${x.m} ${x.s}`).join('\n') + '\n```' : ''}`;
-  window.open('https://github.com/rinate83/sport-suivi-/issues/new?' + new URLSearchParams({ title: '[Bug] ' + t.trim().slice(0, 60), body: body.slice(0, 6000) }), '_blank'); closeSheet();
+  const b = $('#bgGo'); if (b) { b.disabled = true; b.textContent = 'Envoi…'; }
+  const os = (navigator.userAgent.match(/iPhone OS [\d_]+|Android [\d.]+|Mac OS X [\d_]+|Windows NT [\d.]+/) || ['autre'])[0].replace(/_/g, '.') + (matchMedia('(display-mode: standalone)').matches ? ' · installée' : '');
+  try {
+    await api('/bug', { t: t.trim(), v: APP_VERSION, os, scr: (typeof L !== 'undefined' && L) ? 'séance en cours' : ((typeof route === 'object' && route && route.v) || ''), who: (($('#bgW') || {}).value || '').trim(), err: withE ? EL.slice(-8).map(x => `${x.t} v${x.v} ${x.m} ${x.s}`) : [], shot: BUG_SHOT });
+    closeSheet(); toast('✅ Merci ! Signalement envoyé', 3500); BUG_SHOT = null;
+  } catch (e) {
+    if (b) { b.disabled = false; b.textContent = 'Envoyer le signalement'; }
+    toast('⚠️ Envoi impossible (' + e.message + '). Réessaie avec du réseau.', 5000);
+  }
 }
+// une erreur technique vient d’arriver : proposer (une fois par ouverture) de la signaler
+let BUG_ASKED = false;
+function bugNudge() { if (BUG_ASKED || typeof toastAction !== 'function') return; BUG_ASKED = true; setTimeout(() => toastAction('😕 Un souci technique est survenu.', 'Le signaler', () => bugReport()), 1500); }
 
 // ===================== Course, vélo, natation (zones, plans, constructeur vélo) =====================
 // (fonctions rangées par thème — voir src/ORDRE.txt)
@@ -9606,7 +9654,7 @@ function updTap() {
 }
 // v19.2 : nombres annoncés = nombres réels (programmes généraux, préparations par sport, rééducation)
 function progCount() { const P = PROGRAMS.filter(p => !p.reh && !p._tendon && p.id !== 'custom'); return { gen: P.filter(p => !p.spec && !/^(sp_|tendons)/.test(p.id)).length, sp: P.filter(p => p.spec || /^sp_/.test(p.id)).length, reh: PROGRAMS.filter(p => p.reh).length }; }
-function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="updTap()">🔄 Vérifier la mise à jour</button><p onclick="changelogSheet()">Bogatyr v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
+function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="updTap()">🔄 Vérifier la mise à jour</button><button class="btn sm ghost" style="margin-left:6px" onclick="bugReport()">🐞 Signaler un problème</button><p onclick="changelogSheet()">Bogatyr v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
 // mise à jour sans geste de rechargement (appli installée sur l’écran d’accueil)
 async function checkUpdate(manual) {
   if (!manual && (L || TS)) return; // pas d’interruption pendant une séance ou un test

@@ -74,5 +74,30 @@ async function statsAdmin() {
     <h3 class="sec">Santé de l’appli</h3><div class="card">${row('Budget articulaire activé', (M.jbPct ?? '—') + ' %')}${row('Zones presque au budget (moy.)', M.jbAlert ?? '—')}${row('Sorties GPS coupées', `${M.gpsGap ?? 0} / ${M.gps ?? 0}`)}${row('Installée sur l’écran d’accueil', (M.pwaPct ?? '—') + ' %')}${row('Versions', esc(Object.entries(M.v || {}).map(([k, v]) => k + ' (' + v + ')').join(', ') || '—'))}</div>
     <h3 class="sec">Fonctions utilisées</h3><div class="card">${Object.entries(M.f || {}).map(([k, v]) => row(esc({ amis: '👥 Profil d’amis', defis: '🏁 Défis rejoints', obj: '🎯 Objectif daté', saison: '⚽ Saison sportive', strava: '🟧 Strava connecté', rappels: '🔔 Rappels' }[k] || k), v + ' %')).join('') || '—'}${row('Sports', esc(Object.entries(M.sp || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => (SPORTS[k] ? SPORTS[k].ic : '') + ' ' + v).join(' · ') || '—'))}</div>
     <h3 class="sec">🐞 Erreurs (30 j)</h3><div class="card small">${(A.err || []).length ? A.err.map(e => `<div style="margin:6px 0"><b>${e.c}×</b> <span class="mu">(${e.u} pers.)</span> ${esc(e.m)}</div>`).join('') : 'Aucune erreur remontée 🎉'}</div>
+    <h3 class="sec">🐞 Signalements</h3><div id="admBugs" class="mu small">Chargement…</div>
     <button class="btn ghost w sm" style="margin-top:10px" onclick="delete S.adminKey;save();closeSheet()">Oublier la clé sur ce téléphone</button>`);
+  admBugs();
+}
+// v19.8 : signalements envoyés par les utilisateurs (lecture, capture, classement, copie pour correction)
+let ADM_B = [];
+async function admReq(path, method = 'GET') { const r = await fetch(SRV() + '/api/bug/' + path, { method, headers: { 'X-Admin': encodeURIComponent(S.adminKey || ''), 'Content-Type': 'application/json' }, body: method === 'POST' ? '{}' : undefined, cache: 'no-store' }); const o = await r.json().catch(() => ({})); if (!r.ok || o.ok === false) throw new Error(o.err || 'Erreur ' + r.status); return o; }
+async function admBugs() {
+  const el = $('#admBugs'); if (!el) return;
+  try { ADM_B = (await admReq('admin')).list || []; } catch (e) { el.textContent = '⚠️ ' + e.message; return; }
+  const L = [...ADM_B].sort((a, b) => (a.done - b.done) || b.at.localeCompare(a.at));
+  el.className = ''; el.innerHTML = L.length ? `<p class="mu small">${L.filter(x => !x.done).length} à traiter · ${L.length} au total (gardés 6 mois)</p>` + L.map(x => `<div class="card small" style="margin:8px 0;${x.done ? 'opacity:.55' : ''}">
+    <div class="row" style="justify-content:space-between"><b>${x.done ? '✅' : '🆕'} ${esc(new Date(x.at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</b><span class="mu tiny">v${esc(x.v)} · ${esc(x.os)}</span></div>
+    ${x.who || x.scr ? `<div class="mu tiny">${x.who ? '👤 ' + esc(x.who) : ''}${x.who && x.scr ? ' · ' : ''}${x.scr ? '📍 ' + esc(x.scr) : ''}</div>` : ''}
+    <div style="white-space:pre-wrap;margin:6px 0">${esc(x.t)}</div>
+    ${x.err && x.err.length ? `<details><summary class="mu tiny">${x.err.length} erreur(s) technique(s)</summary><pre style="white-space:pre-wrap;font-size:11px">${esc(x.err.join('\n'))}</pre></details>` : ''}
+    <div id="bs_${x.id}"></div>
+    <div class="chips" style="margin-top:6px">${x.shot ? `<button class="chip" onclick="admShot('${x.id}')">📷 Capture</button>` : ''}<button class="chip" onclick="admCopy('${x.id}')">📋 Copier pour Claude</button><button class="chip" onclick="admDone('${x.id}')">${x.done ? '↩️ Rouvrir' : '✓ Traité'}</button><button class="chip" onclick="admDel('${x.id}')">🗑</button></div></div>`).join('') : '<p class="mu small">Aucun signalement pour l’instant.</p>';
+}
+async function admShot(id) { const el = $('#bs_' + id); if (!el) return; el.innerHTML = '<span class="mu tiny">Chargement…</span>'; try { const o = await admReq('shot?id=' + id); el.innerHTML = o.shot && /^data:image\//.test(o.shot) ? `<img src="${o.shot}" style="max-width:100%;border-radius:10px;margin-top:6px">` : '<span class="mu tiny">Capture expirée</span>'; } catch (e) { el.textContent = '⚠️ ' + e.message; } }
+async function admDone(id) { try { await admReq('done?id=' + id, 'POST'); admBugs(); } catch (e) { toast('⚠️ ' + e.message); } }
+async function admDel(id) { if (!(await ask('Supprimer ce signalement ?', { ok: 'Supprimer', danger: true }))) return; try { await admReq('del?id=' + id, 'POST'); admBugs(); } catch (e) { toast('⚠️ ' + e.message); } }
+function admCopy(id) {
+  const x = ADM_B.find(b => b.id === id); if (!x) return;
+  const t = `Signalement Bogatyr du ${new Date(x.at).toLocaleString('fr-FR')}\nVersion ${x.v} · ${x.os}${x.scr ? ' · écran : ' + x.scr : ''}\n\n${x.t}${x.err && x.err.length ? '\n\nErreurs :\n' + x.err.join('\n') : ''}${x.shot ? '\n\n(capture d’écran disponible dans le tableau de bord)' : ''}`;
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('📋 Copié : colle-le dans ta discussion avec Claude'), () => ask(t, { ok: 'OK' }));
 }

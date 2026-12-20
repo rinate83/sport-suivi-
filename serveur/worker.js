@@ -7,7 +7,7 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '3.8';
+const VERSION = '3.9';
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
@@ -298,6 +298,37 @@ async function challenges(req, env, b, body, u, me) {
 // =====================================================================
 const SID = /^[a-f0-9]{16}$/, SMO = /^\d{4}-\d{2}$/;
 const adminNorm = k => String(k || '').normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D\u00AB\u00BB]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim().toLowerCase();
+// contrôle de la clé admin (partagé par les stats et les signalements)
+async function adminDeny(req, env) {
+  if (!env.ADMIN_KEY) return json({ ok: false, err: 'ADMIN_KEY absente du serveur : ajoute-la dans Workers › sport-suivi › Settings › Variables and Secrets (type Secret), pas dans Build.', code: 'nokey', v: VERSION }, 403);
+  let h = req.headers.get('X-Admin') || ''; try { h = decodeURIComponent(h); } catch (e) { /* clé envoyée telle quelle */ }
+  return adminNorm(h) === adminNorm(env.ADMIN_KEY) ? null : json({ ok: false, err: 'clé admin refusée', code: 'bad', v: VERSION }, 403);
+}
+// =====================================================================
+// v3.9 : signalements de problèmes envoyés depuis l’appli (sans compte) — lus dans le tableau de bord admin, gardés 6 mois
+// =====================================================================
+const BID = /^[a-z0-9]{8,30}$/, BTTL = 180 * 86400;
+async function bug(req, env, b) {
+  if (req.method === 'POST' && !b) {
+    if (limited(req, 'bug', 4, 600000)) return json({ ok: false, err: 'Trop de signalements d’un coup : réessaie dans 10 minutes.' }, 429);
+    const t = await req.text(); if (t.length > 450000) return json({ ok: false, err: 'capture trop lourde' }, 413);
+    let o; try { o = JSON.parse(t); } catch (e) { return json({ ok: false, err: 'invalide' }, 400); }
+    const S2 = (x, n = 60) => String(x == null ? '' : x).replace(/[<>]/g, '').slice(0, n), txt = S2(o.t, 3000).trim(); if (txt.length < 5) return json({ ok: false, err: 'décris le problème' }, 400);
+    const shot = typeof o.shot === 'string' && o.shot.length < 420000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(o.shot) ? o.shot : null;
+    const id = (9e12 - Date.now()).toString(36) + Math.random().toString(36).slice(2, 7); // les plus récents d’abord dans la liste
+    const rec = { id, at: new Date().toISOString(), t: txt, v: S2(o.v, 20), os: S2(o.os, 80), scr: S2(o.scr, 60), who: S2(o.who, 60), err: (Array.isArray(o.err) ? o.err : []).slice(0, 10).map(e => S2(e, 240)), shot: !!shot, done: false };
+    await env.DB.put('bg:' + id, JSON.stringify(rec), { expirationTtl: BTTL }); if (shot) await env.DB.put('bs:' + id, shot, { expirationTtl: BTTL });
+    return json({ ok: true, id });
+  }
+  const deny = await adminDeny(req, env); if (deny) return deny;
+  const u = new URL(req.url), id = u.searchParams.get('id') || '';
+  if (b === 'admin' && req.method === 'GET') { const L = await env.DB.list({ prefix: 'bg:', limit: 100 }), R = (await Promise.all(L.keys.map(k => env.DB.get(k.name, 'json')))).filter(Boolean); return json({ ok: true, list: R, open: R.filter(x => !x.done).length }); }
+  if (!BID.test(id)) return json({ ok: false, err: 'id invalide' }, 400);
+  if (b === 'shot' && req.method === 'GET') return json({ ok: true, shot: await env.DB.get('bs:' + id) });
+  if (b === 'done' && req.method === 'POST') { const r0 = await env.DB.get('bg:' + id, 'json'); if (!r0) return json({ ok: false, err: 'introuvable' }, 404); r0.done = !r0.done; await env.DB.put('bg:' + id, JSON.stringify(r0), { expirationTtl: BTTL }); return json({ ok: true, done: r0.done }); }
+  if (b === 'del' && req.method === 'POST') { await env.DB.delete('bg:' + id); await env.DB.delete('bs:' + id); return json({ ok: true }); }
+  return json({ ok: false, err: 'inconnu' }, 404);
+}
 async function stats(req, env, b) {
   if (b === 'admin' && req.method === 'GET') {
     // 3.7 : clé comparée sans tenir compte des majuscules, espaces, guillemets ou tirets « intelligents » du clavier iPhone
@@ -546,7 +577,7 @@ export default {
     if (!env.DB) return json({ ok: false, err: 'Liaison KV « DB » manquante (voir LISEZMOI)' }, 500);
     const u0 = new URL(req.url);
     // appli hébergée sur le même projet : une adresse inconnue (ex. /sport-suivi-/, ancien lien) renvoie vers l’appli au lieu d’une page 404
-    if (env.ASSETS && !/^\/(api|vapid|sub|test|msg|sync|me|grp|top|coach|strava|fr|act|feed|react|ch|health|stats)(\/|$)/.test(u0.pathname) && req.method === 'GET') return Response.redirect(u0.origin + '/' + u0.search, 302);
+    if (env.ASSETS && !/^\/(api|vapid|sub|test|msg|sync|me|grp|top|coach|strava|fr|act|feed|react|ch|health|stats|bug)(\/|$)/.test(u0.pathname) && req.method === 'GET') return Response.redirect(u0.origin + '/' + u0.search, 302);
     const u = new URL(req.url), [, a, b] = u.pathname.replace(/^\/api(?=\/|$)/, '').split('/'); // accepte /api/… (appli et serveur sur le même projet)
     try {
       if (!a) return json({ ok: true, app: 'Bogatyr', v: VERSION });
@@ -590,6 +621,7 @@ export default {
       if (a === 'strava') return await strava(req, env, b);
       if (a === 'health') { const t0 = Date.now(); let kv = true; try { await env.DB.get('health'); } catch (e) { kv = false; } return json({ ok: kv, v: VERSION, kv, ms: Date.now() - t0, t: new Date().toISOString() }, kv ? 200 : 503); } // surveillance (ex. UptimeRobot)
       if (a === 'stats') return stats(req, env, b);
+      if (a === 'bug') return bug(req, env, b);
       if (['me', 'grp', 'top', 'coach', 'report', 'fr', 'act', 'feed', 'react', 'ch'].includes(a)) { const r = await social(req, env, a, b, u.pathname.replace(/^\/api/, '').split('/')[3]); if (r) return r; }
       return json({ ok: false, err: 'inconnu' }, 404);
     } catch (e) { console.error(e); return json({ ok: false, err: 'erreur du serveur' }, 500); }

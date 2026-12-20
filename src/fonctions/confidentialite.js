@@ -49,19 +49,41 @@ async function privRevoke(k) {
   toast('Effacement en cours…'); const ok = await privRevokeRaw(k); save(); closeSheet(); render(); toast(ok ? '✅ Accord retiré, données effacées' : '⚠️ Serveur injoignable : rien n’a été effacé. Réessaie quand tu as du réseau.', 5000);
 }
 function errLog(msg, src) {
-  try { const L = JSON.parse(localStorage.getItem(ERRK) || '[]'); L.push({ t: new Date().toISOString().slice(0, 16), v: typeof APP_VERSION !== 'undefined' ? APP_VERSION : '?', m: String(msg).slice(0, 200), s: String(src || '').slice(-80) }); localStorage.setItem(ERRK, JSON.stringify(L.slice(-20))); } catch (e) {}
+  try { const L = JSON.parse(localStorage.getItem(ERRK) || '[]'); L.push({ t: new Date().toISOString().slice(0, 16), v: typeof APP_VERSION !== 'undefined' ? APP_VERSION : '?', m: String(msg).slice(0, 200), s: String(src || '').slice(-80) }); localStorage.setItem(ERRK, JSON.stringify(L.slice(-20))); if (!/ResizeObserver|Script error|AbortError|NotAllowedError/i.test(String(msg))) bugNudge(); } catch (e) {}
 }
-function bugReport() {
-  let L = []; try { L = JSON.parse(localStorage.getItem(ERRK) || '[]'); } catch (e) {}
-  sheet(`<h2>🐞 Signaler un problème</h2><p class="mu small">Décris ce qui ne marche pas. Tu peux joindre les erreurs techniques notées sur ce téléphone (aucune donnée personnelle : seulement le message d’erreur, l’heure et la version).</p>
-    <label class="f">Que s’est-il passé ?<textarea class="in" id="bgT" rows="4" placeholder="ex. En lançant ma séance vélo, l’écran reste noir…"></textarea></label>
-    <label class="row" style="gap:10px;margin:6px 0"><input type="checkbox" id="bgE" ${L.length ? 'checked' : 'disabled'}><span class="small">Joindre les ${L.length} erreur${L.length > 1 ? 's' : ''} technique${L.length > 1 ? 's' : ''} notée${L.length > 1 ? 's' : ''}</span></label>
-    ${L.length ? `<details class="small mu"><summary>Voir</summary><pre style="white-space:pre-wrap;font-size:11px">${esc(L.slice(-8).map(x => `${x.t} v${x.v} ${x.m} ${x.s}`).join('\n'))}</pre></details>` : ''}
-    <button class="btn pri w" style="margin-top:10px" onclick="bugSend()">Envoyer le signalement</button><p class="mu tiny" style="margin-top:8px">Ouvre une page de signalement sur GitHub (compte gratuit nécessaire), avec ton texte prérempli.</p>`);
+// v19.8 : signalement envoyé directement au serveur Bogatyr (sans compte), lu dans le tableau de bord admin ; capture d’écran facultative
+let BUG_SHOT = null;
+function bugReport(pre) {
+  let L = []; try { L = JSON.parse(localStorage.getItem(ERRK) || '[]'); } catch (e) { /* rien */ }
+  BUG_SHOT = null;
+  sheet(`<h2>🐞 Signaler un problème</h2><p class="mu small">Un bug, un calcul bizarre, un exercice mal adapté ? Décris-le : ça part directement à l’équipe Bogatyr, sans compte.</p>
+    <label class="f">Que s’est-il passé ?<textarea class="in" id="bgT" rows="4" placeholder="ex. En lançant ma séance vélo, l’écran reste noir…">${esc(pre || '')}</textarea></label>
+    <label class="f">Capture d’écran (facultatif)<input class="in" type="file" accept="image/*" id="bgS" onchange="bugShot(this)"></label><div id="bgSp"></div>
+    ${L.length ? `<label class="row" style="gap:10px;margin:6px 0"><input type="checkbox" id="bgE" checked><span class="small">Joindre les ${L.length} erreur${L.length > 1 ? 's' : ''} technique${L.length > 1 ? 's' : ''} notée${L.length > 1 ? 's' : ''} sur ce téléphone</span></label>` : ''}
+    <label class="f">Pour te répondre (facultatif)<input class="in" id="bgW" maxlength="60" placeholder="prénom, pseudo…" value="${esc((S.soc && S.soc.pseudo) || '')}"></label>
+    <details class="small mu"><summary>Ce qui sera envoyé</summary><div style="margin-top:6px">Ton texte, la version de l’appli (${APP_VERSION}), le type de téléphone, l’écran où tu étais${L.length ? ', les erreurs techniques si la case est cochée' : ''}, la capture si tu en ajoutes une, et le prénom si tu le laisses. Rien d’autre : pas tes séances ni tes données de santé. Gardé 6 mois, lu seulement par l’éditeur.</div></details>
+    <button class="btn pri w" style="margin-top:10px" id="bgGo" onclick="bugSend()">Envoyer le signalement</button>`);
 }
-function bugSend() {
-  const t = ($('#bgT') || {}).value || '', withE = ($('#bgE') || {}).checked; let L = []; try { L = JSON.parse(localStorage.getItem(ERRK) || '[]'); } catch (e) {}
+function bugShot(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return; const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => { const k = Math.min(1, 1100 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    let q = .7, d = c.toDataURL('image/jpeg', q); while (d.length > 400000 && q > .3) { q -= .1; d = c.toDataURL('image/jpeg', q); } BUG_SHOT = d.length <= 410000 ? d : null;
+    const p = $('#bgSp'); if (p) p.innerHTML = BUG_SHOT ? `<img src="${BUG_SHOT}" style="max-width:100%;max-height:200px;border-radius:10px;margin:4px 0"><button class="btn sm ghost" onclick="BUG_SHOT=null;$('#bgSp').innerHTML='';$('#bgS').value=''">Retirer</button>` : '<span class="mu small">Image trop lourde</span>'; };
+  img.onerror = () => toast('Image illisible'); img.src = url;
+}
+async function bugSend() {
+  const t = ($('#bgT') || {}).value || '', withE = ($('#bgE') || {}).checked; let EL = []; try { EL = JSON.parse(localStorage.getItem(ERRK) || '[]'); } catch (e) { /* rien */ }
   if (t.trim().length < 5) return toast('Décris le problème en quelques mots');
-  const body = `${t.trim()}\n\n---\nVersion : ${APP_VERSION} · ${navigator.userAgent.replace(/\(([^)]*)\)/, m => m.slice(0, 60) + ')')}${withE && L.length ? '\n\nErreurs :\n```\n' + L.slice(-8).map(x => `${x.t} v${x.v} ${x.m} ${x.s}`).join('\n') + '\n```' : ''}`;
-  window.open('https://github.com/rinate83/sport-suivi-/issues/new?' + new URLSearchParams({ title: '[Bug] ' + t.trim().slice(0, 60), body: body.slice(0, 6000) }), '_blank'); closeSheet();
+  const b = $('#bgGo'); if (b) { b.disabled = true; b.textContent = 'Envoi…'; }
+  const os = (navigator.userAgent.match(/iPhone OS [\d_]+|Android [\d.]+|Mac OS X [\d_]+|Windows NT [\d.]+/) || ['autre'])[0].replace(/_/g, '.') + (matchMedia('(display-mode: standalone)').matches ? ' · installée' : '');
+  try {
+    await api('/bug', { t: t.trim(), v: APP_VERSION, os, scr: (typeof L !== 'undefined' && L) ? 'séance en cours' : ((typeof route === 'object' && route && route.v) || ''), who: (($('#bgW') || {}).value || '').trim(), err: withE ? EL.slice(-8).map(x => `${x.t} v${x.v} ${x.m} ${x.s}`) : [], shot: BUG_SHOT });
+    closeSheet(); toast('✅ Merci ! Signalement envoyé', 3500); BUG_SHOT = null;
+  } catch (e) {
+    if (b) { b.disabled = false; b.textContent = 'Envoyer le signalement'; }
+    toast('⚠️ Envoi impossible (' + e.message + '). Réessaie avec du réseau.', 5000);
+  }
 }
+// une erreur technique vient d’arriver : proposer (une fois par ouverture) de la signaler
+let BUG_ASKED = false;
+function bugNudge() { if (BUG_ASKED || typeof toastAction !== 'function') return; BUG_ASKED = true; setTimeout(() => toastAction('😕 Un souci technique est survenu.', 'Le signaler', () => bugReport()), 1500); }

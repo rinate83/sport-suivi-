@@ -115,4 +115,16 @@ await t('v3.6 statistiques anonymes : dépôt nettoyé, tableau admin protégé,
   assert.equal(A.cur.users, 1); assert.equal(A.cur.sp.muscu, 4); assert.equal(A.err[0].c, 2); delete env.ADMIN_KEY;
   await call('/stats', { b: { ids: [{ m: mo, id }] }, m: 'DELETE' }); assert.ok(!env.DB.m.has(`sx:${mo}:${id}`), 'effacé au retrait de l’accord');
 });
+await t('v3.9 signalements : envoi sans compte, nettoyé, lu et classé seulement avec la clé admin, effacement', async () => {
+  const r = await call('/bug', { b: { t: 'Le chrono <b>reste</b> bloqué', v: '19.8', os: 'iPhone', scr: 'séance', err: ['Boom x.js:1'], shot: 'data:image/jpeg;base64,AAAA', pirate: 1 } }); assert.equal(r.status, 200);
+  const id = (await r.json()).id, rec = JSON.parse(env.DB.m.get('bg:' + id).v); assert.ok(!rec.t.includes('<') && rec.shot && !('pirate' in rec)); assert.ok(env.DB.m.get('bg:' + id).ttl <= 180 * 86400);
+  assert.equal((await call('/bug', { b: { t: 'x' } })).status, 400, 'texte trop court');
+  assert.equal((await call('/bug', { b: { t: 'Image piégée', shot: 'javascript:alert(1)' } })).status, 200); assert.ok(![...env.DB.m.keys()].some(k => k.startsWith('bs:') && env.DB.m.get(k).v.startsWith('javascript')));
+  assert.equal((await call('/bug/admin')).status, 403, 'liste protégée');
+  env.ADMIN_KEY = 'cle-test'; const A = { 'X-Admin': 'cle-test' };
+  const L = await (await call('/bug/admin', { h: A })).json(); assert.equal(L.list.length, 2); assert.equal(L.open, 2);
+  assert.ok((await (await call('/bug/shot?id=' + id, { h: A })).json()).shot.startsWith('data:image/jpeg'));
+  assert.equal((await (await call('/bug/done?id=' + id, { h: A, m: 'POST', b: {} })).json()).done, true);
+  await call('/bug/del?id=' + id, { h: A, m: 'POST', b: {} }); assert.ok(!env.DB.m.has('bg:' + id) && !env.DB.m.has('bs:' + id)); delete env.ADMIN_KEY;
+});
 console.log(`\n${ok} tests serveur réussis`);
