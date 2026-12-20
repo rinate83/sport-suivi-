@@ -27,7 +27,7 @@ function runPerfHtml() {
   const p = perf(), est = vmaFromRuns(), vma = p.vma || Math.round(est * 10) / 10, P = { ...p, vma }, al = rampAlert('course');
   let h = `${al ? `<div class="card" style="border-color:rgba(244,63,94,.5)">${al}</div>` : ''}
     <div class="card"><b>🏃 Mon profil de coureur</b><div class="grid3" style="margin-top:8px">${inpP('vma', 'VMA (km/h)', p.vma, est ? est.toFixed(1) : '15')}${inpP('fcmax', 'FC max', S.perf && S.perf.fcmax, 220 - (+S.profile.age || 30))}${inpP('fcrep', 'FC repos', p.fcrep, '55')}</div>
-    <p class="mu tiny" style="margin:2px 0 0;line-height:1.5">${p.vma ? 'VMA saisie.' : p.src === 'test' ? 'VMA de ton test Cooper.' : est ? `VMA estimée d’après ta meilleure course récente : ${est.toFixed(1)} km/h.` : 'Pas de VMA : fais le test Cooper ou un 6 min à fond, ou indique-la.'} La FC de repos (au réveil) rend les zones cardio plus justes (méthode de Karvonen).</p></div>`;
+    <p class="mu tiny" style="margin:2px 0 0;line-height:1.5">${p.vma ? 'VMA saisie.' : p.src === 'test' ? 'VMA de ton test Cooper.' : est ? `VMA estimée d’après ta meilleure course récente : ${fr(est, 1)} km/h.` : 'Pas de VMA : fais le test Cooper ou un 6 min à fond, ou indique-la.'} La FC de repos (au réveil) rend les zones cardio plus justes (méthode de Karvonen).</p></div>`;
   if (vma) {
     h += `<h3 class="sec">Tes zones d’entraînement</h3><div class="card"><table class="ztab"><tr><th>Zone</th><th>Allure</th><th>Pouls</th></tr>${runZones(P).map(([n, a, f], i) => `<tr><td><i class="zd z${i + 1}"></i>${n}</td><td>${a}</td><td>${f}</td></tr>`).join('')}</table>
       <p class="mu tiny" style="margin:6px 0 0">80 % de tes sorties en Z1-Z2 (tu peux parler), 20 % en Z4-Z5 : c’est ce que font les meilleurs coureurs.</p></div>`;

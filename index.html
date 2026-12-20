@@ -1160,6 +1160,11 @@ body.light .seg button.on,body.verre .seg button.on{color:#0f7a3a !important}
 /* v20.0 : fenêtre ouverte → le message reste en haut mais laisse libre la croix de fermeture */
 body:has(#sheetBg) #toasts{left:10px;right:64px;transform:none;width:auto;max-width:none;align-items:stretch}
 body:has(#sheetBg) #toasts .toast{width:100%;max-width:100%;min-width:0;box-sizing:border-box;white-space:normal !important;-webkit-line-clamp:2;font-size:13px;text-align:left;padding:8px 12px 0;border-bottom:8px solid transparent;background-clip:border-box;line-height:1.3;max-height:calc(2.6em + 16px)}
+.sim-tag{color:#fbbf24;font-weight:800}
+
+/* v20.1 : page d’offre Premium */
+.prem[role=button]{cursor:pointer}.prem-ul{margin:6px 0 0;padding-left:18px;line-height:1.5}.prem-ul li{margin:3px 0}@media(max-width:420px){.prem-cols{grid-template-columns:1fr}}
+.hist{line-height:1.6}
 
 </style>
 </head>
@@ -1364,7 +1369,7 @@ M('mobilite', '9090', 'Rotation de hanches 90/90', 'Hanches', 'Tapis', 2, 'Mobil
 M('mobilite', 'pont', 'Pont fessier', 'Hanches', 'Tapis', 1, 'Fessiers, lombaires', ['Allongé, pieds au sol près des fesses.', 'Monte le bassin en serrant les fessiers.', 'Redescends vertèbre par vertèbre.'], ['Cambrer'], 'Pause 2 s en haut.', '3 × 12');
 
 // ---- Marche / Rando
-M('marche', 'active', 'Marche active', 'Séance', 'Aucun', 1, 'Cardio', ['Marche à un rythme où tu es légèrement essoufflé.', 'Bras qui balancent, pas déroulés du talon à la pointe.', 'Ajoute 5 min chaque semaine.'], ['Pas trop longs', 'Regarder ses pieds'], 'Idéal pour reprendre.', '30–45 min');
+M('marche', 'active', 'Marche active', 'Séance', 'Aucun', 1, 'Cardio', ['Marche à un rythme où ton souffle s’accélère légèrement.', 'Bras qui balancent, pas déroulés du talon à la pointe.', 'Ajoute 5 min chaque semaine.'], ['Pas trop longs', 'Regarder ses pieds'], 'Idéal pour reprendre.', '30–45 min');
 M('marche', 'nordique', 'Marche nordique', 'Séance', 'Bâtons', 2, 'Corps entier', ['Bâtons plantés en arrière, poussée active des bras.', 'Coordination bras-jambes opposés.', 'Déroule bien le pied.'], ['Planter les bâtons devant', 'Bras raides'], 'Sollicite 80 % des muscles.', '45–60 min');
 M('marche', 'montee', 'Montée et descente en rando', 'Technique', 'Chaussures de rando', 2, 'Jambes', ['Montée : petits pas réguliers, respiration calée sur le pas.', 'Descente : genoux fléchis, pas courts, bâtons devant.', 'Fais une pause courte toutes les heures.'], ['Partir trop vite', 'Descente jambes tendues'], 'Rythme régulier = on va plus loin.', 'Selon le dénivelé');
 
@@ -1380,7 +1385,7 @@ const PROGRAMS = [
     prog: 'Ajoute 1 répétition par série chaque semaine, et 5 min de marche/course.',
     seances: [
       { nom: 'Corps entier A · squat & pompes', sport: 'muscu', items: [T('jj', 2, 45, 30), I('goblet', 3, 12, 60), I('pompe', 3, 8, 60), I('pont', 3, 12, 45), T('gainage', 3, 25, 30)] },
-      { nom: 'Cardio doux', sport: 'marche', blocks: [B('Échauffement', '5 min de marche tranquille'), B('Corps', '25 min de marche active (légèrement essoufflé)'), B('Retour au calme', '5 min lent + étirements')] },
+      { nom: 'Cardio doux', sport: 'marche', blocks: [B('Échauffement', '5 min de marche tranquille'), B('Corps', '25 min de marche active (souffle légèrement accéléré)'), B('Retour au calme', '5 min lent + étirements')] },
       { nom: 'Corps entier B · fentes & tirage', sport: 'muscu', items: [T('jj', 2, 45, 30), I('fentes', 3, 8, 60), I('rowh', 3, 10, 60), I('pont', 3, 15, 45), T('gainlat', 2, 20, 30)] }
     ] },
   { id: 'fb', nom: 'Prise de muscle — Full body', obj: 'muscle', niv: 2, sem: 8, freq: 3, mat: 'salle', ic: '💪',
@@ -2786,8 +2791,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '20.0', APP_DATE = '2026-12-20';
+const APP_VERSION = '20.1', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['20.1', '20/12/2026', 'Corrections après audit (vague 2) : mêmes chiffres partout, recomptables (programmes par famille, WOD par catégorie, exercices) ; accords selon ton profil et tournures neutres ; durées lisibles (« 20 min » au lieu de « 1200 s ») ; blessure déclarée : la rééducation passe en premier dans les conseils ; page Premium claire (gratuit, prix prévus, essai, pause, résiliation) ; textes légaux datés et versionnés ; simulation de sortie sans GPS (rien n’est enregistré).'],
   ['20.0', '20/12/2026', 'Corrections après audit (vague 1) : séance du jour débutant de 20 min avec versions faciles ; filtre matériel partout (soins et rééducation compris, « matériel optionnel » + alternative) ; durées réelles à la seconde, séances éclair hors badges et séries ; en-tête et barre du bas opaques, notifications qui ne cachent plus le chrono ; jambe en rééducation : marche ou vélo par défaut, test sans impact, échauffement sans fentes ni pointes ; création du profil reprise à la première étape non validée et accord daté visible ; statistiques anonymes sans aucune donnée de santé.'],
   ['19.9', '20/12/2026', 'Accueil : rappels de suivi discrets en pastilles ambre sous tes indicateurs (pesée chaque semaine, mensurations, photo et pouls du mois, retest toutes les 6 semaines, sauvegarde). « ⋯ » pour repousser de 3 jours ou masquer un rappel.'],
   ['19.8', '20/12/2026', 'Signaler un problème sans compte : le signalement (texte, capture facultative, erreurs techniques) part directement à l’équipe Bogatyr. Bouton en bas de chaque page et proposition automatique après un souci technique. Tableau de bord admin : liste des signalements, capture, « Traité », « Copier pour Claude » (serveur 3.9).'],
@@ -2795,7 +2801,7 @@ const CHANGELOG = [
   ['19.6', '20/12/2026', 'Métronome adapté au mouvement : leg curl et curl « plie / retiens », tirages et tractions « tire / retiens », extensions « tends / retiens », élévations et hip thrust « monte / descends ». Ces exercices commencent par l’effort. Alternatives d’un exercice : jamais un étirement à la place d’un exercice de force.'],
   ['19.5', '20/12/2026', 'Séance en cours : bouton « ＋ Ajouter ici » entre deux exercices, à côté du superset. Ajouté au milieu d’un superset, l’exercice rejoint l’enchaînement.'],
   ['19.4', '20/12/2026', 'Annonces vocales et bips joués par-dessus ta musique au lieu de la couper (iPhone). Remplacer un exercice : alternatives plus justes (même type d’exercice) et recherche dans toute la bibliothèque, ex. presse à cuisses → squat Smith machine.'],
-  ['{cur}', '20/12/2026', 'Blessures prises en compte PARTOUT : un seul garde-fou pour toutes les séances (programme, séance du jour, séances prêtes, express, mobilité) — sauts, course et fentes écartés si une jambe est blessée ou douloureuse, matériel vérifié, soins ajoutés ; course → vélo avec une jambe douloureuse ; WOD du jour et échauffement tiennent compte de la douleur du jour ; tes propres séances types ne sont pas modifiées mais les exercices déconseillés sont signalés. Douleur signalée pendant la séance : ce qui reste s’adapte tout de suite (remplacé ou arrêté, soins doux), et à 7/10 l’appli propose d’arrêter. Nouvelle zone « Tibia / mollet / Achille », type « Surmenage » et programme « Périostite tibiale » (8 semaines, reprise de la course marche/course). Bouton pause pendant la séance (chrono et repos arrêtés). Séance de moins de 2 min : confirmation avant de compter dans les totaux et badges. Libellés au féminin (Débutante, Confirmée…). Barre du bas jamais coupée.'],
+  ['19.3', '20/12/2026', 'Blessures prises en compte PARTOUT : un seul garde-fou pour toutes les séances (programme, séance du jour, séances prêtes, express, mobilité) — sauts, course et fentes écartés si une jambe est blessée ou douloureuse, matériel vérifié, soins ajoutés ; course → vélo avec une jambe douloureuse ; WOD du jour et échauffement tiennent compte de la douleur du jour ; tes propres séances types ne sont pas modifiées mais les exercices déconseillés sont signalés. Douleur signalée pendant la séance : ce qui reste s’adapte tout de suite (remplacé ou arrêté, soins doux), et à 7/10 l’appli propose d’arrêter. Nouvelle zone « Tibia / mollet / Achille », type « Surmenage » et programme « Périostite tibiale » (8 semaines, reprise de la course marche/course). Bouton pause pendant la séance (chrono et repos arrêtés). Séance de moins de 2 min : confirmation avant de compter dans les totaux et badges. Libellés au féminin (Débutante, Confirmée…). Barre du bas jamais coupée.'],
   ['19.2.1', '20/12/2026', 'Séance interrompue toujours proposée en haut de l’accueil (« Reprendre »), même si la fenêtre de reprise a été recouverte. Création du profil : la reprise ne saute plus jamais l’étape santé, et le récapitulatif signale une santé non renseignée.'],
   ['19.2', '20/12/2026', 'Suite à un audit : listes de choix sans rectangle noir sur iPhone ; durée et effort jamais inventés (WOD, saisie, GPS) ; textes honnêtes (plus de « sans risque », nombre réel de programmes, premium offert pendant la bêta) ; garde-fous débutant et matériel (pas d’isométrie lourde au début, mollet lesté → poids du corps, burpees et sauts remplacés, WOD du jour à ton niveau, « Reprise après bébé » seulement si une naissance est indiquée) ; logo lisible ; messages en bas pendant la séance ; création du profil reprise là où tu t’étais arrêté, récapitulatif exact.'],
   ['19.1', '20/12/2026', 'Blessures : les programmes de rééducation ne sont plus vidés par le filtre de douleur ; une douleur 4-6/10 garde la zone en mouvement avec des soins doux ; soins des tendinites dosés (isométrie 4 × 45 s, charge lente 3 × 15) ; tendinite déclarée sans précision = soins quand même ; remplacements toujours du même type d’exercice.'],
@@ -3017,7 +3023,7 @@ PROGRAMS.unshift(
 );
 
 // ---------- point de départ (accueil des nouveaux) ----------
-const STARTS = { debut: ['🌱', 'Je débute ou je reprends après longtemps'], peu: ['🙂', 'Je bouge un peu (1 fois par semaine environ)'], regulier: ['💪', 'Je m’entraîne régulièrement'], athlete: ['🏆', 'Je suis très entraîné(e) / athlète'] };
+const STARTS = { debut: ['🌱', 'Je débute ou je reprends après longtemps'], peu: ['🙂', 'Je bouge un peu (1 fois par semaine environ)'], regulier: ['💪', 'Je m’entraîne régulièrement'], athlete: ['🏆', 'Entraînement très poussé / athlète'] };
 const LEXIQUE = [['Série', 'Un groupe de répétitions faites d’affilée, par exemple 10 squats. Puis on se repose.'], ['Répétition (rép.)', 'Un mouvement complet : descendre puis remonter = 1 répétition.'], ['Repos', 'La pause entre deux séries. L’appli la chronomètre et te prévient.'],
   ['Gainage', 'Tenir une position (planche) en serrant le ventre, sans bouger.'], ['Échauffement', '5 minutes pour préparer le cœur et les articulations : moins de blessures, plus de force.'], ['Ressenti (RPE)', 'Note de 1 à 10 de la difficulté : 5 = moyen, 8 = dur, 10 = impossible de faire plus.'],
   ['Superset', 'Deux exercices enchaînés sans repos, puis repos. Pour gagner du temps (plus tard !).'], ['Charge / kg', 'Le poids soulevé. Au poids du corps, on laisse vide.'], ['Endurance fondamentale', 'Courir ou pédaler assez lentement pour pouvoir parler : c’est la base de tout progrès en cardio.'], ['Courbatures', 'Petites douleurs musculaires 1 à 3 jours après l’effort : normales au début, elles diminuent vite.']];
@@ -3254,7 +3260,7 @@ let FOLDGO = null;
 let progT = 'apercu', trT = 'go';
 // ---------- S’entraîner : programmes rangés par familles ----------
 const PFAM = [['debut', '🌱 Débuter ou reprendre', ['premiers', 'feminin', 'postpartum', 'remise', 'courir30', 'pdc1']], ['maison', '🏠 À la maison, sans matériel', ['maison', 'pdcx', 'pdc2', 'pdc3', 'gainel']], ['kb', '🔔 Kettlebell seule', ['kb1', 'kb2', 'kb3']],
-  ['muscle', '💪 Muscle et force (salle)', ['fb', 'hb', 'force']], ['poids', '🔥 Perte de poids', ['perte']], ['endu', '🏃 Course, vélo, natation', ['5k', '10k', 'objcourse', 'nage', 'veloP']], ['velo', '🚴 Vélo : 8 objectifs, du débutant à l’élite', ['v_base', 'v_ftp', 'v_vo2', 'v_block', 'v_cyclo', 'v_climb', 'v_tt', 'v_crit']], ['tri', '🏊🚴🏃 Triathlon : du Sprint à l’Ironman', ['tri_S', 'tri_M', 'tri_H', 'tri_IM']],
+  ['muscle', '💪 Muscle et force (salle)', ['fb', 'hb', 'force']], ['poids', '🔥 Perte de poids', ['perte']], ['endu', '🏃 Course, vélo, natation', ['5k', '10k', 'objcourse', 'nage', 'veloP']], ['velo', '🚴 Vélo : 8 objectifs, tous niveaux jusqu’à l’élite', ['v_base', 'v_ftp', 'v_vo2', 'v_block', 'v_cyclo', 'v_climb', 'v_tt', 'v_crit']], ['tri', '🏊🚴🏃 Triathlon : du Sprint à l’Ironman', ['tri_S', 'tri_M', 'tri_H', 'tri_IM']],
   ['tendon', '🦴 Tendons solides (prévention)', ['tendons']], ['mob', '🧘 Mobilité, souplesse, dos', ['mob', 'mobfull', 'souple', 'dos']], ['obj', '🎯 Objectifs précis', ['objpompes', 'objtractions']]];
 
 // champ date de naissance (remplace le champ âge)
@@ -3345,7 +3351,7 @@ const fmtClock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s /
 const GPS_KEY = 'apexfit_gps';
 let G = null;
 const GSP = { course: { n: 'Course', ic: '🏃', vmax: 9, ap: .7 }, velo: { n: 'Vélo', ic: '🚴', vmax: 25, ap: 1.5 }, marche: { n: 'Marche', ic: '🚶', vmax: 4, ap: .35 }, ski: { n: 'Ski', ic: '⛷️', vmax: 40, ap: .5 } };
-const gpsElapsed = () => G && G.go !== false && (G.go || !G.warm) ? (G.paused ? G.run : G.run + (Date.now() - G.t0) / 1000) : 0;
+const gpsElapsed = () => G && G.go !== false && (G.go || !G.warm) ? (G.paused ? G.run : G.run + (Date.now() - G.t0) / 1000 * ((G.sim && G.sim.x) || 1)) : 0; // v20.1 : simulation accélérée possible
 
 // ---------- Strava ----------
 const STV = () => S.strava || {};
@@ -4465,12 +4471,12 @@ function firstStepsCard() {
 // ---------- page de présentation ----------
 function landingShow(fromProfile) {
   let el = $('#land'); if (!el) { el = document.createElement('div'); el.id = 'land'; document.body.appendChild(el); }
-  const nEx = LIB.length, nProg = progCount().gen, nReh = PROGRAMS.filter(p => p.reh).length;
+  const C = catCount(), nEx = C.ex, nProg = C.prog, nReh = C.reh;
   const F = [['🩺', 'Adapté à ta santé', 'Antécédents datés, opérations, douleurs : les exercices déconseillés sont remplacés, et des soins ajoutés. Ne remplace pas l’avis d’un kiné.'],
     ['🧪', 'Un vrai test de départ', 'Force, gainage, souplesse, cardio : ton niveau réel, refait toutes les 6 semaines.'],
-    ['📋', `${nProg} programmes + ${progCount().sp} sports`, 'Du tout premier pas à l’élite : musculation, maison, course, vélo, natation, mobilité.'],
+    ['📋', `${nProg} programmes + ${C.sp} préparations par sport`, 'Du tout premier pas à l’élite : musculation, maison, course, vélo, natation, mobilité.'],
     ['🩹', `${nReh} programmes de rééducation`, 'Genou, épaule, dos, cheville, césarienne… par phases, avec l’accord de ton kiné.'],
-    ['📚', `${nExFmt(nEx)} exercices animés`, 'Position de départ et d’arrivée en boucle, consignes, erreurs à éviter.'],
+    ['📚', `${nFr(nEx)} exercices`, 'Photos de départ et d’arrivée, consignes, erreurs à éviter.'],
     ['🏆', 'Entre amis', 'Groupes et classements qui récompensent la régularité, pas l’excès.'],
     ['🧑‍🏫', 'Mode coach', 'Ton coach suit tes séances et t’envoie ton programme.'],
     ['🔒', 'Privé par défaut', 'Pas de compte, pas de pub, pas de pistage. Sauvegarde en ligne chiffrée si tu le veux.']];
@@ -4874,7 +4880,7 @@ function hhWeek() {
 function hhRecords() {
   const L = []; S.sessions.slice().sort((a, b) => a.date < b.date ? 1 : -1).some(s => { (s.items || []).forEach(it => (it.sets || []).forEach(z => { if (z.pr && L.length < 5) L.push([s.date, mvName(it), z]); })); return L.length >= 5; });
   if (!L.length) return '<div class="mu small" style="padding:18px 4px;text-align:center">Pas encore de record. Ils apparaîtront ici dès ta prochaine perf 🏆</div>';
-  return L.map(([d, n, z]) => `<div class="row" style="justify-content:space-between;margin:7px 0;gap:8px"><span class="small" style="flex:1">🏆 ${esc(n)}</span><b class="small">${z.kg ? fr(+z.kg, 1) + ' kg × ' + z.reps : z.reps ? z.reps + ' reps' : z.sec ? z.sec + ' s' : ''}</b><span class="mu tiny" style="min-width:58px;text-align:right">${daysSince(d) ? 'il y a ' + daysSince(d) + ' j' : 'aujourd’hui'}</span></div>`).join('');
+  return L.map(([d, n, z]) => `<div class="row" style="justify-content:space-between;margin:7px 0;gap:8px"><span class="small" style="flex:1">🏆 ${esc(n)}</span><b class="small">${z.kg ? fr(+z.kg, 1) + ' kg × ' + z.reps : z.reps ? z.reps + ' reps' : z.sec ? secTxt(z.sec) : ''}</b><span class="mu tiny" style="min-width:58px;text-align:right">${daysSince(d) ? 'il y a ' + daysSince(d) + ' j' : 'aujourd’hui'}</span></div>`).join('');
 }
 function hhJoints() {
   if (typeof jbOn !== 'function' || !jbOn()) return '<div class="mu small" style="padding:18px 4px;text-align:center">Active le budget articulaire dans Profil › Santé pour suivre tes articulations.</div>';
@@ -5214,7 +5220,7 @@ function coachRow(c, d) {
   const S2 = d.sessions || [], last = S2.map(s => s.d).sort().at(-1), ds = last ? daysSince(last) : null, wk = d.week || {}, pain = (d.pain || []).filter(p => p.lvl >= 4);
   const four = S2.filter(s => daysSince(s.d) < 28).length / 4, col = ds == null ? 'var(--mu)' : ds > 10 ? '#f43f5e' : ds > 5 ? '#f59e0b' : '#4ade80';
   return `<button class="li" onclick="coachClient('${c.id}')"><span class="em" style="font-size:24px">${pain.length ? '🤕' : ds != null && ds <= 5 ? '💪' : '😴'}</span><span class="t"><b>${esc(d.name || 'Client')}</b>
-    <small><span style="color:${col}">${ds == null ? 'aucune séance partagée' : ds === 0 ? 'séance aujourd’hui' : `dernière séance il y a ${ds} j`}</span> · ${wk.s || 0} cette semaine (moy. ${four.toFixed(1)})${d.prog ? ` · ${esc(d.prog.nom)} ${d.prog.done}/${d.prog.total}` : ''}${pain.length ? ` · <span style="color:#f43f5e">douleur ${pain.map(p => esc(p.z)).join(', ')}</span>` : ''}${c.mt ? ` · message ${c.mr ? 'lu ✓' : 'non lu'}` : ''}</small></span>${ic('right')}</button>`;
+    <small><span style="color:${col}">${ds == null ? 'aucune séance partagée' : ds === 0 ? 'séance aujourd’hui' : `dernière séance il y a ${ds} j`}</span> · ${wk.s || 0} cette semaine (moy. ${fr(four, 1)})${d.prog ? ` · ${esc(d.prog.nom)} ${d.prog.done}/${d.prog.total}` : ''}${pain.length ? ` · <span style="color:#f43f5e">douleur ${pain.map(p => esc(p.z)).join(', ')}</span>` : ''}${c.mt ? ` · message ${c.mr ? 'lu ✓' : 'non lu'}` : ''}</small></span>${ic('right')}</button>`;
 }
 async function coachCreate() {
   const n = ($('#coN') || {}).value.trim(); if (n.length < 2) return toast('Indique un nom');
@@ -5382,7 +5388,7 @@ function aiPerfHist(ids) {
   const out = {}, ss = [...S.sessions].sort((a, b) => b.date.localeCompare(a.date));
   for (const id of [...new Set(ids)].slice(0, 12)) { const h = [];
     for (const s of ss) { const it = (s.items || []).find(i => i.mv === id && (i.sets || []).some(z => z.done)); if (!it) continue;
-      h.push({ date: s.date, series: it.sets.filter(z => z.done).map(z => (z.sec ? z.sec + 's' : z.reps) + (+z.kg ? '×' + z.kg + 'kg' : '')).join(', '), effort: s.rpe || undefined }); if (h.length >= 3) break; }
+      h.push({ date: s.date, series: it.sets.filter(z => z.done).map(z => (z.sec ? secTxt(z.sec) : z.reps) + (+z.kg ? '×' + z.kg + 'kg' : '')).join(', '), effort: s.rpe || undefined }); if (h.length >= 3) break; }
     out[id] = h; }
   return out;
 }
@@ -5405,7 +5411,7 @@ function aiDebriefSoon(s) { if (!aiAutoOn() || !s || s.date !== today() || s.ai)
 async function aiDebrief(id, force) {
   const s = S.sessions.find(x => x.id === id); if (!s || (s.ai && !force)) return;
   const prev = [...S.sessions].filter(x => x.id !== id && x.sport === s.sport && x.date <= s.date && (!s.nom || x.nom === s.nom || !x.nom)).sort((a, b) => b.date.localeCompare(a.date))[0];
-  const d = x => x && { date: x.date, nom: x.nom, min: x.dur, effort: x.rpe, km: distKm(x) ? +distKm(x).toFixed(2) : undefined, exos: (x.items || []).map(it => `${it.n || mvName(it)}: ${it.sets.filter(z => z.done).map(z => (z.sec ? z.sec + 's' : z.reps) + (+z.kg ? '×' + z.kg + 'kg' : '')).join(', ')}`).slice(0, 10), note: x.note || undefined };
+  const d = x => x && { date: x.date, nom: x.nom, min: x.dur, effort: x.rpe, km: distKm(x) ? +distKm(x).toFixed(2) : undefined, exos: (x.items || []).map(it => `${it.n || mvName(it)}: ${it.sets.filter(z => z.done).map(z => (z.sec ? secTxt(z.sec) : z.reps) + (+z.kg ? '×' + z.kg + 'kg' : '')).join(', ')}`).slice(0, 10), note: x.note || undefined };
   const txt = await aiCall(AI_SYS, `Contexte (JSON) :\n${aiContext()}\n\nSéance qui vient d’être faite : ${JSON.stringify(d(s))}\nSéance précédente comparable : ${JSON.stringify(d(prev) || null)}\n\nFais un bilan très court (3 lignes maximum, sans titre) : 1 point fort concret, 1 point à surveiller, et quoi faire la prochaine fois (charges ou répétitions précises si c’est de la musculation).`);
   const x = S.sessions.find(y => y.id === id); if (!x) return;
   x.ai = txt.trim().slice(0, 700); save();
@@ -5442,7 +5448,7 @@ function coachTips() {
   if (r) T.push([MODE[r.mode][0], MODE[r.mode][2]]);
   else T.push(['📝', 'Indique ta forme du jour : la séance sera ajustée automatiquement.']);
   if (L.ratio != null && L.hist) {
-    if (L.ratio > 1.5) T.push(['⚠️', `Charge de la semaine bien plus haute que d’habitude (×${L.ratio.toFixed(1)}). Allège les prochains jours pour limiter le risque de blessure.`]);
+    if (L.ratio > 1.5) T.push(['⚠️', `Charge de la semaine bien plus haute que d’habitude (×${fr(L.ratio, 1)}). Allège les prochains jours pour limiter le risque de blessure.`]);
     else if (L.ratio < 0.8) T.push(['📉', 'Charge en baisse par rapport à tes 4 dernières semaines : reprends progressivement ton rythme.']);
     else T.push(['✅', 'Charge d’entraînement équilibrée par rapport à tes 4 dernières semaines.']);
   }
@@ -5488,7 +5494,7 @@ async function aiCall(system, user, json, hist) {
 function aiContext() {
   const P = S.profile, t = S.tests.at(-1), L = loadStats(), r = readyToday(), nx = nextProgSession(), d28 = (() => { const d = new Date(); d.setDate(d.getDate() - 28); return ymd(d); })();
   const ses = S.sessions.filter(x => x.date > d28).slice(-40).map(x => ({ date: x.date, sport: x.sport, nom: x.nom || '', min: x.dur, effort: x.rpe, km: distKm(x) ? +distKm(x).toFixed(1) : undefined, kcal: kc(x) || undefined, fc: x.ext && x.ext.hr || undefined,
-    exos: x.items ? x.items.map(it => `${it.n || mvName(it)}: ${it.sets.filter(z => z.done).map(z => (z.sec ? z.sec + 's' : z.reps) + (z.kg ? '×' + z.kg + 'kg' : '')).join(', ')}`).slice(0, 8) : undefined }));
+    exos: x.items ? x.items.map(it => `${it.n || mvName(it)}: ${it.sets.filter(z => z.done).map(z => (z.sec ? secTxt(z.sec) : z.reps) + (z.kg ? '×' + z.kg + 'kg' : '')).join(', ')}`).slice(0, 8) : undefined }));
   return JSON.stringify({ sante: S.aiHealth && S.health && S.health.done ? { antecedents: (S.health.items || []).map(h => ({ zone: h.zone, type: h.type, date: h.date, etat: h.status, protection: ['aucune', 'vigilance', 'prudence', 'stricte'][hLevel(h)] })), conditions: Object.keys(S.health.conds || {}).filter(k => S.health.conds[k]) } : null, profil: { age: P.age, sexe: P.sexe, poids: P.poids, taille: P.taille, objectif: OBJ[P.obj], seances_semaine_voulues: P.jours, materiel: P.mat, sports_pratiques: (P.pratique || []).map(k => SPEC[k] && SPEC[k].nom) },
     test: t ? { date: t.date, niveau: t.levelTxt, scores_sur_5: Object.fromEntries(Object.entries(t.scores).map(([k, v]) => [QUAL[k], v])), mesures: t.res } : null,
     forme_du_jour: r ? { sommeil: r.sleep, energie: r.energy, courbatures: r.sore, stress: r.stress, note_sur_5: +r.avg.toFixed(1) } : null,
@@ -5531,7 +5537,7 @@ async function aiAdapt() {
     const items = (j.items || []).filter(x => ids.includes(x.id)).slice(0, 10).map(x => { const sec = clamp(Math.round(+x.sec || 0), 0, 600), it = { mv: x.id, sets: clamp(Math.round(+x.series || 3), 1, 8), rest: clamp(Math.round(+x.repos || 60), 0, 300), note: String(x.note || '').slice(0, 140) }; if (sec >= 5) it.sec = sec; else it.reps = clamp(Math.round(+x.reps || 10), 1, 50); it.kg = aiKg(x.id, +x.kg); return it; });
     if (!items.length) throw new Error('Proposition inutilisable, réessaie.');
     window.AI_SESS = { nom: nx.s.nom + ' · adaptée IA', sport: nx.s.sport, items: items.map(it => ({ mv: it.mv, rest: it.rest, note: it.note, sets: Array.from({ length: it.sets }, () => it.sec ? { sec: it.sec, ...(it.kg ? { kg: it.kg } : {}) } : { reps: it.reps, kg: it.kg || '' }) })), key: nx.s.key };
-    out.innerHTML = `<div class="aibox"><b>🤖 ${esc(String(j.resume || 'Séance adaptée'))}</b><div class="spl">${items.map(it => `<div class="spi">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${it.sets} × ${it.sec ? it.sec + ' s' : it.reps}${it.kg ? ' à <b>' + frDec(it.kg) + ' kg</b>' : ''} · repos ${it.rest} s${it.note ? ' · ' + esc(it.note) : ''}</small></span></div>`).join('')}</div>
+    out.innerHTML = `<div class="aibox"><b>🤖 ${esc(String(j.resume || 'Séance adaptée'))}</b><div class="spl">${items.map(it => `<div class="spi">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${it.sets} × ${it.sec ? secTxt(it.sec) : it.reps}${it.kg ? ' à <b>' + frDec(it.kg) + ' kg</b>' : ''} · repos ${it.rest} s${it.note ? ' · ' + esc(it.note) : ''}</small></span></div>`).join('')}</div>
       <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="closeSheet();startLive(AI_SESS,{src:{type:'prog',key:AI_SESS.key}})">${ic('play')}Lancer</button><button class="btn" onclick="aiAdapt()">↻ Autre</button></div></div>`;
   } catch (e) { out.innerHTML = `<div class="tip" style="border-color:rgba(244,63,94,.4);color:#fda4af">⚠️ ${esc(e.message)}</div>`; }
 }
@@ -5539,11 +5545,11 @@ function openCoach() {
   const r = readyToday(), L = loadStats(), c = aiCfg(), tips = coachTips();
   const g = L.ratio == null ? 0 : clamp(L.ratio / 2, 0, 1);
   let h = `<h2>🧭 Coach</h2><p class="mu small">Adapte tes séances à ta forme, ta charge et ton test.</p>
-    <div class="card" style="margin-top:10px"><div class="row"><div style="font-size:30px">${r ? MODE[r.mode][0] : '📝'}</div><div style="flex:1"><b>Forme du jour</b><div class="mu small">${r ? `${MODE[r.mode][1]} · ${r.avg.toFixed(1)}/5` : 'Pas encore renseignée'}</div></div><button class="btn sm" onclick="readyForm()">${r ? 'Modifier' : 'Renseigner'}</button></div>
+    <div class="card" style="margin-top:10px"><div class="row"><div style="font-size:30px">${r ? MODE[r.mode][0] : '📝'}</div><div style="flex:1"><b>Forme du jour</b><div class="mu small">${r ? `${MODE[r.mode][1]} · ${fr(r.avg, 1)}/5` : 'Pas encore renseignée'}</div></div><button class="btn sm" onclick="readyForm()">${r ? 'Modifier' : 'Renseigner'}</button></div>
     <button class="btn pri w" style="margin-top:12px" onclick="closeSheet();startAdapted()">${ic('play')}Séance adaptée à ma forme</button></div>
     <div class="card"><b>Charge d’entraînement</b><div class="mu tiny" style="margin-top:2px">Effort ressenti × durée · 7 jours comparés à la moyenne de 4 semaines</div>
       ${L.hist ? `<div class="gauge"><i style="left:${g * 100}%"></i></div><div class="row mu tiny" style="justify-content:space-between"><span>Sous-charge</span><span>Équilibrée</span><span>Risque</span></div>` : `<div class="tip" style="margin-top:10px">Pas encore assez d’historique pour juger (${L.span || 0} jour${(L.span || 0) > 1 ? 's' : ''} sur 21 nécessaires) : la jauge s’affichera ensuite. En attendant, fie-toi à tes sensations.</div>`}
-      <div class="grid3" style="margin-top:10px"><div class="kpi"><div class="l">7 jours</div><div class="v" style="font-size:18px">${L.acute}</div></div><div class="kpi"><div class="l">Moy. / sem.</div><div class="v" style="font-size:18px">${L.chronic}</div></div><div class="kpi"><div class="l">Ratio</div><div class="v" style="font-size:18px">${L.ratio == null || !L.hist ? '—' : L.ratio.toFixed(2)}</div></div></div></div>
+      <div class="grid3" style="margin-top:10px"><div class="kpi"><div class="l">7 jours</div><div class="v" style="font-size:18px">${L.acute}</div></div><div class="kpi"><div class="l">Moy. / sem.</div><div class="v" style="font-size:18px">${L.chronic}</div></div><div class="kpi"><div class="l">Ratio</div><div class="v" style="font-size:18px">${L.ratio == null || !L.hist ? '—' : fr(L.ratio, 2)}</div></div></div></div>
     <div class="grid2"><button class="btn" onclick="painForm()">🩹 Douleurs${activePain().length ? ' (' + activePain().length + ')' : ''}</button><button class="btn" onclick="eventForm()">🎯 Objectif${S.event ? ' ✓' : ''}</button></div>${eventCard()}${zonesCard()}
     <h3 class="sec">Conseils du coach</h3><div class="card">${tips.map(([e, t]) => `<div class="tipline"><span>${e}</span><p>${esc(t)}</p></div>`).join('')}</div>
     <p class="mu tiny" style="margin:10px 2px">Tous ces conseils sont calculés sur ton téléphone, à partir de tes séances, de ta forme et de ton test. Rien n’est envoyé à une IA.</p>`;
@@ -5713,7 +5719,7 @@ function chCard(c) {
   return `<div class="card" style="${c.off ? 'border-color:rgba(245,196,81,.55)' : c.inv ? 'border-color:var(--ac)' : ''}"><div class="row" style="gap:10px;cursor:pointer" onclick="chBoardSheet('${c.id}')"><span style="font-size:30px">${K.ic}</span><div style="flex:1"><b>${esc(c.n)}</b><div class="mu tiny">${sub}</div></div>${ic('right')}</div>
     ${c.joined ? `<div class="row" style="justify-content:space-between;margin-top:10px"><span class="small">Toi : <b>${chFmt(c.k, mine)}</b>${c.goal ? ` / ${chFmt(c.k, c.goal)}` : ''}</span><span class="small">${c.rank ? `${['🥇', '🥈', '🥉'][c.rank - 1] || c.rank + 'e'} sur ${c.n0}` : ''}</span></div>
       ${c.goal ? `<div class="pbar" style="margin-top:6px"><i style="width:${pct}%"></i></div>` : ''}${c.lead && c.rank !== 1 ? `<div class="mu tiny" style="margin-top:6px">En tête : ${c.lead.a || '💪'} ${esc(c.lead.p)} · ${chFmt(c.k, c.lead.t)}</div>` : ''}${fini ? '' : chJbWarn(c.k)}`
-    : fini ? '' : `<div class="grid2" style="margin-top:10px"><button class="btn pri sm" onclick="chJoin('${c.id}')">${c.inv ? 'Accepter' : 'Rejoindre'}</button>${c.inv ? `<button class="btn ghost sm" onclick="chLeave('${c.id}',1)">Refuser</button>` : `<span class="mu tiny" style="align-self:center">${c.n0 ? `${c.n0} ami${c.n0 > 1 ? 's' : ''} dedans` : 'Sois le premier de tes amis'}</span>`}</div>`}</div>`;
+    : fini ? '' : `<div class="grid2" style="margin-top:10px"><button class="btn pri sm" onclick="chJoin('${c.id}')">${c.inv ? 'Accepter' : 'Rejoindre'}</button>${c.inv ? `<button class="btn ghost sm" onclick="chLeave('${c.id}',1)">Refuser</button>` : `<span class="mu tiny" style="align-self:center">${c.n0 ? `${c.n0} ami${c.n0 > 1 ? 's' : ''} dedans` : 'Aucun ami dedans pour l’instant'}</span>`}</div>`}</div>`;
 }
 // lien avec le budget articulaire : un défi ne doit pas pousser à se blesser
 function chJbWarn(k) {
@@ -5786,7 +5792,29 @@ function chNotice() {
 // 1. programme qui se réécrit chaque semaine · 2. projections et stagnations · 3. objectifs datés et concours
 // 4. saison sportive (matchs) · 5. retour de blessure par étapes (contrôle de passage + rapport PDF)
 // Tout est calculé sur le téléphone.
-const PREM_TAG = '<span class="prem" title="Fonction premium, offerte pendant la bêta">⭐ Premium · offert (bêta)</span>';
+// v20.1 : interrupteur unique de l’ouverture des paiements. À passer à true SEULEMENT quand Nat a validé statut, conditions de vente,
+// remboursement et support : un test unitaire bloque la mise en ligne si un texte dit encore « non professionnel » ou « offert (bêta) ».
+const PAY_OPEN = false;
+const PREM_TAG = `<span class="prem" role="button" tabindex="0" onclick="event.stopPropagation();premOffer()" title="Voir l’offre Premium">⭐ Premium${PAY_OPEN ? '' : ' · offert (bêta)'}</span>`;
+const PREM_PRIX = [['Mois 1 à 3', '8,99 €', '/mois'], ['Mois 4 à 12', '6,99 €', '/mois'], ['Dès le 13e mois', '4,99 €', '/mois'], ['À l’année', '49,99 €', '/an (≈ 4,17 €/mois)']];
+// page d’offre : comprise en moins d’une minute, sans compte, la sécurité toujours gratuite
+function premOffer() {
+  const li = a => a.map(x => `<li>${x}</li>`).join('');
+  sheet(`<h2>⭐ Bogatyr Premium</h2>
+    ${PAY_OPEN ? '' : '<div class="tip" style="border-color:rgba(245,196,81,.55)">🎁 <b>Pendant la bêta, tout le Premium est offert.</b> Aucun paiement n’est possible ni demandé, et il n’y a pas de compte à créer.</div>'}
+    <p class="small" style="line-height:1.5;margin:10px 0"><b>En bref</b> : l’essentiel et toute la sécurité restent gratuits. Premium ajoute le suivi avancé. ${PAY_OPEN ? '' : 'À l’ouverture des paiements : '}essai 14 jours, pause sans perdre ton palier, résiliation en un geste.</p>
+    <div class="grid2 prem-cols"><div class="card"><b>✅ Toujours gratuit</b><ul class="small prem-ul">${li(['Séances, programmes, exercices, WOD, sorties GPS, tests', 'Suivi : historique, progrès, records, amis', '<b>Toute la sécurité</b> : exercices déconseillés remplacés, douleur du jour et en séance, signaux d’alerte, orientation médecin ou kiné', 'Programmes de rééducation', 'Export et suppression de tes données'])}</ul></div>
+    <div class="card" style="border-color:rgba(245,196,81,.45)"><b>⭐ Premium</b><ul class="small prem-ul">${li(['Retour de blessure par étapes : contrôle avant chaque phase, rapport pour ton kiné', 'Programme réécrit chaque semaine selon ce que tu as vraiment fait', 'Projections et stagnations', 'Objectif daté, concours, saison sportive', 'Analyse vidéo (bêta)'])}</ul></div></div>
+    <h3 class="sec">Prix ${PAY_OPEN ? '' : 'prévus à l’ouverture des paiements'}</h3>
+    <div class="card prem-prix">${PREM_PRIX.map(([a, p, u]) => `<div class="row" style="justify-content:space-between;padding:5px 0"><span>${a}</span><span><b>${p}</b> <span class="mu small">${u}</span></span></div>`).join('')}<div class="mu tiny" style="margin-top:4px">Plus tu restes, moins tu paies : le palier baisse tout seul.</div></div>
+    <div class="card small" style="line-height:1.6">
+      <div>🆓 <b>Essai</b> : 14 jours gratuits.</div>
+      <div>⏸️ <b>Pause</b> : tu mets en pause quand tu veux, et tu retrouves ton palier à la reprise.</div>
+      <div>✋ <b>Résiliation</b> : en un geste, sans justification.</div>
+      <div>💶 <b>Remboursement</b> : les règles exactes (dont le droit de rétractation) seront écrites dans les conditions de vente, publiées et datées avant le premier paiement.</div>
+      <div>🛟 <b>Support</b> : « 🐞 Signaler un problème » dans Profil, sans compte.</div></div>
+    <button class="btn w" style="margin-top:12px" onclick="closeSheet()">Fermer</button>`);
+}
 const ymdAdd = (d, n) => ymd(new Date(Date.parse(d + 'T12:00:00') + n * 864e5));
 
 // ---------- 1. PROGRAMME QUI SE RÉÉCRIT CHAQUE SEMAINE ----------
@@ -6186,11 +6214,11 @@ function libInner() {
 function libExplorer(ctx) {
   LX.ctx = ctx || 'view';
   const p = LX.ctx === 'pick' ? 'p' : '';
-  return `<div class="libx"><input class="in" id="libq${p}" type="search" placeholder="🔎 Rechercher parmi ${LIB.length} exercices (FR ou EN)…" value="${esc(LX.q)}" oninput="LX.q=this.value;libRefresh()"><div id="libi${p}" class="libi">${libInner()}</div>${p ? '' : `<button class="li" style="margin-top:12px" onclick="myExoForm(null, LX.q, 0)"><span class="em">✍️</span><span class="t"><b>Créer mon exercice</b><small>Un exercice introuvable ? Ajoute-le à ta bibliothèque</small></span>${ic('plus')}</button>`}<div id="myexo${p}">${myExoList()}</div></div>`;
+  return `<div class="libx"><input class="in" id="libq${p}" type="search" placeholder="🔎 Rechercher parmi ${nFr(catCount().ex)} exercices (FR ou EN)…" value="${esc(LX.q)}" oninput="LX.q=this.value;libRefresh()"><div id="libi${p}" class="libi">${libInner()}</div>${p ? '' : `<button class="li" style="margin-top:12px" onclick="myExoForm(null, LX.q, 0)"><span class="em">✍️</span><span class="t"><b>Créer mon exercice</b><small>Un exercice introuvable ? Ajoute-le à ta bibliothèque</small></span>${ic('plus')}</button>`}<div id="myexo${p}">${myExoList()}</div></div>`;
 }
 // la fenêtre de choix (séance en cours) passe avant la page Exercices affichée derrière
 function libRefresh() { const pk = $('#libip'); LX.ctx = pk ? 'pick' : 'view'; const b = pk || $('#libi'); if (b) b.innerHTML = libInner(); }
-function vLib() { $('#view').innerHTML = `<h1 class="vt">Exercices</h1><p class="mu small" style="margin:-6px 4px 10px">${LIB.length} mouvements classés par muscle et par type. Photos et consignes pour chacun.</p>${libExplorer('view')}`; }
+function vLib() { $('#view').innerHTML = `<h1 class="vt">Exercices</h1><p class="mu small" style="margin:-6px 4px 10px">${nFr(catCount().ex)} exercices différents, classés par muscle et par type. Photos et consignes pour chacun.</p><p class="mu tiny" style="margin:-4px 4px 10px;line-height:1.45">ℹ️ Un exercice qui travaille plusieurs muscles est rangé dans chacun (ex. pompes : pectoraux et triceps), et les séances de course, vélo ou natation ne sont dans aucun muscle : additionner les dossiers ne donne donc pas le total.</p>${libExplorer('view')}`; }
 // choix d’un exercice pendant une séance (la fenêtre reste ouverte pour en ajouter plusieurs)
 function libPick(id) {
   if (!L) return; liveInsert(newItem(id)); LX.added++; LX.ids.push(id); libRefresh(); renderLive(); haptic(10); toast('✅ ' + mvName({ mv: id }) + ' ajouté');
@@ -6211,7 +6239,7 @@ function mvProgressHtml(mv) {
   window.__mvc = { pts: H.filter(x => x[k]).map(x => [x.date, Math.round(x[k] * 10) / 10]), lab };
   return `<h3 class="sec">📈 Ma progression</h3><div class="card"><div class="grid3"><div class="kpi"><div class="l">Séances</div><div class="v" style="font-size:20px">${H.length}</div></div><div class="kpi"><div class="l">Record</div><div class="v" style="font-size:20px">${Math.round(best * 10) / 10}</div></div><div class="kpi"><div class="l">Évolution</div><div class="v" style="font-size:20px;color:${gain >= 0 ? 'var(--ac2)' : 'var(--dan)'}">${gain >= 0 ? '+' : ''}${gain} %</div></div></div>
     <canvas class="ch" id="mvChart" height="180" style="margin-top:10px"></canvas><div class="mu tiny">${lab}, par séance${k === 'rm' ? ` · <a onclick="closeSheet();CH.sel=['${mv}'];go('charges')">courbes détaillées ›</a>` : ''}</div>
-    <div class="mu tiny" style="margin-top:8px">Dernière fois (${fmtDate(last.date, { day: 'numeric', month: 'short' })}) : ${last.sets.map(z => z.sec ? z.sec + ' s' : z.reps + (z.kg ? '×' + z.kg : '')).join(' · ')}</div></div>`;
+    <div class="mu tiny" style="margin-top:8px">Dernière fois (${fmtDate(last.date, { day: 'numeric', month: 'short' })}) : ${last.sets.map(z => z.sec ? secTxt(z.sec) : z.reps + (z.kg ? '×' + z.kg : '')).join(' · ')}</div></div>`;
 }
 function mvExtraHtml(mv) { return recordsHtml(mv) + videosHtml(mv); }
 function mvChartDraw() { const c = $('#mvChart'); if (c && window.__mvc) drawLine(c, window.__mvc.pts, '#818cf8', false, true); }
@@ -6350,7 +6378,7 @@ function defiCustom() {
 function defiOpen(id) {
   const d = (S.defis || []).find(x => x.id === id); if (!d) return; const R = defiRank(d), T = DEFI_T[d.kind], auto = ['km', 'seances', 'rm'].includes(d.kind) || ((d.kind === 'reps' || d.kind === 'tenue') && d.mv) ? defiAuto(d) : 0, mine = (d.scores[me()] || {}).v || 0;
   sheet(`<div style="font-size:38px">${T[0]}</div><h2>${esc(d.nom)}</h2><p class="mu small">${T[1]} · lancé par ${esc(d.by)} · du ${fmtDate(d.debut, { day: 'numeric', month: 'short' })} au ${fmtDate(d.fin, { day: 'numeric', month: 'short' })}${d.mv && mvById(d.mv) ? ' · ' + esc(mvById(d.mv).n) : ''}</p>
-    <div class="card" style="margin-top:10px">${R.length ? R.map(([n, v], i) => `<div class="row podium ${n === me() ? 'me' : ''}"><span class="rk">${['🥇', '🥈', '🥉'][i] || i + 1}</span><b style="flex:1">${esc(n)}</b><span>${fmtV(d, v.v)}</span></div>`).join('') : '<div class="mu small">Pas encore de score : sois le premier !</div>'}</div>
+    <div class="card" style="margin-top:10px">${R.length ? R.map(([n, v], i) => `<div class="row podium ${n === me() ? 'me' : ''}"><span class="rk">${['🥇', '🥈', '🥉'][i] || i + 1}</span><b style="flex:1">${esc(n)}</b><span>${fmtV(d, v.v)}</span></div>`).join('') : '<div class="mu small">Pas encore de score : lance-toi en premier !</div>'}</div>
     <label class="f" style="margin-top:12px">Mon score (${d.kind === 'chrono' ? 'minutes:secondes' : T[2]})<input class="in" id="dfV" inputmode="decimal" value="${mine ? (d.kind === 'chrono' ? mmss(mine) : mine) : auto || ''}"></label>
     ${auto ? `<div class="mu tiny" style="margin:-4px 2px 8px">Calculé depuis tes séances de la période : ${fmtV(d, auto)}</div>` : ''}
     <div class="grid2"><button class="btn" onclick="defiSave('${d.id}')">💾 Enregistrer</button><button class="btn pri" onclick="defiSave('${d.id}',1)">📤 Envoyer le lien</button></div>
@@ -6993,9 +7021,9 @@ function timerResume() {
   if (t.k === 'ct') { CT = o; ctNext(); CT.iv = setInterval(ctTick, 250); }
   else if (t.k === 'ab') { AB = o; abs8Next(); AB.iv = setInterval(abs8Tick, 100); }
   else { GD = o; guideNext(); GD.iv = setInterval(guideTick, 250); }
-  o.end = Date.now() + t.rem; o.left = t.rem; o.pause = true; TM_LIVE = true; // repris en pause : appuie sur lecture quand tu es prêt
+  o.end = Date.now() + t.rem; o.left = t.rem; o.pause = true; TM_LIVE = true; // repris en pause : appuie sur lecture quand tu veux
   if (t.k === 'ct') renderLive(); else if (t.k === 'ab') abs8Draw(); else guideDraw();
-  toast('⏯ Repris en pause : appuie sur ▶ quand tu es prêt', 3500);
+  toast('⏯ Repris en pause : appuie sur ▶ quand tu veux', 3500);
 }
 function ffNow() {
   const now = Date.now(), r = (end, k) => ({ rem: (end - now) / 1000, k });
@@ -7090,7 +7118,7 @@ const ZEN_TXT = {
     ['Le cou, la nuque. Puis la mâchoire : desserre les dents.', 1.8], ['Le visage : le front, les yeux, les joues. Tout se lisse.', 1.8], ['Maintenant, sens ton corps en entier, d’un seul bloc, calme et lourd.', 2.5], ['Si une zone est encore tendue, envoie-lui ta respiration.', 2], ['Reviens doucement. Bouge un peu, étire-toi, puis ouvre les yeux.', 1]],
   pleine: [['Assieds-toi, le dos droit sans être raide. Ferme les yeux ou baisse le regard.', 1], ['Pose ton attention sur ton souffle, là où tu le sens le mieux : le nez, la poitrine ou le ventre.', 2], ['Compte tes expirations, de un à dix. Puis recommence à un.', 2.5],
     ['Si une pensée arrive, c’est normal. Note-la, comme un nuage qui passe, et reviens au souffle.', 2.5], ['Tu n’as rien à faire. Juste être là, maintenant.', 2], ['Écoute les sons autour de toi, sans les nommer. Puis reviens au souffle.', 2], ['Sens le poids de ton corps, les points de contact avec le sol.', 2],
-    ['Chaque fois que tu te perds et que tu reviens, c’est ça, l’entraînement de l’esprit.', 2.5], ['Pense à une chose pour laquelle tu es reconnaissant aujourd’hui.', 2], ['Prends une grande inspiration… et relâche. Ouvre les yeux quand tu es prêt.', 1]],
+    ['Chaque fois que tu te perds et que tu reviens, c’est ça, l’entraînement de l’esprit.', 2.5], ['Pense à une chose qui t’a fait du bien aujourd’hui.', 2], ['Prends une grande inspiration… et relâche. Ouvre les yeux quand tu le sens.', 1]],
 };
 const ZEN_PH = { in: ['Inspire', 'par le nez', 1], in2: ['Encore un peu', 'remplis le haut des poumons', 1], hold: ['Bloque', 'poumons pleins, sans forcer', 1], out: ['Expire', 'lentement, par la bouche', 0], hold0: ['Bloque', 'poumons vides', 0] };
 let ZS = null;
@@ -7179,10 +7207,13 @@ function privCard() {
   return `<div class="card" style="border-color:rgba(34,197,94,.45)"><b>🔒 Confidentialité : ce qui change</b><p class="mu small" style="margin:6px 0 10px;line-height:1.5">Conditions d’utilisation, politique de confidentialité et mentions légales, accords fonction par fonction, et un bouton pour tout effacer (téléphone et serveur). Tes données restent sur ton téléphone.</p>
     <div class="grid2"><button class="btn" onclick="privacySheet()">Voir mes données</button><button class="btn pri" onclick="privAccept();render();toast('Merci !')">J’ai compris</button></div></div>`;
 }
+// v20.1 : versions des textes légaux (une seule source ; un test vérifie que chaque page affiche la même)
+const LEGAL_DOCS = [['cgu.html', 'Conditions d’utilisation', '2026-12-18'], ['confidentialite.html', 'Politique de confidentialité', '2026-12-20'], ['mentions-legales.html', 'Mentions légales', '2026-12-16']];
 function privacySheet() {
   const C = S.consent || {}, fmt = d => d && d.length >= 10 ? fmtDate(d, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   sheet(`<h2>🔒 Tes données</h2><p class="small" style="line-height:1.5">Pas de compte, pas de publicité, pas de mesure d’audience, pas de cookies. <b>Tout reste sur ce téléphone</b> (profil, santé, séances, mesures, photos, tracés). Rien ne part sans ton accord, et ce qui part vers le serveur Bogatyr est soit <b>chiffré</b> sur le téléphone, soit sans donnée de santé.</p>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><a class="btn sm" href="confidentialite.html" target="_blank">📄 Politique de confidentialité</a><a class="btn sm ghost" href="cgu.html" target="_blank">Conditions d’utilisation</a><a class="btn sm ghost" href="mentions-legales.html" target="_blank">Mentions légales</a></div>
+    <div class="mu tiny" style="margin:-2px 2px 8px;line-height:1.5">Versions en vigueur : ${LEGAL_DOCS.map(([, n, v]) => `${n.split(' ')[0] === 'Politique' ? 'Confidentialité' : n.split(' ')[0] === 'Conditions' ? 'Conditions' : 'Mentions'} du ${fmtDate(v, { day: 'numeric', month: 'short', year: 'numeric' })}`).join(' · ')}</div>
     <div class="card small" style="margin:8px 0">📜 ${C.cguAt ? `Conditions et confidentialité acceptées le <b>${fmt(C.cguAt)}</b> (version ${esc(String(C.cgu || ''))})${(C.log || []).length > 1 ? ` · ${C.log.length} acceptations enregistrées` : ''}.` : '<b>Conditions pas encore acceptées</b> sur ce téléphone.'}</div>
     <h3 class="sec">Tes accords</h3>
     ${PRIV_KINDS.map(([k, n, on]) => { const a = on(); return `<div class="card" style="padding:10px 12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><div><b>${n}</b><div class="mu tiny">${a ? `Actif${C[k] ? ' · accord du ' + fmt(C[k]) : ''}` : 'Inactif : rien n’est envoyé'}</div></div>${a || C[k] ? `<button class="btn sm ghost" style="color:#f87171" onclick="privRevoke('${k}')">Retirer et effacer</button>` : ''}</div></div>`; }).join('')}
@@ -7283,7 +7314,7 @@ function runPerfHtml() {
   const p = perf(), est = vmaFromRuns(), vma = p.vma || Math.round(est * 10) / 10, P = { ...p, vma }, al = rampAlert('course');
   let h = `${al ? `<div class="card" style="border-color:rgba(244,63,94,.5)">${al}</div>` : ''}
     <div class="card"><b>🏃 Mon profil de coureur</b><div class="grid3" style="margin-top:8px">${inpP('vma', 'VMA (km/h)', p.vma, est ? est.toFixed(1) : '15')}${inpP('fcmax', 'FC max', S.perf && S.perf.fcmax, 220 - (+S.profile.age || 30))}${inpP('fcrep', 'FC repos', p.fcrep, '55')}</div>
-    <p class="mu tiny" style="margin:2px 0 0;line-height:1.5">${p.vma ? 'VMA saisie.' : p.src === 'test' ? 'VMA de ton test Cooper.' : est ? `VMA estimée d’après ta meilleure course récente : ${est.toFixed(1)} km/h.` : 'Pas de VMA : fais le test Cooper ou un 6 min à fond, ou indique-la.'} La FC de repos (au réveil) rend les zones cardio plus justes (méthode de Karvonen).</p></div>`;
+    <p class="mu tiny" style="margin:2px 0 0;line-height:1.5">${p.vma ? 'VMA saisie.' : p.src === 'test' ? 'VMA de ton test Cooper.' : est ? `VMA estimée d’après ta meilleure course récente : ${fr(est, 1)} km/h.` : 'Pas de VMA : fais le test Cooper ou un 6 min à fond, ou indique-la.'} La FC de repos (au réveil) rend les zones cardio plus justes (méthode de Karvonen).</p></div>`;
   if (vma) {
     h += `<h3 class="sec">Tes zones d’entraînement</h3><div class="card"><table class="ztab"><tr><th>Zone</th><th>Allure</th><th>Pouls</th></tr>${runZones(P).map(([n, a, f], i) => `<tr><td><i class="zd z${i + 1}"></i>${n}</td><td>${a}</td><td>${f}</td></tr>`).join('')}</table>
       <p class="mu tiny" style="margin:6px 0 0">80 % de tes sorties en Z1-Z2 (tu peux parler), 20 % en Z4-Z5 : c’est ce que font les meilleurs coureurs.</p></div>`;
@@ -7860,12 +7891,12 @@ function dayPlanSheet(min, alt) {
 }
 function startGrid() {
   const A = [['⚡', 'Séance du jour', '15 à 60 min, adaptée à ta forme et tes articulations', 'dayPlanSheet()'], // la séance du programme a sa carte « En cours » juste en dessous
-    ['🛰️', 'Sortie GPS', 'course, vélo, marche', 'gpsSheet()'], ['▶️', 'Séance libre', 'chrono, séries, repos', 'startPicker()'], ['🔥', 'WOD', WODS.length + ' classiques', "go('wods')"]];
+    ['🛰️', 'Sortie GPS', 'course, vélo, marche', 'gpsSheet()'], ['▶️', 'Séance libre', 'chrono, séries, repos', 'startPicker()'], ['🔥', 'WOD', catCount().wod + ' classiques', "go('wods')"]];
   // liste sobre (une ligne par action) plutôt que 4 grosses tuiles
   return `<div class="list-min">${A.map(([e, n, d, a]) => `<button class="li" onclick="${a}"><span class="em">${e}</span><span class="t"><b>${n}</b><small>${d}</small></span>${ic('right')}</button>`).join('')}</div>`;
 }
 function trainTools() {
-  const T = [['📚', 'Exercices', LIB.length + ' mouvements', "go('lib')"], ['✍️', 'Créer', 'ma séance', 'createSession()'], ['📹', 'Analyse vidéo', 'compte tes rép. · bêta', 'vaOpen()'], ['🎧', 'Cardio guidé', 'à la voix', 'guideSheet()'], ['⚡', 'Fractionné', 'guidé au GPS', 'ivSheet()'],
+  const T = [['📚', 'Exercices', nFr(catCount().ex) + ' exercices', "go('lib')"], ['✍️', 'Créer', 'ma séance', 'createSession()'], ['📹', 'Analyse vidéo', 'compte tes rép. · bêta', 'vaOpen()'], ['🎧', 'Cardio guidé', 'à la voix', 'guideSheet()'], ['⚡', 'Fractionné', 'guidé au GPS', 'ivSheet()'],
     ['⏱', 'Chrono', 'de repos', 'quickTimer()'], ['🧮', 'Disques', 'calculateur', 'plateCalc()'], ['🩹', 'Rééducation', 'genou, dos, épaule…', 'rehSheet()']];
   return `<div class="tools">${T.filter(t => typeof window[t[3].replace(/\(.*$/, '')] === 'function' || /^go\(/.test(t[3])).map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${esc(s)}</small></button>`).join('')}</div>`;
 }
@@ -7877,10 +7908,10 @@ function vProgrammes() {
   if (trT === 'go') {
     h += `<button class="btn pri w qs-go" style="margin:12px 0 4px" onclick="qsSheet()">${objArt('kettlebell-peche', 'qs-art')}▶️ Je m’entraîne maintenant <small>3 questions, 10 secondes</small></button>` + favHtml() + redoLine() + startGrid() + (S.prog ? P.encours : (S.tests.length ? '' : P.test) + P.rec);
     h += `<button class="li" style="margin-top:10px" onclick="rehSheet()"><span class="em">🩹</span><span class="t"><b>Rééducation</b><small>Genou, dos, épaule, cheville… par phases, avec l’accord de ton kiné</small></span>${ic('right')}</button>`;
-    h += S.prog ? '' : `<button class="li" style="margin-top:10px" onclick="trT='prog';render()"><span class="em">📋</span><span class="t"><b>Choisir ou créer un programme</b><small>${progCount().gen} programmes, ${progCount().sp} préparations par sport, ou le tien en 10 questions</small></span>${ic('right')}</button>`;
+    h += S.prog ? '' : `<button class="li" style="margin-top:10px" onclick="trT='prog';render()"><span class="em">📋</span><span class="t"><b>Choisir ou créer un programme</b><small>${catCount().prog} programmes, ${catCount().sp} préparations par sport, ou le tien en 10 questions</small></span>${ic('right')}</button>`;
     const tp = (S.templates || []).slice(-4).reverse();
     if (tp.length) h += `<h3 class="sec">Mes séances types</h3>` + tp.map(t => `<button class="li" onclick="startLive(JSON.parse(JSON.stringify(S.templates.find(x=>x.id==='${t.id}'))))"><span class="em">${(SPORTS[t.sport] || SPORTS.autre).ic}</span><span class="t"><b>${esc(t.nom)}</b><small>${(t.items || []).length} exercices</small></span>${ic('play')}</button>`).join('');
-  } else if (trT === 'prog') h += (S.prog ? P.encours : '') + P.custom + `<h3 class="sec">Programmes tout prêts</h3>` + progFamilies() + P.sports;
+  } else if (trT === 'prog') h += (S.prog ? P.encours : '') + P.custom + `<h3 class="sec">Programmes tout prêts <span class="mu tiny">· ${catCount().prog} en ${catCount().fam} familles</span></h3>` + progFamilies() + P.sports;
   else h += trainTools() + `<h3 class="sec">Séances guidées</h3><div class="tools">${[['🧘', 'Détente', 'respiration, méditation', 'zenSheet()'], ['🔥', 'Abdos 8 min', 'guidé à la voix', 'abdosSheet()'], ['🚣', 'Rameur', 'coups / min, minuteur', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})"], ['🤸', 'Mobilité', 'programmes', "trT='prog';OPEN.pf_mob=true;FOLDGO='pf_mob';render();foldScroll()"]].map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${s}</small></button>`).join('')}</div>`;
   $('#view').innerHTML = h;
 }
@@ -8076,7 +8107,7 @@ async function gsPick(b, k) {
 }
 function gpsSheet() {
   const rb = typeof runBlock === 'function' ? runBlock() : '', sp0 = rb ? 'marche' : 'course';
-  if (!('geolocation' in navigator)) return toast('GPS indisponible sur cet appareil');
+  if (!('geolocation' in navigator)) return ask('GPS indisponible sur cet appareil\n\nTu peux quand même découvrir l’écran avec une simulation (rien n’est enregistré).', { ok: '🧪 Simulation', no: 'Fermer' }).then(o => { if (o) simSheet(); });
   const gr = typeof guideRisk === 'function' ? guideRisk({ sp: 'course' }) : '';
   sheet(`<h2>🛰️ Sortie GPS</h2>${IOS ? `<div class="tip" style="border-color:rgba(245,158,11,.6);margin-bottom:8px">📱 <b>Sur iPhone, ne verrouille pas l’écran</b> pendant la sortie : le GPS d’une appli web s’arrête dès que l’écran s’éteint, et la distance devient fausse. L’appli garde l’écran allumé. Tu cours avec une montre ? Mieux vaut l’importer par Strava.</div>` : ''}<p class="mu small" style="line-height:1.5">Tracé sur carte avec relief, chrono, vitesse, allure, pente et dénivelé en direct. <b>Garde l’écran allumé et l’appli ouverte</b> : sur iPhone, le GPS s’arrête si l’écran se verrouille (l’appli empêche la mise en veille).</p>
     ${gr ? `<div class="tip" style="border-color:rgba(244,63,94,.5)">⚠️ ${esc(gr)}</div>` : ''}
@@ -8088,6 +8119,7 @@ function gpsSheet() {
     <div class="grid2" style="margin-top:8px"><button class="btn" onclick="gmSheet(($('[data-gs].pri')||{}).dataset.gs||'course')">📊 Indicateurs</button><button class="btn" onclick="vocSheet(($('[data-gs].pri')||{}).dataset.gs||'course')">🔊 Annonces</button></div>
     <button class="btn w" style="margin-top:8px" onclick="offSheet()">📥 Cartes hors ligne</button>
     <button class="btn w" style="margin-top:8px" onclick="ivSheet()">⚡ Fractionné guidé (allure annoncée à la voix)</button>
+    <button class="btn ghost w" style="margin-top:8px" onclick="simSheet()">🧪 Simulation sans GPS (démo, rien n’est enregistré)</button>
     <button class="btn pri w" style="margin-top:12px;font-size:17px;padding:15px" onclick="gpsStart(($('[data-gs].pri')||{}).dataset?.gs||'marche',$('#gAP').checked,$('#gVo').checked)">▶ Démarrer</button>`);
 }
 document.addEventListener('visibilitychange', () => {
@@ -8100,7 +8132,7 @@ function gpsStart(sp, ap, vo, iv) {
   awakeOn(); gpsRender(); if (typeof gpsWarmStart === 'function') gpsWarmStart(); else gpsCount(3);
 }
 function gpsCount(n) {
-  const el = $('#gpsCd'); if (n <= 0) { if (el) el.remove(); G.t0 = Date.now(); G.go = true; if (G.vo) say('C’est parti'); if (G.wid == null) gpsWatch(); return; }
+  const el = $('#gpsCd'); if (n <= 0) { if (el) el.remove(); G.t0 = Date.now(); G.go = true; if (G.vo) say('C’est parti'); if (G.sim) { if (!G.simT) simWatch(); return; } if (G.wid == null) gpsWatch(); return; }
   if (el) el.textContent = n; if (G.vo) say(String(n)); setTimeout(() => gpsCount(n - 1), 1000);
 }
 function gpsWatch() {
@@ -8133,7 +8165,7 @@ function gpsPos(pos) {
   G.lastAcc = c.accuracy; G.err = null; G.here = p; if (typeof gpsSpeedIn === 'function') gpsSpeedIn(c);
   if (c.accuracy > 35) return gpsUi(); // trop imprécis : on attend un meilleur signal
   let kh = -1; // filtre de Kalman : position lissée, points aberrants écartés
-  if (typeof kfStep === 'function' && S.gpsKf !== false) { if (!G.kf) G.kf = kfNew(c.latitude, c.longitude, pos.timestamp, KF_SA[G.sp] || 1.5); const f = kfStep(G.kf, c.latitude, c.longitude, c.accuracy, pos.timestamp, c.speed, c.heading); if (!f) return gpsUi(); p[0] = Math.round(f.lat * 1e6) / 1e6; p[1] = Math.round(f.lon * 1e6) / 1e6; kh = f.h; }
+  if (typeof kfStep === 'function' && S.gpsKf !== false && !G.sim) { if (!G.kf) G.kf = kfNew(c.latitude, c.longitude, pos.timestamp, KF_SA[G.sp] || 1.5); const f = kfStep(G.kf, c.latitude, c.longitude, c.accuracy, pos.timestamp, c.speed, c.heading); if (!f) return gpsUi(); p[0] = Math.round(f.lat * 1e6) / 1e6; p[1] = Math.round(f.lon * 1e6) / 1e6; kh = f.h; }
   const last = G.pts.at(-1), v = GSP[G.sp];
   if (last) {
     const d = hav2(last, p), dt = Math.max(1, (pos.timestamp - (G.lastTs || pos.timestamp)) / 1000), spd = d / dt;
@@ -8148,7 +8180,7 @@ function gpsPos(pos) {
   }
   G.lastTs = pos.timestamp; G.pts.push(p); if (kh >= 0 && G.kf.hist[kh]) G.kf.hist[kh].idx = G.pts.length - 1; if (G.route && typeof rtStep === 'function') rtStep(p, c.accuracy);
   // dénivelé (altitude lissée, seuil de 3 m)
-  if (typeof gpsDem === 'function') { const was = G.dem; gpsDem(p); if (G.dem && !was) { /* recalcul déjà fait */ } else gpsAltStep(p[2]); } else if (p[2] != null) gpsAltStep(p[2]);
+  if (typeof gpsDem === 'function' && !G.sim) { const was = G.dem; gpsDem(p); if (G.dem && !was) { /* recalcul déjà fait */ } else gpsAltStep(p[2]); } else if (p[2] != null) gpsAltStep(p[2]);
   // kilomètre passé
   const km = Math.floor(G.dist / 1000); if (km > G.splits.length) { const t = gpsElapsed(), prev = G.splits.length ? G.splits.at(-1).t : 0, sec = Math.round(t - prev); G.splits.push({ km, sec, t });
     if (G.vo && typeof vocTick !== 'function') say(`Kilomètre ${km}. ${Math.floor(sec / 60)} minutes ${sec % 60}. Total ${Math.floor(t / 60)} minutes.`); haptic([30, 60, 30]); }
@@ -8158,9 +8190,9 @@ function gpsPos(pos) {
 // pente sur les ~80 derniers mètres
 function gpsGrade() { const P = G.pts; if (P.length < 4 || P.at(-1)[2] == null) return null; let d = 0, i = P.length - 1; while (i > 0 && d < 80) { d += hav2(P[i - 1], P[i]); i--; } if (d < 30 || P[i][2] == null) return null; return Math.max(-30, Math.min(30, (P.at(-1)[2] - P[i][2]) / d * 100)); }
 function gpsCurPace() { const P = G.pts; if (P.length < 3) return null; let d = 0, i = P.length - 1; while (i > 0 && P.at(-1)[3] - P[i - 1][3] <= 30) { d += hav2(P[i - 1], P[i]); i--; } const dt = P.at(-1)[3] - P[i][3]; return dt >= 8 && d > 10 ? dt / d * 1000 : null; }
-function gpsPause(auto) { if (!G || G.paused) return; G.run = gpsElapsed(); G.paused = true; G.auto = !!auto; if (G.vo) say(auto ? 'Pause automatique' : 'Pause'); gpsUi(); gpsPersist(); }
+function gpsPause(auto) { if (!G || G.paused) return; if (G.sim) G.sim.pauses++; G.run = gpsElapsed(); G.paused = true; G.auto = !!auto; if (G.vo) say(auto ? 'Pause automatique' : 'Pause'); gpsUi(); gpsPersist(); }
 function gpsResume() { if (!G || !G.paused) return; G.t0 = Date.now(); G.paused = false; G.auto = false; G.stillSince = null; if (G.vo) say('Reprise'); gpsUi(); }
-function gpsPersist() { try { localStorage.setItem(GPS_KEY, JSON.stringify({ sp: G.sp, ap: G.ap, vo: G.vo, run: gpsElapsed(), pts: G.pts, dist: G.dist, dplus: G.dplus, dminus: G.dminus, vmax: G.vmax, splits: G.splits, at: Date.now() })); } catch (e) {} }
+function gpsPersist() { if (G && G.sim) return; try { localStorage.setItem(GPS_KEY, JSON.stringify({ sp: G.sp, ap: G.ap, vo: G.vo, run: gpsElapsed(), pts: G.pts, dist: G.dist, dplus: G.dplus, dminus: G.dminus, vmax: G.vmax, splits: G.splits, at: Date.now() })); } catch (e) {} }
 function gpsRender() {
   let el = $('#gps'); if (!el) { el = document.createElement('div'); el.id = 'gps'; document.body.appendChild(el); } document.body.style.overflow = 'hidden';
   const v = GSP[G.sp];
@@ -8188,12 +8220,12 @@ function gpsMapUpd() {
 function gpsUi() {
   if (!G || !$('#gps')) return; if (G.iv && typeof ivTick === 'function') ivTick(); const t = gpsElapsed(), set = (id, v) => { const e = $('#' + id); if (e) e.textContent = v; };
   set('gpsT', fmtClock(t)); gmUpdate(); if (typeof vocTick === 'function') vocTick();
-  const sig = $('#gpsSig'); if (sig) { sig.classList.toggle('gps-warn', !!G.err); sig.textContent = G.noGps ? '⏱ Chrono seul · sans GPS' : G.err ? '⚠️ ' + G.err : G.lastAcc == null ? '📡 recherche du signal…' : (G.lastAcc <= 12 ? '📡 GPS précis' : G.lastAcc <= 35 ? '📡 GPS moyen' : '📡 GPS faible') + ` ±${Math.round(G.lastAcc)} m`; }
+  const sig = $('#gpsSig'); if (sig) { sig.classList.toggle('gps-warn', !!G.err); sig.classList.toggle('sim-tag', !!G.sim); sig.textContent = G.sim ? '🧪 SIMULATION · sans GPS' : G.noGps ? '⏱ Chrono seul · sans GPS' : G.err ? '⚠️ ' + G.err : G.lastAcc == null ? '📡 recherche du signal…' : (G.lastAcc <= 12 ? '📡 GPS précis' : G.lastAcc <= 35 ? '📡 GPS moyen' : '📡 GPS faible') + ` ±${Math.round(G.lastAcc)} m`; }
   const pb = $('#gpsPB'); if (pb) pb.textContent = G.paused ? (G.auto ? '▶ Reprendre (pause auto)' : '▶ Reprendre') : '⏸ Pause';
   $('#gps').classList.toggle('paused', G.paused);
 }
 async function gpsStop() {
-  if (!G) return; const t = gpsElapsed();
+  if (!G) return; if (G.sim) return simEnd(); const t = gpsElapsed();
   // « Terminer » répond toujours : sans tracé exploitable, on propose d'enregistrer la durée seule ou de ne rien garder
   if (G.noGps || G.dist < 50) {
     if (!G.noGps && !(await ask('Presque aucune distance captée\n\nLe GPS n’a enregistré que ' + Math.round(G.dist) + ' m. Terminer quand même ?', { ok: 'Terminer', no: 'Continuer' }))) return;
@@ -8217,7 +8249,7 @@ async function gpsSaveTime(sp, sec) {
   const s = { id: uid(), date: today(), sport: sp, nom: (GSP[G && G.sp] || GSP.course).n + ' (chrono)', dur: exactDur(sec), secR: sec, sec, rpe: rpeGet('gR'), notes: 'Sans GPS', ...(km > 0 && km < 500 ? { dist: +km.toFixed(2) } : {}) };
   S.sessions.push(s); if (typeof actShare === 'function') setTimeout(() => actShare(s, true), 500); gpsClear(); save(); closeSheet(); render(); toast(`✅ ${fmtClock(sec)} enregistré${s.dist ? ' · ' + fr(s.dist, 2) + ' km' : ' (sans distance)'}`, 3200);
 }
-function gpsEnd() { try { G.map && G.map.remove(); } catch (e) {} G.map = null; if (G.wid != null) navigator.geolocation.clearWatch(G.wid); clearInterval(G.tick); clearInterval(G.warmT); const el = $('#gps'); if (el) el.remove(); document.body.style.overflow = ''; if (!S.awakeAll) awakeOff(); }
+function gpsEnd() { try { G.map && G.map.remove(); } catch (e) {} G.map = null; if (G.wid != null) navigator.geolocation.clearWatch(G.wid); clearInterval(G.tick); clearInterval(G.warmT); clearInterval(G.simT); const el = $('#gps'); if (el) el.remove(); document.body.style.overflow = ''; if (!S.awakeAll) awakeOff(); }
 function gpsClear() { try { localStorage.removeItem(GPS_KEY); } catch (e) {} G = null; }
 async function gpsSave(sp) {
   if (G && gpsElapsed() < 120 && (G.dist || 0) < 300 && !(await shortOk(gpsElapsed()))) { gpsClear(); closeSheet(); return toast('Sortie non enregistrée'); }
@@ -8828,7 +8860,7 @@ function warmTxt(k) {
   const leg = lowerRisk().some(z => ['cheville', 'jambe', 'genou'].includes(z)), M = S.profile.mat || ['aucun'], band = M.includes('salle') || M.includes('elastique');
   if (leg && k === 'quadris') return '10 squats lents, amplitude confortable, sans douleur';
   if (leg && k === 'mollets') return 'cercles de chevilles assis : 20 s par pied';
-  if (!band && k === 'dorsaux') return M.includes('barre') ? '20 s de suspension à la barre' : '10 « superman » allongé + cercles de bras';
+  if (!band && k === 'dorsaux') return M.includes('barre') ? '20 s de suspension à la barre' : '10 « superman » au sol + cercles de bras';
   if (!band && k === 'milieudos') return '10 Y-T-W allongé sur le ventre, sans charge';
   return WARM[k];
 }
@@ -8877,6 +8909,59 @@ function heatSvg(T) {
   const P = T.flatMap(t => t.P), a0 = Math.min(...P.map(p => p[0])), a1 = Math.max(...P.map(p => p[0])), o0 = Math.min(...P.map(p => p[1])), o1 = Math.max(...P.map(p => p[1]));
   const k = Math.cos(a0 * Math.PI / 180), w = (o1 - o0) * k || 1e-4, h = a1 - a0 || 1e-4, sc = 300 / Math.max(w, h);
   return `<svg viewBox="-10 -10 ${w * sc + 20} ${h * sc + 20}" style="width:100%;height:100%;background:#0d1320">${T.map(t => `<polyline fill="none" stroke="#ffb020" stroke-opacity=".35" stroke-width="1.6" stroke-linejoin="round" points="${t.P.map(p => `${((p[1] - o0) * k * sc).toFixed(1)},${((a1 - p[0]) * sc).toFixed(1)}`).join(' ')}"/>`).join('')}</svg>`;
+}
+
+// ===================== v20.1 : simulation de sortie (démo sans GPS) =====================
+// Rejoue une sortie fictive sur une boucle (parc de la Tête d’Or, Lyon) avec le même écran, les mêmes calculs (distance, allure,
+// pauses, kilomètres, annonces) qu’une vraie sortie. AUCUNE position réelle n’est lue, et RIEN n’est enregistré :
+// ni historique, ni records, ni badges, ni amis, ni statistiques. Le bilan s’affiche puis disparaît.
+const SIM_C = [45.7772, 4.8556], SIM_R = 230; // centre et rayon de la boucle (≈ 1,45 km par tour)
+let SIMO = { sp: 'course', pace: 360, x: 10, km: 3 };
+function simSheet() {
+  closeSheet(); const o = SIMO, pTxt = fmtClock(o.pace);
+  setTimeout(() => sheet(`<h2>🧪 Simulation de sortie</h2><p class="mu small" style="line-height:1.5">Pour découvrir l’écran GPS sans bouger : un parcours fictif est rejoué avec tes réglages. <b>Aucune position n’est utilisée et rien n’est enregistré</b> (ni historique, ni records, ni badges).</p>
+    <div class="grid3" style="margin:10px 0">${['course', 'velo', 'marche'].map(k => `<button class="btn ${o.sp === k ? 'pri' : ''}" data-ss="${k}" onclick="SIMO.sp='${k}';SIMO.pace=${{ course: 360, velo: 144, marche: 720 }[k]};simSheet()">${GSP[k].ic} ${GSP[k].n}</button>`).join('')}</div>
+    <label class="f">${o.sp === 'velo' ? 'Vitesse (km/h)' : 'Allure (min:s par km)'}<input class="in" id="simP" inputmode="${o.sp === 'velo' ? 'decimal' : 'text'}" value="${o.sp === 'velo' ? fr(3600 / o.pace, 1) : pTxt}"></label>
+    <label class="f">Arrêt automatique à (km)<input class="in" id="simK" inputmode="decimal" value="${fr(o.km, 1)}"></label>
+    <div class="seg" style="margin:10px 0" role="group" aria-label="Vitesse de la simulation">${[[1, 'Temps réel'], [10, 'Accéléré ×10'], [30, '×30']].map(([x, l]) => `<button class="${o.x === x ? 'on' : ''}" aria-pressed="${o.x === x}" onclick="SIMO.x=${x};$$('.seg [aria-pressed]').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false')});this.classList.add('on');this.setAttribute('aria-pressed','true')">${l}</button>`).join('')}</div>
+    <p class="mu tiny" style="line-height:1.45">Pendant la simulation, essaie « Pause » et « Reprendre » : le chrono s’arrête comme en vrai. « Terminer » affiche le bilan.</p>
+    <div class="grid2" style="margin-top:10px"><button class="btn ghost" onclick="closeSheet()">Annuler</button><button class="btn pri" onclick="simGo()">▶ Lancer la simulation</button></div>`), 0);
+}
+function simRead() {
+  const v = String(($('#simP') || {}).value || '').trim().replace(',', '.'); let pace = SIMO.pace;
+  if (SIMO.sp === 'velo') { const k = parseFloat(v); if (k >= 5 && k <= 60) pace = 3600 / k; }
+  else { const m = v.match(/^(\d{1,2})(?:[:'’ ]?(\d{1,2}))?$/); if (m) { const s = +m[1] * 60 + +(m[2] || 0); if (s >= 150 && s <= 1500) pace = s; } }
+  const km = parseFloat(String(($('#simK') || {}).value || '').replace(',', '.')); return { pace, km: km > 0 && km <= 100 ? km : SIMO.km };
+}
+function simGo() {
+  const r = simRead(); Object.assign(SIMO, r); if (G) return toast('Une sortie est déjà en cours');
+  closeSheet(); G = { sp: SIMO.sp, ap: false, vo: S.voice !== false, iv: null, route: null, t0: Date.now(), run: 0, pausedAt: null, paused: false, auto: false, pts: [], dist: 0, alt: [], dplus: 0, dminus: 0, vmax: 0, cs: null, dem: false, start: Date.now(), ref: null, splits: [], lastAcc: null, stillSince: null, map: null, line: null, dot: null,
+    sim: { x: SIMO.x, pace: SIMO.pace, km: SIMO.km, pauses: 0 } };
+  awakeOn(); gpsRender(); gpsCount(3);
+}
+// position fictive à une distance donnée le long de la boucle (+ relief doux pour tester le dénivelé)
+function simAt(d) {
+  const a = d / SIM_R, dLat = SIM_R * Math.cos(a) / 111320, dLon = SIM_R * Math.sin(a) / (111320 * Math.cos(SIM_C[0] * Math.PI / 180));
+  return { lat: SIM_C[0] + dLat - SIM_R / 111320, lon: SIM_C[1] + dLon, alt: 170 + 6 * Math.sin(a * 2) };
+}
+function simFeed(d, t) { const p = simAt(d); gpsPos({ coords: { latitude: p.lat, longitude: p.lon, altitude: p.alt, accuracy: 4, speed: 1000 / G.sim.pace, heading: null }, timestamp: Math.round(G.start + t * 1000) }); }
+function simWatch() {
+  G.tick = setInterval(gpsUi, 1000); simFeed(0, 0);
+  G.simT = setInterval(() => {
+    if (!G || !G.sim || !G.go || G.paused || G.sim.end) return; const end = G.sim.km * 1000; let t = gpsElapsed(), d = t * 1000 / G.sim.pace;
+    if (d >= end) { d = end; t = end * G.sim.pace / 1000; G.sim.end = 1; } // arrivée pile à la distance choisie : allure exacte
+    simFeed(d, t); if (G.sim.end) { G.run = t; G.paused = true; G.dist = Math.max(G.dist, end); const k = Math.floor(end / 1000); if (k > G.splits.length) { const prev = G.splits.length ? G.splits.at(-1).t : 0; G.splits.push({ km: k, sec: Math.round(t - prev), t }); } gpsStop(); }
+  }, 200);
+}
+function simEnd() {
+  const t = gpsElapsed(), km = G.dist / 1000, sp = G.sp, sm = G.sim, splits = G.splits.slice(), dp = Math.round(G.dplus || 0);
+  gpsEnd(); G = null;
+  const pace = km > 0 ? t / km : 0, line = sp === 'velo' ? `${fr(km / (t / 3600 || 1), 1)} km/h de moyenne` : `${fmtClock(pace)} /km de moyenne`;
+  sheet(`<h2>🧪 Bilan de la simulation</h2><div class="tip" style="margin-bottom:10px">Simulation : <b>rien n’a été enregistré</b>. Ni historique, ni records, ni badges.</div>
+    <div class="grid3"><div class="kpi"><div class="l">Distance</div><div class="v" style="font-size:19px">${fr(km, 2)} km</div></div><div class="kpi"><div class="l">Temps</div><div class="v" style="font-size:19px">${fmtClock(t)}</div></div><div class="kpi"><div class="l">${sp === 'velo' ? 'Vitesse' : 'Allure'}</div><div class="v" style="font-size:19px">${sp === 'velo' ? fr(km / (t / 3600 || 1), 1) : fmtClock(pace)}</div></div></div>
+    <p class="small" style="line-height:1.6;margin-top:10px">${GSP[sp].ic} ${line} (réglage : ${sp === 'velo' ? fr(3600 / sm.pace, 1) + ' km/h' : fmtClock(sm.pace) + ' /km'}) · ${sm.pauses ? `${sm.pauses} pause${sm.pauses > 1 ? 's' : ''}, chrono arrêté pendant ${sm.pauses > 1 ? 'chacune' : 'la pause'}` : 'aucune pause'} · D+ ${dp} m</p>
+    ${splits.length ? `<div class="card small">${splits.map(s => `<div class="row" style="justify-content:space-between;padding:2px 0"><span>Km ${s.km}</span><b>${fmtClock(s.sec)}</b></div>`).join('')}</div>` : ''}
+    <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="closeSheet()">Fermer</button><button class="btn pri" onclick="simSheet()">🔁 Relancer</button></div>`);
 }
 
 // ===================== Installation sur le téléphone =====================
@@ -9411,7 +9496,7 @@ function mesChk() {
   L.push({ k: 'poids', ic: '⚖️', n: 'Pesée', d: 'le matin, à jeun, après les toilettes', ok: B.some(b => b.poids), go: 'mesStart()' });
   L.push({ k: 'mes', ic: '📏', n: 'Mensurations', d: 'taille, hanches, poitrine, bras, cuisse', ok: B.some(b => Object.keys(MES).some(k => k !== 'poids' && k !== 'mg' && b[k] != null)), go: 'mesStart()' });
   L.push({ k: 'photo', ic: '📸', n: 'Photo du mois', d: 'face et profil, même lumière, même tenue', ok: B.some(b => b.photo), go: typeof photoMonthSheet === 'function' ? 'photoMonthSheet()' : 'mesStart()' });
-  L.push({ k: 'fc', ic: '💓', n: 'Pouls au repos', d: 'au réveil, allongé, sur 1 minute', ok: (S.fcLog || []).some(x => x.date >= slot), go: 'fcRestSheet()' });
+  L.push({ k: 'fc', ic: '💓', n: 'Pouls au repos', d: 'au réveil, en position allongée, sur 1 minute', ok: (S.fcLog || []).some(x => x.date >= slot), go: 'fcRestSheet()' });
   const tDue = typeof retestDue === 'function' && S.tests.length && retestDue(), mDue = typeof tmodDueK === 'function' ? tmodDueK() : [];
   if (tDue || mDue.length) L.push({ k: 'test', ic: '🧪', n: tDue ? 'Refaire le test de capacités' : 'Refaire un test complémentaire', d: 'toutes les 6 à 8 semaines, pour mesurer tes progrès', ok: false, go: tDue ? 'startTest()' : 'tmodHub()' });
   return L.filter(x => !(S.mesChkOff || []).includes(x.k));
@@ -9435,7 +9520,7 @@ function mesChkSettings() {
 // pouls au repos : bon indicateur de forme (il baisse quand on progresse, monte avec la fatigue ou un début de maladie)
 function fcRestSheet() {
   const L = (S.fcLog || []).slice(-6);
-  sheet(`<h2>💓 Pouls au repos</h2><p class="small" style="line-height:1.55">Au réveil, avant de te lever : reste allongé 1 min, puis compte tes battements pendant <b>60 secondes</b> (au poignet ou au cou), ou lis la valeur de ta montre.</p>
+  sheet(`<h2>💓 Pouls au repos</h2><p class="small" style="line-height:1.55">Au réveil, avant de te lever : reste en position allongée 1 min, puis compte tes battements pendant <b>60 secondes</b> (au poignet ou au cou), ou lis la valeur de ta montre.</p>
     <label class="f">Battements par minute<input class="in" id="fcR" type="number" inputmode="numeric" placeholder="62"></label>
     ${L.length ? `<div class="mu small" style="margin-top:6px">Précédents : ${L.map(x => `${x.v} (${fmtDate(x.date, { day: 'numeric', month: 'short' })})`).join(' · ')}</div>` : ''}
     <button class="btn pri w" style="margin-top:12px" onclick="fcRestSave()">${ic('check')}Enregistrer</button>`);
@@ -9531,8 +9616,8 @@ function goalProgress(g, off = 0) {
 function profilRaw() {
   const first = S.sessions.length ? monday(parseD(S.sessions.map(x => x.date).sort()[0])) : new Date(), P = S.profile, rate = (() => { let ok = 0, n = 0; for (let w = 1; w <= 8; w++) { if (weekStats(-w).a < first) break; S.goals.forEach(g => { n++; if (goalProgress(g, -w).p >= 1) ok++; }); } return n ? Math.round(ok / n * 100) + '<small>%</small>' : '—'; })();
   const missed = penMissed();
-  let h = `${objSpot('gourde', 'os-t os-pf')}<h1 class="vt">Profil</h1><div class="card"><div class="row"><button class="pf-av" onclick="photoSheet()" aria-label="${P.photo ? 'Changer ma photo' : 'Ajouter ma photo'}">${avatarHtml(64)}<span class="pf-cam">${P.photo ? ic('edit') : '+'}</span></button><div style="flex:1"><b style="font-size:17px">${esc(P.prenom || 'Sportif')}</b><div class="mu small">${P.age ? P.age + ' ans · ' : ''}${OBJ[P.obj]} · ${+P.jours || '?'} séances/sem.</div></div><button class="btn sm" onclick="editProfile()">${ic('edit')}</button></div>
-    <div class="grid3" style="margin-top:12px"><div class="kpi"><div class="l">Séances</div><div class="v">${S.sessions.length}</div></div><div class="kpi"><div class="l">Temps total</div><div class="v" style="font-size:19px">${hmin(S.sessions.reduce((a, x) => a + (+x.dur || 0), 0))}</div></div><div class="kpi"><div class="l">Objectifs tenus</div><div class="v">${rate}</div></div></div>
+  let h = `${objSpot('gourde', 'os-t os-pf')}<h1 class="vt">Profil</h1><div class="card"><div class="row"><button class="pf-av" onclick="photoSheet()" aria-label="${P.photo ? 'Changer ma photo' : 'Ajouter ma photo'}">${avatarHtml(64)}<span class="pf-cam">${P.photo ? ic('edit') : '+'}</span></button><div style="flex:1"><b style="font-size:17px">${esc(P.prenom || 'Toi')}</b><div class="mu small">${P.age ? P.age + ' ans · ' : ''}${OBJ[P.obj]} · ${+P.jours || '?'} séances/sem.</div></div><button class="btn sm" onclick="editProfile()">${ic('edit')}</button></div>
+    <div class="grid3" style="margin-top:12px"><div class="kpi"><div class="l">Séances</div><div class="v">${sessTot(S.sessions).n}</div></div><div class="kpi"><div class="l">Temps total</div><div class="v" style="font-size:19px">${hmin(sessTot(S.sessions).min) || '0 min'}</div></div><div class="kpi"><div class="l">Objectifs tenus</div><div class="v">${rate}</div></div></div>
     <p class="mu small" style="margin:10px 0 0" onclick="kcalInfo()">🔥 Dépense totale estimée : <b style="color:var(--tx)">${kcTxt(S.sessions.reduce((a, x) => a + kc(x), 0))}</b> · ce mois-ci ${kcTxt(S.sessions.filter(x => x.date.startsWith(today().slice(0, 7))).reduce((a, x) => a + kc(x), 0))} <span style="color:var(--ac2)">ⓘ</span></p></div>`;
   const prt = S.profile.pratique || [];
   h += '<!--§moi-->' + `<h3 class="sec">Mes sports pratiqués <a onclick="sportsPicker()">Modifier</a></h3><div class="card">${prt.length ? `<div class="chips" style="flex-wrap:wrap">${prt.map(k => `<button class="chip on" onclick="openSpec('${k}')">${SPEC[k].ic} ${SPEC[k].nom}</button>`).join('')}</div>` : '<p class="mu small" style="margin:0">Ajoute ton sport pour recevoir une préparation spécifique.</p>'}</div>
@@ -9553,9 +9638,9 @@ function profilRaw() {
   h += S.goals.map(g => { const r = goalProgress(g); return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(g.titre)}</b><span><button class="btn sm ghost" onclick="goalForm('${g.id}')" aria-label="Modifier">✏️</button><button class="btn sm ghost" onclick="S.goals=S.goals.filter(x=>x.id!=='${g.id}');save();render()" aria-label="Supprimer">${ic('trash')}</button></span></div>
     <div class="pbar" style="margin:10px 0 6px"><i style="width:${r.p * 100}%"></i></div><div class="row" style="justify-content:space-between"><span class="mu small">${g.type === 'km' ? r.v.toFixed(1) : Math.round(r.v)} / ${g.target} ${g.type === 'km' ? 'km' : g.type === 'minutes' ? 'min' : 'séances'}</span>${r.p >= 1 ? '<span class="pill ok">Réussi ✓</span>' : `<span class="pill dan">Pénalité : ${esc(g.penalite || '—')}</span>`}</div></div>`; }).join('') || '<div class="card empty">Aucun objectif.</div>';
   h += penCard(missed);
-  h += '<!--§tests-->' + `<h3 class="sec">Tests de capacités</h3><button class="btn w" style="margin-bottom:8px" onclick="knownStats()">✍️ Entrer mes chiffres connus (FTP, VMA, 1RM, chronos…)</button>${testEvo()}${tmodSection()}${retestDue() ? '<div class="tip" style="margin-bottom:8px">🧪 Ton dernier test date de plus de 6 semaines : refais-le pour mesurer tes progrès.</div>' : ''}${S.tests.length ? S.tests.map((t, i) => `<button class="li" onclick="showTest(${i})"><span class="em">🧪</span><span class="t"><b>${t.levelTxt || NIV[t.level] || 'Test'}${t.avg != null ? ' · ' + fr(+t.avg, 1) + '/5' : ''}</b><small>${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>${ic('right')}</button>`).reverse().join('') : ''}<button class="btn w" style="margin-top:8px" onclick="startTest()">${ic('test')}${S.tests.length ? 'Refaire le test (conseillé toutes les 6 semaines)' : 'Faire le test'}</button>`;
+  h += '<!--§tests-->' + `<h3 class="sec">Tests de capacités</h3><button class="btn w" style="margin-bottom:8px" onclick="knownStats()">✍️ Entrer mes chiffres connus (FTP, VMA, 1RM, chronos…)</button>${testEvo()}${tmodSection()}${retestDue() ? '<div class="tip" style="margin-bottom:8px">🧪 Ton dernier test date de plus de 6 semaines : refais-le pour mesurer tes progrès.</div>' : ''}${S.tests.length ? S.tests.map((t, i) => `<button class="li" onclick="showTest(${i})"><span class="em">🧪</span><span class="t"><b>${lvTxt(t) || 'Test'}${t.avg != null ? ' · ' + fr(+t.avg, 1) + '/5' : ''}</b><small>${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>${ic('right')}</button>`).reverse().join('') : ''}<button class="btn w" style="margin-top:8px" onclick="startTest()">${ic('test')}${S.tests.length ? 'Refaire le test (conseillé toutes les 6 semaines)' : 'Faire le test'}</button>`;
   h += '<!--§data-->' + `<h3 class="sec">Données</h3><button class="btn pri w" style="min-height:56px;flex-direction:column;gap:2px" onclick="exportData()"><b>💾 Tout sauvegarder (un seul fichier)</b><small style="font-weight:500;opacity:.85">Toutes les séances, programmes, tests, pesées, photos, tracés GPS, réglages · chiffrement par mot de passe possible</small></button><label class="btn w" style="cursor:pointer;margin:8px 0 14px">⬆️ Restaurer une sauvegarde<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label><button class="li" onclick="pdfSheet()"><span class="em">📄</span><span class="t"><b>Bilan mensuel en PDF</b><small>Un résumé lisible d’un mois (ce n’est pas une sauvegarde)</small></span>${ic('right')}</button><div class="card"><p class="mu small" style="margin-top:0">Tes données restent sur cet appareil (<a onclick="privacySheet()">en savoir plus</a>). Sauvegarde-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde fichier : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div id="svSt" style="margin:-2px 0 10px"></div><div class="grid2" style="margin-bottom:8px"><button class="btn" onclick="qrSendSheet()">📤 Envoyer (QR)</button><button class="btn" onclick="qrRecvSheet()">📥 Recevoir (QR)</button></div>
-    <button class="btn ghost w" style="margin-top:8px" onclick="privacySheet()">🔒 Confidentialité et accords</button><button class="btn ghost w" style="margin-top:8px" onclick="bugReport()">🐞 Signaler un problème</button><button class="btn dan w" style="margin-top:8px" onclick="wipeAll()">🗑 Supprimer toutes mes données (téléphone + serveur)</button></div>
+    <button class="btn ghost w" style="margin-top:8px" onclick="premOffer()">⭐ Premium : ce qui est offert, ce qui reste gratuit</button><button class="btn ghost w" style="margin-top:8px" onclick="privacySheet()">🔒 Confidentialité et accords</button><button class="btn ghost w" style="margin-top:8px" onclick="bugReport()">🐞 Signaler un problème</button><button class="btn dan w" style="margin-top:8px" onclick="wipeAll()">🗑 Supprimer toutes mes données (téléphone + serveur)</button></div>
     ${S.adminKey ? '<button class="btn w sm" style="margin-top:14px" onclick="statsAdmin()">📊 Tableau de bord (admin)</button>' : ''}<p class="mu tiny" style="text-align:center;margin:18px 0"><span onclick="window.ADM_T=(window.ADM_T||0)+1;if(ADM_T>=5){ADM_T=0;statsAdmin()}">Bogatyr v${APP_VERSION}</span> · données sur ton téléphone, rien n’est envoyé sans ton accord · <a onclick="privacySheet()">confidentialité</a> · <a href="mentions-legales.html" target="_blank">mentions légales</a><br>Photos d’exercices : free-exercise-db (domaine public) · Planche anatomique : react-body-highlighter (MIT, © GV79)</p>`;
   return h;
 }
@@ -9742,7 +9827,13 @@ function updTap() {
   if (UPD_T.n === 1) checkUpdate(1); else if (UPD_T.n >= 6) { UPD_T.n = 0; closeSheet(); statsAdmin(); }
 }
 // v19.2 : nombres annoncés = nombres réels (programmes généraux, préparations par sport, rééducation)
-function progCount() { const P = PROGRAMS.filter(p => !p.reh && !p._tendon && p.id !== 'custom'); return { gen: P.filter(p => !p.spec && !/^(sp_|tendons)/.test(p.id)).length, sp: P.filter(p => p.spec || /^sp_/.test(p.id)).length, reh: PROGRAMS.filter(p => p.reh).length }; }
+// v20.1 : UNE seule source pour tous les chiffres affichés (présentation, accueil, S’entraîner, catalogue, bibliothèque, WOD).
+// « programmes » = exactement ceux rangés dans les familles du catalogue (la somme des familles = le total affiché).
+function progFamRows() { const seen = new Set(), rows = PFAM.map(([k, t, ids]) => { const L = ids.map(id => PROGRAMS.find(p => p.id === id)).filter(p => p && !seen.has(p.id)); L.forEach(p => seen.add(p.id)); return [k, t, L]; });
+  const rest = PROGRAMS.filter(p => !seen.has(p.id) && !p.reh && !p.spec && (p.seances || p.weeks)); if (rest.length) rows.push(['autres', '📦 Autres', rest]); return rows.filter(r => r[2].length); }
+function catCount() { const R = progFamRows(); return { prog: R.reduce((a, r) => a + r[2].length, 0), fam: R.length, sp: Object.keys(SPEC).length, reh: PROGRAMS.filter(p => p.reh).length, ex: LIB.filter(m => !m.own).length, wod: WODS.length }; }
+function progCount() { const c = catCount(); return { gen: c.prog, sp: c.sp, reh: c.reh }; }
+const nFr = n => Number(n).toLocaleString('fr-FR');
 function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="updTap()">🔄 Vérifier la mise à jour</button><button class="btn sm ghost" style="margin-left:6px" onclick="bugReport()">🐞 Signaler un problème</button><p onclick="changelogSheet()">Bogatyr v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
 // mise à jour sans geste de rechargement (appli installée sur l’écran d’accueil)
 async function checkUpdate(manual) {
@@ -9866,7 +9957,7 @@ function goalOpen(id) {
 function sessZones() { const z = {}; (L && L.items || []).forEach(it => { const m = mvById(it.mv); if (m) (m.pk || []).forEach(k => z[k] = (z[k] || 0) + 1); }); return Object.keys(z).sort((a, b) => z[b] - z[a]); }
 function coolHtml(items) {
   const z = {}; (items || []).forEach(it => { const m = mvById(it.mv); if (m && it.sets.some(s => s.done)) (m.pk || []).forEach(k => z[k] = 1); }); const Z = Object.keys(z).filter(k => COOL[k]).slice(0, 5); if (!Z.length) return '';
-  return `<details class="card" style="margin-top:10px"><summary><b>🧊 Retour au calme · 4 min</b> <span class="mu tiny">pour les muscles travaillés</span></summary><ol class="how" style="margin:8px 0 0">${Z.map(k => `<li>${COOL[k]}</li>`).join('')}<li>Respire lentement 1 minute, allongé.</li></ol></details>`;
+  return `<details class="card" style="margin-top:10px"><summary><b>🧊 Retour au calme · 4 min</b> <span class="mu tiny">pour les muscles travaillés</span></summary><ol class="how" style="margin:8px 0 0">${Z.map(k => `<li>${COOL[k]}</li>`).join('')}<li>Respire lentement 1 minute, en position allongée.</li></ol></details>`;
 }
 // ---------- 4. alerte de surcharge ----------
 function zonesBetween(a, b) { const Z = {}; Object.keys(ZN).forEach(k => Z[k] = 0); S.sessions.filter(s => s.date >= a && s.date < b).forEach(s => (s.items || []).forEach(it => { const m = mvById(it.mv); if (!m) return; const n = it.sets.filter(z => z.done && z.w !== 'E').length; (m.pk || []).forEach(k => Z[k] += n); (m.sk || []).forEach(k => Z[k] += n / 2); })); return Z; }
@@ -9983,9 +10074,8 @@ function diffAfterSave(s) {
   setTimeout(() => toast(c.dir > 0 ? '🤖 Coach : ce programme a l’air trop facile pour toi. Touche « 🎚️ » sur l’accueil pour monter d’un cran.' : '🤖 Coach : ce programme semble trop dur en ce moment. Touche « 🎚️ » sur l’accueil pour l’alléger.', 6000), 2200);
 }
 function progFamilies() {
-  const seen = new Set(), rows = PFAM.map(([k, t, ids]) => { const L = ids.map(id => PROGRAMS.find(p => p.id === id)).filter(Boolean); L.forEach(p => seen.add(p.id)); return [k, t, L]; });
-  const rest = PROGRAMS.filter(p => !seen.has(p.id) && !p.reh && !p.spec && (p.seances || p.weeks)); if (rest.length) rows.push(['autres', '📦 Autres', rest]);
-  return rows.filter(r => r[2].length).map(([k, t, L]) => fold('pf_' + k, t, `${L.length} programme${L.length > 1 ? 's' : ''} · ${[...new Set(L.map(p => NIV[p.niv]))].join(', ')}`, L.map(p => progRow(p)).join(''))).join('')
+  const rows = progFamRows();
+  return rows.map(([k, t, L]) => fold('pf_' + k, t, `${L.length} programme${L.length > 1 ? 's' : ''} · ${[...new Set(L.map(p => NIV[p.niv]))].join(', ')}`, L.map(p => progRow(p)).join(''))).join('')
     + `<button class="li" style="border-color:rgba(56,189,248,.45);margin-top:8px" onclick="rehSheet()"><span class="em" style="font-size:24px">🩹</span><span class="t"><b>Rééducation : se reconstruire</b><small>Après blessure ou opération, avec l’accord de ton kiné</small></span>${ic('right')}</button>`;
 }
 // ---------- % du 1RM et RIR / RPE ----------
@@ -10507,19 +10597,20 @@ function progRaw() {
   let h = `<!--§custom--><button class="li" style="${S.prog ? '' : 'border-color:rgba(34,197,94,.6);background:linear-gradient(135deg,rgba(34,197,94,.12),rgba(129,140,248,.1))'}" onclick="pbOpen()"><span class="em" style="font-size:26px">🛠️</span><span class="t"><b>Créer mon programme</b><small>10 questions : objectif, maxis, jours, temps, priorités, exercices, gênes, autre sport</small></span>${ic('right')}</button>`
     + (S.pb && S.pb.T ? `<button class="li" onclick="PB_DRAFT=JSON.parse(JSON.stringify(S.pb));PB_WK=0;pbPreview()"><span class="em">📝</span><span class="t"><b>Modifier mon programme créé</b><small>Exercices, séries, puis relancer</small></span>${ic('right')}</button>` : '')
     + `<button class="li" onclick="customProgSheet()"><span class="em">🧬</span><span class="t"><b>Programme automatique rapide</b><small>Sans questions, à partir du profil</small></span>${ic('right')}</button>` + healthRehCard();
-  h += '<!--§test-->' + (t ? `<div class="card"><div class="row"><div class="em" style="font-size:28px">🧪</div><div style="flex:1"><b>Ton niveau : ${t.levelTxt}</b><div class="mu small">Test du ${fmtDate(t.date, { day: 'numeric', month: 'long' })} · objectif ${OBJ[S.profile.obj].toLowerCase()}</div></div><button class="btn sm" onclick="showTest(${S.tests.length - 1})">Détail</button></div>
+  h += '<!--§test-->' + (t ? `<div class="card"><div class="row"><div class="em" style="font-size:28px">🧪</div><div style="flex:1"><b>Ton niveau : ${lvTxt(t)}</b><div class="mu small">Test du ${fmtDate(t.date, { day: 'numeric', month: 'long' })} · objectif ${OBJ[S.profile.obj].toLowerCase()}</div></div><button class="btn sm" onclick="showTest(${S.tests.length - 1})">Détail</button></div>
       <div class="grid2" style="margin-top:12px"><button class="btn" onclick="startTest()">${ic('test')}Refaire le test</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button></div></div>`
     : `<div class="card" style="border-color:rgba(245,158,11,.45)"><b>🧪 Avant de choisir : teste tes capacités</b><p class="mu small">Une séance structurée (échauffement + 5 tests) pour connaître ton niveau et adapter les séries, durées et allures du programme.</p><button class="btn pri w" onclick="startTest()">${ic('test')}Faire le test</button></div>`);
   const nx = nextProgSession(); h += '<!--§encours-->';
   if (S.prog && !PROGRAMS.find(x => x.id === S.prog.id)) progReinstall(); if (S.prog && !PROGRAMS.find(x => x.id === S.prog.id)) { S.prog = null; save(); }
   if (S.prog) { const p = PROGRAMS.find(x => x.id === S.prog.id); h += nx ? progCard(nx) : `<h3 class="sec">En cours</h3><div class="card"><div class="row"><div class="em" style="font-size:28px">${p.ic}</div><div style="flex:1"><b>${esc(p.nom)}</b><div class="mu small">Terminé 🏆 Refais le test pour mesurer tes progrès.</div></div></div><button class="btn dan w" style="margin-top:12px" onclick="S.prog=null;save();render()">Fermer ce programme</button></div>`; }
   const pr = S.profile.pratique || [];
-  h += '<!--§sports-->' + `<h3 class="sec">Préparation pour tes sports <a onclick="sportsPicker()">${pr.length ? 'Modifier' : '+ Ajouter'}</a></h3>`;
+  h += '<!--§sports-->' + `<h3 class="sec">Préparation pour tes sports <span class="mu tiny">(${catCount().sp} au choix)</span> <a onclick="sportsPicker()">${pr.length ? 'Modifier' : '+ Ajouter'}</a></h3>`;
   h += pr.length ? pr.map(k => `<button class="li" onclick="openSpec('${k}')"><span class="em" style="font-size:24px">${SPEC[k].ic}</span><span class="t"><b>Préparation ${esc(SPEC[k].nom)}</b><small>Niveau ${LV[specLevel(k)]} · ${esc(SPEC[k].qual)}</small></span>${ic('right')}</button>`).join('')
     : `<div class="card"><div class="row"><div class="em" style="font-size:26px">🏅</div><div style="flex:1"><b>Tu pratiques un sport ?</b><div class="mu small">Football, tennis, escalade, ski, tir… Reçois une préparation physique et des exercices de prévention spécifiques.</div></div></div><button class="btn w" style="margin-top:10px" onclick="sportsPicker()">Choisir mes sports</button></div>`;
-  h += '<!--§rec-->'; if (rec.length) h += `<h3 class="sec">Recommandés pour toi</h3>${rec.slice(0, 3).map(p => progRow(p, true)).join('')}`;
+  h += '<!--§rec-->'; { const IR = injRecs().slice(0, 2), R3 = IR.map(x => x.p).concat(rec.filter(p => !IR.some(x => x.p.id === p.id))).slice(0, 3); // v20.1 : rééducation d’abord si blessure
+    if (R3.length) h += `<h3 class="sec">Recommandés pour toi</h3>${R3.map((p, i) => IR[i] ? `<button class="li" style="border-color:rgba(56,189,248,.55)" onclick="openProg('${p.id}')"><span class="em" style="font-size:24px">${p.ic}</span><span class="t"><b>⭐ ${esc(p.nom)}</b><small>🩹 ${esc(IR[i].why)}</small></span>${ic('right')}</button>` : progRow(p, true)).join('')}`; }
   h += '<!--§tous-->' + `<h3 class="sec">Tous les programmes</h3><div class="chips" style="margin-bottom:10px">${[['tous', 'Tous'], ['pdc', '🏠 Sans matériel'], ['kb', '🛎️ Kettlebell'], ...Object.entries(OBJ)].map(([k, v]) => `<button class="chip ${progF === k ? 'on' : ''}" onclick="progF='${k}';render()">${v}</button>`).join('')}</div>`;
-  h += `<button class="li" style="border-color:rgba(56,189,248,.45)" onclick="rehSheet()"><span class="em" style="font-size:26px">🩹</span><span class="t"><b>Rééducation : se reconstruire</b><small>Ligament croisé, genou, cheville, Achille, épaule, dos, césarienne, coude, fractures</small></span>${ic('right')}</button>`;
+  h += `<button class="li" style="border-color:rgba(56,189,248,.45)" onclick="rehSheet()"><span class="em" style="font-size:26px">🩹</span><span class="t"><b>Rééducation : se reconstruire</b><small>${catCount().reh} programmes : ligament croisé, genou, cheville, Achille, épaule, dos, césarienne, coude, fractures</small></span>${ic('right')}</button>`;
   h += PROGRAMS.filter(p => !p.reh).filter(p => (progF === 'tous' && !p.spec) || (progF === 'pdc' && p.mat === 'aucun' && !p.spec && !p.gen && (p.seances || p.weeks.flat()).some(x => x.items)) || (progF === 'kb' && p.mat === 'kb') || p.obj === progF).map(p => progRow(p)).join('');
   return h;
 }
@@ -10542,7 +10633,7 @@ function sportChips(sel, id) {
 }
 function sportsPicker() {
   const pr = S.profile.pratique || [];
-  sheet(`<h2>Mes sports pratiqués</h2><p class="mu small">En club ou en loisir. Pour chaque sport : une préparation physique en 3 niveaux, ajustée à ton test, les risques de blessure et des exercices de prévention.</p>
+  sheet(`<h2>Mes sports pratiqués</h2><p class="mu small">${catCount().sp} sports au choix, en club ou en loisir. Pour chaque sport : une préparation physique en 3 niveaux, ajustée à ton test, les risques de blessure et des exercices de prévention.</p>
     ${sportChips(pr, 'spP')}
     <button class="btn pri w" style="margin-top:16px" onclick="S.profile.pratique=pickedSports('spP');save();closeSheet();render()">Enregistrer</button>`);
 }
@@ -10564,12 +10655,12 @@ function openSpec(k, re) {
     <button class="btn w" style="margin-top:12px" onclick="closeSheet();S.__se=null;S.season=S.season||{sport:'${k}',phase:'saison',wd:[],dates:[]};seasonSheet()">📅 Mes matchs et ma saison${typeof seasonOn === 'function' && seasonOn() ? ' ✓' : ''}</button>
     <label class="f" style="margin-top:14px">Niveau de la préparation</label>
     <div class="seg lv3">${[1, 2, 3].map(l => `<button class="${L === l ? 'on' : ''}" onclick="setSpecLvl('${k}',${l})">${LV[l]}${l === rec && t ? '<i>conseillé</i>' : ''}</button>`).join('')}</div>
-    <div class="tip" style="margin-top:10px">${t ? `🧪 D’après ton test (${esc(t.levelTxt)}), le niveau conseillé est <b>${LV[rec]}</b>. Chaque exercice est ensuite ajusté selon la qualité qu’il travaille : ${s.key.map(q => esc(QUAL[q]) + sc(q)).join(', ')}.` : '🧪 Fais le test de capacités pour obtenir un niveau conseillé et des exercices ajustés à tes points forts et faibles. <a onclick="closeSheet();startTest()" style="color:var(--ac2);font-weight:700">Faire le test</a>'}</div>
+    <div class="tip" style="margin-top:10px">${t ? `🧪 D’après ton test (${esc(lvTxt(t))}), le niveau conseillé est <b>${LV[rec]}</b>. Chaque exercice est ensuite ajusté selon la qualité qu’il travaille : ${s.key.map(q => esc(QUAL[q]) + sc(q)).join(', ')}.` : '🧪 Fais le test de capacités pour obtenir un niveau conseillé et des exercices ajustés à tes points forts et faibles. <a onclick="closeSheet();startTest()" style="color:var(--ac2);font-weight:700">Faire le test</a>'}</div>
     ${wq ? `<div class="tip" style="margin-top:8px;border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.08);color:#fde68a">🎯 Point faible détecté : <b>${esc(QUAL[wq])}</b>${sc(wq)}. Un exercice ciblé est ajouté à chaque séance.</div>` : ''}
     <div class="grid2" style="margin-top:12px"><div class="kpi"><div class="l">Qualités clés</div><div class="small" style="margin-top:4px">${esc(s.qual)}</div></div>
     <div class="kpi" style="border-color:rgba(244,63,94,.35)"><div class="l" style="color:#fda4af">Zones à protéger</div><div class="small" style="margin-top:4px">${esc(s.risques)}</div></div></div>
     <h3 class="sec">Séances · ${LV[L]}</h3>${S0.map((x, i) => `<div class="kpi" style="margin-top:8px"><div class="row" style="justify-content:space-between"><b>${SPORTS[x.sport].ic} ${esc(x.nom)}</b><span class="row" style="gap:6px"><button class="btn sm" onclick="shareSession(READY[${i}].s)" aria-label="Partager">🔗</button><button class="btn sm pri" onclick="closeSheet();startReady(${i})">${ic('play')}</button></span></div>
-      <div class="spl">${x.items.map(it => `<div class="spi" onclick="openMv('${it.mv}',1)">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${typeof it.sets === 'number' ? it.sets + ' × ' + (it.sec ? it.sec + ' s' : it.reps) : ''}${it.rest ? ' · repos ' + it.rest + ' s' : ''}</small></span>${it.fix ? '<em class="b fix">point faible</em>' : it.adj === 'up' ? '<em class="b up">▲ plus dur</em>' : it.adj === 'down' ? '<em class="b down">▼ plus facile</em>' : ''}</div>`).join('')}</div></div>`).join('')}
+      <div class="spl">${x.items.map(it => `<div class="spi" onclick="openMv('${it.mv}',1)">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${typeof it.sets === 'number' ? it.sets + ' × ' + (it.sec ? secTxt(it.sec) : it.reps) : ''}${it.rest ? ' · repos ' + it.rest + ' s' : ''}</small></span>${it.fix ? '<em class="b fix">point faible</em>' : it.adj === 'up' ? '<em class="b up">▲ plus dur</em>' : it.adj === 'down' ? '<em class="b down">▼ plus facile</em>' : ''}</div>`).join('')}</div></div>`).join('')}
     ${S.prog && S.prog.id === 'sp_' + k ? `<div class="tip" style="margin-top:14px">✅ Préparation suivie : ${S.prog.done.length} séance(s) faite(s). Le niveau choisi s’applique aux prochaines séances.</div>` : `<button class="btn pri w" style="margin-top:14px" onclick="S.prog={id:'sp_${k}',start:today(),done:[]};save();closeSheet();go('home');toast('Préparation ${esc(s.nom)} lancée 💪')">Suivre la préparation (6 semaines, 2×/sem.)</button>`}
     <h3 class="sec">Conseils</h3><ul class="small" style="padding-left:18px;line-height:1.5">${s.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     ${s.src && s.src.length ? `<p class="mu tiny" style="margin-top:12px">Sources : ${s.src.map(([a, u]) => `<a href="${u}" target="_blank" rel="noopener" style="color:var(--ac2)">${esc(a)}</a>`).join(' · ')}</p>` : ''}
@@ -10598,7 +10689,7 @@ function personalize(s) {
 function bilan(period) {
   const days = period === 'mois' ? 30 : 7, d0 = new Date(); d0.setDate(d0.getDate() - days + 1); const from = ymd(d0), p0 = new Date(d0); p0.setDate(p0.getDate() - days); const pfrom = ymd(p0);
   const cur = S.sessions.filter(s => s.date >= from), prev = S.sessions.filter(s => s.date >= pfrom && s.date < from), goal = (+S.profile.jours || 3) * days / 7;
-  const mins = cur.reduce((a, s) => a + (+s.dur || 0), 0), pmins = prev.reduce((a, s) => a + (+s.dur || 0), 0), dset = new Set(cur.map(s => s.date)).size;
+  const T0 = sessTot(cur), mins = T0.min, pmins = sessTot(prev).min, dset = T0.days;
   const prs = cur.flatMap(s => (s.items || []).flatMap(it => it.sets.filter(z => z.pr).map(z => `${mvName(it)} : ${z.kg} kg × ${z.reps}`)));
   const prog = []; new Set(cur.flatMap(s => (s.items || []).map(i => i.mv))).forEach(mv => {
     const best = arr => Math.max(0, ...arr.flatMap(s => (s.items || []).filter(i => i.mv === mv).flatMap(i => i.sets.filter(z => z.done && +z.kg && +z.reps).map(z => e1rm(+z.kg, +z.reps)))));
@@ -10606,13 +10697,13 @@ function bilan(period) {
   });
   prog.sort((x, y) => y[1] - x[1]);
   const Z = weekZones(Math.min(days, 14)), low = ['pecs', 'dorsaux', 'quadris', 'ischios', 'fessiers', 'epaules', 'abdos'].filter(k => (Z[k] || 0) < (days === 7 ? 4 : 8)), stg = stagnantList();
-  const reg = Math.round(Math.min(1, cur.length / goal) * 100); // même compteur que l'accueil : des séances, pas des jours
+  const reg = Math.round(Math.min(1, T0.n / goal) * 100); // même compteur que l’accueil (séances éclair exclues) : des séances, pas des jours
   let tip = reg < 60 ? `Régularité d’abord : vise ${Math.ceil(goal)} séances, même courtes (20 min comptent).` : stg.length ? `Change quelque chose sur ${mvName({ mv: stg[0] })} : il stagne (voir solutions).` : low.length ? `Ajoute du travail pour : ${low.slice(0, 2).map(k => ZN[k]).join(' et ')}.` : prs.length ? 'Belle période : garde le cap et dors bien pour consolider ces records.' : 'Pense à augmenter légèrement les charges : la progression vient de là.';
-  return { days, n: cur.length, mins, pmins, dset, goal, reg, prs, prog, low, stg, tip };
+  return { days, n: T0.n, mins, pmins, dset, goal, reg, prs, prog, low, stg, tip };
 }
 function bilanSheet(period = 'semaine') {
   const B = bilan(period), d = B.mins - B.pmins;
-  sheet(`<h2>📊 Bilan ${period === 'mois' ? 'du mois' : 'de la semaine'}</h2><div class="seg" style="margin:6px 0 12px"><button class="${period === 'semaine' ? 'on' : ''}" onclick="bilanSheet('semaine')">7 jours</button><button class="${period === 'mois' ? 'on' : ''}" onclick="bilanSheet('mois')">30 jours</button></div>
+  sheet(`<h2>📊 Bilan des ${period === 'mois' ? '30' : '7'} derniers jours</h2><div class="seg" style="margin:6px 0 12px"><button class="${period === 'semaine' ? 'on' : ''}" onclick="bilanSheet('semaine')">7 jours</button><button class="${period === 'mois' ? 'on' : ''}" onclick="bilanSheet('mois')">30 jours</button></div>
     <div class="grid3"><div class="kpi"><div class="l">Séances</div><div class="v">${B.n}</div></div><div class="kpi"><div class="l">Temps</div><div class="v" style="font-size:18px">${hmin(B.mins)}</div><div class="mu tiny">${d >= 0 ? '▲' : '▼'} ${hmin(Math.abs(d))}</div></div><div class="kpi"><div class="l">Régularité</div><div class="v">${B.reg}<small>%</small></div><div class="mu tiny">${B.dset}/${Math.round(B.goal)} jours</div></div></div>
     <div class="tip" style="margin-top:12px">🎯 <b>${period === 'mois' ? 'À changer le mois prochain' : 'Pour la semaine prochaine'} :</b> ${esc(weekAdvice(B))}</div>
     ${bilanExtras(B)}
@@ -10704,6 +10795,8 @@ function bilansSheet() {
     <button class="li" onclick="closeSheet();monthReport()"><span class="em">📆</span><span class="t"><b>Rapport du mois</b><small>À lire dans l’appli</small></span>${ic('right')}</button>
     <button class="li" onclick="pdfSheet()"><span class="em">📄</span><span class="t"><b>Bilan mensuel en PDF</b><small>À garder ou à envoyer à un coach, kiné, médecin</small></span>${ic('right')}</button>`);
 }
+// v20.1 : UNE seule façon de totaliser (accueil, progrès, profil, historique) : séances comptées = hors séances éclair ; temps = durée réelle de toutes
+function sessTot(L) { const C = L.filter(countable); return { n: C.length, nMini: L.length - C.length, min: L.reduce((a, s) => a + (+s.dur || 0), 0), km: L.reduce((a, s) => a + distKm(s), 0), kcal: L.reduce((a, s) => a + kc(s), 0), days: new Set(C.map(s => s.date)).size }; }
 function monthStats(mo = moKey()) {
   const L = S.sessions.filter(s => (s.date || '').startsWith(mo) && !(s.ext && s.ext.src === 'strava'));
   return { mo, ms: L.length, mm: Math.round(L.reduce((a, s) => a + Math.min(+s.dur || 0, 180), 0)), mk: Math.round(L.reduce((a, s) => a + distKm(s), 0)), md: Math.round(L.reduce((a, s) => a + (+s.deniv || 0), 0)), mj: new Set(L.map(s => s.date)).size };
@@ -10713,13 +10806,13 @@ function monthStats(mo = moKey()) {
 function sinceDay() { const P = S.profile || {}; if (P.since) return P.since; const c = [...(S.sessions || []).map(s => s.date), S.health && S.health.done].filter(Boolean).sort()[0]; return c && c < today() ? c : today(); }
 function monthTrack(y, m) {
   const k0 = ymd(new Date(y, m, 1)), k1 = ymd(new Date(y, m + 1, 0)), L = S.sessions.filter(s => s.date >= k0 && s.date <= k1);
-  const days = new Set(L.map(s => s.date)).size, min = L.reduce((a, s) => a + (+s.dur || 0), 0), km = L.reduce((a, s) => a + distKm(s), 0);
+  const TT = sessTot(L), days = TT.days, min = TT.min, km = TT.km;
   const nd0 = new Date(y, m + 1, 0).getDate(), cur = y === new Date().getFullYear() && m === new Date().getMonth(), past0 = cur ? new Date().getDate() : nd0;
   // l'objectif ne compte qu'à partir de la création du profil : les jours d'avant ne sont ni actifs ni manqués
   const sd = sinceDay(), d1 = sd > k0 && sd <= k1 ? +sd.slice(8, 10) : sd > k1 ? nd0 + 1 : 1, nd = Math.max(0, nd0 - d1 + 1), past = Math.max(0, past0 - d1 + 1);
   const goal = Math.round((+S.profile.jours || 3) * nd / 7), soFar = Math.floor((+S.profile.jours || 3) * past / 7);
   const pk = ymd(new Date(y, m - 1, 1)), pk1 = ymd(new Date(y, m, 0)), pv = S.sessions.filter(s => s.date >= pk && s.date <= pk1), pvDays = new Set(pv.filter(s => +parseD(s.date).getDate() <= past).map(s => s.date)).size;
-  return { n: L.length, days, min, km, goal, soFar, cur, pvDays, before: d1 > nd0 };
+  return { n: TT.n, days, min, km, goal, soFar, cur, pvDays, before: d1 > nd0 };
 }
 // ---------- même charge depuis des semaines alors que tout est réussi : il faut augmenter ----------
 function stuckOf(mv) {
@@ -10734,7 +10827,7 @@ function stuckLifts() { const seen = new Set(); return S.sessions.filter(s => da
 function stuckCard() {
   const L0 = stuckLifts().slice(0, 2); if (!L0.length) return '';
   return `<div class="card" style="border-color:rgba(34,197,94,.55)"><b>🚀 Tu peux augmenter</b>${L0.map(x => { const H = mvHistory(x.mv, 1), tg = +H[0].it.target || x.r, sg = suggest(x.mv, tg, x.timed) || {};
-    const nxt = sg.kg != null && sg.kg > x.kg ? `passe à <b>${kgTxt(sg.kg)} kg</b>${sg.reps ? ' × ' + sg.reps : ''}` : sg.reps ? `vise <b>${sg.reps} répétitions</b>${x.kg ? ' à ' + kgTxt(x.kg) + ' kg' : ''}` : sg.sec ? `tiens <b>${sg.sec} s</b>` : 'ajoute un peu de charge ou une répétition';
+    const nxt = sg.kg != null && sg.kg > x.kg ? `passe à <b>${kgTxt(sg.kg)} kg</b>${sg.reps ? ' × ' + sg.reps : ''}` : sg.reps ? `vise <b>${sg.reps} répétitions</b>${x.kg ? ' à ' + kgTxt(x.kg) + ' kg' : ''}` : sg.sec ? `tiens <b>${secTxt(sg.sec)}</b>` : 'ajoute un peu de charge ou une répétition';
     return `<div class="mu small" style="margin-top:6px;line-height:1.5"><b>${esc(mvName({ mv: x.mv }))}</b> : ${x.n} séances d’affilée (${x.weeks} semaines) ${x.kg ? 'à ' + kgTxt(x.kg) + ' kg × ' + x.r : x.timed ? 'à ' + x.r + ' s' : 'à ' + x.r + ' répétitions'}, toutes les séries réussies → ${nxt}.</div>`; }).join('')}
     <div class="mu tiny" style="margin-top:6px">Sans hausse régulière, le corps arrête de progresser. La séance du programme te proposera déjà ces charges.</div></div>`;
 }
@@ -10775,7 +10868,7 @@ function histRows() {
   return h;
 }
 function histRun() { const e = $('#histL'); if (e) e.innerHTML = histRows(); const c = $('#histC'); if (c) c.textContent = histCount(); }
-function histCount() { const L = histList(), min = L.reduce((a, x) => a + (+x.dur || 0), 0); return `${L.length} séance${L.length > 1 ? 's' : ''}${min ? ' · ' + hmin(min) : ''}`; }
+function histCount() { const T = sessTot(histList()); return `${T.n} séance${T.n > 1 ? 's' : ''}${T.nMini ? ` + ${T.nMini} éclair (non comptée${T.nMini > 1 ? 's' : ''})` : ''}${T.min ? ' · ' + hmin(T.min) : ''}`; }
 function histHtml() {
   const cnt = {}; S.sessions.forEach(s => cnt[s.sport] = (cnt[s.sport] || 0) + 1); const sps = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
   return `<input class="in" type="search" placeholder="🔍 Rechercher : nom, sport, exercice…" value="${esc(HIST_Q)}" oninput="HIST_Q=this.value;HIST_N=40;histRun()" style="margin:12px 0 8px">
@@ -10825,7 +10918,7 @@ function cmpPick(id) {
 function cmpBest(s, mv) {
   const it = (s.items || []).find(i => i.mv === mv); if (!it) return null; const D = it.sets.filter(z => z.done && z.w !== 'E'); if (!D.length) return null;
   const kgS = D.filter(z => +z.kg > 0), b = kgS.length ? kgS.reduce((x, z) => e1rm(+z.kg, +z.reps || 1) > e1rm(+x.kg, +x.reps || 1) ? z : x) : D.reduce((x, z) => (+z.reps || +z.sec || 0) > (+x.reps || +x.sec || 0) ? z : x);
-  return { t: b.kg ? `${String(b.kg).replace('.', ',')} kg × ${b.reps}` : b.sec ? `${b.sec} s` : `${b.reps} rép.`, v: b.kg ? e1rm(+b.kg, +b.reps || 1) : (+b.reps || +b.sec || 0), n: D.length, vol: D.reduce((x, z) => x + (+z.kg || 0) * (+z.reps || 0), 0) };
+  return { t: b.kg ? `${String(b.kg).replace('.', ',')} kg × ${b.reps}` : b.sec ? `${secTxt(b.sec)}` : `${b.reps} rép.`, v: b.kg ? e1rm(+b.kg, +b.reps || 1) : (+b.reps || +b.sec || 0), n: D.length, vol: D.reduce((x, z) => x + (+z.kg || 0) * (+z.reps || 0), 0) };
 }
 function cmpSheet(ida, idb) {
   let a = S.sessions.find(x => x.id === ida), b = S.sessions.find(x => x.id === idb); if (!a || !b) return; if (a.date < b.date) [a, b] = [b, a]; // a = la plus récente
@@ -10913,7 +11006,7 @@ function kcalInfo() {
 function weekStats0(off = 0) {
   const a = monday(new Date()); a.setDate(a.getDate() + 7 * off); const b = new Date(a); b.setDate(b.getDate() + 7);
   const L = S.sessions.filter(x => { const d = parseD(x.date); return d >= a && d < b; });
-  return { L, n: L.filter(countable).length, min: L.reduce((s, x) => s + (+x.dur || 0), 0), km: L.reduce((s, x) => s + distKm(x), 0), kcal: L.reduce((s, x) => s + kc(x), 0), days: new Set(L.map(x => x.date)).size, a };
+  return { L, ...sessTot(L), a };
 }
 function weeksOk() { const g = +S.profile.jours || 3; let n = 0; for (let w = 1; w <= 52; w++) { if (weekStats(-w).n >= g) n++; else break; } return n + (weekStats(0).n >= g ? 1 : 0); }
 function monthChallenge() {
@@ -10926,7 +11019,7 @@ async function monthReport(off) {
   if (off == null) off = new Date().getDate() <= 3 ? -1 : 0;
   const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + off);
   const pre = ymd(d).slice(0, 7), L = S.sessions.filter(x => x.date.startsWith(pre)), mois = d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-  const min = L.reduce((a, x) => a + (+x.dur || 0), 0), km = L.reduce((a, x) => a + distKm(x), 0), days = new Set(L.map(x => x.date)).size, pr = L.reduce((a, s) => a + (s.items || []).reduce((b, it) => b + it.sets.filter(z => z.pr).length, 0), 0);
+  const TT = sessTot(L), min = TT.min, km = TT.km, days = TT.days, pr = L.reduce((a, s) => a + (s.items || []).reduce((b, it) => b + it.sets.filter(z => z.pr).length, 0), 0);
   const bySp = {}; L.forEach(x => bySp[x.sport] = (bySp[x.sport] || 0) + 1); const fav = Object.entries(bySp).sort((a, b) => b[1] - a[1])[0];
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0b1220'); bg.addColorStop(1, '#111b2e'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
@@ -10935,7 +11028,7 @@ async function monthReport(off) {
   g.fillStyle = '#22c55e'; g.font = F(900, 40); g.fillText('BOGATYR', 80, 120);
   g.fillStyle = '#fff'; g.font = F(900, 92); g.fillText('BILAN', 80, 240); g.fillStyle = '#86efac'; g.fillText(mois.toUpperCase(), 80, 340);
   if (S.profile.prenom) { g.fillStyle = '#94a3b8'; g.font = F(700, 40); g.fillText(S.profile.prenom, 80, 400); }
-  const kcal = L.reduce((a, x) => a + kc(x), 0), stats = [[L.length, `séances · ${days} jours`], [hmin(min), 'd’entraînement'], [kcal ? '≈ ' + kcal.toLocaleString('fr-FR') : '—', 'kcal dépensées (est.)'], [km ? km.toFixed(km < 100 ? 1 : 0) + ' km' : '—', 'parcourus'], [pr, 'records battus'], [fav ? SPORTS[fav[0]].ic + ' ' + SPORTS[fav[0]].nom : '—', 'sport favori']];
+  const kcal = TT.kcal, stats = [[TT.n, `séances · ${days} jours`], [hmin(min), 'd’entraînement'], [kcal ? '≈ ' + kcal.toLocaleString('fr-FR') : '—', 'kcal dépensées (est.)'], [km ? km.toFixed(km < 100 ? 1 : 0) + ' km' : '—', 'parcourus'], [pr, 'records battus'], [fav ? SPORTS[fav[0]].ic + ' ' + SPORTS[fav[0]].nom : '—', 'sport favori']];
   stats.forEach(([v, l], i) => { const x = 80 + (i % 2) * 470, y = 450 + Math.floor(i / 2) * 200; g.fillStyle = 'rgba(255,255,255,.06)'; g.beginPath(); g.roundRect ? g.roundRect(x, y, 440, 176, 28) : g.rect(x, y, 440, 176); g.fill();
     g.fillStyle = '#fff'; g.font = F(900, String(v).length > 10 ? 44 : 68); g.fillText(String(v), x + 32, y + 96); g.fillStyle = '#94a3b8'; g.font = F(700, 32); g.fillText(l, x + 32, y + 146); });
   const wk = [0, 0, 0, 0, 0]; L.forEach(x => { const i = Math.min(4, Math.floor((+x.date.slice(8) - 1) / 7)); wk[i] += +x.dur || 0; }); const mx = Math.max(60, ...wk);
@@ -10960,7 +11053,7 @@ function spCard(k) {
   return `<button class="sp" style="--c:${sp.c}" onclick="go('sport',{sp:'${k}'})"><span class="e">${sp.ic}</span><span><b>${sp.nom}</b><br><small>${mo.length} ce mois · ${extra}</small></span></button>`;
 }
 // durée affichée : exacte (secondes) quand la séance est courte et chronométrée
-function durTxt(s) { return +s.sec > 0 && +s.sec < 600 ? (s.sec < 60 ? Math.round(s.sec) + ' s' : fmtClock(s.sec)) : hmin(s.dur); }
+function durTxt(s) { return +s.sec > 0 && +s.sec < 600 ? (s.sec < 60 ? secTxt(s.sec) : fmtClock(s.sec)) : hmin(s.dur); }
 // exercices réellement faits (au moins une série validée) : c'est eux qu'on affiche, pas le programme prévu
 // (une séance prévue — programme, modèle — a « sets » en nombre, pas en liste : on montre alors tout le programme)
 const setsArr = it => Array.isArray(it && it.sets) ? it.sets : [];
@@ -10981,7 +11074,7 @@ function openSession(id) {
   if (s.sport === 'course' && s.dist && s.dur) h += `<p class="mu small">Allure moyenne : <b style="color:var(--tx)">${pace((s.sec ? s.sec / 60 : s.dur) / s.dist)}/km</b>${s.deniv ? ' · D+ ' + s.deniv + ' m' : ''}</p>`;
   if (s.items) { const sx = statsHtml(s); if (sx) h += `<h3 class="sec">Analyse de la séance</h3>` + sx + `<h3 class="sec">Détail des séries</h3>`; }
   if (s.items && s.items.every(it => Array.isArray(it.sets))) { const skip = s.items.filter(it => !it.sets.some(z => z.done)); if (skip.length && skip.length < s.items.length) h += `<p class="mu small" style="margin:6px 0 0">Non faits : ${skip.map(it => esc(mvName(it))).join(', ')}</p>`; }
-  if (s.items) h += doneItems(s).map(it => `<div class="kpi" style="margin-top:8px"><b>${esc(mvName(it))}</b><div class="mu small" style="margin-top:4px">${it.sets.filter(z => z.done).map(z => z.sec ? z.sec + ' s' : (z.w === 'E' ? 'éch. ' : '') + (z.reps || 0) + (z.kg ? ' × ' + z.kg + ' kg' : ' reps')).join(' · ') || 'Aucune série validée'}</div></div>`).join('');
+  if (s.items) h += doneItems(s).map(it => `<div class="kpi" style="margin-top:8px"><b>${esc(mvName(it))}</b><div class="mu small" style="margin-top:4px">${it.sets.filter(z => z.done).map(z => z.sec ? secTxt(z.sec) : (z.w === 'E' ? 'éch. ' : '') + (z.reps || 0) + (z.kg ? ' × ' + z.kg + ' kg' : ' reps')).join(' · ') || 'Aucune série validée'}</div></div>`).join('');
   if (s.blocks) h += s.blocks.map(b => `<div class="kpi" style="margin-top:8px"><b>${esc(b.t)}</b><div class="mu small">${esc(b.d)}</div></div>`).join('');
   h += trkHtml(s) + hrHtml(s);
   if (typeof jbSessHtml === 'function') h += jbSessHtml(s);
@@ -11226,7 +11319,7 @@ async function qlParse(quiet) {
   if (!s) { out.innerHTML = '<div class="tip">🤔 Je n’ai pas reconnu d’exercice. Essaie « squat 3 séries de 10 » ou « course 5 km en 30 minutes ».</div>'; return; }
   window.QL = s;
   out.innerHTML = `<div class="kpi"><b>${SPORTS[s.sport].ic} ${esc(s.nom)}</b><div class="mu small">${s.dur} min${s.dist ? ' · ' + s.dist + ' ' + SPORTS[s.sport].dist : ''}</div>
-    ${s.items ? `<div class="spl">${s.items.map(it => `<div class="spi">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${it.sets.length} × ${it.sets[0].sec ? it.sets[0].sec + ' s' : it.sets[0].reps}${it.sets[0].kg ? ' à ' + String(it.sets[0].kg).replace('.', ',') + ' kg' : ''}</small></span></div>`).join('')}</div>` : ''}</div>
+    ${s.items ? `<div class="spl">${s.items.map(it => `<div class="spi">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${it.sets.length} × ${it.sets[0].sec ? secTxt(it.sets[0].sec) : it.sets[0].reps}${it.sets[0].kg ? ' à ' + String(it.sets[0].kg).replace('.', ',') + ' kg' : ''}</small></span></div>`).join('')}</div>` : ''}</div>
     <p class="mu tiny" style="margin:8px 2px 0">Une erreur ? Corrige le texte au-dessus : l’aperçu se met à jour. Tu pourras aussi modifier la séance après l’enregistrement.</p>
     ${s.also ? `<div class="kpi" style="margin-top:8px"><b>＋ ${SPORTS[s.also.sport].ic} ${esc(s.also.nom)}</b><div class="mu small">${s.also.dur} min${s.also.dist ? ' · ' + frDec(s.also.dist) + ' ' + SPORTS[s.also.sport].dist : ''}</div></div>` : ''}
     <button class="btn pri w" style="margin-top:10px" onclick="closeSheet();const a=QL.also;delete QL.also;if(a)addSession(a);addSession(QL)">${ic('check')}Enregistrer${s.also ? ' les 2 séances' : ''}</button>`;
@@ -11301,7 +11394,7 @@ function rehProg(id, ic, nom, zone, sem, freq, desc, start, phases) {
 // ---------- interface : choix, accord, douleur ----------
 function rehSheet() {
   const R = PROGRAMS.filter(p => p.reh);
-  sheet(`<h2>🩹 Se reconstruire après une blessure</h2><div class="tip" style="border-color:rgba(245,158,11,.5)">⚠️ Ces programmes accompagnent la rééducation, ils ne remplacent pas ton kinésithérapeute ni ton médecin. Montre-leur le programme : ils peuvent l’ajuster.</div>
+  sheet(`<h2>🩹 Se reconstruire après une blessure</h2><p class="mu small" style="margin-top:-4px">${R.length} programmes de rééducation, par phases.</p><div class="tip" style="border-color:rgba(245,158,11,.5)">⚠️ Ces programmes accompagnent la rééducation, ils ne remplacent pas ton kinésithérapeute ni ton médecin. Montre-leur le programme : ils peuvent l’ajuster.</div>
     ${R.map(p => `<button class="li" onclick="closeSheet();openProg('${p.id}')"><span class="em" style="font-size:24px">${p.ic}</span><span class="t"><b>${esc(p.nom)}</b><small>${p.reh} · ${p.sem} semaines · ${p.phases.length} phases</small></span>${ic('right')}</button>`).join('')}
     <p class="mu tiny" style="margin-top:10px;line-height:1.5">${REH_INFO.feux}</p>`);
 }
@@ -11355,6 +11448,13 @@ function rehFor(h) {
   const z = h.zone, t = h.type; if (h.inj && INJ[h.inj] && INJ[h.inj].reh !== undefined) return INJ[h.inj].reh;
   return z === 'genou' ? (t === 'operation' || t === 'ligament' ? 'reh_lca' : 'reh_genou') : z === 'jambe' ? (t === 'tendinite' ? 'reh_achille' : t === 'fracture' ? 'reh_fracjambe' : 'reh_tibia') : z === 'cheville' ? (t === 'fracture' ? 'reh_fracjambe' : t === 'tendinite' ? 'reh_achille' : t === 'surmenage' ? 'reh_tibia' : 'reh_cheville') : z === 'epaule' ? 'reh_epaule'
     : z === 'dos' ? 'reh_dos' : z === 'ventre' && t === 'cesarienne' ? 'reh_cesar' : z === 'coude' ? 'reh_coude' : z === 'poignet' ? 'reh_poignet' : z === 'hanche' ? 'reh_genou' : null;
+}
+// v20.1 : blessure déclarée → la rééducation correspondante passe AVANT les programmes généraux, raison en une phrase
+function injRecs() {
+  if (!S.health || !S.health.done) return []; const out = [], seen = new Set();
+  (S.health.items || []).filter(h => hLevel(h) >= 2).forEach(h => { const id = rehFor(h), p = id && PROGRAMS.find(x => x.id === id); if (!p || seen.has(id)) return; seen.add(id);
+    const nm = h.inj && INJ[h.inj] ? INJ[h.inj].n : `${H_TYPES[h.type][1]} (${(H_ZONES()[h.zone] || h.zone).toLowerCase()})`; out.push({ p, why: `Pour ton antécédent « ${nm} » : à faire avant les programmes généraux, avec l’accord de ton kiné.` }); });
+  return out;
 }
 function obHD() { if (!$('#hZ')) return; OB.hd = { z: $('#hZ').value, t: $('#hT').value, d: $('#hD').value, s: $('#hS').value, e: $('#hE').value, i: ($('#hI') || {}).value || '' }; }
 function obHDRestore() { const d = OB && OB.hd; if (!d || !$('#hZ')) return; $('#hZ').value = d.z; $('#hT').value = d.t; $('#hD').value = d.d; $('#hS').value = d.s; $('#hE').value = d.e; if ($('#hI')) $('#hI').value = d.i || ''; }
@@ -11783,7 +11883,7 @@ async function checkShared() {
     o.blocks = o.blocks ? o.blocks.slice(0, 12).map(b => ({ t: String(b.t || '').slice(0, 60), d: String(b.d || '').slice(0, 200) })) : null;
     window.SHARED = o;
     sheet(`<div style="font-size:40px">📩</div><h2>${o.from ? esc(String(o.from).slice(0, 30)) + ' te partage une séance' : 'Séance partagée'}</h2><p class="mu small">${SPORTS[o.sport].ic} <b>${esc(String(o.nom || '').slice(0, 80))}</b></p>
-      ${o.items ? `<div class="spl">${o.items.map(it => `<div class="spi">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${it.sets.length} × ${it.sets[0] ? (it.sets[0].sec ? it.sets[0].sec + ' s' : it.sets[0].reps) : ''} · repos ${it.rest} s</small></span></div>`).join('')}</div>` : ''}
+      ${o.items ? `<div class="spl">${o.items.map(it => `<div class="spi">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${it.sets.length} × ${it.sets[0] ? (it.sets[0].sec ? secTxt(it.sets[0].sec) : it.sets[0].reps) : ''} · repos ${it.rest} s</small></span></div>`).join('')}</div>` : ''}
       ${o.blocks ? o.blocks.map(b => `<div class="kpi" style="margin-top:6px"><b>${esc(b.t)}</b><div class="small mu">${esc(b.d)}</div></div>`).join('') : ''}
       <div class="grid2" style="margin-top:14px"><button class="btn pri" onclick="S.templates.push({id:uid(),sport:SHARED.sport,nom:String(SHARED.nom||'Séance partagée').slice(0,80),items:SHARED.items,blocks:SHARED.blocks});save();closeSheet();toast('💾 Ajoutée à tes séances types')">💾 Garder</button><button class="btn" onclick="closeSheet();startLive(JSON.parse(JSON.stringify({...SHARED,nom:String(SHARED.nom||'Séance partagée').slice(0,80)})),{})">${ic('play')}Démarrer</button></div>`);
   } catch (e) { toast('Lien de séance invalide'); }
@@ -12590,7 +12690,7 @@ function renderLive() {
         ${S.easy && !(typeof vaFkOf === 'function' && vaFkOf(it.mv)) ? '' : `<button class="btn sm ghost" onclick="camPick(${i})" aria-label="Caméra : analyser ou filmer la série">🎥</button>`}<button class="btn sm ghost" onclick="swapSheet(${i})" aria-label="Remplacer">⇄</button><button class="btn sm ghost" onclick="L.items.splice(${i},1);renderLive()">${ic('trash')}</button></div>
         <div class="row" style="justify-content:space-between;margin:-2px 0 8px;flex-wrap:wrap;gap:6px">${rirPill(it)}${L.tplMode || typeof jbLivePill !== 'function' ? '' : jbLivePill(it)}${it.pyr ? '<span class="pill ok">🔺 Pyramide : monte puis redescends</span>' : it.test ? '<span class="pill warn">🏁 Test : le maximum de répétitions propres</span>' : '<span></span>'}<span class="row" style="gap:6px"><button class="btn sm ghost rv-tg" onclick="rvToggle(${i})" title="Repos identique entre chaque série, ou réglé série par série">${it.rv ? '⏱ Repos : par série' : '⏱ Repos : identique'}</button>${it.rv ? '' : `<span class="stepper sm"><button onclick="liveRest(${i},-15)">−</button><span id="lr${i}">${restTxt(it.rest || 0)}</span><button onclick="liveRest(${i},15)">+</button></span>`}</span></div>
         ${tempoRow(i)}${it.matNote && !L.tplMode ? `<div class="mu tiny" style="margin:-4px 0 6px;color:#fbbf24">🧰 ${esc(it.matNote)}</div>` : ''}${it.soin && !L.tplMode ? `<div class="mu tiny" style="margin:-4px 0 6px;color:#38bdf8">🩹 Soin (${esc(String(it.soin).toLowerCase())}) : charge légère, sans douleur (≤ 3/10).</div>` : ''}${it.iso && !L.tplMode ? '<div class="mu tiny" style="margin:-4px 0 6px">🧱 Isométrie lourde : pousse fort (7-8/10) et tiens immobile ; douleur au tendon ≤ 3/10.</div>' : ''}${it.rx && !it.sug ? `<div class="last" style="color:#a5b4fc">${esc(it.rx)}</div>` : ''}${!L.tplMode && stagnation(it.mv) ? `<div class="sug down" onclick="stagnationSheet('${it.mv}')" style="cursor:pointer">📉 Stagne depuis 3 séances : touche pour les solutions</div>` : ''}${it.sug && !L.tplMode ? `<div class="sug ${it.sug.up ? 'up' : it.sug.down ? 'down' : ''}">${esc(it.sug.why)}${it.sug.next ? ` <button class="btn sm pri" style="margin-left:6px;padding:4px 10px" onclick="switchMv(${i},'${it.sug.next}')">Passer</button>` : ''}</div>` : ''}${it.tempo && TEMPO[it.tempo] ? `<div class="last">${TEMPO[it.tempo][0]} Tempo : ${TEMPO[it.tempo][1]}</div>` : ''}${!L.tplMode && hasKg && it.sets[0] && warmup(it.mv, +it.sets[0].kg) ? `<div class="last">🔥 ${warmup(it.mv, +it.sets[0].kg)}</div>` : ''}
-        ${last && !L.tplMode ? `<div class="last">Dernière fois (${fmtDate(last.date, { day: 'numeric', month: 'short' })}) : ${last.sets.map(z => z.sec ? z.sec + ' s' : z.reps + (z.kg ? '×' + z.kg : '')).join(' · ')}</div>` : ''}
+        ${last && !L.tplMode ? `<div class="last">Dernière fois (${fmtDate(last.date, { day: 'numeric', month: 'short' })}) : ${last.sets.map(z => z.sec ? secTxt(z.sec) : z.reps + (z.kg ? '×' + z.kg : '')).join(' · ')}</div>` : ''}
         <div class="set ${timed ? 't3' : hasKg ? '' : 't3'}"><span class="lab tp-l" onclick="setTypeHelp()" title="Type de série">Type</span>${timed ? '<span class="lab">Durée (s)</span>' : '<span class="lab">Reps</span>' + (hasKg ? `<span class="lab" onclick="plateCalc(+L.items[${i}].sets[0].kg||60)" style="cursor:pointer">${kgLab(m)}</span>` : '')}<span></span></div>
         ${it.sets.map((z, j) => `<div class="set ${timed || !hasKg ? 't3' : ''} ${z.done ? 'done' : ''} ${z.w ? 'sw' + z.w : ''}"><button class="n tp ${z.w ? 'w' + z.w : ''}" onclick="setTypeSheet(${i},${j})" aria-label="Série ${j + 1} : ${esc(SET_TYPES[z.w || ''][1])}. Changer le type">${setNum(it, j)}<i aria-hidden="true">▾</i></button>
           ${timed ? (durBig(it, z) ? `<button class="dur-b" onclick="durSet(${i},${j})" aria-label="Régler la durée">${mmss(+z.sec || 0)}</button>` : `<input type="text" inputmode="numeric" value="${z.sec ?? ''}" onchange="setIn(${i},${j},'sec',this)">`) : `<input type="text" inputmode="numeric" value="${z.reps ?? ''}" onchange="setIn(${i},${j},'reps',this)">${hasKg ? `<input type="text" inputmode="decimal" data-kg="${i},${j}" class="kgi" value="${z.kg === '' || z.kg == null ? '' : String(z.kg).replace('.', ',')}" placeholder="—" onchange="setIn(${i},${j},'kg',this)" aria-label="Charge en kg : glisse à gauche ou à droite pour régler, appui long pour la molette">` : ''}`}
@@ -12738,7 +12838,7 @@ function camPick(i) {
 // v19.0 : aperçu de la séance du jour avant de la lancer (exercices, séries, charges, repos) — touche la carte « Prochaine séance »
 function apSets(it) {
   const W = it.sets.filter(z => z.w !== 'E'), E = it.sets.length - W.length, grp = [];
-  W.forEach(z => { const k = z.sec != null ? `${z.sec} s` : `${z.reps ?? '?'}${it.amrap ? '+' : ''}${+z.kg ? ' · ' + kgTxt(z.kg) + ' kg' : ''}`, g = grp.at(-1); if (g && g.k === k) g.n++; else grp.push({ k, n: 1 }); });
+  W.forEach(z => { const k = z.sec != null ? `${secTxt(z.sec)}` : `${z.reps ?? '?'}${it.amrap ? '+' : ''}${+z.kg ? ' · ' + kgTxt(z.kg) + ' kg' : ''}`, g = grp.at(-1); if (g && g.k === k) g.n++; else grp.push({ k, n: 1 }); });
   return (E ? `${E} échauff. + ` : '') + (it.pyr ? 'Pyramide ' + W.map(z => z.reps).join('-') : it.test ? 'Maximum de répétitions' : grp.map(g => `${g.n} × ${g.k}`).join(' puis '));
 }
 function seanceApercu() {
@@ -13023,7 +13123,7 @@ function beginnerCard() {
   const steps = [['Choisir un programme', !!S.prog], ['Faire sa 1re séance', n >= 1], ['3 séances dans la même semaine', weekStats(0).n >= 3 || weeksOk() >= 1], ['Remplir sa forme du jour', Object.keys(S.ready || {}).length > 0], ['Noter son poids ou une photo', (S.body || []).length > 0], ['10 séances', n >= 10]];
   const d = steps.filter(s => s[1]).length;
   return `<div class="card"><div class="row" style="justify-content:space-between"><b>🌱 Mon parcours débutant</b><span class="mu tiny">${d}/${steps.length}</span></div><div class="pbar" style="margin:8px 0"><i style="width:${Math.round(d / steps.length * 100)}%"></i></div>
-    ${steps.map(([l, ok]) => `<div class="small" style="padding:3px 0;${ok ? 'color:var(--ac2)' : ''}">${ok ? '✅' : '⬜'} ${l}</div>`).join('')}<p class="mu tiny" style="margin:6px 0 0">${['Chaque champion a commencé par une première séance.', 'Bravo pour ce premier pas ! Le plus dur est fait.', 'Tu es lancé(e) : vise 3 séances cette semaine.', 'La régularité paie : tes progrès arrivent vite au début.'][Math.min(3, Math.floor(n / 3))]}</p></div>`;
+    ${steps.map(([l, ok]) => `<div class="small" style="padding:3px 0;${ok ? 'color:var(--ac2)' : ''}">${ok ? '✅' : '⬜'} ${l}</div>`).join('')}<p class="mu tiny" style="margin:6px 0 0">${['Chaque champion a commencé par une première séance.', 'Bravo pour ce premier pas ! Le plus dur est fait.', 'C’est lancé : vise 3 séances cette semaine.', 'La régularité paie : tes progrès arrivent vite au début.'][Math.min(3, Math.floor(n / 3))]}</p></div>`;
 }
 // plus facile : échelon précédent de la progression, sinon une alternative de niveau plus bas
 function easierOf(mv) {
@@ -13152,6 +13252,7 @@ function bwMax(mv) {
 // niveau 1 à 4 : le dernier test de capacités (s'il a moins de 8 mois), sinon le niveau déclaré ;
 // si tu as changé de niveau après ton test (« Tu as progressé »), c'est le plus haut des deux qui compte
 const START_LVL = { debut: 1, peu: 1, regulier: 2, athlete: 3 };
+function lvTxt(t) { return t && NIV[t.level] ? NIV[t.level] : fem((t && t.levelTxt) || ''); } // v20.1 : accord selon le profil actuel, pas celui du jour du test
 function userLvl() {
   const t = (S.tests || []).at(-1), sl = START_LVL[(S.profile || {}).start] || 0, tl = t && t.level && daysSince(t.date) <= 240 ? t.level : 0;
   const up = (S.lvlLog || []).filter(x => !x.prog).at(-1), after = up && t && up.t > (Date.parse(t.date) || 0);
@@ -13177,7 +13278,7 @@ function prescribe(mv) {
   if (m.t === 600 || m.cat === 'cardio') return { sets: 1, sec: 600, rest: 0, why: `10 min à allure facile (tu peux parler).` };
   if (timed) {
     const g = t && t.res.gainage ? t.res.gainage : 30; sec = Math.max(15, Math.min(90, Math.round(g * (lvl === 1 ? .45 : .55) / 5) * 5)); sets = Math.min(sets, 3); rest = Math.max(30, Math.round(sec * .8 / 15) * 15);
-    return { sets, sec, rest, why: `${sets} × ${sec} s (≈ la moitié de ton gainage au test${t && t.res.gainage ? ' : ' + t.res.gainage + ' s' : ''}), repos ${restTxt(rest)}.` };
+    return { sets, sec, rest, why: `${sets} × ${secTxt(sec)} (≈ la moitié de ton gainage au test${t && t.res.gainage ? ' : ' + t.res.gainage + ' s' : ''}), repos ${restTxt(rest)}.` };
   }
   if (noKg) {
     const mx = bwMax(mv);
@@ -13276,7 +13377,7 @@ function tmodHub() {
     ${qualCard()}`);
 }
 function tmodInvite() {
-  return `<div class="card" style="border-color:rgba(129,140,248,.45)"><b>🔬 Aller plus loin (facultatif)</b><p class="mu small" style="line-height:1.5;margin:6px 0 10px">Le test de base suffit pour démarrer. Si tu es déjà sportif, des tests courts affinent ton niveau <b>qualité par qualité</b> : charges de départ en salle, allures cardio, mobilité.</p><button class="btn w" onclick="saveTest(true);tmodHub()">Voir les tests complémentaires</button></div>`;
+  return `<div class="card" style="border-color:rgba(129,140,248,.45)"><b>🔬 Aller plus loin (facultatif)</b><p class="mu small" style="line-height:1.5;margin:6px 0 10px">Le test de base suffit pour démarrer. Si tu fais déjà du sport, des tests courts affinent ton niveau <b>qualité par qualité</b> : charges de départ en salle, allures cardio, mobilité.</p><button class="btn w" onclick="saveTest(true);tmodHub()">Voir les tests complémentaires</button></div>`;
 }
 function tmodSection() {
   const L = (S.tmods || []).slice().reverse();
@@ -13456,7 +13557,7 @@ function testSportScore(ct, sc, sx) {
 function knownStats() {
   const p = perf(), f = (id, lab, ph, v, mode = 'decimal') => `<label class="f">${lab}<input class="in" id="kn_${id}" inputmode="${mode}" placeholder="${ph}" value="${v || ''}"></label>`;
   const e1 = mv => { const m = tmList('force').filter(x => x.res[mv]).at(-1); return m ? Math.round(m.res[mv].e1) : ''; };
-  sheet(`<h2>✍️ J’ai déjà mes chiffres</h2><p class="mu small">Tu es sportif et connais tes valeurs ? Entre celles que tu as (toutes sont facultatives) : l’appli s’en sert comme d’un test pour tes zones, allures, charges et programmes. Mets des valeurs <b>récentes</b> (moins de 3 mois).</p>
+  sheet(`<h2>✍️ J’ai déjà mes chiffres</h2><p class="mu small">Tu fais déjà du sport et connais tes valeurs ? Entre celles que tu as (toutes sont facultatives) : l’appli s’en sert comme d’un test pour tes zones, allures, charges et programmes. Mets des valeurs <b>récentes</b> (moins de 3 mois).</p>
     <h3 class="sec">❤️ Cœur</h3><div class="grid2">${f('fcmax', 'FC max', '190', S.perf && S.perf.fcmax, 'numeric')}${f('fcrep', 'FC au repos', '52', p.fcrep, 'numeric')}</div>${f('vo2', 'VO₂max (montre ou labo, ml/kg/min)', '52', S.perf && S.perf.vo2)}
     <h3 class="sec">🏃 Course</h3><div class="grid2">${f('vma', 'VMA (km/h)', '16,5', S.perf && S.perf.vma)}<div></div>
       <label class="f">ou un chrono récent<select class="in" id="kn_rd">${KN_RUN.map(([d, n]) => `<option value="${d}" ${d === 10 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>${f('rt', 'Temps (h:mm:ss)', '45:00', '', 'text')}</div>
@@ -13526,7 +13627,7 @@ function renderTest() {
   if (st === 1) return testShell('Échauffement — 6 minutes', `<p class="mu">Indispensable avant de pousser au maximum. Suis le minuteur.</p>
       ${testWarm([['Marche sur place puis trottinement', '1 min'], ['Jumping jacks', '1 min'], ['Rotations d’épaules et de hanches', '1 min'], ['10 squats lents + 10 fentes', '1 min 30'], ['5 pompes faciles (genoux)', '30 s'], ['Montées de genoux', '1 min']]).map(([a, b]) => `<div class="block"><span class="ck"></span><div style="flex:1"><b>${a}</b><div class="mu small">${b}</div></div></div>`).join('')}
       <div class="tip" style="margin-top:10px">📋 <b>Déroulé :</b> les tests se font dans l’ordre, <b>sans les enchaîner</b>. ${typeof medHigh === 'function' && medHigh() ? 'Avec ton profil santé, <b>ne va pas à l’épuisement</b> : arrête chaque test dès que l’effort devient dur (7/10) et ne bloque jamais la respiration. ' : 'Chacun est un effort maximal. '}L’appli t’indique le temps de récupération avant chaque test (1 à 3 min) avec un minuteur. Chaque chrono démarre après 5 s de préparation.</div><div class="bigclock" id="tC">06:00</div><button class="btn w" onclick="testTimer(360,'tC',1)">${ic('play')}Lancer le minuteur</button>`,
-    `${back}<button class="btn pri" onclick="TS.step++;renderTest()">Je suis échauffé</button>`);
+    `${back}<button class="btn pri" onclick="TS.step++;renderTest()">✅ Échauffement fait</button>`);
   const ti = st - 2;
   if (ti < TESTS.length) {
     const t = TESTS[ti], m = mvById(t.mv), v = TS.res[t.id], skip = testSkip(t);
@@ -13592,13 +13693,13 @@ function testResultHTML(r, fresh) {
     <div class="card"><canvas id="radar" class="ch" height="300"></canvas><div class="mu tiny" style="margin:0 0 8px;line-height:1.45">Échelle (comparée aux personnes de ton âge et de ton sexe) : <b>Insuffisant</b> · <b>Faible</b> (sous la moyenne) · <b>Moyen</b> · <b>Bon</b> · <b>Très bon</b>. Chaque barre = 1 à 5.</div>${Object.entries(QUAL).filter(([k]) => sc[k]).map(([k, v]) => `<div class="score"><span>${v}</span><div class="pbar"><i style="width:${sc[k] * 20}%"></i></div><b style="width:78px;text-align:right;font-size:13px">${r.elite && r.elite[k] && sc[k] >= 5 ? 'Élite 🏅' : word[sc[k]]}</b></div><div class="mu tiny" style="margin:-4px 0 6px">${r.elite && r.elite[k] && sc[k] >= 5 ? 'au niveau des sportifs très entraînés' : PCTL[sc[k]]}</div>`).join('')}</div>${(r.warn || []).map(w => `<div class="tip" style="border-color:rgba(245,158,11,.5)">⚠️ ${w}</div>`).join('')}`;
   const I = r.info, R = r.res;
   h += `<div class="card"><b>Tes mesures</b><div class="mu small" style="margin-top:6px;line-height:1.7">${R.pompes != null ? `Pompes : <b>${R.pompes}</b> · ` : ''}${R.squats != null ? `Squats/min : <b>${R.squats}</b> · ` : ''}${R.gainage != null ? `Gainage : <b>${R.gainage} s</b> · ` : ''}${R.tractions != null ? `Tractions : <b>${R.tractions}</b> · ` : ''}${R.souplesse != null ? `Souplesse : <b>${TESTS.find(t => t.id === 'souplesse').choices[R.souplesse]}</b>` : ''}
-    ${R.ct && CARDIO_T[R.ct.t] ? `<br>${CARDIO_T[R.ct.t].ic} ${esc(CARDIO_T[R.ct.t].n)} : <b>${CARDIO_T[R.ct.t].fmt(R.ct.v)}</b>${I.ftp ? ` → FTP ≈ <b>${I.ftp} W</b> (${String(I.wkg).replace('.', ',')} W/kg)` : I.vma ? ` → VMA ≈ <b>${I.vma.toFixed(1)} km/h</b>` : I.p ? ` → <b>${I.p}</b>` : ''}` : ''}${R.cooper ? `<br>Cooper : <b>${R.cooper} m</b> → VO₂max estimée <b>${I.vo2.toFixed(0)}</b> ml/kg/min · VMA ≈ <b>${I.vma.toFixed(1)} km/h</b>` : ''}${I.ruffier != null ? `<br>Indice de Ruffier : <b>${I.ruffier.toFixed(1)}</b> (repère : 0 à 5 bon, 5 à 10 moyen, plus de 10 faible)${I.dickson != null ? ` · Dickson : <b>${I.dickson.toFixed(1)}</b>` : ''} — pouls ${R.ruffier.join(' / ')}${R.montre ? ' (montre)' : ''}` : ''}${I.imc ? `<br>IMC : <b>${I.imc.toFixed(1)}</b>` : ''}</div></div>`;
+    ${R.ct && CARDIO_T[R.ct.t] ? `<br>${CARDIO_T[R.ct.t].ic} ${esc(CARDIO_T[R.ct.t].n)} : <b>${CARDIO_T[R.ct.t].fmt(R.ct.v)}</b>${I.ftp ? ` → FTP ≈ <b>${I.ftp} W</b> (${String(I.wkg).replace('.', ',')} W/kg)` : I.vma ? ` → VMA ≈ <b>${fr(I.vma, 1)} km/h</b>` : I.p ? ` → <b>${I.p}</b>` : ''}` : ''}${R.cooper ? `<br>Cooper : <b>${R.cooper} m</b> → VO₂max estimée <b>${I.vo2.toFixed(0)}</b> ml/kg/min · VMA ≈ <b>${fr(I.vma, 1)} km/h</b>` : ''}${I.ruffier != null ? `<br>Indice de Ruffier : <b>${fr(I.ruffier, 1)}</b> (repère : 0 à 5 bon, 5 à 10 moyen, plus de 10 faible)${I.dickson != null ? ` · Dickson : <b>${fr(I.dickson, 1)}</b>` : ''} — pouls ${R.ruffier.join(' / ')}${R.montre ? ' (montre)' : ''}` : ''}${I.imc ? `<br>IMC : <b>${fr(I.imc, 1)}</b>` : ''}</div></div>`;
   if (I.vma) h += `<div class="card"><b>🏃 Tes allures d’entraînement</b><div class="mu small" style="margin-top:6px;line-height:1.8">Endurance fondamentale (70 % VMA) : <b>${pace(60 / (I.vma * .7))}/km</b><br>Seuil (85 %) : <b>${pace(60 / (I.vma * .85))}/km</b><br>Fractionné court (100 %) : <b>${pace(60 / I.vma)}/km</b> · 400 m en <b>${mmss(400 / (I.vma / 3.6))}</b></div></div>`;
   h += `<div class="card"><b>💡 Analyse</b><p class="small" style="line-height:1.55">Point fort : <b>${QUAL[strong[0]]}</b>. À améliorer en priorité : <b>${QUAL[weak[0]]}</b>.
     ${weak[0] === 'cardio' ? 'Ajoute 2 séances d’endurance fondamentale par semaine.' : weak[0] === 'souplesse' ? 'Ajoute 10 min de mobilité après chaque séance (programme Mobilité).' : weak[0] === 'gainage' ? 'Termine chaque séance par 3 séries de gainage.' : 'Les séances de renforcement de ton programme cibleront ce point.'}</p></div>`;
   if (fresh) h += tmodInvite();
-  const rec = recommend(r).slice(0, 3);
-  if (rec.length) h += `<h3 class="sec">Programmes conseillés</h3>${rec.map((p, i) => `<button class="li" onclick="${fresh ? 'saveTest(true);' : ''}openProg('${p.id}')"><span class="em" style="font-size:24px">${p.ic}</span><span class="t"><b>${i === 0 ? '⭐ ' : ''}${esc(p.nom)}</b><small>${NIV[p.niv]} · ${p.freq}×/sem · ${p.sem} sem.</small></span>${ic('right')}</button>`).join('')}`;
+  const IR = injRecs().slice(0, 2), rec = IR.map(x => x.p).concat(recommend(r).filter(p => !IR.some(x => x.p.id === p.id))).slice(0, 3);
+  if (rec.length) h += `<h3 class="sec">Programmes conseillés</h3>${rec.map((p, i) => `<button class="li"${IR[i] ? ' style="border-color:rgba(56,189,248,.55)"' : ''} onclick="${fresh ? 'saveTest(true);' : ''}openProg('${p.id}')"><span class="em" style="font-size:24px">${p.ic}</span><span class="t"><b>${i === 0 ? '⭐ ' : ''}${esc(p.nom)}</b><small>${IR[i] ? '🩹 ' + esc(IR[i].why) : `${NIV[p.niv]} · ${p.freq}×/sem · ${p.sem} sem.`}</small></span>${ic('right')}</button>`).join('')}`;
   return h;
 }
 function drawRadar(sc) {
@@ -13642,15 +13743,15 @@ function vWods() {
   const F = [['all', 'Tous'], ['ok', '✅ Mon matériel'], ...Object.entries(WOD_CAT).map(([k, v]) => [k, v[0] + ' ' + v[1]])];
   const L = WODS.filter(w => (!WN || w.niv === WN) && (WF === 'all' || (WF === 'ok' ? wodMatOk(w) : w.cat === WF)) && (!WQ || (w.n + ' ' + w.rx.join(' ')).toLowerCase().includes(WQ.toLowerCase())));
   const done = Object.keys(S.wods || {}).length;
-  let h = `<h1 class="vt">🔥 WOD · Cross-training</h1><p class="mu small" style="margin:-4px 0 10px">${WODS.length} entraînements célèbres, chacun en 3 versions : officielle, allégée, débutant. ${done ? `${done} déjà réalisé${done > 1 ? 's' : ''}.` : ''}</p>
+  let h = `<h1 class="vt">🔥 WOD · Cross-training</h1><p class="mu small" style="margin:-4px 0 10px">${WODS.length} entraînements célèbres (${Object.entries(WOD_CAT).map(([k, v]) => `${v[1]} ${WODS.filter(w => w.cat === k).length}`).join(' · ')}), chacun en 3 versions : officielle, allégée, ${fem('débutant')}. ${done ? `${done} déjà réalisé${done > 1 ? 's' : ''}.` : ''}</p>
     <input class="in" placeholder="Rechercher (Fran, Murph, tractions…)" value="${esc(WQ)}" oninput="WQ=this.value;clearTimeout(window.__wq);window.__wq=setTimeout(()=>{render();const i=$('#view input');i&&(i.focus({preventScroll:true}),i.setSelectionRange(99,99));const n=$('#wodN');n&&n.scrollIntoView({block:'center'})},250)">
     <div class="chips" style="flex-wrap:nowrap;overflow-x:auto;margin:10px 0">${F.map(([k, l]) => `<button class="chip ${WF === k ? 'on' : ''}" onclick="WF='${k}';render()">${l}</button>`).join('')}</div>
-    <div class="chips" style="flex-wrap:nowrap;overflow-x:auto;margin:-2px 0 10px">${[[0, 'Tous niveaux'], [1, '● ' + fem('Débutant')], [2, '●● Intermédiaire'], [3, '●●● Confirmé'], [4, '●●●● Élite']].map(([k, l]) => `<button class="chip ${WN === k ? 'on' : ''}" onclick="WN=${k};render()">${l}</button>`).join('')}</div>`;
+    <div class="chips" style="flex-wrap:nowrap;overflow-x:auto;margin:-2px 0 10px">${[[0, 'Tous niveaux'], [1, '● ' + fem('Débutant')], [2, '●● Intermédiaire'], [3, '●●● ' + fem('Confirmé')], [4, '●●●● Élite']].map(([k, l]) => `<button class="chip ${WN === k ? 'on' : ''}" onclick="WN=${k};render()">${l}</button>`).join('')}</div>`;
   const today_ = typeof wodOfDay === 'function' ? wodOfDay() : WODS[Math.floor(Date.now() / 864e5) % WODS.length];
   if (WQ || WF !== 'all' || WN) h += `<div class="mu small" id="wodN" style="margin:4px 2px 8px" aria-live="polite">${L.length} résultat${L.length > 1 ? 's' : ''}${WQ ? ` pour « ${esc(WQ)} »` : ''}</div>`;
   if (WF === 'all' && !WQ) h += `<div class="card" style="border-color:rgba(249,115,22,.55);cursor:pointer" onclick="wodSheet('${today_.id}')"><div class="mu tiny">WOD DU JOUR</div><b style="font-size:20px">${WOD_TYPE[today_.type][0]} ${today_.n}</b><div class="mu small" style="line-height:1.5">${today_.rx.map(x => esc(x)).join('<br>')}</div></div>`;
   const cats = WF === 'all' || WF === 'ok' ? Object.keys(WOD_CAT) : [WF];
-  cats.forEach(c => { const G = L.filter(w => w.cat === c); if (!G.length) return; h += `<h3 class="sec">${WOD_CAT[c][0]} ${WOD_CAT[c][1]}</h3>` + G.map(w => { const b = wodBest(w.id), r = wodRisk(w, 'rx');
+  cats.forEach(c => { const G = L.filter(w => w.cat === c); if (!G.length) return; h += `<h3 class="sec">${WOD_CAT[c][0]} ${WOD_CAT[c][1]} <span class="mu tiny">· ${G.length}</span></h3>` + G.map(w => { const b = wodBest(w.id), r = wodRisk(w, 'rx');
     return `<button class="li" onclick="wodSheet('${w.id}')"><span class="em" style="font-size:22px">${WOD_TYPE[w.type][0]}</span><span class="t"><b>${w.n}${r ? ' ⚠️' : ''}</b><small>${WOD_TYPE[w.type][1]}${w.dur ? ' ' + w.dur + ' min' : w.cap ? ' · limite ' + w.cap + ' min' : ''} · ${'●'.repeat(w.niv)}${'○'.repeat(4 - w.niv)} · ${w.mat.map(m => WMAT[m]).join(', ')}${b ? ` · 🏅 ${wodRes(w, b)}` : ''}</small></span>${ic('right')}</button>`; }).join(''); });
   if (!L.length) h += '<div class="mu small" style="padding:20px;text-align:center">Aucun WOD ne correspond.</div>';
   h += `<p class="mu tiny" style="margin-top:14px;line-height:1.5">« Rx » = version officielle avec les charges de référence (homme / femme). Choisis la version qui te permet de garder une technique propre du début à la fin.</p>`;
@@ -14080,7 +14181,7 @@ function jbPainAdj(z) {
 function jbOn() { return !(S.jb && S.jb.off); }
 // budget de départ adapté au profil : niveau d'entraînement, fréquence, âge, zone sensible,
 // puis à ce que tes articulations ont l'habitude d'encaisser (4 semaines avant la semaine en cours)
-const JB_NIV = { debut: [75, 'tu débutes ou reprends'], peu: [90, 'tu bouges un peu'], regulier: [115, 'tu t’entraînes régulièrement'], athlete: [140, 'tu es très entraîné(e)'] };
+const JB_NIV = { debut: [75, 'tu débutes ou reprends'], peu: [90, 'tu bouges un peu'], regulier: [115, 'tu t’entraînes régulièrement'], athlete: [140, 'ton entraînement est déjà très poussé'] };
 function jbProfil(z) {
   const P = S.profile || {}, ul = typeof userLvl === 'function' ? userLvl() : 0, sk = ul >= 3 && !['athlete'].includes(P.start) ? 'athlete' : ul === 2 && ['debut', 'peu'].includes(P.start) ? 'regulier' : P.start; // le niveau mesuré au test compte s'il est plus haut que le niveau déclaré
   const niv = JB_NIV[sk] || [100, 'niveau non renseigné'], parts = [[`Niveau : ${niv[1]}${sk !== P.start && P.start ? ' (d’après ton test)' : ''}`, niv[0]]];
@@ -14290,7 +14391,7 @@ function jbSettings() {
     <label class="row tgl"><span style="flex:1">Activer le budget articulaire <small class="mu">(l’historique est gardé si tu le coupes)</small></span><input type="checkbox" ${jbOn() ? 'checked' : ''} onchange="S.jb=S.jb||{};S.jb.off=!this.checked;save();render()"></label>
     <h3 class="sec">Zones sur l’Accueil (3 maximum)</h3><div class="chips" style="flex-wrap:wrap">${JB_Z.map(z => `<button class="chip ${(J.home || []).includes(z) ? 'on' : ''}" onclick="jbHome('${z}',!${(J.home || []).includes(z)});jbSettings()">${JB_NOM[z]}</button>`).join('')}</div>
     <div class="mu tiny" style="margin-top:4px">Sans choix, l’Accueil montre tes zones sensibles ou à surveiller.</div>
-    <h3 class="sec">Budgets</h3><div class="mu small" style="line-height:1.5;margin-bottom:6px">Un budget plus haut accepte plus de charge avant les alertes ; plus bas, les variantes qui déchargent arrivent plus tôt. Valeur de départ selon ton profil : 75 points si tu débutes, 90 si tu bouges un peu, 115 si tu t’entraînes régulièrement, 140 si tu es très entraîné(e) ; un peu plus si tu t’entraînes 4 fois ou plus par semaine, un peu moins à partir de 50 ans, réduite pour une zone sensible (−15 à −45 %). Ensuite, le budget suit ce que tes articulations ont l’habitude d’encaisser.</div>
+    <h3 class="sec">Budgets</h3><div class="mu small" style="line-height:1.5;margin-bottom:6px">Un budget plus haut accepte plus de charge avant les alertes ; plus bas, les variantes qui déchargent arrivent plus tôt. Valeur de départ selon ton profil : 75 points si tu débutes, 90 si tu bouges un peu, 115 si tu t’entraînes régulièrement, 140 si ton entraînement est déjà très poussé ; un peu plus si tu t’entraînes 4 fois ou plus par semaine, un peu moins à partir de 50 ans, réduite pour une zone sensible (−15 à −45 %). Ensuite, le budget suit ce que tes articulations ont l’habitude d’encaisser.</div>
     ${JB_Z.map(z => `<div class="row" style="justify-content:space-between;margin-top:6px;gap:8px"><span class="small" style="flex:1">${JB_NOM[z]}${J.b && J.b[z] ? '' : ' <span class="mu tiny">(départ)</span>'}</span><div class="stepper"><button onclick="jbSetB('${z}',-10)" aria-label="Baisser le budget ${JB_NOM[z]}">−</button><span>${jbBudget(z)}</span><button onclick="jbSetB('${z}',10)" aria-label="Augmenter le budget ${JB_NOM[z]}">+</button></div></div>`).join('')}
     <div class="grid2" style="margin-top:12px"><button class="btn sm ghost" onclick="jbReset()">Revenir aux valeurs de départ</button><button class="btn sm ghost" onclick="jbCovSheet()">Couverture des exercices</button></div><button class="btn sm ghost w" style="margin-top:8px" onclick="jbSources()">Sur quoi c’est basé</button>
     <p class="mu tiny" style="margin-top:10px;line-height:1.5">${JB_INFO} Le budget est supprimé avec les données de l’appli.</p>`);
@@ -14309,7 +14410,7 @@ function jbSources() {
     <ul style="margin:0 0 10px 18px;padding:0"><li>Les tendons et articulations s’adaptent aux contraintes mécaniques qu’on leur donne, et se fragilisent quand la charge se répète sans récupération suffisante.</li>
     <li>Pour les tendons, l’intensité de la charge compte davantage que le nombre de répétitions, et l’adaptation prend plusieurs mois (plus de 12 semaines).</li></ul>
     <p><b>Ce qui est discuté</b></p>
-    <ul style="margin:0 0 10px 18px;padding:0"><li>Comparer ta semaine à tes 4 semaines précédentes vient du « ratio charge aiguë / chronique », très utilisé dans le sport mais contesté par plusieurs chercheurs. Bogatyr s’en sert seulement pour <b>augmenter</b> ton budget si tu es habitué(e) à plus, jamais pour prédire une blessure.</li></ul>
+    <ul style="margin:0 0 10px 18px;padding:0"><li>Comparer ta semaine à tes 4 semaines précédentes vient du « ratio charge aiguë / chronique », très utilisé dans le sport mais contesté par plusieurs chercheurs. Bogatyr s’en sert seulement pour <b>augmenter</b> ton budget si ton corps a l’habitude de plus, jamais pour prédire une blessure.</li></ul>
     <p><b>Ce qui est estimé par Bogatyr</b></p>
     <ul style="margin:0 0 10px 18px;padding:0"><li>Le rôle de chaque articulation dans un exercice (0 à 3), les points, les budgets de départ (75 à 140), la recharge de 1/7 par jour et les ajustements d’âge et de fréquence.</li>
     <li>Ils sont corrigés par tes retours : 2 corrections « Moins » ou « Plus » sur une zone ajustent toutes ses charges, et chaque séance notée douloureuse baisse le budget de 5 % (jusqu’à −20 %).</li></ul>
@@ -15342,6 +15443,8 @@ const mmss = s => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
 // v20.0 : sous 2 min, on affiche les secondes (une séance de 16 s n’est pas « 1 min »)
 const hmin = m => m > 0 && m < 2 ? (m < 1 ? `${Math.round(m * 60)} s` : `1 min ${pad(Math.round(m * 60 - 60))} s`) : m >= 60 ? `${Math.floor(m / 60)} h ${pad(Math.round(m % 60))}` : `${Math.round(m)} min`;
 const exactDur = sec => Math.round(sec / 6) / 10;
+// v20.1 : durée en secondes lisible partout (« 45 s », « 1 min 30 s », « 20 min », « 1 h 05 ») — jamais « 1200 s »
+function secTxt(v) { const s = Math.round(+v); if (!isFinite(s)) return String(v) + ' s'; if (s < 60) return s + ' s'; if (s < 3600) { const m = Math.floor(s / 60), r = s % 60; return r ? `${m} min ${pad(r)} s` : `${m} min`; } return `${Math.floor(s / 3600)} h ${pad(Math.floor(s % 3600 / 60))}`; }
 const mvById = id => LIB.find(m => m.id === id);
 const mvName = it => it.n || (mvById(it.mv) || {}).n || it.mv;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -15520,8 +15623,8 @@ let L = null, liveTick = null, rest = null;
 
 // ===================== PROGRAMMES =====================
 let progF = 'tous';
-// v19.3 : libellés accordés au féminin si le profil est « Femme » (Débutante, Confirmée, Avancée)
-function fem(t) { let f = false; try { f = S && S.profile && S.profile.sexe === 'f'; } catch (e) { /* profil pas encore chargé */ } return f ? String(t).replace(/\b(D|d)ébutant\b/g, '$1ébutante').replace(/\b(C|c)onfirmé\b/g, '$1onfirmée').replace(/\b(A|a)vancé\b/g, '$1vancée').replace(/\bentraîné\(e\)/g, 'entraînée') : t; }
+// v19.3 : libellés accordés au féminin si le profil est « Femme » (Débutante, Confirmée, Avancée) — v20.1 : « é » final reconnu (\b ne marche pas après un accent)
+function fem(t) { let f = false; try { f = S && S.profile && S.profile.sexe === 'f'; } catch (e) { /* profil pas encore chargé */ } return f ? String(t).replace(/\b(D|d)ébutant\b/g, '$1ébutante').replace(/\b(C|c)onfirmé(?![\wÀ-ÿ])/g, '$1onfirmée').replace(/\b(A|a)vancé(?![\wÀ-ÿ])/g, '$1vancée').replace(/\bentraîné\(e\)/g, 'entraînée') : t; }
 const NIV = new Proxy(['', 'Débutant', 'Intermédiaire', 'Confirmé', 'Élite'], { get: (a, k) => typeof a[k] === 'string' ? fem(a[k]) : a[k] });
 
 // ===================== TEST DE CAPACITÉS =====================

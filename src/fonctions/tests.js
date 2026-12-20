@@ -60,6 +60,7 @@ function bwMax(mv) {
 // niveau 1 à 4 : le dernier test de capacités (s'il a moins de 8 mois), sinon le niveau déclaré ;
 // si tu as changé de niveau après ton test (« Tu as progressé »), c'est le plus haut des deux qui compte
 const START_LVL = { debut: 1, peu: 1, regulier: 2, athlete: 3 };
+function lvTxt(t) { return t && NIV[t.level] ? NIV[t.level] : fem((t && t.levelTxt) || ''); } // v20.1 : accord selon le profil actuel, pas celui du jour du test
 function userLvl() {
   const t = (S.tests || []).at(-1), sl = START_LVL[(S.profile || {}).start] || 0, tl = t && t.level && daysSince(t.date) <= 240 ? t.level : 0;
   const up = (S.lvlLog || []).filter(x => !x.prog).at(-1), after = up && t && up.t > (Date.parse(t.date) || 0);
@@ -85,7 +86,7 @@ function prescribe(mv) {
   if (m.t === 600 || m.cat === 'cardio') return { sets: 1, sec: 600, rest: 0, why: `10 min à allure facile (tu peux parler).` };
   if (timed) {
     const g = t && t.res.gainage ? t.res.gainage : 30; sec = Math.max(15, Math.min(90, Math.round(g * (lvl === 1 ? .45 : .55) / 5) * 5)); sets = Math.min(sets, 3); rest = Math.max(30, Math.round(sec * .8 / 15) * 15);
-    return { sets, sec, rest, why: `${sets} × ${sec} s (≈ la moitié de ton gainage au test${t && t.res.gainage ? ' : ' + t.res.gainage + ' s' : ''}), repos ${restTxt(rest)}.` };
+    return { sets, sec, rest, why: `${sets} × ${secTxt(sec)} (≈ la moitié de ton gainage au test${t && t.res.gainage ? ' : ' + t.res.gainage + ' s' : ''}), repos ${restTxt(rest)}.` };
   }
   if (noKg) {
     const mx = bwMax(mv);
@@ -184,7 +185,7 @@ function tmodHub() {
     ${qualCard()}`);
 }
 function tmodInvite() {
-  return `<div class="card" style="border-color:rgba(129,140,248,.45)"><b>🔬 Aller plus loin (facultatif)</b><p class="mu small" style="line-height:1.5;margin:6px 0 10px">Le test de base suffit pour démarrer. Si tu es déjà sportif, des tests courts affinent ton niveau <b>qualité par qualité</b> : charges de départ en salle, allures cardio, mobilité.</p><button class="btn w" onclick="saveTest(true);tmodHub()">Voir les tests complémentaires</button></div>`;
+  return `<div class="card" style="border-color:rgba(129,140,248,.45)"><b>🔬 Aller plus loin (facultatif)</b><p class="mu small" style="line-height:1.5;margin:6px 0 10px">Le test de base suffit pour démarrer. Si tu fais déjà du sport, des tests courts affinent ton niveau <b>qualité par qualité</b> : charges de départ en salle, allures cardio, mobilité.</p><button class="btn w" onclick="saveTest(true);tmodHub()">Voir les tests complémentaires</button></div>`;
 }
 function tmodSection() {
   const L = (S.tmods || []).slice().reverse();
@@ -364,7 +365,7 @@ function testSportScore(ct, sc, sx) {
 function knownStats() {
   const p = perf(), f = (id, lab, ph, v, mode = 'decimal') => `<label class="f">${lab}<input class="in" id="kn_${id}" inputmode="${mode}" placeholder="${ph}" value="${v || ''}"></label>`;
   const e1 = mv => { const m = tmList('force').filter(x => x.res[mv]).at(-1); return m ? Math.round(m.res[mv].e1) : ''; };
-  sheet(`<h2>✍️ J’ai déjà mes chiffres</h2><p class="mu small">Tu es sportif et connais tes valeurs ? Entre celles que tu as (toutes sont facultatives) : l’appli s’en sert comme d’un test pour tes zones, allures, charges et programmes. Mets des valeurs <b>récentes</b> (moins de 3 mois).</p>
+  sheet(`<h2>✍️ J’ai déjà mes chiffres</h2><p class="mu small">Tu fais déjà du sport et connais tes valeurs ? Entre celles que tu as (toutes sont facultatives) : l’appli s’en sert comme d’un test pour tes zones, allures, charges et programmes. Mets des valeurs <b>récentes</b> (moins de 3 mois).</p>
     <h3 class="sec">❤️ Cœur</h3><div class="grid2">${f('fcmax', 'FC max', '190', S.perf && S.perf.fcmax, 'numeric')}${f('fcrep', 'FC au repos', '52', p.fcrep, 'numeric')}</div>${f('vo2', 'VO₂max (montre ou labo, ml/kg/min)', '52', S.perf && S.perf.vo2)}
     <h3 class="sec">🏃 Course</h3><div class="grid2">${f('vma', 'VMA (km/h)', '16,5', S.perf && S.perf.vma)}<div></div>
       <label class="f">ou un chrono récent<select class="in" id="kn_rd">${KN_RUN.map(([d, n]) => `<option value="${d}" ${d === 10 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>${f('rt', 'Temps (h:mm:ss)', '45:00', '', 'text')}</div>
@@ -434,7 +435,7 @@ function renderTest() {
   if (st === 1) return testShell('Échauffement — 6 minutes', `<p class="mu">Indispensable avant de pousser au maximum. Suis le minuteur.</p>
       ${testWarm([['Marche sur place puis trottinement', '1 min'], ['Jumping jacks', '1 min'], ['Rotations d’épaules et de hanches', '1 min'], ['10 squats lents + 10 fentes', '1 min 30'], ['5 pompes faciles (genoux)', '30 s'], ['Montées de genoux', '1 min']]).map(([a, b]) => `<div class="block"><span class="ck"></span><div style="flex:1"><b>${a}</b><div class="mu small">${b}</div></div></div>`).join('')}
       <div class="tip" style="margin-top:10px">📋 <b>Déroulé :</b> les tests se font dans l’ordre, <b>sans les enchaîner</b>. ${typeof medHigh === 'function' && medHigh() ? 'Avec ton profil santé, <b>ne va pas à l’épuisement</b> : arrête chaque test dès que l’effort devient dur (7/10) et ne bloque jamais la respiration. ' : 'Chacun est un effort maximal. '}L’appli t’indique le temps de récupération avant chaque test (1 à 3 min) avec un minuteur. Chaque chrono démarre après 5 s de préparation.</div><div class="bigclock" id="tC">06:00</div><button class="btn w" onclick="testTimer(360,'tC',1)">${ic('play')}Lancer le minuteur</button>`,
-    `${back}<button class="btn pri" onclick="TS.step++;renderTest()">Je suis échauffé</button>`);
+    `${back}<button class="btn pri" onclick="TS.step++;renderTest()">✅ Échauffement fait</button>`);
   const ti = st - 2;
   if (ti < TESTS.length) {
     const t = TESTS[ti], m = mvById(t.mv), v = TS.res[t.id], skip = testSkip(t);
@@ -500,13 +501,13 @@ function testResultHTML(r, fresh) {
     <div class="card"><canvas id="radar" class="ch" height="300"></canvas><div class="mu tiny" style="margin:0 0 8px;line-height:1.45">Échelle (comparée aux personnes de ton âge et de ton sexe) : <b>Insuffisant</b> · <b>Faible</b> (sous la moyenne) · <b>Moyen</b> · <b>Bon</b> · <b>Très bon</b>. Chaque barre = 1 à 5.</div>${Object.entries(QUAL).filter(([k]) => sc[k]).map(([k, v]) => `<div class="score"><span>${v}</span><div class="pbar"><i style="width:${sc[k] * 20}%"></i></div><b style="width:78px;text-align:right;font-size:13px">${r.elite && r.elite[k] && sc[k] >= 5 ? 'Élite 🏅' : word[sc[k]]}</b></div><div class="mu tiny" style="margin:-4px 0 6px">${r.elite && r.elite[k] && sc[k] >= 5 ? 'au niveau des sportifs très entraînés' : PCTL[sc[k]]}</div>`).join('')}</div>${(r.warn || []).map(w => `<div class="tip" style="border-color:rgba(245,158,11,.5)">⚠️ ${w}</div>`).join('')}`;
   const I = r.info, R = r.res;
   h += `<div class="card"><b>Tes mesures</b><div class="mu small" style="margin-top:6px;line-height:1.7">${R.pompes != null ? `Pompes : <b>${R.pompes}</b> · ` : ''}${R.squats != null ? `Squats/min : <b>${R.squats}</b> · ` : ''}${R.gainage != null ? `Gainage : <b>${R.gainage} s</b> · ` : ''}${R.tractions != null ? `Tractions : <b>${R.tractions}</b> · ` : ''}${R.souplesse != null ? `Souplesse : <b>${TESTS.find(t => t.id === 'souplesse').choices[R.souplesse]}</b>` : ''}
-    ${R.ct && CARDIO_T[R.ct.t] ? `<br>${CARDIO_T[R.ct.t].ic} ${esc(CARDIO_T[R.ct.t].n)} : <b>${CARDIO_T[R.ct.t].fmt(R.ct.v)}</b>${I.ftp ? ` → FTP ≈ <b>${I.ftp} W</b> (${String(I.wkg).replace('.', ',')} W/kg)` : I.vma ? ` → VMA ≈ <b>${I.vma.toFixed(1)} km/h</b>` : I.p ? ` → <b>${I.p}</b>` : ''}` : ''}${R.cooper ? `<br>Cooper : <b>${R.cooper} m</b> → VO₂max estimée <b>${I.vo2.toFixed(0)}</b> ml/kg/min · VMA ≈ <b>${I.vma.toFixed(1)} km/h</b>` : ''}${I.ruffier != null ? `<br>Indice de Ruffier : <b>${I.ruffier.toFixed(1)}</b> (repère : 0 à 5 bon, 5 à 10 moyen, plus de 10 faible)${I.dickson != null ? ` · Dickson : <b>${I.dickson.toFixed(1)}</b>` : ''} — pouls ${R.ruffier.join(' / ')}${R.montre ? ' (montre)' : ''}` : ''}${I.imc ? `<br>IMC : <b>${I.imc.toFixed(1)}</b>` : ''}</div></div>`;
+    ${R.ct && CARDIO_T[R.ct.t] ? `<br>${CARDIO_T[R.ct.t].ic} ${esc(CARDIO_T[R.ct.t].n)} : <b>${CARDIO_T[R.ct.t].fmt(R.ct.v)}</b>${I.ftp ? ` → FTP ≈ <b>${I.ftp} W</b> (${String(I.wkg).replace('.', ',')} W/kg)` : I.vma ? ` → VMA ≈ <b>${fr(I.vma, 1)} km/h</b>` : I.p ? ` → <b>${I.p}</b>` : ''}` : ''}${R.cooper ? `<br>Cooper : <b>${R.cooper} m</b> → VO₂max estimée <b>${I.vo2.toFixed(0)}</b> ml/kg/min · VMA ≈ <b>${fr(I.vma, 1)} km/h</b>` : ''}${I.ruffier != null ? `<br>Indice de Ruffier : <b>${fr(I.ruffier, 1)}</b> (repère : 0 à 5 bon, 5 à 10 moyen, plus de 10 faible)${I.dickson != null ? ` · Dickson : <b>${fr(I.dickson, 1)}</b>` : ''} — pouls ${R.ruffier.join(' / ')}${R.montre ? ' (montre)' : ''}` : ''}${I.imc ? `<br>IMC : <b>${fr(I.imc, 1)}</b>` : ''}</div></div>`;
   if (I.vma) h += `<div class="card"><b>🏃 Tes allures d’entraînement</b><div class="mu small" style="margin-top:6px;line-height:1.8">Endurance fondamentale (70 % VMA) : <b>${pace(60 / (I.vma * .7))}/km</b><br>Seuil (85 %) : <b>${pace(60 / (I.vma * .85))}/km</b><br>Fractionné court (100 %) : <b>${pace(60 / I.vma)}/km</b> · 400 m en <b>${mmss(400 / (I.vma / 3.6))}</b></div></div>`;
   h += `<div class="card"><b>💡 Analyse</b><p class="small" style="line-height:1.55">Point fort : <b>${QUAL[strong[0]]}</b>. À améliorer en priorité : <b>${QUAL[weak[0]]}</b>.
     ${weak[0] === 'cardio' ? 'Ajoute 2 séances d’endurance fondamentale par semaine.' : weak[0] === 'souplesse' ? 'Ajoute 10 min de mobilité après chaque séance (programme Mobilité).' : weak[0] === 'gainage' ? 'Termine chaque séance par 3 séries de gainage.' : 'Les séances de renforcement de ton programme cibleront ce point.'}</p></div>`;
   if (fresh) h += tmodInvite();
-  const rec = recommend(r).slice(0, 3);
-  if (rec.length) h += `<h3 class="sec">Programmes conseillés</h3>${rec.map((p, i) => `<button class="li" onclick="${fresh ? 'saveTest(true);' : ''}openProg('${p.id}')"><span class="em" style="font-size:24px">${p.ic}</span><span class="t"><b>${i === 0 ? '⭐ ' : ''}${esc(p.nom)}</b><small>${NIV[p.niv]} · ${p.freq}×/sem · ${p.sem} sem.</small></span>${ic('right')}</button>`).join('')}`;
+  const IR = injRecs().slice(0, 2), rec = IR.map(x => x.p).concat(recommend(r).filter(p => !IR.some(x => x.p.id === p.id))).slice(0, 3);
+  if (rec.length) h += `<h3 class="sec">Programmes conseillés</h3>${rec.map((p, i) => `<button class="li"${IR[i] ? ' style="border-color:rgba(56,189,248,.55)"' : ''} onclick="${fresh ? 'saveTest(true);' : ''}openProg('${p.id}')"><span class="em" style="font-size:24px">${p.ic}</span><span class="t"><b>${i === 0 ? '⭐ ' : ''}${esc(p.nom)}</b><small>${IR[i] ? '🩹 ' + esc(IR[i].why) : `${NIV[p.niv]} · ${p.freq}×/sem · ${p.sem} sem.`}</small></span>${ic('right')}</button>`).join('')}`;
   return h;
 }
 function drawRadar(sc) {

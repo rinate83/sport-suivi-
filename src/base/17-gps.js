@@ -17,7 +17,7 @@ const fmtClock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s /
 const GPS_KEY = 'apexfit_gps';
 let G = null;
 const GSP = { course: { n: 'Course', ic: '🏃', vmax: 9, ap: .7 }, velo: { n: 'Vélo', ic: '🚴', vmax: 25, ap: 1.5 }, marche: { n: 'Marche', ic: '🚶', vmax: 4, ap: .35 }, ski: { n: 'Ski', ic: '⛷️', vmax: 40, ap: .5 } };
-const gpsElapsed = () => G && G.go !== false && (G.go || !G.warm) ? (G.paused ? G.run : G.run + (Date.now() - G.t0) / 1000) : 0;
+const gpsElapsed = () => G && G.go !== false && (G.go || !G.warm) ? (G.paused ? G.run : G.run + (Date.now() - G.t0) / 1000 * ((G.sim && G.sim.x) || 1)) : 0; // v20.1 : simulation accélérée possible
 
 // ---------- Strava ----------
 const STV = () => S.strava || {};

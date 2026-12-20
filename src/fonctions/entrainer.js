@@ -63,12 +63,12 @@ function dayPlanSheet(min, alt) {
 }
 function startGrid() {
   const A = [['⚡', 'Séance du jour', '15 à 60 min, adaptée à ta forme et tes articulations', 'dayPlanSheet()'], // la séance du programme a sa carte « En cours » juste en dessous
-    ['🛰️', 'Sortie GPS', 'course, vélo, marche', 'gpsSheet()'], ['▶️', 'Séance libre', 'chrono, séries, repos', 'startPicker()'], ['🔥', 'WOD', WODS.length + ' classiques', "go('wods')"]];
+    ['🛰️', 'Sortie GPS', 'course, vélo, marche', 'gpsSheet()'], ['▶️', 'Séance libre', 'chrono, séries, repos', 'startPicker()'], ['🔥', 'WOD', catCount().wod + ' classiques', "go('wods')"]];
   // liste sobre (une ligne par action) plutôt que 4 grosses tuiles
   return `<div class="list-min">${A.map(([e, n, d, a]) => `<button class="li" onclick="${a}"><span class="em">${e}</span><span class="t"><b>${n}</b><small>${d}</small></span>${ic('right')}</button>`).join('')}</div>`;
 }
 function trainTools() {
-  const T = [['📚', 'Exercices', LIB.length + ' mouvements', "go('lib')"], ['✍️', 'Créer', 'ma séance', 'createSession()'], ['📹', 'Analyse vidéo', 'compte tes rép. · bêta', 'vaOpen()'], ['🎧', 'Cardio guidé', 'à la voix', 'guideSheet()'], ['⚡', 'Fractionné', 'guidé au GPS', 'ivSheet()'],
+  const T = [['📚', 'Exercices', nFr(catCount().ex) + ' exercices', "go('lib')"], ['✍️', 'Créer', 'ma séance', 'createSession()'], ['📹', 'Analyse vidéo', 'compte tes rép. · bêta', 'vaOpen()'], ['🎧', 'Cardio guidé', 'à la voix', 'guideSheet()'], ['⚡', 'Fractionné', 'guidé au GPS', 'ivSheet()'],
     ['⏱', 'Chrono', 'de repos', 'quickTimer()'], ['🧮', 'Disques', 'calculateur', 'plateCalc()'], ['🩹', 'Rééducation', 'genou, dos, épaule…', 'rehSheet()']];
   return `<div class="tools">${T.filter(t => typeof window[t[3].replace(/\(.*$/, '')] === 'function' || /^go\(/.test(t[3])).map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${esc(s)}</small></button>`).join('')}</div>`;
 }
@@ -80,10 +80,10 @@ function vProgrammes() {
   if (trT === 'go') {
     h += `<button class="btn pri w qs-go" style="margin:12px 0 4px" onclick="qsSheet()">${objArt('kettlebell-peche', 'qs-art')}▶️ Je m’entraîne maintenant <small>3 questions, 10 secondes</small></button>` + favHtml() + redoLine() + startGrid() + (S.prog ? P.encours : (S.tests.length ? '' : P.test) + P.rec);
     h += `<button class="li" style="margin-top:10px" onclick="rehSheet()"><span class="em">🩹</span><span class="t"><b>Rééducation</b><small>Genou, dos, épaule, cheville… par phases, avec l’accord de ton kiné</small></span>${ic('right')}</button>`;
-    h += S.prog ? '' : `<button class="li" style="margin-top:10px" onclick="trT='prog';render()"><span class="em">📋</span><span class="t"><b>Choisir ou créer un programme</b><small>${progCount().gen} programmes, ${progCount().sp} préparations par sport, ou le tien en 10 questions</small></span>${ic('right')}</button>`;
+    h += S.prog ? '' : `<button class="li" style="margin-top:10px" onclick="trT='prog';render()"><span class="em">📋</span><span class="t"><b>Choisir ou créer un programme</b><small>${catCount().prog} programmes, ${catCount().sp} préparations par sport, ou le tien en 10 questions</small></span>${ic('right')}</button>`;
     const tp = (S.templates || []).slice(-4).reverse();
     if (tp.length) h += `<h3 class="sec">Mes séances types</h3>` + tp.map(t => `<button class="li" onclick="startLive(JSON.parse(JSON.stringify(S.templates.find(x=>x.id==='${t.id}'))))"><span class="em">${(SPORTS[t.sport] || SPORTS.autre).ic}</span><span class="t"><b>${esc(t.nom)}</b><small>${(t.items || []).length} exercices</small></span>${ic('play')}</button>`).join('');
-  } else if (trT === 'prog') h += (S.prog ? P.encours : '') + P.custom + `<h3 class="sec">Programmes tout prêts</h3>` + progFamilies() + P.sports;
+  } else if (trT === 'prog') h += (S.prog ? P.encours : '') + P.custom + `<h3 class="sec">Programmes tout prêts <span class="mu tiny">· ${catCount().prog} en ${catCount().fam} familles</span></h3>` + progFamilies() + P.sports;
   else h += trainTools() + `<h3 class="sec">Séances guidées</h3><div class="tools">${[['🧘', 'Détente', 'respiration, méditation', 'zenSheet()'], ['🔥', 'Abdos 8 min', 'guidé à la voix', 'abdosSheet()'], ['🚣', 'Rameur', 'coups / min, minuteur', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})"], ['🤸', 'Mobilité', 'programmes', "trT='prog';OPEN.pf_mob=true;FOLDGO='pf_mob';render();foldScroll()"]].map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${s}</small></button>`).join('')}</div>`;
   $('#view').innerHTML = h;
 }

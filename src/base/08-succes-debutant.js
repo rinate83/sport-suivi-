@@ -35,7 +35,7 @@ PROGRAMS.unshift(
 );
 
 // ---------- point de départ (accueil des nouveaux) ----------
-const STARTS = { debut: ['🌱', 'Je débute ou je reprends après longtemps'], peu: ['🙂', 'Je bouge un peu (1 fois par semaine environ)'], regulier: ['💪', 'Je m’entraîne régulièrement'], athlete: ['🏆', 'Je suis très entraîné(e) / athlète'] };
+const STARTS = { debut: ['🌱', 'Je débute ou je reprends après longtemps'], peu: ['🙂', 'Je bouge un peu (1 fois par semaine environ)'], regulier: ['💪', 'Je m’entraîne régulièrement'], athlete: ['🏆', 'Entraînement très poussé / athlète'] };
 const LEXIQUE = [['Série', 'Un groupe de répétitions faites d’affilée, par exemple 10 squats. Puis on se repose.'], ['Répétition (rép.)', 'Un mouvement complet : descendre puis remonter = 1 répétition.'], ['Repos', 'La pause entre deux séries. L’appli la chronomètre et te prévient.'],
   ['Gainage', 'Tenir une position (planche) en serrant le ventre, sans bouger.'], ['Échauffement', '5 minutes pour préparer le cœur et les articulations : moins de blessures, plus de force.'], ['Ressenti (RPE)', 'Note de 1 à 10 de la difficulté : 5 = moyen, 8 = dur, 10 = impossible de faire plus.'],
   ['Superset', 'Deux exercices enchaînés sans repos, puis repos. Pour gagner du temps (plus tard !).'], ['Charge / kg', 'Le poids soulevé. Au poids du corps, on laisse vide.'], ['Endurance fondamentale', 'Courir ou pédaler assez lentement pour pouvoir parler : c’est la base de tout progrès en cardio.'], ['Courbatures', 'Petites douleurs musculaires 1 à 3 jours après l’effort : normales au début, elles diminuent vite.']];

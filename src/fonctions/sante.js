@@ -10,7 +10,7 @@ function rehProg(id, ic, nom, zone, sem, freq, desc, start, phases) {
 // ---------- interface : choix, accord, douleur ----------
 function rehSheet() {
   const R = PROGRAMS.filter(p => p.reh);
-  sheet(`<h2>🩹 Se reconstruire après une blessure</h2><div class="tip" style="border-color:rgba(245,158,11,.5)">⚠️ Ces programmes accompagnent la rééducation, ils ne remplacent pas ton kinésithérapeute ni ton médecin. Montre-leur le programme : ils peuvent l’ajuster.</div>
+  sheet(`<h2>🩹 Se reconstruire après une blessure</h2><p class="mu small" style="margin-top:-4px">${R.length} programmes de rééducation, par phases.</p><div class="tip" style="border-color:rgba(245,158,11,.5)">⚠️ Ces programmes accompagnent la rééducation, ils ne remplacent pas ton kinésithérapeute ni ton médecin. Montre-leur le programme : ils peuvent l’ajuster.</div>
     ${R.map(p => `<button class="li" onclick="closeSheet();openProg('${p.id}')"><span class="em" style="font-size:24px">${p.ic}</span><span class="t"><b>${esc(p.nom)}</b><small>${p.reh} · ${p.sem} semaines · ${p.phases.length} phases</small></span>${ic('right')}</button>`).join('')}
     <p class="mu tiny" style="margin-top:10px;line-height:1.5">${REH_INFO.feux}</p>`);
 }
@@ -64,6 +64,13 @@ function rehFor(h) {
   const z = h.zone, t = h.type; if (h.inj && INJ[h.inj] && INJ[h.inj].reh !== undefined) return INJ[h.inj].reh;
   return z === 'genou' ? (t === 'operation' || t === 'ligament' ? 'reh_lca' : 'reh_genou') : z === 'jambe' ? (t === 'tendinite' ? 'reh_achille' : t === 'fracture' ? 'reh_fracjambe' : 'reh_tibia') : z === 'cheville' ? (t === 'fracture' ? 'reh_fracjambe' : t === 'tendinite' ? 'reh_achille' : t === 'surmenage' ? 'reh_tibia' : 'reh_cheville') : z === 'epaule' ? 'reh_epaule'
     : z === 'dos' ? 'reh_dos' : z === 'ventre' && t === 'cesarienne' ? 'reh_cesar' : z === 'coude' ? 'reh_coude' : z === 'poignet' ? 'reh_poignet' : z === 'hanche' ? 'reh_genou' : null;
+}
+// v20.1 : blessure déclarée → la rééducation correspondante passe AVANT les programmes généraux, raison en une phrase
+function injRecs() {
+  if (!S.health || !S.health.done) return []; const out = [], seen = new Set();
+  (S.health.items || []).filter(h => hLevel(h) >= 2).forEach(h => { const id = rehFor(h), p = id && PROGRAMS.find(x => x.id === id); if (!p || seen.has(id)) return; seen.add(id);
+    const nm = h.inj && INJ[h.inj] ? INJ[h.inj].n : `${H_TYPES[h.type][1]} (${(H_ZONES()[h.zone] || h.zone).toLowerCase()})`; out.push({ p, why: `Pour ton antécédent « ${nm} » : à faire avant les programmes généraux, avec l’accord de ton kiné.` }); });
+  return out;
 }
 function obHD() { if (!$('#hZ')) return; OB.hd = { z: $('#hZ').value, t: $('#hT').value, d: $('#hD').value, s: $('#hS').value, e: $('#hE').value, i: ($('#hI') || {}).value || '' }; }
 function obHDRestore() { const d = OB && OB.hd; if (!d || !$('#hZ')) return; $('#hZ').value = d.z; $('#hT').value = d.t; $('#hD').value = d.d; $('#hS').value = d.s; $('#hE').value = d.e; if ($('#hI')) $('#hI').value = d.i || ''; }

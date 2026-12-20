@@ -18,6 +18,8 @@ const mmss = s => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
 // v20.0 : sous 2 min, on affiche les secondes (une séance de 16 s n’est pas « 1 min »)
 const hmin = m => m > 0 && m < 2 ? (m < 1 ? `${Math.round(m * 60)} s` : `1 min ${pad(Math.round(m * 60 - 60))} s`) : m >= 60 ? `${Math.floor(m / 60)} h ${pad(Math.round(m % 60))}` : `${Math.round(m)} min`;
 const exactDur = sec => Math.round(sec / 6) / 10;
+// v20.1 : durée en secondes lisible partout (« 45 s », « 1 min 30 s », « 20 min », « 1 h 05 ») — jamais « 1200 s »
+function secTxt(v) { const s = Math.round(+v); if (!isFinite(s)) return String(v) + ' s'; if (s < 60) return s + ' s'; if (s < 3600) { const m = Math.floor(s / 60), r = s % 60; return r ? `${m} min ${pad(r)} s` : `${m} min`; } return `${Math.floor(s / 3600)} h ${pad(Math.floor(s % 3600 / 60))}`; }
 const mvById = id => LIB.find(m => m.id === id);
 const mvName = it => it.n || (mvById(it.mv) || {}).n || it.mv;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -196,8 +198,8 @@ let L = null, liveTick = null, rest = null;
 
 // ===================== PROGRAMMES =====================
 let progF = 'tous';
-// v19.3 : libellés accordés au féminin si le profil est « Femme » (Débutante, Confirmée, Avancée)
-function fem(t) { let f = false; try { f = S && S.profile && S.profile.sexe === 'f'; } catch (e) { /* profil pas encore chargé */ } return f ? String(t).replace(/\b(D|d)ébutant\b/g, '$1ébutante').replace(/\b(C|c)onfirmé\b/g, '$1onfirmée').replace(/\b(A|a)vancé\b/g, '$1vancée').replace(/\bentraîné\(e\)/g, 'entraînée') : t; }
+// v19.3 : libellés accordés au féminin si le profil est « Femme » (Débutante, Confirmée, Avancée) — v20.1 : « é » final reconnu (\b ne marche pas après un accent)
+function fem(t) { let f = false; try { f = S && S.profile && S.profile.sexe === 'f'; } catch (e) { /* profil pas encore chargé */ } return f ? String(t).replace(/\b(D|d)ébutant\b/g, '$1ébutante').replace(/\b(C|c)onfirmé(?![\wÀ-ÿ])/g, '$1onfirmée').replace(/\b(A|a)vancé(?![\wÀ-ÿ])/g, '$1vancée').replace(/\bentraîné\(e\)/g, 'entraînée') : t; }
 const NIV = new Proxy(['', 'Débutant', 'Intermédiaire', 'Confirmé', 'Élite'], { get: (a, k) => typeof a[k] === 'string' ? fem(a[k]) : a[k] });
 
 // ===================== TEST DE CAPACITÉS =====================

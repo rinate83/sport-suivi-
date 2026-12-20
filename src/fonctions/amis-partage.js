@@ -301,7 +301,7 @@ function coachRow(c, d) {
   const S2 = d.sessions || [], last = S2.map(s => s.d).sort().at(-1), ds = last ? daysSince(last) : null, wk = d.week || {}, pain = (d.pain || []).filter(p => p.lvl >= 4);
   const four = S2.filter(s => daysSince(s.d) < 28).length / 4, col = ds == null ? 'var(--mu)' : ds > 10 ? '#f43f5e' : ds > 5 ? '#f59e0b' : '#4ade80';
   return `<button class="li" onclick="coachClient('${c.id}')"><span class="em" style="font-size:24px">${pain.length ? '🤕' : ds != null && ds <= 5 ? '💪' : '😴'}</span><span class="t"><b>${esc(d.name || 'Client')}</b>
-    <small><span style="color:${col}">${ds == null ? 'aucune séance partagée' : ds === 0 ? 'séance aujourd’hui' : `dernière séance il y a ${ds} j`}</span> · ${wk.s || 0} cette semaine (moy. ${four.toFixed(1)})${d.prog ? ` · ${esc(d.prog.nom)} ${d.prog.done}/${d.prog.total}` : ''}${pain.length ? ` · <span style="color:#f43f5e">douleur ${pain.map(p => esc(p.z)).join(', ')}</span>` : ''}${c.mt ? ` · message ${c.mr ? 'lu ✓' : 'non lu'}` : ''}</small></span>${ic('right')}</button>`;
+    <small><span style="color:${col}">${ds == null ? 'aucune séance partagée' : ds === 0 ? 'séance aujourd’hui' : `dernière séance il y a ${ds} j`}</span> · ${wk.s || 0} cette semaine (moy. ${fr(four, 1)})${d.prog ? ` · ${esc(d.prog.nom)} ${d.prog.done}/${d.prog.total}` : ''}${pain.length ? ` · <span style="color:#f43f5e">douleur ${pain.map(p => esc(p.z)).join(', ')}</span>` : ''}${c.mt ? ` · message ${c.mr ? 'lu ✓' : 'non lu'}` : ''}</small></span>${ic('right')}</button>`;
 }
 async function coachCreate() {
   const n = ($('#coN') || {}).value.trim(); if (n.length < 2) return toast('Indique un nom');
@@ -469,7 +469,7 @@ function aiPerfHist(ids) {
   const out = {}, ss = [...S.sessions].sort((a, b) => b.date.localeCompare(a.date));
   for (const id of [...new Set(ids)].slice(0, 12)) { const h = [];
     for (const s of ss) { const it = (s.items || []).find(i => i.mv === id && (i.sets || []).some(z => z.done)); if (!it) continue;
-      h.push({ date: s.date, series: it.sets.filter(z => z.done).map(z => (z.sec ? z.sec + 's' : z.reps) + (+z.kg ? '×' + z.kg + 'kg' : '')).join(', '), effort: s.rpe || undefined }); if (h.length >= 3) break; }
+      h.push({ date: s.date, series: it.sets.filter(z => z.done).map(z => (z.sec ? secTxt(z.sec) : z.reps) + (+z.kg ? '×' + z.kg + 'kg' : '')).join(', '), effort: s.rpe || undefined }); if (h.length >= 3) break; }
     out[id] = h; }
   return out;
 }
@@ -492,7 +492,7 @@ function aiDebriefSoon(s) { if (!aiAutoOn() || !s || s.date !== today() || s.ai)
 async function aiDebrief(id, force) {
   const s = S.sessions.find(x => x.id === id); if (!s || (s.ai && !force)) return;
   const prev = [...S.sessions].filter(x => x.id !== id && x.sport === s.sport && x.date <= s.date && (!s.nom || x.nom === s.nom || !x.nom)).sort((a, b) => b.date.localeCompare(a.date))[0];
-  const d = x => x && { date: x.date, nom: x.nom, min: x.dur, effort: x.rpe, km: distKm(x) ? +distKm(x).toFixed(2) : undefined, exos: (x.items || []).map(it => `${it.n || mvName(it)}: ${it.sets.filter(z => z.done).map(z => (z.sec ? z.sec + 's' : z.reps) + (+z.kg ? '×' + z.kg + 'kg' : '')).join(', ')}`).slice(0, 10), note: x.note || undefined };
+  const d = x => x && { date: x.date, nom: x.nom, min: x.dur, effort: x.rpe, km: distKm(x) ? +distKm(x).toFixed(2) : undefined, exos: (x.items || []).map(it => `${it.n || mvName(it)}: ${it.sets.filter(z => z.done).map(z => (z.sec ? secTxt(z.sec) : z.reps) + (+z.kg ? '×' + z.kg + 'kg' : '')).join(', ')}`).slice(0, 10), note: x.note || undefined };
   const txt = await aiCall(AI_SYS, `Contexte (JSON) :\n${aiContext()}\n\nSéance qui vient d’être faite : ${JSON.stringify(d(s))}\nSéance précédente comparable : ${JSON.stringify(d(prev) || null)}\n\nFais un bilan très court (3 lignes maximum, sans titre) : 1 point fort concret, 1 point à surveiller, et quoi faire la prochaine fois (charges ou répétitions précises si c’est de la musculation).`);
   const x = S.sessions.find(y => y.id === id); if (!x) return;
   x.ai = txt.trim().slice(0, 700); save();
@@ -529,7 +529,7 @@ function coachTips() {
   if (r) T.push([MODE[r.mode][0], MODE[r.mode][2]]);
   else T.push(['📝', 'Indique ta forme du jour : la séance sera ajustée automatiquement.']);
   if (L.ratio != null && L.hist) {
-    if (L.ratio > 1.5) T.push(['⚠️', `Charge de la semaine bien plus haute que d’habitude (×${L.ratio.toFixed(1)}). Allège les prochains jours pour limiter le risque de blessure.`]);
+    if (L.ratio > 1.5) T.push(['⚠️', `Charge de la semaine bien plus haute que d’habitude (×${fr(L.ratio, 1)}). Allège les prochains jours pour limiter le risque de blessure.`]);
     else if (L.ratio < 0.8) T.push(['📉', 'Charge en baisse par rapport à tes 4 dernières semaines : reprends progressivement ton rythme.']);
     else T.push(['✅', 'Charge d’entraînement équilibrée par rapport à tes 4 dernières semaines.']);
   }
@@ -575,7 +575,7 @@ async function aiCall(system, user, json, hist) {
 function aiContext() {
   const P = S.profile, t = S.tests.at(-1), L = loadStats(), r = readyToday(), nx = nextProgSession(), d28 = (() => { const d = new Date(); d.setDate(d.getDate() - 28); return ymd(d); })();
   const ses = S.sessions.filter(x => x.date > d28).slice(-40).map(x => ({ date: x.date, sport: x.sport, nom: x.nom || '', min: x.dur, effort: x.rpe, km: distKm(x) ? +distKm(x).toFixed(1) : undefined, kcal: kc(x) || undefined, fc: x.ext && x.ext.hr || undefined,
-    exos: x.items ? x.items.map(it => `${it.n || mvName(it)}: ${it.sets.filter(z => z.done).map(z => (z.sec ? z.sec + 's' : z.reps) + (z.kg ? '×' + z.kg + 'kg' : '')).join(', ')}`).slice(0, 8) : undefined }));
+    exos: x.items ? x.items.map(it => `${it.n || mvName(it)}: ${it.sets.filter(z => z.done).map(z => (z.sec ? secTxt(z.sec) : z.reps) + (z.kg ? '×' + z.kg + 'kg' : '')).join(', ')}`).slice(0, 8) : undefined }));
   return JSON.stringify({ sante: S.aiHealth && S.health && S.health.done ? { antecedents: (S.health.items || []).map(h => ({ zone: h.zone, type: h.type, date: h.date, etat: h.status, protection: ['aucune', 'vigilance', 'prudence', 'stricte'][hLevel(h)] })), conditions: Object.keys(S.health.conds || {}).filter(k => S.health.conds[k]) } : null, profil: { age: P.age, sexe: P.sexe, poids: P.poids, taille: P.taille, objectif: OBJ[P.obj], seances_semaine_voulues: P.jours, materiel: P.mat, sports_pratiques: (P.pratique || []).map(k => SPEC[k] && SPEC[k].nom) },
     test: t ? { date: t.date, niveau: t.levelTxt, scores_sur_5: Object.fromEntries(Object.entries(t.scores).map(([k, v]) => [QUAL[k], v])), mesures: t.res } : null,
     forme_du_jour: r ? { sommeil: r.sleep, energie: r.energy, courbatures: r.sore, stress: r.stress, note_sur_5: +r.avg.toFixed(1) } : null,
@@ -618,7 +618,7 @@ async function aiAdapt() {
     const items = (j.items || []).filter(x => ids.includes(x.id)).slice(0, 10).map(x => { const sec = clamp(Math.round(+x.sec || 0), 0, 600), it = { mv: x.id, sets: clamp(Math.round(+x.series || 3), 1, 8), rest: clamp(Math.round(+x.repos || 60), 0, 300), note: String(x.note || '').slice(0, 140) }; if (sec >= 5) it.sec = sec; else it.reps = clamp(Math.round(+x.reps || 10), 1, 50); it.kg = aiKg(x.id, +x.kg); return it; });
     if (!items.length) throw new Error('Proposition inutilisable, réessaie.');
     window.AI_SESS = { nom: nx.s.nom + ' · adaptée IA', sport: nx.s.sport, items: items.map(it => ({ mv: it.mv, rest: it.rest, note: it.note, sets: Array.from({ length: it.sets }, () => it.sec ? { sec: it.sec, ...(it.kg ? { kg: it.kg } : {}) } : { reps: it.reps, kg: it.kg || '' }) })), key: nx.s.key };
-    out.innerHTML = `<div class="aibox"><b>🤖 ${esc(String(j.resume || 'Séance adaptée'))}</b><div class="spl">${items.map(it => `<div class="spi">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${it.sets} × ${it.sec ? it.sec + ' s' : it.reps}${it.kg ? ' à <b>' + frDec(it.kg) + ' kg</b>' : ''} · repos ${it.rest} s${it.note ? ' · ' + esc(it.note) : ''}</small></span></div>`).join('')}</div>
+    out.innerHTML = `<div class="aibox"><b>🤖 ${esc(String(j.resume || 'Séance adaptée'))}</b><div class="spl">${items.map(it => `<div class="spi">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${it.sets} × ${it.sec ? secTxt(it.sec) : it.reps}${it.kg ? ' à <b>' + frDec(it.kg) + ' kg</b>' : ''} · repos ${it.rest} s${it.note ? ' · ' + esc(it.note) : ''}</small></span></div>`).join('')}</div>
       <div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="closeSheet();startLive(AI_SESS,{src:{type:'prog',key:AI_SESS.key}})">${ic('play')}Lancer</button><button class="btn" onclick="aiAdapt()">↻ Autre</button></div></div>`;
   } catch (e) { out.innerHTML = `<div class="tip" style="border-color:rgba(244,63,94,.4);color:#fda4af">⚠️ ${esc(e.message)}</div>`; }
 }
@@ -626,11 +626,11 @@ function openCoach() {
   const r = readyToday(), L = loadStats(), c = aiCfg(), tips = coachTips();
   const g = L.ratio == null ? 0 : clamp(L.ratio / 2, 0, 1);
   let h = `<h2>🧭 Coach</h2><p class="mu small">Adapte tes séances à ta forme, ta charge et ton test.</p>
-    <div class="card" style="margin-top:10px"><div class="row"><div style="font-size:30px">${r ? MODE[r.mode][0] : '📝'}</div><div style="flex:1"><b>Forme du jour</b><div class="mu small">${r ? `${MODE[r.mode][1]} · ${r.avg.toFixed(1)}/5` : 'Pas encore renseignée'}</div></div><button class="btn sm" onclick="readyForm()">${r ? 'Modifier' : 'Renseigner'}</button></div>
+    <div class="card" style="margin-top:10px"><div class="row"><div style="font-size:30px">${r ? MODE[r.mode][0] : '📝'}</div><div style="flex:1"><b>Forme du jour</b><div class="mu small">${r ? `${MODE[r.mode][1]} · ${fr(r.avg, 1)}/5` : 'Pas encore renseignée'}</div></div><button class="btn sm" onclick="readyForm()">${r ? 'Modifier' : 'Renseigner'}</button></div>
     <button class="btn pri w" style="margin-top:12px" onclick="closeSheet();startAdapted()">${ic('play')}Séance adaptée à ma forme</button></div>
     <div class="card"><b>Charge d’entraînement</b><div class="mu tiny" style="margin-top:2px">Effort ressenti × durée · 7 jours comparés à la moyenne de 4 semaines</div>
       ${L.hist ? `<div class="gauge"><i style="left:${g * 100}%"></i></div><div class="row mu tiny" style="justify-content:space-between"><span>Sous-charge</span><span>Équilibrée</span><span>Risque</span></div>` : `<div class="tip" style="margin-top:10px">Pas encore assez d’historique pour juger (${L.span || 0} jour${(L.span || 0) > 1 ? 's' : ''} sur 21 nécessaires) : la jauge s’affichera ensuite. En attendant, fie-toi à tes sensations.</div>`}
-      <div class="grid3" style="margin-top:10px"><div class="kpi"><div class="l">7 jours</div><div class="v" style="font-size:18px">${L.acute}</div></div><div class="kpi"><div class="l">Moy. / sem.</div><div class="v" style="font-size:18px">${L.chronic}</div></div><div class="kpi"><div class="l">Ratio</div><div class="v" style="font-size:18px">${L.ratio == null || !L.hist ? '—' : L.ratio.toFixed(2)}</div></div></div></div>
+      <div class="grid3" style="margin-top:10px"><div class="kpi"><div class="l">7 jours</div><div class="v" style="font-size:18px">${L.acute}</div></div><div class="kpi"><div class="l">Moy. / sem.</div><div class="v" style="font-size:18px">${L.chronic}</div></div><div class="kpi"><div class="l">Ratio</div><div class="v" style="font-size:18px">${L.ratio == null || !L.hist ? '—' : fr(L.ratio, 2)}</div></div></div></div>
     <div class="grid2"><button class="btn" onclick="painForm()">🩹 Douleurs${activePain().length ? ' (' + activePain().length + ')' : ''}</button><button class="btn" onclick="eventForm()">🎯 Objectif${S.event ? ' ✓' : ''}</button></div>${eventCard()}${zonesCard()}
     <h3 class="sec">Conseils du coach</h3><div class="card">${tips.map(([e, t]) => `<div class="tipline"><span>${e}</span><p>${esc(t)}</p></div>`).join('')}</div>
     <p class="mu tiny" style="margin:10px 2px">Tous ces conseils sont calculés sur ton téléphone, à partir de tes séances, de ta forme et de ton test. Rien n’est envoyé à une IA.</p>`;

@@ -23,7 +23,7 @@ function hhWeek() {
 function hhRecords() {
   const L = []; S.sessions.slice().sort((a, b) => a.date < b.date ? 1 : -1).some(s => { (s.items || []).forEach(it => (it.sets || []).forEach(z => { if (z.pr && L.length < 5) L.push([s.date, mvName(it), z]); })); return L.length >= 5; });
   if (!L.length) return '<div class="mu small" style="padding:18px 4px;text-align:center">Pas encore de record. Ils apparaîtront ici dès ta prochaine perf 🏆</div>';
-  return L.map(([d, n, z]) => `<div class="row" style="justify-content:space-between;margin:7px 0;gap:8px"><span class="small" style="flex:1">🏆 ${esc(n)}</span><b class="small">${z.kg ? fr(+z.kg, 1) + ' kg × ' + z.reps : z.reps ? z.reps + ' reps' : z.sec ? z.sec + ' s' : ''}</b><span class="mu tiny" style="min-width:58px;text-align:right">${daysSince(d) ? 'il y a ' + daysSince(d) + ' j' : 'aujourd’hui'}</span></div>`).join('');
+  return L.map(([d, n, z]) => `<div class="row" style="justify-content:space-between;margin:7px 0;gap:8px"><span class="small" style="flex:1">🏆 ${esc(n)}</span><b class="small">${z.kg ? fr(+z.kg, 1) + ' kg × ' + z.reps : z.reps ? z.reps + ' reps' : z.sec ? secTxt(z.sec) : ''}</b><span class="mu tiny" style="min-width:58px;text-align:right">${daysSince(d) ? 'il y a ' + daysSince(d) + ' j' : 'aujourd’hui'}</span></div>`).join('');
 }
 function hhJoints() {
   if (typeof jbOn !== 'function' || !jbOn()) return '<div class="mu small" style="padding:18px 4px;text-align:center">Active le budget articulaire dans Profil › Santé pour suivre tes articulations.</div>';

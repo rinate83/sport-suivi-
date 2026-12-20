@@ -456,9 +456,9 @@ function timerResume() {
   if (t.k === 'ct') { CT = o; ctNext(); CT.iv = setInterval(ctTick, 250); }
   else if (t.k === 'ab') { AB = o; abs8Next(); AB.iv = setInterval(abs8Tick, 100); }
   else { GD = o; guideNext(); GD.iv = setInterval(guideTick, 250); }
-  o.end = Date.now() + t.rem; o.left = t.rem; o.pause = true; TM_LIVE = true; // repris en pause : appuie sur lecture quand tu es prêt
+  o.end = Date.now() + t.rem; o.left = t.rem; o.pause = true; TM_LIVE = true; // repris en pause : appuie sur lecture quand tu veux
   if (t.k === 'ct') renderLive(); else if (t.k === 'ab') abs8Draw(); else guideDraw();
-  toast('⏯ Repris en pause : appuie sur ▶ quand tu es prêt', 3500);
+  toast('⏯ Repris en pause : appuie sur ▶ quand tu veux', 3500);
 }
 function ffNow() {
   const now = Date.now(), r = (end, k) => ({ rem: (end - now) / 1000, k });

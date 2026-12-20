@@ -19,7 +19,7 @@ const ZEN_TXT = {
     ['Le cou, la nuque. Puis la mâchoire : desserre les dents.', 1.8], ['Le visage : le front, les yeux, les joues. Tout se lisse.', 1.8], ['Maintenant, sens ton corps en entier, d’un seul bloc, calme et lourd.', 2.5], ['Si une zone est encore tendue, envoie-lui ta respiration.', 2], ['Reviens doucement. Bouge un peu, étire-toi, puis ouvre les yeux.', 1]],
   pleine: [['Assieds-toi, le dos droit sans être raide. Ferme les yeux ou baisse le regard.', 1], ['Pose ton attention sur ton souffle, là où tu le sens le mieux : le nez, la poitrine ou le ventre.', 2], ['Compte tes expirations, de un à dix. Puis recommence à un.', 2.5],
     ['Si une pensée arrive, c’est normal. Note-la, comme un nuage qui passe, et reviens au souffle.', 2.5], ['Tu n’as rien à faire. Juste être là, maintenant.', 2], ['Écoute les sons autour de toi, sans les nommer. Puis reviens au souffle.', 2], ['Sens le poids de ton corps, les points de contact avec le sol.', 2],
-    ['Chaque fois que tu te perds et que tu reviens, c’est ça, l’entraînement de l’esprit.', 2.5], ['Pense à une chose pour laquelle tu es reconnaissant aujourd’hui.', 2], ['Prends une grande inspiration… et relâche. Ouvre les yeux quand tu es prêt.', 1]],
+    ['Chaque fois que tu te perds et que tu reviens, c’est ça, l’entraînement de l’esprit.', 2.5], ['Pense à une chose qui t’a fait du bien aujourd’hui.', 2], ['Prends une grande inspiration… et relâche. Ouvre les yeux quand tu le sens.', 1]],
 };
 const ZEN_PH = { in: ['Inspire', 'par le nez', 1], in2: ['Encore un peu', 'remplis le haut des poumons', 1], hold: ['Bloque', 'poumons pleins, sans forcer', 1], out: ['Expire', 'lentement, par la bouche', 0], hold0: ['Bloque', 'poumons vides', 0] };
 let ZS = null;

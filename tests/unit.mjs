@@ -1032,4 +1032,31 @@ await t('v20.0 vague 1 : débutant 20 min sûr, matériel, durées honnêtes, co
     assert.ok(!('painN' in R) && !('jb' in R)); assert.equal(R.prog, null); assert.ok(!/genou|reh_|douleur/.test(JSON.stringify(R)));
   } finally { __ctx.S = s0; DAY.alt = 0; }
 });
+await t('v20.1 vague 2 : chiffres réconciliés, accords, recos blessure, offre, textes légaux, simulation', () => {
+  const s0 = JSON.parse(JSON.stringify(S()));
+  try {
+    // 7. une seule source : somme des familles = total ; WOD par catégorie = total ; pas de chiffre figé
+    const C = catCount(), R = progFamRows(); assert.equal(R.reduce((a, r) => a + r[2].length, 0), C.prog); assert.equal(progCount().gen, C.prog);
+    assert.equal(Object.keys(WOD_CAT).reduce((a, k) => a + WODS.filter(w => w.cat === k).length, 0), WODS.length, 'chaque WOD dans une catégorie');
+    assert.equal(C.sp, PROGRAMS.filter(p => p.spec).length); assert.equal(C.ex, LIB.filter(m => !m.own).length);
+    // 8. versions et langage
+    CHANGELOG.forEach(c => assert.match(c[0], /^\d+\.\d+(\.\d+)?$/, 'version réelle : ' + c[0])); assert.equal(CHANGELOG[0][0], APP_VERSION);
+    assert.equal(secTxt(1200), '20 min'); assert.equal(secTxt(45), '45 s'); assert.equal(secTxt(90), '1 min 30 s'); assert.equal(secTxt(3900), '1 h 05');
+    S().profile.sexe = 'f'; assert.equal(fem('Débutant, Intermédiaire, Confirmé, Avancé.'), 'Débutante, Intermédiaire, Confirmée, Avancée.');
+    S().profile.sexe = 'h'; assert.equal(lvTxt({ level: 1, levelTxt: 'Débutante' }), 'Débutant', 'libellé du test selon le profil actuel');
+    // 9. blessure déclarée : la rééducation passe en premier
+    S().health = { done: true, asked: 1, items: [{ id: 'h', zone: 'jambe', type: 'tendinite', date: today(), status: 'reeduc' }], conds: [] };
+    const IR = injRecs(); assert.ok(IR.length && /^reh_/.test(IR[0].p.id), JSON.stringify(IR.map(x => x.p.id))); assert.ok(/avant les programmes généraux/.test(IR[0].why));
+    // 10–11. offre honnête, sécurité gratuite, paiements fermés tant que les textes ne sont pas prêts
+    assert.equal(PREM_PRIX.map(x => x[1]).join(' '), '8,99 € 6,99 € 4,99 € 49,99 €');
+    const LG = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+    LEGAL_DOCS.forEach(([f, , v]) => assert.ok(LG(f).includes('Version ' + v), f + ' affiche sa version ' + v));
+    if (PAY_OPEN) { assert.ok(fs.existsSync(new URL('../cgv.html', import.meta.url)), 'conditions de vente publiées'); ['mentions-legales.html', 'confidentialite.html', 'cgu.html'].forEach(f => assert.ok(!/non professionnel|projet personnel/i.test(LG(f)), f)); assert.ok(!/offert \(bêta\)/.test(PREM_TAG)); }
+    // 3. totaux : une seule fonction, séances éclair exclues partout
+    S().sessions = [{ id: 'm', date: today(), sport: 'muscu', dur: 0.3, mini: 1 }, { id: 'n', date: today(), sport: 'muscu', dur: 30 }]; save();
+    const TT = sessTot(S().sessions); assert.equal(TT.n, 1); assert.equal(weekStats0(0).n, 1); const d = new Date(); assert.equal(monthTrack(d.getFullYear(), d.getMonth()).n, 1); assert.equal(bilan('semaine').n, 1);
+    // 12. simulation : la boucle donne des distances justes
+    const a = simAt(0), b = simAt(100); assert.ok(Math.abs(hav2([a.lat, a.lon], [b.lat, b.lon]) - 100) < 1);
+  } finally { __ctx.S = s0; }
+});
 console.log(`\n${ok} tests réussis`);

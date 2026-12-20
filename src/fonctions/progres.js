@@ -5,7 +5,7 @@
 function bilan(period) {
   const days = period === 'mois' ? 30 : 7, d0 = new Date(); d0.setDate(d0.getDate() - days + 1); const from = ymd(d0), p0 = new Date(d0); p0.setDate(p0.getDate() - days); const pfrom = ymd(p0);
   const cur = S.sessions.filter(s => s.date >= from), prev = S.sessions.filter(s => s.date >= pfrom && s.date < from), goal = (+S.profile.jours || 3) * days / 7;
-  const mins = cur.reduce((a, s) => a + (+s.dur || 0), 0), pmins = prev.reduce((a, s) => a + (+s.dur || 0), 0), dset = new Set(cur.map(s => s.date)).size;
+  const T0 = sessTot(cur), mins = T0.min, pmins = sessTot(prev).min, dset = T0.days;
   const prs = cur.flatMap(s => (s.items || []).flatMap(it => it.sets.filter(z => z.pr).map(z => `${mvName(it)} : ${z.kg} kg × ${z.reps}`)));
   const prog = []; new Set(cur.flatMap(s => (s.items || []).map(i => i.mv))).forEach(mv => {
     const best = arr => Math.max(0, ...arr.flatMap(s => (s.items || []).filter(i => i.mv === mv).flatMap(i => i.sets.filter(z => z.done && +z.kg && +z.reps).map(z => e1rm(+z.kg, +z.reps)))));
@@ -13,13 +13,13 @@ function bilan(period) {
   });
   prog.sort((x, y) => y[1] - x[1]);
   const Z = weekZones(Math.min(days, 14)), low = ['pecs', 'dorsaux', 'quadris', 'ischios', 'fessiers', 'epaules', 'abdos'].filter(k => (Z[k] || 0) < (days === 7 ? 4 : 8)), stg = stagnantList();
-  const reg = Math.round(Math.min(1, cur.length / goal) * 100); // même compteur que l'accueil : des séances, pas des jours
+  const reg = Math.round(Math.min(1, T0.n / goal) * 100); // même compteur que l’accueil (séances éclair exclues) : des séances, pas des jours
   let tip = reg < 60 ? `Régularité d’abord : vise ${Math.ceil(goal)} séances, même courtes (20 min comptent).` : stg.length ? `Change quelque chose sur ${mvName({ mv: stg[0] })} : il stagne (voir solutions).` : low.length ? `Ajoute du travail pour : ${low.slice(0, 2).map(k => ZN[k]).join(' et ')}.` : prs.length ? 'Belle période : garde le cap et dors bien pour consolider ces records.' : 'Pense à augmenter légèrement les charges : la progression vient de là.';
-  return { days, n: cur.length, mins, pmins, dset, goal, reg, prs, prog, low, stg, tip };
+  return { days, n: T0.n, mins, pmins, dset, goal, reg, prs, prog, low, stg, tip };
 }
 function bilanSheet(period = 'semaine') {
   const B = bilan(period), d = B.mins - B.pmins;
-  sheet(`<h2>📊 Bilan ${period === 'mois' ? 'du mois' : 'de la semaine'}</h2><div class="seg" style="margin:6px 0 12px"><button class="${period === 'semaine' ? 'on' : ''}" onclick="bilanSheet('semaine')">7 jours</button><button class="${period === 'mois' ? 'on' : ''}" onclick="bilanSheet('mois')">30 jours</button></div>
+  sheet(`<h2>📊 Bilan des ${period === 'mois' ? '30' : '7'} derniers jours</h2><div class="seg" style="margin:6px 0 12px"><button class="${period === 'semaine' ? 'on' : ''}" onclick="bilanSheet('semaine')">7 jours</button><button class="${period === 'mois' ? 'on' : ''}" onclick="bilanSheet('mois')">30 jours</button></div>
     <div class="grid3"><div class="kpi"><div class="l">Séances</div><div class="v">${B.n}</div></div><div class="kpi"><div class="l">Temps</div><div class="v" style="font-size:18px">${hmin(B.mins)}</div><div class="mu tiny">${d >= 0 ? '▲' : '▼'} ${hmin(Math.abs(d))}</div></div><div class="kpi"><div class="l">Régularité</div><div class="v">${B.reg}<small>%</small></div><div class="mu tiny">${B.dset}/${Math.round(B.goal)} jours</div></div></div>
     <div class="tip" style="margin-top:12px">🎯 <b>${period === 'mois' ? 'À changer le mois prochain' : 'Pour la semaine prochaine'} :</b> ${esc(weekAdvice(B))}</div>
     ${bilanExtras(B)}
@@ -111,6 +111,8 @@ function bilansSheet() {
     <button class="li" onclick="closeSheet();monthReport()"><span class="em">📆</span><span class="t"><b>Rapport du mois</b><small>À lire dans l’appli</small></span>${ic('right')}</button>
     <button class="li" onclick="pdfSheet()"><span class="em">📄</span><span class="t"><b>Bilan mensuel en PDF</b><small>À garder ou à envoyer à un coach, kiné, médecin</small></span>${ic('right')}</button>`);
 }
+// v20.1 : UNE seule façon de totaliser (accueil, progrès, profil, historique) : séances comptées = hors séances éclair ; temps = durée réelle de toutes
+function sessTot(L) { const C = L.filter(countable); return { n: C.length, nMini: L.length - C.length, min: L.reduce((a, s) => a + (+s.dur || 0), 0), km: L.reduce((a, s) => a + distKm(s), 0), kcal: L.reduce((a, s) => a + kc(s), 0), days: new Set(C.map(s => s.date)).size }; }
 function monthStats(mo = moKey()) {
   const L = S.sessions.filter(s => (s.date || '').startsWith(mo) && !(s.ext && s.ext.src === 'strava'));
   return { mo, ms: L.length, mm: Math.round(L.reduce((a, s) => a + Math.min(+s.dur || 0, 180), 0)), mk: Math.round(L.reduce((a, s) => a + distKm(s), 0)), md: Math.round(L.reduce((a, s) => a + (+s.deniv || 0), 0)), mj: new Set(L.map(s => s.date)).size };
@@ -120,13 +122,13 @@ function monthStats(mo = moKey()) {
 function sinceDay() { const P = S.profile || {}; if (P.since) return P.since; const c = [...(S.sessions || []).map(s => s.date), S.health && S.health.done].filter(Boolean).sort()[0]; return c && c < today() ? c : today(); }
 function monthTrack(y, m) {
   const k0 = ymd(new Date(y, m, 1)), k1 = ymd(new Date(y, m + 1, 0)), L = S.sessions.filter(s => s.date >= k0 && s.date <= k1);
-  const days = new Set(L.map(s => s.date)).size, min = L.reduce((a, s) => a + (+s.dur || 0), 0), km = L.reduce((a, s) => a + distKm(s), 0);
+  const TT = sessTot(L), days = TT.days, min = TT.min, km = TT.km;
   const nd0 = new Date(y, m + 1, 0).getDate(), cur = y === new Date().getFullYear() && m === new Date().getMonth(), past0 = cur ? new Date().getDate() : nd0;
   // l'objectif ne compte qu'à partir de la création du profil : les jours d'avant ne sont ni actifs ni manqués
   const sd = sinceDay(), d1 = sd > k0 && sd <= k1 ? +sd.slice(8, 10) : sd > k1 ? nd0 + 1 : 1, nd = Math.max(0, nd0 - d1 + 1), past = Math.max(0, past0 - d1 + 1);
   const goal = Math.round((+S.profile.jours || 3) * nd / 7), soFar = Math.floor((+S.profile.jours || 3) * past / 7);
   const pk = ymd(new Date(y, m - 1, 1)), pk1 = ymd(new Date(y, m, 0)), pv = S.sessions.filter(s => s.date >= pk && s.date <= pk1), pvDays = new Set(pv.filter(s => +parseD(s.date).getDate() <= past).map(s => s.date)).size;
-  return { n: L.length, days, min, km, goal, soFar, cur, pvDays, before: d1 > nd0 };
+  return { n: TT.n, days, min, km, goal, soFar, cur, pvDays, before: d1 > nd0 };
 }
 // ---------- même charge depuis des semaines alors que tout est réussi : il faut augmenter ----------
 function stuckOf(mv) {
@@ -141,7 +143,7 @@ function stuckLifts() { const seen = new Set(); return S.sessions.filter(s => da
 function stuckCard() {
   const L0 = stuckLifts().slice(0, 2); if (!L0.length) return '';
   return `<div class="card" style="border-color:rgba(34,197,94,.55)"><b>🚀 Tu peux augmenter</b>${L0.map(x => { const H = mvHistory(x.mv, 1), tg = +H[0].it.target || x.r, sg = suggest(x.mv, tg, x.timed) || {};
-    const nxt = sg.kg != null && sg.kg > x.kg ? `passe à <b>${kgTxt(sg.kg)} kg</b>${sg.reps ? ' × ' + sg.reps : ''}` : sg.reps ? `vise <b>${sg.reps} répétitions</b>${x.kg ? ' à ' + kgTxt(x.kg) + ' kg' : ''}` : sg.sec ? `tiens <b>${sg.sec} s</b>` : 'ajoute un peu de charge ou une répétition';
+    const nxt = sg.kg != null && sg.kg > x.kg ? `passe à <b>${kgTxt(sg.kg)} kg</b>${sg.reps ? ' × ' + sg.reps : ''}` : sg.reps ? `vise <b>${sg.reps} répétitions</b>${x.kg ? ' à ' + kgTxt(x.kg) + ' kg' : ''}` : sg.sec ? `tiens <b>${secTxt(sg.sec)}</b>` : 'ajoute un peu de charge ou une répétition';
     return `<div class="mu small" style="margin-top:6px;line-height:1.5"><b>${esc(mvName({ mv: x.mv }))}</b> : ${x.n} séances d’affilée (${x.weeks} semaines) ${x.kg ? 'à ' + kgTxt(x.kg) + ' kg × ' + x.r : x.timed ? 'à ' + x.r + ' s' : 'à ' + x.r + ' répétitions'}, toutes les séries réussies → ${nxt}.</div>`; }).join('')}
     <div class="mu tiny" style="margin-top:6px">Sans hausse régulière, le corps arrête de progresser. La séance du programme te proposera déjà ces charges.</div></div>`;
 }
@@ -182,7 +184,7 @@ function histRows() {
   return h;
 }
 function histRun() { const e = $('#histL'); if (e) e.innerHTML = histRows(); const c = $('#histC'); if (c) c.textContent = histCount(); }
-function histCount() { const L = histList(), min = L.reduce((a, x) => a + (+x.dur || 0), 0); return `${L.length} séance${L.length > 1 ? 's' : ''}${min ? ' · ' + hmin(min) : ''}`; }
+function histCount() { const T = sessTot(histList()); return `${T.n} séance${T.n > 1 ? 's' : ''}${T.nMini ? ` + ${T.nMini} éclair (non comptée${T.nMini > 1 ? 's' : ''})` : ''}${T.min ? ' · ' + hmin(T.min) : ''}`; }
 function histHtml() {
   const cnt = {}; S.sessions.forEach(s => cnt[s.sport] = (cnt[s.sport] || 0) + 1); const sps = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
   return `<input class="in" type="search" placeholder="🔍 Rechercher : nom, sport, exercice…" value="${esc(HIST_Q)}" oninput="HIST_Q=this.value;HIST_N=40;histRun()" style="margin:12px 0 8px">
@@ -232,7 +234,7 @@ function cmpPick(id) {
 function cmpBest(s, mv) {
   const it = (s.items || []).find(i => i.mv === mv); if (!it) return null; const D = it.sets.filter(z => z.done && z.w !== 'E'); if (!D.length) return null;
   const kgS = D.filter(z => +z.kg > 0), b = kgS.length ? kgS.reduce((x, z) => e1rm(+z.kg, +z.reps || 1) > e1rm(+x.kg, +x.reps || 1) ? z : x) : D.reduce((x, z) => (+z.reps || +z.sec || 0) > (+x.reps || +x.sec || 0) ? z : x);
-  return { t: b.kg ? `${String(b.kg).replace('.', ',')} kg × ${b.reps}` : b.sec ? `${b.sec} s` : `${b.reps} rép.`, v: b.kg ? e1rm(+b.kg, +b.reps || 1) : (+b.reps || +b.sec || 0), n: D.length, vol: D.reduce((x, z) => x + (+z.kg || 0) * (+z.reps || 0), 0) };
+  return { t: b.kg ? `${String(b.kg).replace('.', ',')} kg × ${b.reps}` : b.sec ? `${secTxt(b.sec)}` : `${b.reps} rép.`, v: b.kg ? e1rm(+b.kg, +b.reps || 1) : (+b.reps || +b.sec || 0), n: D.length, vol: D.reduce((x, z) => x + (+z.kg || 0) * (+z.reps || 0), 0) };
 }
 function cmpSheet(ida, idb) {
   let a = S.sessions.find(x => x.id === ida), b = S.sessions.find(x => x.id === idb); if (!a || !b) return; if (a.date < b.date) [a, b] = [b, a]; // a = la plus récente
@@ -320,7 +322,7 @@ function kcalInfo() {
 function weekStats0(off = 0) {
   const a = monday(new Date()); a.setDate(a.getDate() + 7 * off); const b = new Date(a); b.setDate(b.getDate() + 7);
   const L = S.sessions.filter(x => { const d = parseD(x.date); return d >= a && d < b; });
-  return { L, n: L.filter(countable).length, min: L.reduce((s, x) => s + (+x.dur || 0), 0), km: L.reduce((s, x) => s + distKm(x), 0), kcal: L.reduce((s, x) => s + kc(x), 0), days: new Set(L.map(x => x.date)).size, a };
+  return { L, ...sessTot(L), a };
 }
 function weeksOk() { const g = +S.profile.jours || 3; let n = 0; for (let w = 1; w <= 52; w++) { if (weekStats(-w).n >= g) n++; else break; } return n + (weekStats(0).n >= g ? 1 : 0); }
 function monthChallenge() {
@@ -333,7 +335,7 @@ async function monthReport(off) {
   if (off == null) off = new Date().getDate() <= 3 ? -1 : 0;
   const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + off);
   const pre = ymd(d).slice(0, 7), L = S.sessions.filter(x => x.date.startsWith(pre)), mois = d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-  const min = L.reduce((a, x) => a + (+x.dur || 0), 0), km = L.reduce((a, x) => a + distKm(x), 0), days = new Set(L.map(x => x.date)).size, pr = L.reduce((a, s) => a + (s.items || []).reduce((b, it) => b + it.sets.filter(z => z.pr).length, 0), 0);
+  const TT = sessTot(L), min = TT.min, km = TT.km, days = TT.days, pr = L.reduce((a, s) => a + (s.items || []).reduce((b, it) => b + it.sets.filter(z => z.pr).length, 0), 0);
   const bySp = {}; L.forEach(x => bySp[x.sport] = (bySp[x.sport] || 0) + 1); const fav = Object.entries(bySp).sort((a, b) => b[1] - a[1])[0];
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0b1220'); bg.addColorStop(1, '#111b2e'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
@@ -342,7 +344,7 @@ async function monthReport(off) {
   g.fillStyle = '#22c55e'; g.font = F(900, 40); g.fillText('BOGATYR', 80, 120);
   g.fillStyle = '#fff'; g.font = F(900, 92); g.fillText('BILAN', 80, 240); g.fillStyle = '#86efac'; g.fillText(mois.toUpperCase(), 80, 340);
   if (S.profile.prenom) { g.fillStyle = '#94a3b8'; g.font = F(700, 40); g.fillText(S.profile.prenom, 80, 400); }
-  const kcal = L.reduce((a, x) => a + kc(x), 0), stats = [[L.length, `séances · ${days} jours`], [hmin(min), 'd’entraînement'], [kcal ? '≈ ' + kcal.toLocaleString('fr-FR') : '—', 'kcal dépensées (est.)'], [km ? km.toFixed(km < 100 ? 1 : 0) + ' km' : '—', 'parcourus'], [pr, 'records battus'], [fav ? SPORTS[fav[0]].ic + ' ' + SPORTS[fav[0]].nom : '—', 'sport favori']];
+  const kcal = TT.kcal, stats = [[TT.n, `séances · ${days} jours`], [hmin(min), 'd’entraînement'], [kcal ? '≈ ' + kcal.toLocaleString('fr-FR') : '—', 'kcal dépensées (est.)'], [km ? km.toFixed(km < 100 ? 1 : 0) + ' km' : '—', 'parcourus'], [pr, 'records battus'], [fav ? SPORTS[fav[0]].ic + ' ' + SPORTS[fav[0]].nom : '—', 'sport favori']];
   stats.forEach(([v, l], i) => { const x = 80 + (i % 2) * 470, y = 450 + Math.floor(i / 2) * 200; g.fillStyle = 'rgba(255,255,255,.06)'; g.beginPath(); g.roundRect ? g.roundRect(x, y, 440, 176, 28) : g.rect(x, y, 440, 176); g.fill();
     g.fillStyle = '#fff'; g.font = F(900, String(v).length > 10 ? 44 : 68); g.fillText(String(v), x + 32, y + 96); g.fillStyle = '#94a3b8'; g.font = F(700, 32); g.fillText(l, x + 32, y + 146); });
   const wk = [0, 0, 0, 0, 0]; L.forEach(x => { const i = Math.min(4, Math.floor((+x.date.slice(8) - 1) / 7)); wk[i] += +x.dur || 0; }); const mx = Math.max(60, ...wk);
@@ -367,7 +369,7 @@ function spCard(k) {
   return `<button class="sp" style="--c:${sp.c}" onclick="go('sport',{sp:'${k}'})"><span class="e">${sp.ic}</span><span><b>${sp.nom}</b><br><small>${mo.length} ce mois · ${extra}</small></span></button>`;
 }
 // durée affichée : exacte (secondes) quand la séance est courte et chronométrée
-function durTxt(s) { return +s.sec > 0 && +s.sec < 600 ? (s.sec < 60 ? Math.round(s.sec) + ' s' : fmtClock(s.sec)) : hmin(s.dur); }
+function durTxt(s) { return +s.sec > 0 && +s.sec < 600 ? (s.sec < 60 ? secTxt(s.sec) : fmtClock(s.sec)) : hmin(s.dur); }
 // exercices réellement faits (au moins une série validée) : c'est eux qu'on affiche, pas le programme prévu
 // (une séance prévue — programme, modèle — a « sets » en nombre, pas en liste : on montre alors tout le programme)
 const setsArr = it => Array.isArray(it && it.sets) ? it.sets : [];
@@ -388,7 +390,7 @@ function openSession(id) {
   if (s.sport === 'course' && s.dist && s.dur) h += `<p class="mu small">Allure moyenne : <b style="color:var(--tx)">${pace((s.sec ? s.sec / 60 : s.dur) / s.dist)}/km</b>${s.deniv ? ' · D+ ' + s.deniv + ' m' : ''}</p>`;
   if (s.items) { const sx = statsHtml(s); if (sx) h += `<h3 class="sec">Analyse de la séance</h3>` + sx + `<h3 class="sec">Détail des séries</h3>`; }
   if (s.items && s.items.every(it => Array.isArray(it.sets))) { const skip = s.items.filter(it => !it.sets.some(z => z.done)); if (skip.length && skip.length < s.items.length) h += `<p class="mu small" style="margin:6px 0 0">Non faits : ${skip.map(it => esc(mvName(it))).join(', ')}</p>`; }
-  if (s.items) h += doneItems(s).map(it => `<div class="kpi" style="margin-top:8px"><b>${esc(mvName(it))}</b><div class="mu small" style="margin-top:4px">${it.sets.filter(z => z.done).map(z => z.sec ? z.sec + ' s' : (z.w === 'E' ? 'éch. ' : '') + (z.reps || 0) + (z.kg ? ' × ' + z.kg + ' kg' : ' reps')).join(' · ') || 'Aucune série validée'}</div></div>`).join('');
+  if (s.items) h += doneItems(s).map(it => `<div class="kpi" style="margin-top:8px"><b>${esc(mvName(it))}</b><div class="mu small" style="margin-top:4px">${it.sets.filter(z => z.done).map(z => z.sec ? secTxt(z.sec) : (z.w === 'E' ? 'éch. ' : '') + (z.reps || 0) + (z.kg ? ' × ' + z.kg + ' kg' : ' reps')).join(' · ') || 'Aucune série validée'}</div></div>`).join('');
   if (s.blocks) h += s.blocks.map(b => `<div class="kpi" style="margin-top:8px"><b>${esc(b.t)}</b><div class="mu small">${esc(b.d)}</div></div>`).join('');
   h += trkHtml(s) + hrHtml(s);
   if (typeof jbSessHtml === 'function') h += jbSessHtml(s);

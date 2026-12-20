@@ -55,6 +55,7 @@ fonctions/confidentialite.js
 fonctions/endurance.js
 fonctions/entrainer.js
 fonctions/gps.js
+fonctions/simulation.js
 fonctions/installation.js
 fonctions/interface.js
 fonctions/outils.js

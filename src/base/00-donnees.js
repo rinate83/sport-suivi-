@@ -194,7 +194,7 @@ M('mobilite', '9090', 'Rotation de hanches 90/90', 'Hanches', 'Tapis', 2, 'Mobil
 M('mobilite', 'pont', 'Pont fessier', 'Hanches', 'Tapis', 1, 'Fessiers, lombaires', ['Allongé, pieds au sol près des fesses.', 'Monte le bassin en serrant les fessiers.', 'Redescends vertèbre par vertèbre.'], ['Cambrer'], 'Pause 2 s en haut.', '3 × 12');
 
 // ---- Marche / Rando
-M('marche', 'active', 'Marche active', 'Séance', 'Aucun', 1, 'Cardio', ['Marche à un rythme où tu es légèrement essoufflé.', 'Bras qui balancent, pas déroulés du talon à la pointe.', 'Ajoute 5 min chaque semaine.'], ['Pas trop longs', 'Regarder ses pieds'], 'Idéal pour reprendre.', '30–45 min');
+M('marche', 'active', 'Marche active', 'Séance', 'Aucun', 1, 'Cardio', ['Marche à un rythme où ton souffle s’accélère légèrement.', 'Bras qui balancent, pas déroulés du talon à la pointe.', 'Ajoute 5 min chaque semaine.'], ['Pas trop longs', 'Regarder ses pieds'], 'Idéal pour reprendre.', '30–45 min');
 M('marche', 'nordique', 'Marche nordique', 'Séance', 'Bâtons', 2, 'Corps entier', ['Bâtons plantés en arrière, poussée active des bras.', 'Coordination bras-jambes opposés.', 'Déroule bien le pied.'], ['Planter les bâtons devant', 'Bras raides'], 'Sollicite 80 % des muscles.', '45–60 min');
 M('marche', 'montee', 'Montée et descente en rando', 'Technique', 'Chaussures de rando', 2, 'Jambes', ['Montée : petits pas réguliers, respiration calée sur le pas.', 'Descente : genoux fléchis, pas courts, bâtons devant.', 'Fais une pause courte toutes les heures.'], ['Partir trop vite', 'Descente jambes tendues'], 'Rythme régulier = on va plus loin.', 'Selon le dénivelé');
 
@@ -210,7 +210,7 @@ const PROGRAMS = [
     prog: 'Ajoute 1 répétition par série chaque semaine, et 5 min de marche/course.',
     seances: [
       { nom: 'Corps entier A · squat & pompes', sport: 'muscu', items: [T('jj', 2, 45, 30), I('goblet', 3, 12, 60), I('pompe', 3, 8, 60), I('pont', 3, 12, 45), T('gainage', 3, 25, 30)] },
-      { nom: 'Cardio doux', sport: 'marche', blocks: [B('Échauffement', '5 min de marche tranquille'), B('Corps', '25 min de marche active (légèrement essoufflé)'), B('Retour au calme', '5 min lent + étirements')] },
+      { nom: 'Cardio doux', sport: 'marche', blocks: [B('Échauffement', '5 min de marche tranquille'), B('Corps', '25 min de marche active (souffle légèrement accéléré)'), B('Retour au calme', '5 min lent + étirements')] },
       { nom: 'Corps entier B · fentes & tirage', sport: 'muscu', items: [T('jj', 2, 45, 30), I('fentes', 3, 8, 60), I('rowh', 3, 10, 60), I('pont', 3, 15, 45), T('gainlat', 2, 20, 30)] }
     ] },
   { id: 'fb', nom: 'Prise de muscle — Full body', obj: 'muscle', niv: 2, sem: 8, freq: 3, mat: 'salle', ic: '💪',
