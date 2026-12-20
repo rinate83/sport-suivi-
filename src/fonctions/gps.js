@@ -6,7 +6,7 @@ function warmCard() {
   if (!L || L.tplMode || !L.items || !L.items.length || L.warmDone || L.sport === 'mobilite') return '';
   const Z = sessZones().filter(k => WARM[k]).slice(0, 4);
   return `<div class="card warm"><div class="row" style="justify-content:space-between"><b>🔥 Échauffement ciblé · 5 min</b><button class="btn sm ghost" onclick="L.warmDone=1;renderLive()">Passer</button></div>
-    <ol class="how" style="margin:6px 0"><li>${typeof warmCardioTxt === 'function' ? warmCardioTxt() : '1 min 30 de cardio léger'}</li>${Z.map(k => `<li>${WARM[k]} <span class="mu tiny">(${ZN[k]})</span></li>`).join('')}<li>Puis les séries d’approche indiquées sur le 1er gros exercice</li></ol>
+    <ol class="how" style="margin:6px 0"><li>${typeof warmCardioTxt === 'function' ? warmCardioTxt() : '1 min 30 de cardio léger'}</li>${Z.map(k => `<li>${warmTxt(k)} <span class="mu tiny">(${ZN[k]})</span></li>`).join('')}<li>Puis les séries d’approche indiquées sur le 1er gros exercice</li></ol>
     <div class="grid2"><button class="btn sm" onclick="countdown(300,'Échauffement',()=>{L.warmDone=1;renderLive()})">${ic('play')}Minuteur 5 min</button><button class="btn sm pri" onclick="L.warmDone=1;renderLive();toast('🔥 Échauffé, c’est parti !')">${ic('check')}C’est fait</button></div></div>`;
 }
 async function loadMap() {
@@ -98,19 +98,27 @@ function trkSvg(P) {
   const pts = P.map(p => `${10 + (p[1] - o0) * k * s},${10 + (a1 - p[0]) * s}`).join(' ');
   return `<svg viewBox="0 0 ${20 + w * s} ${20 + h * s}" style="width:100%;max-height:300px"><polyline points="${pts}" fill="none" stroke="#4ade80" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><div class="mu tiny" style="text-align:center">Carte indisponible hors ligne</div>`;
 }
+// v20.0 : choisir « Course » quand elle est déconseillée demande une confirmation explicite
+async function gsPick(b, k) {
+  const rb = typeof runBlock === 'function' ? runBlock() : '';
+  if (k === 'course' && rb && !(await ask(`Course déconseillée\n\n${rb}. Courir maintenant risque d’aggraver la blessure. Préfère la marche ou le vélo, ou demande l’avis de ton kiné.`, { ok: 'Courir quand même', no: 'Garder la marche', danger: true }))) return;
+  $$('[data-gs]').forEach(x => x.classList.remove('pri')); b.classList.add('pri');
+}
 function gpsSheet() {
+  const rb = typeof runBlock === 'function' ? runBlock() : '', sp0 = rb ? 'marche' : 'course';
   if (!('geolocation' in navigator)) return toast('GPS indisponible sur cet appareil');
   const gr = typeof guideRisk === 'function' ? guideRisk({ sp: 'course' }) : '';
   sheet(`<h2>🛰️ Sortie GPS</h2>${IOS ? `<div class="tip" style="border-color:rgba(245,158,11,.6);margin-bottom:8px">📱 <b>Sur iPhone, ne verrouille pas l’écran</b> pendant la sortie : le GPS d’une appli web s’arrête dès que l’écran s’éteint, et la distance devient fausse. L’appli garde l’écran allumé. Tu cours avec une montre ? Mieux vaut l’importer par Strava.</div>` : ''}<p class="mu small" style="line-height:1.5">Tracé sur carte avec relief, chrono, vitesse, allure, pente et dénivelé en direct. <b>Garde l’écran allumé et l’appli ouverte</b> : sur iPhone, le GPS s’arrête si l’écran se verrouille (l’appli empêche la mise en veille).</p>
     ${gr ? `<div class="tip" style="border-color:rgba(244,63,94,.5)">⚠️ ${esc(gr)}</div>` : ''}
-    <div class="grid3" style="margin:12px 0">${Object.entries(GSP).map(([k, v]) => `<button class="btn ${k === 'course' ? 'pri' : ''}" data-gs="${k}" onclick="$$('[data-gs]').forEach(b=>b.classList.remove('pri'));this.classList.add('pri')">${v.ic} ${v.n}</button>`).join('')}</div>
+    ${rb ? `<div class="tip" style="margin-top:10px;border-color:rgba(251,191,36,.6)">🛡️ <b>Course déconseillée</b> (${esc(rb)}). Marche ou vélo présélectionnés.</div>` : ''}
+    <div class="grid3" style="margin:12px 0">${Object.entries(GSP).map(([k, v]) => `<button class="btn ${k === sp0 ? 'pri' : ''}" data-gs="${k}" onclick="gsPick(this,'${k}')">${v.ic} ${v.n}</button>`).join('')}</div>
     <label class="row tgl"><span style="flex:1">Pause automatique à l’arrêt</span><input type="checkbox" id="gAP" checked></label>
     <label class="row tgl"><span style="flex:1">Annonces vocales</span><input type="checkbox" id="gVo" ${S.voice !== false ? 'checked' : ''}></label>
     ${typeof rtBanner === 'function' ? rtBanner() : ''}
     <div class="grid2" style="margin-top:8px"><button class="btn" onclick="gmSheet(($('[data-gs].pri')||{}).dataset.gs||'course')">📊 Indicateurs</button><button class="btn" onclick="vocSheet(($('[data-gs].pri')||{}).dataset.gs||'course')">🔊 Annonces</button></div>
     <button class="btn w" style="margin-top:8px" onclick="offSheet()">📥 Cartes hors ligne</button>
     <button class="btn w" style="margin-top:8px" onclick="ivSheet()">⚡ Fractionné guidé (allure annoncée à la voix)</button>
-    <button class="btn pri w" style="margin-top:12px;font-size:17px;padding:15px" onclick="gpsStart(($('[data-gs].pri')||{}).dataset?.gs||'course',$('#gAP').checked,$('#gVo').checked)">▶ Démarrer</button>`);
+    <button class="btn pri w" style="margin-top:12px;font-size:17px;padding:15px" onclick="gpsStart(($('[data-gs].pri')||{}).dataset?.gs||'marche',$('#gAP').checked,$('#gVo').checked)">▶ Démarrer</button>`);
 }
 document.addEventListener('visibilitychange', () => {
   if (!G || !G.go || G.noGps) return;
@@ -236,7 +244,7 @@ async function gpsStop() {
 async function gpsSaveTime(sp, sec) {
   if (!(await shortOk(sec))) { gpsClear(); closeSheet(); return toast('Sortie non enregistrée'); }
   const km = parseFloat(String(($('#gDk') || {}).value || '').replace(',', '.'));
-  const s = { id: uid(), date: today(), sport: sp, nom: (GSP[G && G.sp] || GSP.course).n + ' (chrono)', dur: Math.max(1, Math.round(sec / 60)), sec, rpe: rpeGet('gR'), notes: 'Sans GPS', ...(km > 0 && km < 500 ? { dist: +km.toFixed(2) } : {}) };
+  const s = { id: uid(), date: today(), sport: sp, nom: (GSP[G && G.sp] || GSP.course).n + ' (chrono)', dur: exactDur(sec), secR: sec, sec, rpe: rpeGet('gR'), notes: 'Sans GPS', ...(km > 0 && km < 500 ? { dist: +km.toFixed(2) } : {}) };
   S.sessions.push(s); if (typeof actShare === 'function') setTimeout(() => actShare(s, true), 500); gpsClear(); save(); closeSheet(); render(); toast(`✅ ${fmtClock(sec)} enregistré${s.dist ? ' · ' + fr(s.dist, 2) + ' km' : ' (sans distance)'}`, 3200);
 }
 function gpsEnd() { try { G.map && G.map.remove(); } catch (e) {} G.map = null; if (G.wid != null) navigator.geolocation.clearWatch(G.wid); clearInterval(G.tick); clearInterval(G.warmT); const el = $('#gps'); if (el) el.remove(); document.body.style.overflow = ''; if (!S.awakeAll) awakeOff(); }
@@ -245,7 +253,7 @@ async function gpsSave(sp) {
   if (G && gpsElapsed() < 120 && (G.dist || 0) < 300 && !(await shortOk(gpsElapsed()))) { gpsClear(); closeSheet(); return toast('Sortie non enregistrée'); }
   if (typeof gpsSmoothApply === 'function') gpsSmoothApply();
   const P = trkSimplify(G.pts), st = trkStats(P), id = uid(), t = gpsElapsed(), vmax = G.vmax, dem = G.dem, dmin = G.dminus;
-  const s = { id, date: today(), sport: sp, nom: ($('#gN').value || GSP[G.sp].n).slice(0, 60), dur: Math.max(1, Math.round(t / 60)), dist: +(G.dist / 1000).toFixed(2), rpe: rpeGet('gR'), notes: typeof ivNotes === 'function' ? ivNotes(G.iv) : '', ...(G.iv && G.iv.res.length ? { iv: G.iv.res } : {}), trk: P.length,
+  const s = { id, date: today(), sport: sp, nom: ($('#gN').value || GSP[G.sp].n).slice(0, 60), dur: exactDur(t), secR: Math.round(t), dist: +(G.dist / 1000).toFixed(2), rpe: rpeGet('gR'), notes: typeof ivNotes === 'function' ? ivNotes(G.iv) : '', ...(G.iv && G.iv.res.length ? { iv: G.iv.res } : {}), trk: P.length,
     ext: { src: 'gps', start: new Date(Date.now() - t * 1000).toISOString().slice(0, 16) }, splits: st.splits.filter(x => !x.part).map(x => x.sec) };
   if (SPORTS[sp] && SPORTS[sp].deniv) s.deniv = st.dplus; s.sec = Math.round(t);
   const fx = parseFloat(String(($('#gDx') || {}).value || '').replace(',', '.')); if (fx > s.dist && fx < 500) { s.distGps = s.dist; s.dist = +fx.toFixed(2); s.splits = []; s.notes = (s.notes ? s.notes + ' · ' : '') + 'Distance corrigée (GPS coupé)'; }
@@ -845,6 +853,15 @@ function gpsGo() {
   const cd = $('#gpsCd'); if (cd) { cd.classList.remove('warm'); cd.textContent = '3'; } gpsCount(3);
 }
 // ---------- échauffement cardio adapté ----------
+// v20.0 : échauffement adapté au matériel et aux jambes douloureuses (pas de fentes ni de montées sur pointes)
+function warmTxt(k) {
+  const leg = lowerRisk().some(z => ['cheville', 'jambe', 'genou'].includes(z)), M = S.profile.mat || ['aucun'], band = M.includes('salle') || M.includes('elastique');
+  if (leg && k === 'quadris') return '10 squats lents, amplitude confortable, sans douleur';
+  if (leg && k === 'mollets') return 'cercles de chevilles assis : 20 s par pied';
+  if (!band && k === 'dorsaux') return M.includes('barre') ? '20 s de suspension à la barre' : '10 « superman » allongé + cercles de bras';
+  if (!band && k === 'milieudos') return '10 Y-T-W allongé sur le ventre, sans charge';
+  return WARM[k];
+}
 function warmCardioTxt() {
   const low = lowerRisk().length > 0; // antécédent ou douleur du jour aux jambes : pas de sauts à l’échauffement
   return low ? '1 min 30 de cardio léger sans sauter (marche rapide, vélo ou rameur)' : '1 min 30 de cardio léger (jumping jacks, corde, rameur)';

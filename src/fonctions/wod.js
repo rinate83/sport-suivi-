@@ -32,7 +32,7 @@ function wodSheet(id, lv) {
   const w = WODS.find(x => x.id === id); if (!w) return; lv = lv || WLVL[id] || (S.easy ? 'deb' : 'sc'); WLVL[id] = lv;
   const r = wodRisk(w, lv), H = ((S.wods || {})[id] || []).slice().reverse(), b = wodBest(id);
   sheet(`<div class="mu tiny">${WOD_CAT[w.cat][0]} ${WOD_CAT[w.cat][1].toUpperCase()}</div><h2 style="margin-top:2px" class="fav-h">${w.n}${favBtn('wod', w.id)}</h2>
-    <div class="mu small">${WOD_TYPE[w.type][0]} ${WOD_TYPE[w.type][1]}${w.dur ? ' · ' + wodDurOf(w, lv) + ' min' : ''}${w.cap ? ' · limite ' + w.cap + ' min' : ''} · difficulté ${'●'.repeat(w.niv)}${'○'.repeat(4 - w.niv)}</div>
+    <div class="mu small">${WOD_TYPE[w.type][0]} ${WOD_TYPE[w.type][1]}${w.dur ? ' · prévu ' + wodDurOf(w, lv) + ' min' : ''}${w.cap ? ' · limite ' + w.cap + ' min' : ''} · difficulté ${'●'.repeat(w.niv)}${'○'.repeat(4 - w.niv)}</div>
     <div class="seg" style="margin:12px 0">${Object.entries(WLV).map(([k, l]) => `<button class="${lv === k ? 'on' : ''}" onclick="wodSheet('${id}','${k}')">${l}</button>`).join('')}</div>
     <div class="card" style="font-size:16px;line-height:1.7">${wodLines(w, lv).map((x, i) => /:$/.test(x) || /^✏️/.test(x) ? `<b style="display:block">${esc(x)}</b>` : `<div>• ${esc(x)}</div>`).join('')}</div>
     ${r ? `<div class="tip" style="border-color:rgba(244,63,94,.55)">🛡️ ${r.z.includes('coeur') ? 'Effort très intense : uniquement avec l’accord de ton médecin.' : `Zone sensible (${r.z.map(z => (H_ZONES()[z] || z).toLowerCase()).join(', ')}) : ${r.lvl >= 3 ? 'cette version sollicite une zone protégée, choisis la version Débutant ou un autre WOD.' : 'prends la version Débutant et arrête à la moindre douleur.'}`}</div>` : ''}
@@ -109,7 +109,7 @@ function wodLog(id, lv, o = {}) {
 }
 // durée enregistrée = temps réellement passé (chrono), sinon le temps noté, sinon la durée prévue du WOD (score saisi à la main)
 // v19.2 : jamais la durée prévue en cachette — chrono réel, sinon temps noté, sinon durée saisie (pré-remplie et visible)
-function wodDur(w, r, sec) { const m = +(($('#wD') || {}).value || 0), t = sec || (w.type === 'time' && r.sec) || m * 60 || (wodDurOf(w, r.lv) || w.cap || 15) * 60; return Math.max(1, Math.round(t / 60)); }
+function wodDur(w, r, sec) { const m = +(($('#wD') || {}).value || 0), t = sec || (w.type === 'time' && r.sec) || m * 60 || (wodDurOf(w, r.lv) || w.cap || 15) * 60; return exactDur(t); }
 async function wodSave(id, lv, sec, cap) {
   const w = WODS.find(x => x.id === id), g = s => +(($('#' + s) || {}).value || 0), r = { date: today(), lv };
   if (sec && !(await shortOk(sec))) { closeSheet(); return toast('WOD non enregistré'); }
@@ -118,7 +118,7 @@ async function wodSave(id, lv, sec, cap) {
   else { r.v = g('wV'); if (!r.v) return toast('Indique ton score'); }
   const prev = wodBest(id); S.wods = S.wods || {}; (S.wods[id] = S.wods[id] || []).push(r);
   const pr = !prev || wodBest(id) === r; const note = ($('#wNo') || {}).value || '';
-  closeSheet(); addSession({ id: uid(), date: today(), sport: 'hiit', nom: `WOD ${w.n} · ${lv === 'rx' ? 'Rx' : lv === 'sc' ? 'allégé' : fem('débutant')}`, dur: wodDur(w, r, sec), ...(sec ? { sec } : w.type === 'time' && r.sec ? { sec: r.sec } : {}), rpe: rpeGet('wE'), notes: `${wodRes(w, r)}${note ? ' · ' + note : ''}`, wod: id });
+  closeSheet(); addSession({ id: uid(), date: today(), sport: 'hiit', nom: `WOD ${w.n} · ${lv === 'rx' ? 'Rx' : lv === 'sc' ? 'allégé' : fem('débutant')}`, dur: wodDur(w, r, sec), ...(sec ? { secR: sec } : {}), ...(sec ? { sec } : w.type === 'time' && r.sec ? { sec: r.sec } : {}), rpe: rpeGet('wE'), notes: `${wodRes(w, r)}${note ? ' · ' + note : ''}`, wod: id });
   if (pr && prev) setTimeout(() => toast(`🏅 Nouveau record sur ${w.n} !`, 4000), 800);
   const dF = (S.wodDefis || {})[id]; if (dF) { const won = w.type === 'time' ? (!r.cap && (dF.r.cap || r.sec < dF.r.sec)) : (r.v || 0) > (dF.r.v || 0); setTimeout(() => toast(won ? `🏆 Tu as battu ${dF.f} sur ${w.n} !` : `${dF.f} garde l’avantage… la revanche ?`, 4500), 1600); }
 }

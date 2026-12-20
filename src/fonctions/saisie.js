@@ -122,9 +122,12 @@ function lfSave() {
   const ex = $('#lfSec') && ivParse($('#lfSec').value, 'course'); if (ex) { s.sec = ex; if (!dur) s.dur = Math.max(1, Math.round(ex / 60)); }
   addSession(s); closeSheet();
 }
+// v20.0 : moins de 2 min sans rien de validé = « séance éclair » : gardée dans l’historique, mais ni série de jours, ni objectif, ni badge
+function miniTag(s) { const sec = +s.secR > 0 ? +s.secR : (+s.dur || 0) * 60, did = (s.items || []).some(it => (it.sets || []).some(z => z.done)) || (+s.dist || 0) >= 0.3; if (sec < 120 && !did) s.mini = 1; return s; }
+const countable = s => !s.mini;
 function addSession(s) {
-  penTag(s); S.sessions.push(s); if (typeof actShare === 'function') setTimeout(() => actShare(s, true), 500); if (!S.profile.sports.includes(s.sport)) S.profile.sports.push(s.sport);
-  save(); syncSoon(true); socSoon(true); coachShare(); render(); aiDebriefSoon(s); toast(`✅ Séance enregistrée${streak() > 1 ? ` · série de ${streak()} jours 🔥` : ''}`); checkBadges(); checkRank();
+  miniTag(s); penTag(s); S.sessions.push(s); if (typeof actShare === 'function') setTimeout(() => actShare(s, true), 500); if (!S.profile.sports.includes(s.sport)) S.profile.sports.push(s.sport);
+  save(); syncSoon(true); socSoon(true); coachShare(); render(); aiDebriefSoon(s); toast(s.mini ? '✅ Enregistrée (séance éclair : hors série et badges)' : `✅ Séance enregistrée${streak() > 1 ? ` · série de ${streak()} jours 🔥` : ''}`); checkBadges(); checkRank();
 }
 function success(h) {
   const it = h.it, tg = it.target || Math.max(...it.sets.filter(z => z.w !== 'E' && z.w !== 'D').map(z => +z.reps || 0), 0) || Math.max(...it.sets.map(z => +z.reps || 0));

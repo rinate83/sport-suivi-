@@ -3,11 +3,12 @@
 
 /* premier écran : information + âge, obligatoire avant de continuer */
 function privCheckHtml() {
+  const C = S.consent || {}; if (C.cgu === PRIV_V && C.cguAt) return `<div class="small mu priv-ok" style="margin-top:14px">✅ Conditions d’utilisation et confidentialité acceptées le ${fmtDate(C.cguAt, { day: 'numeric', month: 'long', year: 'numeric' })} (version ${esc(String(C.cgu))}). <a href="cgu.html" target="_blank">Relire</a><input type="checkbox" id="oPriv" checked hidden></div>`;
   return `<label class="row priv-ok" style="gap:10px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="oPriv" ${(S.consent || {}).cgu ? 'checked' : ''} style="margin-top:4px;width:20px;height:20px;flex:none">
     <span class="small" style="line-height:1.5">J’accepte les <a href="cgu.html" target="_blank">conditions d’utilisation</a> et j’ai lu la <a href="confidentialite.html" target="_blank">politique de confidentialité</a> : mes données restent sur mon téléphone, rien n’est envoyé sans mon accord. J’ai <b>15 ans ou plus</b> (ou l’accord d’un parent).</span></label>`;
 }
 function privCheckOk() { const c = $('#oPriv'); if (c && !c.checked) { toast('Coche la case pour continuer (confidentialité et âge)', 3500); return false; } privAccept(); return true; }
-function privAccept() { S.consent = Object.assign(S.consent || {}, { cgu: PRIV_V, cguAt: today() }); save(); }
+function privAccept() { const C = S.consent || {}; if (C.cgu === PRIV_V && C.cguAt) return; S.consent = Object.assign(C, { cgu: PRIV_V, cguAt: today(), log: (C.log || []).concat({ v: PRIV_V, at: new Date().toISOString() }).slice(-10) }); save(); }
 /* utilisateurs déjà inscrits : une carte sur l’accueil tant que la version n’a pas été lue */
 function privCard() {
   if (!S.onb || (S.consent || {}).cgu === PRIV_V) return '';
@@ -18,6 +19,7 @@ function privacySheet() {
   const C = S.consent || {}, fmt = d => d && d.length >= 10 ? fmtDate(d, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   sheet(`<h2>🔒 Tes données</h2><p class="small" style="line-height:1.5">Pas de compte, pas de publicité, pas de mesure d’audience, pas de cookies. <b>Tout reste sur ce téléphone</b> (profil, santé, séances, mesures, photos, tracés). Rien ne part sans ton accord, et ce qui part vers le serveur Bogatyr est soit <b>chiffré</b> sur le téléphone, soit sans donnée de santé.</p>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><a class="btn sm" href="confidentialite.html" target="_blank">📄 Politique de confidentialité</a><a class="btn sm ghost" href="cgu.html" target="_blank">Conditions d’utilisation</a><a class="btn sm ghost" href="mentions-legales.html" target="_blank">Mentions légales</a></div>
+    <div class="card small" style="margin:8px 0">📜 ${C.cguAt ? `Conditions et confidentialité acceptées le <b>${fmt(C.cguAt)}</b> (version ${esc(String(C.cgu || ''))})${(C.log || []).length > 1 ? ` · ${C.log.length} acceptations enregistrées` : ''}.` : '<b>Conditions pas encore acceptées</b> sur ce téléphone.'}</div>
     <h3 class="sec">Tes accords</h3>
     ${PRIV_KINDS.map(([k, n, on]) => { const a = on(); return `<div class="card" style="padding:10px 12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><div><b>${n}</b><div class="mu tiny">${a ? `Actif${C[k] ? ' · accord du ' + fmt(C[k]) : ''}` : 'Inactif : rien n’est envoyé'}</div></div>${a || C[k] ? `<button class="btn sm ghost" style="color:#f87171" onclick="privRevoke('${k}')">Retirer et effacer</button>` : ''}</div></div>`; }).join('')}
     ${statsOn() ? '<a class="small" onclick="statsDetail()">📊 Voir exactement ce qui est envoyé</a>' : ''}

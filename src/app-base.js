@@ -15,7 +15,9 @@ const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Dat
 const today = () => ymd(new Date());
 const fmtDate = (s, o = { weekday: 'long', day: 'numeric', month: 'long' }) => parseD(s).toLocaleDateString('fr-FR', o);
 const mmss = s => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
-const hmin = m => m >= 60 ? `${Math.floor(m / 60)} h ${pad(Math.round(m % 60))}` : `${Math.round(m)} min`;
+// v20.0 : sous 2 min, on affiche les secondes (une séance de 16 s n’est pas « 1 min »)
+const hmin = m => m > 0 && m < 2 ? (m < 1 ? `${Math.round(m * 60)} s` : `1 min ${pad(Math.round(m * 60 - 60))} s`) : m >= 60 ? `${Math.floor(m / 60)} h ${pad(Math.round(m % 60))}` : `${Math.round(m)} min`;
+const exactDur = sec => Math.round(sec / 6) / 10;
 const mvById = id => LIB.find(m => m.id === id);
 const mvName = it => it.n || (mvById(it.mv) || {}).n || it.mv;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -101,7 +103,7 @@ var ZRE = { cou: /\bcou\b|nuque|pont de lutte/, epaule: /épaule|deltoïde|coiff
   coude: /triceps|biceps|curl|dips|traction|coude|pompe/, poignet: /poignet|avant-bras|pompe|planche|ours|équilibre sur les mains|l-sit|burpee|grip|doigts|sac de frappe|mountain/,
   dos: /lombaire|soulevé|swing|good morning|superman|pont de lutte|rowing barre|kettlebell|get-up|turkish|russian/, hanche: /hanche|adduct|copenhague|kick|écart|pigeon|cosaque|fessier|fente/,
   genou: /squat|fente|genou|quadri|saut|jump|pistol|thruster|wall ?ball|pop-up|descente de marche|chaise|cavalier|départ|burpee|bond|presse|leg|box|sprint|skipping/, cheville: /mollet|cheville|saut|corde|bond|départ|skipping|jump|sprint|tuck|fente/,
-  jambe: /mollet|tibia|achille|saut|jump|corde|bond|skipping|sprint|pogo|box|burpee|course|footing|step|montée de genoux|fente/ };
+  jambe: /mollet|tibia|achille|saut|jump|corde|bond|skipping|sprint|pogo|box|burpee|course|footing|step|montée de genoux|fente|climber|grimpeur/ };
 const mvZoneCache = {};
 const activePain = () => [...new Set([...Object.entries(S.pain || {}).filter(([, p]) => p.lvl >= 4).map(([z]) => z), ...(S.health && S.health.done ? strictZones() : [])])]; // douleurs du jour + antécédents récents
 

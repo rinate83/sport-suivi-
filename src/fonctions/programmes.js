@@ -643,7 +643,17 @@ function progAdapt(s, p) {
 // - débutant : isométrie « lourde » ramenée à modérée (3 × 30 s max, effort 5-6/10), burpees et sauts remplacés par une version simple
 // remplacements fixes et sensés (une isométrie reste une isométrie, un saut devient un mouvement sans impact)
 const LG_ALT = { molletisoL: 'molletiso', squatesp: 'chaise', isomtp: 'ponthold', isowrist: 'tenue', isorotext: 'isoepaule' };
-const LG_BEG = { burpee: ['squatchaise', 'mc', 'jj', 'shadow', 'fentes', 'pont', 'superman'], squatjump: ['squatchaise', 'chaise'], commando: ['gainage', 'mc'], pogo: ['mollets', 'jj'] };
+const LG_BEG = { burpee: ['squatchaise', 'mc', 'jj', 'shadow', 'fentes', 'pont', 'superman'], squatjump: ['squatchaise', 'chaise'], commando: ['gainage', 'mc'], pogo: ['mollets', 'jj'],
+  // v20.0 : versions régressées par défaut pour débuter (plan de correction, point 1)
+  pompe: ['pompegenoux', 'xinclinepushup', 'pompemur'], pikepush: ['xinclinepushup', 'pompegenoux', 'pompemur'], pompediam: ['pompegenoux', 'pompemur'], xpushupsclosetricepspos: ['pompegenoux', 'pompemur'], xdeclinepushup: ['xinclinepushup', 'pompegenoux'], xpushupswithfeetelevate: ['xinclinepushup', 'pompegenoux'],
+  pompe1demi: ['pompegenoux'], pompeiso: ['pompegenoux'], xclockpushup: ['pompegenoux'], xsinglearmpushup: ['pompegenoux'], pompearch: ['pompegenoux'], xbodyup: ['gainage'],
+  bulgare: ['squatchaise', 'xbodyweightsquat'], fenteesc: ['squatchaise', 'fentes'], pistol: ['squatchaise', 'xbodyweightsquat'], dips: ['dipschaise'], tractions: ['tracassist'], hspu: ['xinclinepushup'], atr: ['gainage'], xhandstandpushups: ['xinclinepushup'] };
+// débutant : jamais un exercice de niveau 2-3 sans version simplifiée ; gainage et tenues limités à 30 s
+function begRegress(it, m, used, notes) {
+  const L = LG_BEG[it.mv] || ((m.niv || 1) >= 2 ? altsFor(it.mv, 40).filter(x => (x.niv || 1) <= 1).map(x => x.id) : []);
+  const a = L.map(mvById).find(x => x && !used.has(x.id) && matOk(x)) || L.map(mvById).find(x => x && matOk(x)); if (!a) return it;
+  used.add(a.id); notes.push(fem(`${m.n} → ${a.n} (version débutant)`)); return { ...it, mv: a.id, n: undefined };
+}
 function levelGuard(s) {
   if (!s || !Array.isArray(s.items) || (!s.gen && s.items.some(it => Array.isArray(it.sets)))) return s;
   const lvl = userLvl(), notes = [], used = new Set(s.items.map(it => it.mv));
@@ -652,7 +662,9 @@ function levelGuard(s) {
     let m = mvById(it.mv); if (!m) return it;
     if (!matOk(m)) { const fx = LG_ALT[it.mv] && mvById(LG_ALT[it.mv]), a = fx && matOk(fx) && !used.has(fx.id) ? fx : it.sec ? null : pick(it, m, 'matériel'); if (!a) { notes.push(`${m.n} retiré (matériel)`); return null; } if (a === fx) { used.add(a.id); notes.push(`${m.n} → ${a.n} (matériel)`); } it = { ...it, mv: a.id, n: undefined }; m = a; }
     if (lvl <= 1 && it.iso && !Array.isArray(it.sets)) { it = { ...it, sets: Math.min(+it.sets || 3, 3), sec: Math.min(+it.sec || 30, 30), iso: 0, note: 'Isométrie modérée (tu débutes) : effort 5-6/10, aucune douleur' }; }
-    if (lvl <= 1 && LG_BEG[it.mv]) { const names = new Set(s.items.map(x => (mvById(x.mv) || {}).n)), a = LG_BEG[it.mv].map(mvById).find(x => x && !used.has(x.id) && !names.has(x.n) && matOk(x)); if (a) { used.add(a.id); notes.push(`${m.n} → ${a.n} (version débutant)`); it = { ...it, mv: a.id, n: undefined }; } }
+    if (lvl <= 1 && (LG_BEG[it.mv] || (m.niv || 1) >= 2)) { it = begRegress(it, m, used, notes); m = mvById(it.mv) || m; }
+    if (lvl <= 1 && it.sec > 30 && /gainage|planche|chaise au mur|tenue/i.test(m.n || '')) it = Array.isArray(it.sets) ? { ...it, sets: it.sets.map(z => z.sec > 30 ? { ...z, sec: 30 } : z) } : { ...it, sec: 30 };
+    if (lvl <= 1 && Array.isArray(it.sets)) it = { ...it, sets: it.sets.map(z => z.sec > 30 && /gainage|planche|chaise au mur|tenue/i.test(m.n || '') ? { ...z, sec: 30 } : z) };
     return it;
   }).filter(Boolean);
   if (notes.length) s.healthSwap = [...(s.healthSwap || []), ...notes];
@@ -778,6 +790,8 @@ function progRaw() {
   return h;
 }
 function progRow(p, star) { return `<button class="li" onclick="openProg('${p.id}')"><span class="em" style="font-size:24px">${p.ic}</span><span class="t"><b>${star ? '⭐ ' : ''}${esc(p.nom)}</b><small>${NIV[p.niv]} · ${p.sem} sem. · ${p.freq}×/sem · ${OBJ[p.obj]}</small></span>${ic('right')}</button>`; }
+// v20.0 : dans la fiche d’un programme, un exercice impossible avec ton matériel affiche son alternative sans matériel
+function progItemName(it) { const m = mvById(it.mv); if (!m || matOk(m)) return mvName(it); const a = typeof matSwap === 'function' ? matSwap(it.mv) : null; if (a && a !== it.mv) return `${mvById(a).n} (au lieu de ${m.n})`; return `${m.n} (matériel optionnel : ${m.mat.toLowerCase()})`; }
 function openProg(id) {
   const p = PROGRAMS.find(x => x.id === id); if (!p) return toast('Programme introuvable');
   const S0 = (p.weeks ? p.weeks[0] : p.seances).map(s => personalize(JSON.parse(JSON.stringify(s))));
@@ -785,7 +799,7 @@ function openProg(id) {
     ${typeof progHealthWhy === 'function' && progHealthWhy(p) ? `<div class="tip" style="border-color:rgba(244,63,94,.55)">🛡️ <b>Déconseillé pour toi en ce moment</b> : ${esc(progHealthWhy(p))}. Vois plutôt les programmes « Recommandés pour toi ».</div>` : ''}
     <p>${esc(p.desc)}</p><div class="tip">📈 Progression : ${esc(p.prog)}</div>${typeof planCfgHtml === 'function' ? planCfgHtml(p) : ''}
     ${S.tests.length ? '<p class="mu small" style="margin-top:10px">✅ Séries, durées et allures adaptées à ton test.</p>' : ''}
-    <h3 class="sec">${p.weeks ? 'Semaine 1' : 'Les séances'}</h3>${S0.map(s => `<div class="kpi" style="margin-top:8px"><b>${SPORTS[s.sport].ic} ${esc(s.nom)}</b><div class="mu small" style="margin-top:4px">${s.items ? s.items.map(it => `${esc(mvName(it))} ${esc(itPlan(it))}`).join(' · ') : s.blocks.map(b => `<b>${esc(b.t)}</b> : ${esc(b.d)}`).join('<br>')}</div></div>`).join('')}
+    <h3 class="sec">${p.weeks ? 'Semaine 1' : 'Les séances'}</h3>${S0.map(s => `<div class="kpi" style="margin-top:8px"><b>${SPORTS[s.sport].ic} ${esc(s.nom)}</b><div class="mu small" style="margin-top:4px">${s.items ? s.items.map(it => `${esc(progItemName(it))} ${esc(itPlan(it))}`).join(' · ') : s.blocks.map(b => `<b>${esc(b.t)}</b> : ${esc(b.d)}`).join('<br>')}</div></div>`).join('')}
     ${p.reh ? rehProgHtml(p) + `<button class="btn pri w" style="margin-top:14px" onclick="rehStart('${p.id}')" data-reh-go disabled aria-disabled="true" title="Coche d’abord l’accord médical">🩹 Commencer la rééducation</button>` : `<button class="btn pri w" style="margin-top:14px" onclick="S.prog={id:'${p.id}',start:today(),done:[]};S.profile.jours=Math.max(S.profile.jours,${p.freq});save();closeSheet();go('home');toast('Programme lancé : bonne séance ! 💪')">${S.prog && S.prog.id === p.id ? 'Recommencer ce programme' : 'Suivre ce programme'}</button>`}`);
 }
 // ---- sports pratiqués : choix groupé par catégorie

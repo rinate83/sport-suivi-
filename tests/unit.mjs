@@ -41,7 +41,7 @@ await t('périodisation : affûtage la dernière semaine, -40 % de séries', () 
 await t('douleurs : genou à 5/10 remplace squat et fentes par un exercice sûr, garde les pompes', () => {
   S().pain = { genou: { lvl: 5, since: today() } };
   const s = filterPain({ items: [{ mv: 'squat' }, { mv: 'fentes' }, { mv: 'pompe' }] });
-  const ids = s.items.map(i => i.mv); assert.ok(ids.includes('pompe') && !ids.includes('squat') && !ids.includes('fentes') && ids.every(id => !mvZones(id).includes('genou')), ids.join()); assert.equal(s.painRemoved.length, 2);
+  const ids = s.items.map(i => i.mv); assert.ok(ids.includes('pompe') && !ids.includes('squat') && !ids.includes('fentes') && s.items.filter(i => !i.soin).every(i => !mvZones(i.mv).includes('genou')), ids.join()); assert.equal(s.painRemoved.filter(x => !x.startsWith('🩹')).length, 2); // v20.0 : les soins doux pour le genou sont en plus
   S().pain = { genou: { lvl: 2, since: today() } }; assert.equal(filterPain({ items: [{ mv: 'squat' }] }).items.length, 1); S().pain = {};
 });
 await t('import FIT : séance de course lue correctement', () => {
@@ -150,7 +150,7 @@ await t('v5.1 : recherche tolérante (« dev couché », « bench », mots dans 
 });
 await t('v5.3 : séance du jour selon temps, matériel et muscles en retard', () => {
   Object.assign(S().profile, { obj: 'muscle', mat: ['aucun'], age: 30, sexe: 'h', poids: 80 }); const sv = S().prog; S().prog = null; const sv2 = S().ready; S().ready = {};
-  const a = dayPlan(20), b = dayPlan(60); assert.equal(a.s.items.length, 3); assert.equal(b.s.items.length, 7);
+  const a = dayPlan(20), b = dayPlan(60); assert.ok(a.s.items.length >= 3 && a.s.items.length <= 4, 'v20.0 : 20 min = 3 ou 4 exercices, soins compris'); assert.ok(b.s.items.filter(it => !it.soin).length >= 6);
   assert.ok(b.s.items.every(it => matOk(mvById(it.mv))), 'matériel'); assert.ok(!b.s.items.some(it => it.mv === 'dc'), 'pas de barre sans matériel');
   S().profile.mat = ['salle']; assert.ok(dayPlan(60).s.items.some(it => /Barre|Machine|Poulie/i.test(mvById(it.mv).mat))); S().prog = sv; S().ready = sv2;
 });
@@ -945,7 +945,7 @@ await t('v19.2 audit : débutante sans matériel, durées et effort réels, nomb
     // WOD du jour à la difficulté 1 pour une débutante
     assert.equal(wodOfDay().niv || 1, 1);
     // durée d'un WOD chronométré : le temps réel, jamais la durée prévue
-    const w = WODS.find(x => x.dur >= 10); assert.equal(wodDur(w, { lv: 'deb' }, 8), 1);
+    const w = WODS.find(x => x.dur >= 10); assert.equal(wodDur(w, { lv: 'deb' }, 8), 0.1, 'v20.0 : durée exacte, 8 s ≈ 0,1 min');
     // nombre de programmes annoncé = nombre réel
     const c = progCount(); assert.ok(c.gen > 10 && c.sp > 10 && c.reh === 11); assert.ok(c.gen + c.sp < PROGRAMS.filter(p => !p.reh).length + 1);
     // un circuit HIIT de 3 tours n'est pas un échauffement
@@ -1001,5 +1001,35 @@ await t('v19.9 rappels de suivi : pesée hebdo, photo, retest 6 semaines, sauveg
     S().remSnooze = { photo: ymd(new Date(Date.now() + 3 * 864e5)) }; assert.ok(!k().includes('photo'), 'plus tard'); S().remOff = ['save']; assert.ok(!k().includes('save'), 'masqué');
     S().tests = [{ date: d(10), ...scoreTest({ pompes: 20, squats: 30, gainage: 60, tractions: 3, course: 0 }) }]; assert.ok(!k().includes('test'), 'retest pas encore dû');
   } finally { __ctx.S = s0; }
+});
+await t('v20.0 vague 1 : débutant 20 min sûr, matériel, durées honnêtes, course en rééducation, échauffement, reprise du profil, stats sans santé', () => {
+  const s0 = JSON.parse(JSON.stringify(S())), mv = id => LIB.find(m => m.id === id) || {};
+  try {
+    // 1. débutant : 20 min par défaut, rien au-dessus du niveau 1, ni fentes bulgares ni pompes piquées
+    Object.assign(S(), { tests: [], pain: {}, health: { done: true, asked: 1, items: [], conds: [] }, prog: null, sessions: [] }); Object.assign(S().profile, { start: 'debut', mat: ['aucun'], obj: 'forme', min: 45 }); DAY.set = 0; DAY.alt = 0;
+    assert.equal(dayMinDefault(), 20);
+    for (let a = 0; a < 3; a++) { DAY.alt = a; const o = dayPlan(20), its = (o.s.items || []).filter(it => !it.soin && !isWarm(it));
+      assert.ok(o.s.items.length <= 4, 'séance de 20 min tenue : ' + o.s.items.length);
+      its.forEach(it => { assert.ok((mv(it.mv).niv || 1) <= 1, 'niveau 1 seulement : ' + it.mv); assert.ok(!/bulgare|pikepush/.test(it.mv), it.mv); assert.ok(matOk(mv(it.mv)) || it.matNote, 'matériel : ' + it.mv); }); }
+    DAY.alt = 0;
+    // 2. matériel : rééducation tibia sans élastique → alternative ou « matériel optionnel », jamais d’exercice impossible sans note
+    S().prog = { id: 'reh_tibia', start: today(), done: [] }; H_SKIP = true; const g = guardSession(nextProgSession().s, { src: { type: 'prog' } }); H_SKIP = false;
+    g.items.forEach(it => assert.ok(matOk(mv(it.mv)) || it.matNote, 'reh_tibia : ' + it.mv)); assert.ok(!g.items.some(it => it.mv === 'ankleband'));
+    S().prog = null;
+    // 3. durées : secondes sous 2 min, séance éclair hors compteurs
+    assert.equal(hmin(16 / 60), '16 s'); assert.equal(hmin(65 / 60), '1 min 05 s'); assert.equal(exactDur(16), 0.3);
+    const flash = miniTag({ sport: 'muscu', dur: exactDur(16), secR: 16, items: [{ mv: 'pompe', sets: [{ reps: 10, done: false }] }] }); assert.ok(flash.mini && !countable(flash));
+    assert.ok(!miniTag({ sport: 'muscu', dur: 1, secR: 60, items: [{ mv: 'pompe', sets: [{ reps: 10, done: true }] }] }).mini, 'une série validée compte');
+    // 5. jambe en rééducation : pas de course par défaut, test sans impact, échauffement sans fentes ni pointes
+    S().pain = { jambe: { lvl: 5, since: today() } }; assert.ok(runBlock()); assert.ok(['ruffier', 'ftp20'].includes(testCardioFor()));
+    ['quadris', 'mollets'].forEach(k => assert.ok(!/fente|pointe/i.test(warmTxt(k)), warmTxt(k)));
+    S().pain = {}; assert.ok(!runBlock());
+    // 6. reprise du profil à la première étape non validée, consentement daté
+    S().obDone = { 0: today(), 2: today() }; S().consent = { cgu: PRIV_V, cguAt: today() }; S().profile.prenom = 'Nat'; S().profile.start = 'debut'; assert.equal(obFirstTodo(), 1, 'étape 1 jamais validée');
+    S().obDone = { 0: today(), 1: today(), 2: today(), 3: today() }; S().health.asked = 1; assert.equal(obFirstTodo(), 4); S().consent = {}; assert.equal(obFirstTodo(), 0, 'sans accord : on revient à l’étape 0');
+    // stats anonymes : aucune donnée de santé
+    S().pain = { genou: { lvl: 6, since: today() } }; S().prog = { id: 'reh_tibia', start: today(), done: [] }; const R = statsReport();
+    assert.ok(!('painN' in R) && !('jb' in R)); assert.equal(R.prog, null); assert.ok(!/genou|reh_|douleur/.test(JSON.stringify(R)));
+  } finally { __ctx.S = s0; DAY.alt = 0; }
 });
 console.log(`\n${ok} tests réussis`);

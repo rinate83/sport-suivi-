@@ -320,7 +320,7 @@ function kcalInfo() {
 function weekStats0(off = 0) {
   const a = monday(new Date()); a.setDate(a.getDate() + 7 * off); const b = new Date(a); b.setDate(b.getDate() + 7);
   const L = S.sessions.filter(x => { const d = parseD(x.date); return d >= a && d < b; });
-  return { L, n: L.length, min: L.reduce((s, x) => s + (+x.dur || 0), 0), km: L.reduce((s, x) => s + distKm(x), 0), kcal: L.reduce((s, x) => s + kc(x), 0), days: new Set(L.map(x => x.date)).size, a };
+  return { L, n: L.filter(countable).length, min: L.reduce((s, x) => s + (+x.dur || 0), 0), km: L.reduce((s, x) => s + distKm(x), 0), kcal: L.reduce((s, x) => s + kc(x), 0), days: new Set(L.map(x => x.date)).size, a };
 }
 function weeksOk() { const g = +S.profile.jours || 3; let n = 0; for (let w = 1; w <= 52; w++) { if (weekStats(-w).n >= g) n++; else break; } return n + (weekStats(0).n >= g ? 1 : 0); }
 function monthChallenge() {

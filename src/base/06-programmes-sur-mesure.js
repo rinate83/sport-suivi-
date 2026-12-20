@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '19.9', APP_DATE = '2026-12-20';
+const APP_VERSION = '20.0', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['20.0', '20/12/2026', 'Corrections après audit (vague 1) : séance du jour débutant de 20 min avec versions faciles ; filtre matériel partout (soins et rééducation compris, « matériel optionnel » + alternative) ; durées réelles à la seconde, séances éclair hors badges et séries ; en-tête et barre du bas opaques, notifications qui ne cachent plus le chrono ; jambe en rééducation : marche ou vélo par défaut, test sans impact, échauffement sans fentes ni pointes ; création du profil reprise à la première étape non validée et accord daté visible ; statistiques anonymes sans aucune donnée de santé.'],
   ['19.9', '20/12/2026', 'Accueil : rappels de suivi discrets en pastilles ambre sous tes indicateurs (pesée chaque semaine, mensurations, photo et pouls du mois, retest toutes les 6 semaines, sauvegarde). « ⋯ » pour repousser de 3 jours ou masquer un rappel.'],
   ['19.8', '20/12/2026', 'Signaler un problème sans compte : le signalement (texte, capture facultative, erreurs techniques) part directement à l’équipe Bogatyr. Bouton en bas de chaque page et proposition automatique après un souci technique. Tableau de bord admin : liste des signalements, capture, « Traité », « Copier pour Claude » (serveur 3.9).'],
   ['19.7', '20/12/2026', 'Nouveau : Détente & respiration (S’entraîner › Séances guidées) — retour au calme après séance, cohérence cardiaque, soupir de récupération, respiration carrée, 4-7-8, scan corporel et pleine conscience, de 2 à 15 min, guidés à la voix avec un cercle qui respire. Bouton « Enregistrer + 3 min de retour au calme » en fin de séance. La musique continue pendant la séance.'],

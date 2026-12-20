@@ -135,7 +135,7 @@ function testSkip(t) {
   if (!S.health || !S.health.done) return null; const Z = healthZones(), C = S.health.conds || {}, st = z => (Z[z] || 0) >= 3, pr = z => (Z[z] || 0) >= 2;
   const r = { pompes: st('epaule') || st('coude') || st('poignet') ? 'épaule, coude ou poignet à protéger' : null, squats: st('genou') || st('hanche') || st('cheville') ? 'genou, hanche ou cheville à protéger' : null,
     gainage: st('dos') || st('epaule') || st('ventre') ? 'dos, épaule ou ventre à protéger' : null, tractions: pr('epaule') || pr('coude') ? 'épaule ou coude à ménager' : null, souplesse: st('dos') ? 'dos à protéger' : null,
-    cardio: C.cardiaque || C.vertiges ? 'test d’effort maximal déconseillé sans avis médical' : st('genou') || st('cheville') || st('hanche') ? 'course et flexions répétées déconseillées pour l’instant (le test Ruffier impose 30 flexions)' : null }[t.id];
+    cardio: C.cardiaque || C.vertiges ? 'test d’effort maximal déconseillé sans avis médical' : st('genou') || st('cheville') || st('hanche') || st('jambe') ? 'course et flexions répétées déconseillées pour l’instant (le test Ruffier impose 30 flexions)' : null }[t.id];
   return r;
 }
 function testNote(t) {
@@ -336,6 +336,7 @@ function tmodDueCard() {
 /* ---------------------- TEST INITIAL : cardio adapté au sport pratiqué ---------------------- */
 /* cycliste → 20 min en watts, nageur → 400 m, rameur → 2 000 m, coureur → Cooper ; les autres gardent Cooper ou Ruffier (maison) */
 function testCardioFor() {
+  if (typeof runBlock === 'function' && runBlock()) return (S.profile.sports || []).includes('velo') ? 'ftp20' : 'ruffier'; // v20.0 : jambe à ménager → jamais la course en test recommandé
   const e = S.profile.endu; if (e) return { course: 'cooper', velo: 'ftp20', natation: 'nage400', ergo: 'row2k', tri: 'cooper' }[e] || 'cooper';
   const pr = (S.profile.pratique || []).concat(S.profile.sports || []), has = k => pr.includes(k);
   if (has('ergo') || has('aviron')) return 'row2k'; if (has('velo') && !has('course')) return 'ftp20'; if (has('natation') && !has('course') && !has('velo')) return 'nage400';

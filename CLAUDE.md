@@ -22,6 +22,8 @@ Appli web installable (PWA) de suivi sportif, en JavaScript sans framework. Prop
 - **Montre** : Garmin Fenix 6 → passe par Strava pour l’instant ; branchement Garmin direct envisagé (demande au programme développeur).
 - **Détente** (v19.7, `fonctions/detente.js`, demandée par l’utilisateur) : respiration et méditation guidées ; minutes gardées dans `S.zen`, hors charge d’entraînement et hors séances.
 - **Statistiques anonymes** (v18.9, `fonctions/stats-anonymes.js`, route `/stats`) : sur accord, désactivées par défaut, totaux 30 j sans données perso ; tableau de bord admin protégé par le secret Cloudflare `ADMIN_KEY` (6 appuis rapides sur « Vérifier la mise à jour », ou 5 sur le numéro de version dans Profil ; clé retenue sur le téléphone).
+- **Plan de correction v19.9 (audit expert)** en 3 vagues, dans l’ordre, rapport court + vérifs iPhone après chaque vague. Vague 1 faite en v20.0. Vague 2 : chiffres marketing, accords et textes, recommandations par blessure, page Premium (8,99 € mois 1–3, 6,99 € mois 4–12, 4,99 € dès le 13e, 49,99 €/an, essai 14 j, pause, résiliation en un appui), textes légaux datés et versionnés, **simulation de course** (marquée « simulation », hors records et badges). Vague 3 : images, nouveautés, objectif du mois, installation iPhone, thèmes et accessibilité. Thème : garder sombre et vert.
+- **Sécurité jamais payante** (alertes, signaux d’alerte, orientation médecin/kiné, suppression des données) ; pas de donnée de santé (douleurs, blessures, rééducation) dans les statistiques anonymes.
 - Priorité actuelle : **stabiliser et corriger à partir de vrais retours**, plutôt qu’ajouter des fonctions.
 
 ## Architecture
@@ -32,6 +34,10 @@ Appli web installable (PWA) de suivi sportif, en JavaScript sans framework. Prop
 - Version de l’appli : `APP_VERSION` + historique des versions dans `src/base/06-programmes-sur-mesure.js` → **ajouter une entrée à chaque mise à jour**.
 
 ## Pièges connus
+- **Matériel** : tout passe par `matOk` ; `matPass(s, keep)` / `matSwap` / `MAT_ALT` remplacent ou notent « Matériel optionnel » (`matNote`) — soins et rééducation compris. Nouvel exercice avec matériel → ajouter son alternative dans `MAT_ALT`.
+- **Course** : `runBlock()` (douleur ≥ 4 genou/cheville/jambe, blessure sans course, zone en rééducation) → GPS en marche par défaut, test cardio sans impact, échauffement adapté (`warmTxt`).
+- **Durées** : enregistrer `exactDur(sec)` + `secR` ; `hmin` affiche les secondes sous 2 min ; `miniTag` marque `mini` (moins de 2 min sans rien de validé) → exclu de la série, des badges et des compteurs (`countable`).
+- **Création du profil** : `S.obDone[étape]` à chaque « Continuer » ; reprise par `obFirstTodo()` ; accord `S.consent` daté (+ `log`).
 - **Blessures** : toute séance démarre via `startLive`, qui passe par `guardSession` (sante.js) : douleur du jour, antécédents, niveau, matériel. Ne jamais lancer une séance générée sans ce passage. Les séances types de l’utilisateur ne sont pas modifiées, seulement signalées. Rééducation (`reh_*`) : le programme est le soin, ne pas le filtrer (sauf douleur ≥ 7/10).
 - Zones : `ZONES` / `ZRE` / `PRUD_RE` / `ZSOIN` incluent `jambe` (tibia, mollet, Achille) ; une nouvelle zone doit être ajoutée dans les quatre.
 - Libellés de niveau : passer par `fem()` (ou `NIV`, `WLV`, `LV`, `PLV`) pour l’accord au féminin.

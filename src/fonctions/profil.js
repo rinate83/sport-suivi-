@@ -15,7 +15,9 @@ function matOk(m) {
   const M = S.profile.mat || ['aucun'], t = (m.mat || '').toLowerCase();
   if (M.includes('salle')) return true;
   if (/\bbanc\b/i.test(m.n || '')) return false; // « talons sur banc », « sur banc » : pas de banc à la maison
-  const free = (/^(aucun|tapis|mur|chaise|sol|marche|poids léger|mains)\b/.test(t) || /chaise|facultatif/.test(t)) && !/barre(?! fixe)|machine|poulie|rack/.test(t);
+  // v20.0 : chaque alternative « A ou B » compte ; objets de la maison (bouteille, table, serviette, manche à balai, marche d’escalier) = sans matériel
+  const HOUSE = /^(aucun|tapis|mur|chaise|sol|marche|escalier|poids léger|mains|bouteille|table|serviette|manche à balai|bâton|balle)/;
+  const free = t.split(/\s+ou\s+|,\s*|\s*\/\s*/).some(x => HOUSE.test(x.trim()) && !/barre(?! fixe)|machine|poulie|rack|lesté|chargé/.test(x)) || (/chaise|facultatif/.test(t) && !/barre(?! fixe)|machine|poulie|rack/.test(t));
   if (free) return true;
   if (M.includes('halteres') && /haltère|bouteille/.test(t) && !/poulie|machine|barre \+|rack/.test(t)) return true;
   if (M.includes('kb') && /kettlebell/.test(t) && !/poulie|machine|barre \+|rack/.test(t)) return true;
@@ -31,7 +33,9 @@ function hLevel(h) {
   if (h.status === 'gene') return m < strictUntil ? 3 : 2;
   return m < strictUntil ? 3 : m < prudUntil ? 2 : m < vigUntil || h.type === 'arthrose' ? 1 : 0;
 }
-function onboardStart(edit) { const back = !edit && S.obStep > 0 && S.profile.prenom; OB = { step: edit === 'sante' ? 3 : back ? Math.min(S.obStep, (S.health || {}).asked ? 4 : 3) : 0, edit: !!edit }; if (back) setTimeout(() => toast('↩️ On reprend là où tu t’étais arrêté'), 400); S.health = S.health || { items: [], conds: {} }; onboardRender(); }
+// v20.0 : reprise à la PREMIÈRE étape non validée (pas à la dernière vue)
+function obFirstTodo() { const D = S.obDone || {}, P = S.profile || {}; const ok = [D[0] && P.prenom && (S.consent || {}).cgu, D[1] && P.start, D[2], D[3] && (S.health || {}).asked]; const k = ok.findIndex(x => !x); return k < 0 ? 4 : k; }
+function onboardStart(edit) { const back = !edit && (S.obStep > 0 || Object.keys(S.obDone || {}).length) && S.profile.prenom; OB = { step: edit === 'sante' ? 3 : back ? obFirstTodo() : 0, edit: !!edit }; if (back) setTimeout(() => toast('↩️ On reprend là où tu t’étais arrêté'), 400); S.health = S.health || { items: [], conds: {} }; onboardRender(); }
 function obShell(title, body, foot) {
   const N = 5; let el = $('#onb'); if (!el) { el = document.createElement('div'); el.id = 'onb'; el.className = 'live'; document.body.appendChild(el); }
   el.innerHTML = `<div class="lh"><div style="flex:1"><div class="test-step">Création de ton profil · ${OB.step + 1}/${N}</div><b>${title}</b></div>${OB.edit || S.health.done ? `<button class="btn sm ghost" onclick="onboardClose()">${ic('x')}</button>` : ''}</div>
@@ -41,10 +45,10 @@ function obShell(title, body, foot) {
 function onboardClose() { const el = $('#onb'); if (el) el.remove(); OB = null; render(); }
 function onboardRender() { if (OB && !OB.edit && OB.step > 0) { S.obStep = OB.step; save(); } const r = onboardRender0(); try { obHDRestore(); } catch (e) {} return r; } // v19.2 : étape retenue → reprise au bon endroit si l’appli est fermée
 function onboardRender0() {
-  const P = S.profile, H = S.health, st = OB.step, back = st ? `<button class="btn" onclick="obSave();OB.step--;onboardRender()">Retour</button>` : '<span></span>', next = l => `<button class="btn pri" onclick="if(obSave()!==false){OB.step++;onboardRender()}">${l || 'Continuer'}</button>`;
+  const P = S.profile, H = S.health, st = OB.step, back = st ? `<button class="btn" onclick="obSave(1);OB.step--;onboardRender()">Retour</button>` : '<span></span>', next = l => `<button class="btn pri" onclick="if(obSave()!==false){OB.step++;onboardRender()}">${l || 'Continuer'}</button>`;
   if (st === 0) return obShell('Bienvenue sur Bogatyr 👋', `${OB.edit ? '' : installHintOnb()}<p class="mu">Quelques questions (2 minutes) pour un programme adapté à ton niveau, ton matériel et tes antécédents. Tout reste sur ton téléphone : rien n’est envoyé sans ton accord.</p>
     <div class="grid2"><label class="f">Prénom<input class="in" id="oP" value="${esc(P.prenom || '')}"></label>${birthInput('oA')}</div>
-    <div class="grid3"><label class="f">Sexe<select class="in" id="oS"><option value="" ${!P.sexe ? 'selected' : ''} disabled>Choisir…</option><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option><option value="n" ${P.sexe === 'n' ? 'selected' : ''}>Ne pas préciser</option></select></label><label class="f">Taille (cm)<input class="in" type="text" inputmode="numeric" id="oT" placeholder="ex. 175" value="${P.taille || ''}"></label><label class="f">Poids (kg)<input class="in" type="text" inputmode="decimal" id="oW" placeholder="ex. 72,5" value="${P.poids ? String(P.poids).replace('.', ',') : ''}"></label></div>${OB.edit ? '' : privCheckHtml()}`, `${back}${next()}`);
+    <div class="grid3"><label class="f">Sexe<select class="in" id="oS"><option value="" ${!P.sexe ? 'selected' : ''} disabled>Choisir…</option><option value="h" ${P.sexe === 'h' ? 'selected' : ''}>Homme</option><option value="f" ${P.sexe === 'f' ? 'selected' : ''}>Femme</option><option value="n" ${P.sexe === 'n' ? 'selected' : ''}>Ne pas préciser</option></select></label><label class="f">Taille (cm)<input class="in" type="text" inputmode="numeric" id="oT" placeholder="ex. 175" value="${P.taille || ''}"></label><label class="f">Poids (kg)<input class="in" type="text" inputmode="decimal" id="oW" placeholder="ex. 72,5" value="${P.poids ? String(P.poids).replace('.', ',') : ''}"></label></div>${OB.edit && (S.consent || {}).cgu ? '' : privCheckHtml()}`, `${back}${next()}`);
   if (st === 1) return obShell('Ton point de départ', `<label class="f">Aujourd’hui, tu es…</label>${Object.entries(STARTS).map(([k, [e, l]]) => `<button class="li ${P.start === k ? 'sel' : ''}" onclick="S.profile.start='${k}';onboardRender()"><span class="em">${e}</span><span class="t"><b>${l}</b></span>${P.start === k ? ic('check') : ''}</button>`).join('')}
     <label class="f" style="margin-top:12px">Objectif principal<select class="in" id="oO">${P.obj ? '' : '<option value="" selected disabled>Choisir…</option>'}${Object.entries(OBJ).filter(([k]) => k !== 'sport').map(([k, v]) => `<option value="${k}" ${P.obj === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label class="f">Séances possibles par semaine<select class="in" id="oJ">${+P.jours ? '' : '<option value="" selected disabled>Choisir…</option>'}${[1, 2, 3, 4, 5, 6, 7].map(n => `<option ${+P.jours === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`, `${back}${next()}`);
@@ -73,16 +77,17 @@ function onboardRender0() {
     ${r0 ? `<div class="card" style="margin-top:10px;border-color:rgba(56,189,248,.45)"><b>🩹 Conseillé d’abord : ${esc(r0.nom)}</b><div class="mu small">Pour reconstruire la zone avant un programme classique.</div><button class="btn w" style="margin-top:8px" onclick="obFinish();openProg('${r0.id}')">Voir ce programme</button></div>` : ''}
     <div class="grid2" style="margin-top:14px"><button class="btn pri" onclick="obFinish();startTest()">🧪 Faire le test adapté</button><button class="btn" onclick="obFinish();go('programmes')">📋 Programmes conseillés</button></div>`, `${back}<button class="btn" onclick="obFinish()">Terminer</button>`);
 }
-function obSave() {
+function obSave(isBack) {
   const P = S.profile, st = OB.step;
-  if (st === 0) { if (!$('#oP').value.trim()) { toast('Indique ton prénom'); return false; } if (!birthRead('oA')) return false; if (!OB.edit && !privCheckOk()) return false;
+  if (st === 0) { if (!$('#oP').value.trim()) { toast('Indique ton prénom'); return false; } if (!birthRead('oA')) return false; if ((!OB.edit || !(S.consent || {}).cgu) && !privCheckOk()) return false;
     const T = bodyNum('taille', $('#oT').value), W = bodyNum('poids', $('#oW').value); if (T.err || W.err) { toast(T.err || W.err, 3500); return false; }
     const bad = bodyCheck(T.v, W.v); if (bad) { toast(bad, 4000); return false; }
     if (!$('#oS').value) { toast('Indique ton sexe, ou « Ne pas préciser »'); return false; }
     Object.assign(P, { prenom: $('#oP').value.trim().slice(0, 30), sexe: $('#oS').value, taille: T.v, poids: W.v }); }
   if (st === 1) { if (!P.start) { toast('Choisis ton point de départ'); return false; } if (!$('#oO').value) { toast('Choisis ton objectif'); return false; } if (!+$('#oJ').value) { toast('Indique combien de séances par semaine'); return false; } P.obj = $('#oO').value; P.jours = +$('#oJ').value; S.easy = P.start === 'debut' || P.start === 'peu'; }
   if (st === 3 && OB.hd) { if (!obAddH(true)) return false; }
-  if (st === 3) S.health.asked = 1;
+  if (st === 3 && !isBack) S.health.asked = 1;
+  if (!isBack) S.obDone = Object.assign(S.obDone || {}, { [st]: today() }); // v20.0 : étape validée et enregistrée (« Retour » ne valide rien)
   if (st === 2) { P.mat = $$('#onb .chip.on[data-m]').map(b => b.dataset.m); if (!P.mat.length) P.mat = ['aucun']; P.pratique = $$(`[id^="oSp_"] .chip.on`).map(b => b.dataset.sp); if ($('#oEn')) { P.endu = $('#oEn').value; enduAddSport(); } }
   save();
 }

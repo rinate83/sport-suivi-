@@ -165,7 +165,7 @@ function hcSports(y, m) {
 function hcWeeks(y, m) {
   const goal = +S.profile.jours || 3, d0 = monday(new Date(y, m, 1)), out = [];
   for (let w = 0; w < 6; w++) { const a = new Date(d0); a.setDate(a.getDate() + 7 * w); if (a.getMonth() !== m && a > new Date(y, m, 1)) break; const days = [...Array(7)].map((_, i) => { const d = new Date(a); d.setDate(d.getDate() + i); return ymd(d); });
-    const L = S.sessions.filter(s => days.includes(s.date)), act = L.length, min = L.reduce((x, s) => x + (+s.dur || 0), 0), fut = days[0] > today();
+    const L = S.sessions.filter(s => days.includes(s.date)), act = L.filter(countable).length, min = L.reduce((x, s) => x + (+s.dur || 0), 0), fut = days[0] > today();
     out.push(`<div style="margin:5px 0"><div class="row" style="justify-content:space-between"><b>Sem. du ${parseD(days[0]).getDate()} ${parseD(days[0]).toLocaleDateString('fr-FR', { month: 'short' })}</b><span class="mu small">${fut ? 'à venir' : `${act}/${goal} séance${goal > 1 ? 's' : ''} · ${hmin(min) || '0 min'}`}${!fut && act >= goal ? ' ✅' : ''}</span></div>
       <div class="row" style="gap:3px;margin-top:4px">${days.map(d => { const n = S.sessions.filter(s => s.date === d), c = n.length ? (SPORTS[n[0].sport] || SPORTS.autre).c : d === today() ? 'rgba(34,197,94,.35)' : 'rgba(127,127,127,.15)'; return `<i style="flex:1;height:10px;border-radius:3px;background:${c};opacity:${parseD(d).getMonth() === m ? 1 : .35}"></i>`; }).join('')}</div></div>`); }
   return out.join('') + `<div class="mu tiny" style="margin-top:6px">Objectif : ${goal} séance${goal > 1 ? 's' : ''} par semaine (modifiable dans le profil).</div>`;
@@ -205,7 +205,7 @@ function todayAlert(nx) {
 function greeting() { const h = new Date().getHours(); return `${h < 18 ? 'Bonjour' : 'Bonsoir'}${S.profile.prenom ? ' ' + esc(S.profile.prenom) : ''} · ${fmtDate(today(), { weekday: 'long', day: 'numeric', month: 'long' })}`; }
 // série réelle : jours consécutifs avec au moins une séance (aujourd'hui ou hier pour ne pas casser la série du jour)
 function streak() {
-  const days = new Set(S.sessions.map(x => x.date)); let d = new Date(); if (!days.has(ymd(d))) d.setDate(d.getDate() - 1);
+  const days = new Set(S.sessions.filter(countable).map(x => x.date)); let d = new Date(); if (!days.has(ymd(d))) d.setDate(d.getDate() - 1);
   let n = 0; while (days.has(ymd(d))) { n++; d.setDate(d.getDate() - 1); } return n;
 }
 function mgHide() { S.manga = false; save(); render(); toast('Bannières masquées · réactivables dans Profil › Réglages'); }

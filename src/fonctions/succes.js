@@ -65,7 +65,8 @@ function checkRank() {
   if (R.i > S.rank) { S.rank = R.i; save(); setTimeout(() => rankUp(R.i), 1400); }
 }
 function checkBadges(quiet) {
-  S.badges = S.badges || []; const got = [];
-  BADGES.forEach(([id, e, n, , f]) => { const [c, t] = f(); if (c >= t && !S.badges.includes(id)) { S.badges.push(id); got.push(e + ' ' + n); } });
+  S.badges = S.badges || []; const got = [], all = S.sessions;
+  S.sessions = all.filter(countable); // badges : les séances éclair (moins de 2 min, rien de validé) ne comptent pas
+  try { BADGES.forEach(([id, e, n, , f]) => { const [c, t] = f(); if (c >= t && !S.badges.includes(id)) { S.badges.push(id); got.push(e + ' ' + n); } }); } finally { S.sessions = all; }
   if (got.length) { save(); if (!quiet) { setTimeout(() => { toast(got.length > 1 ? `🏅 ${got.length} badges débloqués : ${got.slice(0, 2).join(', ')}${got.length > 2 ? '…' : ''}` : '🏅 Badge débloqué : ' + got[0], 3500); confetti(80); }, 900); } }
 }

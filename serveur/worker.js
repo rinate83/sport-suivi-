@@ -7,7 +7,7 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '3.9';
+const VERSION = '4.0';
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
@@ -343,7 +343,7 @@ async function stats(req, env, b) {
     Object.keys(F).forEach(k => { F[k] = Math.round(F[k] / R.length * 100); });
     const E = {}; R.forEach(r => (r.err || []).forEach(e => { const k = String(e.m).slice(0, 160); E[k] = E[k] || { m: k, c: 0, u: 0 }; E[k].c += +e.c || 1; E[k].u++; }));
     return json({ ok: true, mo, cur: { users: R.length, n: avg(r => r.n), dur: avg(r => r.dur), livePct: R.length ? Math.round(sum(r => r.live) / Math.max(1, sum(r => r.n)) * 100) : null, failPct: avg(r => r.failPct), rpe: avg(r => r.rpe),
-      feel: ft ? { f: Math.round(fe.f / ft * 100), j: Math.round(fe.j / ft * 100), d: Math.round(fe.d / ft * 100) } : null, jbPct: pct(r => r.jb && r.jb.on), jbAlert: avg(r => r.jb && r.jb.on ? (+r.jb.presque || 0) + (+r.jb.depasse || 0) : undefined),
+      feel: ft ? { f: Math.round(fe.f / ft * 100), j: Math.round(fe.j / ft * 100), d: Math.round(fe.d / ft * 100) } : null,
       gps: sum(r => r.gps), gpsGap: sum(r => r.gpsGap), pwaPct: pct(r => r.pwa), sp, v, f: F }, err: Object.values(E).sort((a, b) => b.c - a.c).slice(0, 25) });
   }
   if (req.method === 'DELETE') { // retrait de l'accord : on efface tous les rapports de ce téléphone
@@ -357,7 +357,7 @@ async function stats(req, env, b) {
     if (!SID.test(o.id || '') || !SMO.test(o.m || '') || !o.d || typeof o.d !== 'object') return json({ ok: false, err: 'invalide' }, 400);
     const d = o.d, N = x => (typeof x === 'number' && isFinite(x) ? Math.max(-1e6, Math.min(1e6, x)) : null), S2 = x => String(x == null ? '' : x).replace(/[<>]/g, '').slice(0, 40), O = (x, f) => Object.fromEntries(Object.entries(x && typeof x === 'object' ? x : {}).slice(0, 30).map(([k, v]) => [S2(k), f(v)]));
     const clean = { v: S2(d.v), os: S2(d.os), pwa: !!d.pwa, n: N(d.n), sp: O(d.sp, N), dur: N(d.dur), live: N(d.live), sets: N(d.sets), failPct: N(d.failPct), feel: O(d.feel, N), rpe: N(d.rpe), rpeN: N(d.rpeN),
-      jb: O(d.jb, N), painN: N(d.painN), gps: N(d.gps), gpsGap: N(d.gpsGap), distFix: N(d.distFix), va: N(d.va), prog: d.prog == null ? null : S2(d.prog), adj: (Array.isArray(d.adj) ? d.adj : []).slice(0, 6).map(S2),
+      gps: N(d.gps), gpsGap: N(d.gpsGap), distFix: N(d.distFix), va: N(d.va), prog: d.prog == null || /^(reh_|inj|bless)/.test(String(d.prog)) ? null : S2(d.prog), adj: (Array.isArray(d.adj) ? d.adj : []).slice(0, 6).map(S2),
       f: O(d.f, x => (typeof x === 'number' ? N(x) : typeof x === 'boolean' ? x : S2(x))), err: (Array.isArray(d.err) ? d.err : []).slice(0, 15).map(e => ({ m: String((e && e.m) || '').replace(/[<>]/g, '').slice(0, 160), c: N(e && e.c) || 1 })) };
     await env.DB.put(`sx:${o.m}:${o.id}`, JSON.stringify(clean), { expirationTtl: 400 * 864e5 / 1000 }); return json({ ok: true });
   }

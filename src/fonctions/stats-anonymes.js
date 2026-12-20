@@ -14,17 +14,17 @@ function statsReport() {
   const W = L.flatMap(s => (s.items || []).filter(it => !(typeof isWarm === 'function' && isWarm(it))).flatMap(it => (it.sets || []).filter(z => z.w !== 'E').map(z => ({ z, t: +it.target || 0 }))));
   const done = W.filter(x => x.z.done), fail = W.filter(({ z, t }) => !z.done || z.w === 'F' || (t && +z.reps && +z.reps < t - 1)).length, feel = { f: 0, j: 0, d: 0 };
   done.forEach(({ z }) => { if (feel[z.feel] != null) feel[z.feel]++; });
-  const rp = L.map(s => +s.rpe).filter(Boolean), jbz = typeof jbOn === 'function' && jbOn() ? JB_Z.map(z => jbState(z)) : [];
+  const rp = L.map(s => +s.rpe).filter(Boolean);
   let errs = []; try { errs = JSON.parse(localStorage.getItem(ERRK) || '[]').filter(e => daysSince(e.t) < 30); } catch (e) {}
   const E = {}; errs.forEach(e => { const k = (e.m + ' @ ' + e.s).slice(0, 160); E[k] = (E[k] || 0) + 1; });
   return {
     v: APP_VERSION, os: IOS ? 'ios' : /android/i.test(navigator.userAgent) ? 'android' : 'autre', pwa: !!(typeof STANDALONE === 'function' && STANDALONE()),
     n: L.length, sp, dur: L.length ? Math.round(L.reduce((a, s) => a + (+s.dur || 0), 0) / L.length) : 0, live: L.filter(s => s.items && s.items.length).length,
     sets: done.length, failPct: W.length ? Math.round(fail / W.length * 100) : null, feel, rpe: rp.length ? Math.round(rp.reduce((a, b) => a + b, 0) / rp.length * 10) / 10 : null, rpeN: rp.length,
-    jb: jbz.length ? { on: 1, presque: jbz.filter(x => x.k === 'presque').length, depasse: jbz.filter(x => x.k === 'depasse').length } : { on: 0 }, painN: Object.keys(S.pain || {}).length,
     gps: L.filter(s => s.ext && s.ext.src === 'gps').length, gpsGap: L.filter(s => s.gpsGap).length, distFix: L.filter(s => s.distGps).length,
     va: L.filter(s => (s.items || []).some(it => (it.sets || []).some(z => z.va))).length,
-    prog: S.prog ? (/^(custom|pb_|bike|tri)/.test(S.prog.id) ? 'perso' : String(S.prog.id).slice(0, 20)) : null, adj: (S.prog && S.prog.adjLog || []).slice(-4).map(x => x.mode),
+    // v20.0 : aucune donnée de santé dans la mesure d'audience (ni douleurs, ni budget articulaire, ni programme de rééducation)
+    prog: S.prog ? (/^(reh_|inj|bless)/.test(S.prog.id) ? null : /^(custom|pb_|bike|tri)/.test(S.prog.id) ? 'perso' : String(S.prog.id).slice(0, 20)) : null, adj: (S.prog && S.prog.adjLog || []).slice(-4).map(x => x.mode),
     f: { amis: !!(S.social && S.social.uid), defis: (SO().chCache || []).filter(c => c.joined).length, obj: S.event ? S.event.type || 'compet' : null, saison: typeof seasonOn === 'function' && seasonOn() ? 1 : 0, strava: !!(S.strava && S.strava.on), rappels: !!S.pushOn, theme: S.theme || 'sombre' },
     err: Object.entries(E).slice(0, 15).map(([m, c]) => ({ m, c }))
   };
@@ -36,7 +36,7 @@ async function statsSend(force) {
 // une seule question, une seule fois, sur l'accueil
 function statsAskCard() {
   if (statsOn() || S.statsAsked || !S.sessions || S.sessions.length < 3) return '';
-  return `<div class="card notice"><div class="row" style="gap:10px"><span class="em">📊</span><div style="flex:1"><b>Aider à améliorer Bogatyr ?</b><div class="mu small">Envoie chaque jour des totaux anonymes (nombre de séances, séries ratées, alertes, bugs) pour régler l’appli. Jamais tes dates, parcours, notes, poids ni douleurs.</div></div></div>
+  return `<div class="card notice"><div class="row" style="gap:10px"><span class="em">📊</span><div style="flex:1"><b>Aider à améliorer Bogatyr ?</b><div class="mu small">Envoie chaque jour des totaux anonymes (nombre de séances, séries ratées, bugs) pour régler l’appli. Jamais tes dates, parcours, notes, poids, douleurs ni blessures.</div></div></div>
     <div class="grid2" style="margin-top:8px"><button class="btn sm" onclick="S.statsAsked=today();save();render()">Non merci</button><button class="btn pri sm" onclick="statsEnable()">Oui, j’aide</button></div></div>`;
 }
 async function statsEnable() { S.statsAsked = today(); if (!(await consentOk('stats'))) { save(); return render(); } save(); render(); toast('📊 Merci ! Tu peux arrêter à tout moment dans Profil › Confidentialité', 4000); statsSend(true); }
@@ -71,7 +71,7 @@ async function statsAdmin() {
   const row = (l, v) => `<div class="row" style="justify-content:space-between;margin:5px 0"><span class="small">${l}</span><b class="small">${v}</b></div>`, M = A.cur || {};
   sheet(`<h2>📊 Tableau de bord</h2><p class="mu small">${esc(A.mo)} · ${M.users || 0} personne${(M.users || 0) > 1 ? 's partagent leurs' : ' partage ses'} stats</p>
     <div class="card">${row('Séances (30 j, moy./pers.)', M.n ?? '—')}${row('Durée moyenne', (M.dur ?? '—') + ' min')}${row('Séances détaillées (séries)', (M.livePct ?? '—') + ' %')}${row('Séries ratées', (M.failPct ?? '—') + ' %')}${row('Ressenti des séries', M.feel ? `😌 ${M.feel.f} % · 💪 ${M.feel.j} % · 🥵 ${M.feel.d} %` : '—')}${row('Effort moyen noté', M.rpe ?? '—')}</div>
-    <h3 class="sec">Santé de l’appli</h3><div class="card">${row('Budget articulaire activé', (M.jbPct ?? '—') + ' %')}${row('Zones presque au budget (moy.)', M.jbAlert ?? '—')}${row('Sorties GPS coupées', `${M.gpsGap ?? 0} / ${M.gps ?? 0}`)}${row('Installée sur l’écran d’accueil', (M.pwaPct ?? '—') + ' %')}${row('Versions', esc(Object.entries(M.v || {}).map(([k, v]) => k + ' (' + v + ')').join(', ') || '—'))}</div>
+    <h3 class="sec">Santé de l’appli</h3><div class="card">${row('Sorties GPS coupées', `${M.gpsGap ?? 0} / ${M.gps ?? 0}`)}${row('Installée sur l’écran d’accueil', (M.pwaPct ?? '—') + ' %')}${row('Versions', esc(Object.entries(M.v || {}).map(([k, v]) => k + ' (' + v + ')').join(', ') || '—'))}</div>
     <h3 class="sec">Fonctions utilisées</h3><div class="card">${Object.entries(M.f || {}).map(([k, v]) => row(esc({ amis: '👥 Profil d’amis', defis: '🏁 Défis rejoints', obj: '🎯 Objectif daté', saison: '⚽ Saison sportive', strava: '🟧 Strava connecté', rappels: '🔔 Rappels' }[k] || k), v + ' %')).join('') || '—'}${row('Sports', esc(Object.entries(M.sp || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => (SPORTS[k] ? SPORTS[k].ic : '') + ' ' + v).join(' · ') || '—'))}</div>
     <h3 class="sec">🐞 Erreurs (30 j)</h3><div class="card small">${(A.err || []).length ? A.err.map(e => `<div style="margin:6px 0"><b>${e.c}×</b> <span class="mu">(${e.u} pers.)</span> ${esc(e.m)}</div>`).join('') : 'Aucune erreur remontée 🎉'}</div>
     <h3 class="sec">🐞 Signalements</h3><div id="admBugs" class="mu small">Chargement…</div>

@@ -5,13 +5,16 @@
 function dayPlan(min) {
   const o = dayPlan0(min); if (!o.s) return o; o.s.gen = 1;
   o.s = guardSession(o.s, o.prog && S.prog ? { src: { type: 'prog' } } : {});
+  // séance courte : les soins tiennent dans le temps choisi (1 soin de 2 séries, le reste de la séance réduit d’autant)
+  const T = min || (DAY.set ? DAY.min : dayMinDefault());
+  if (T <= 20 && Array.isArray(o.s.items) && !o.prog) { const so = o.s.items.filter(it => it.soin).slice(0, 1).map(it => ({ ...it, sets: Array.isArray(it.sets) ? it.sets.slice(0, 2) : Math.min(+it.sets || 2, 2) })), mx = T <= 15 ? 3 : 4, main = o.s.items.filter(it => !it.soin).slice(0, mx - so.length); o.s.items = o.s.items.filter(it => so.some(x => x.mv === it.mv) || main.includes(it)).map(it => so.find(x => x.mv === it.mv) || it); }
   if (o.s.painRemoved && o.s.painRemoved.length) o.why.push(o.s.painRemoved.slice(0, 3).map(x => /^\p{Extended_Pictographic}/u.test(x) ? x : '🩹 ' + x).join(' · '));
   if (o.s.healthSwap && o.s.healthSwap.length) o.why.push('🛡️ ' + o.s.healthSwap.slice(0, 3).join(' · '));
   return o;
 }
 function dayPlan0(min) {
   const P = S.profile, R = readiness(), nx = nextProgSession(), Z = weekZones(), O = RX_OBJ[P.obj] || RX_OBJ.forme;
-  const T = min || DAY.min, out = { why: [] }, mc = typeof matchCtx === 'function' ? matchCtx() : null;
+  const T = min || (DAY.set ? DAY.min : dayMinDefault()), out = { why: [] }, mc = typeof matchCtx === 'function' ? matchCtx() : null;
   if (mc === 'match' || mc === 'veille') { const m = PROGRAMS.find(p => p.id === 'mobfull'); if (m) { out.s = JSON.parse(JSON.stringify(m.seances[0])); out.why.push(`${MC_TXT[mc][0]} ${MC_TXT[mc][1]} : ${MC_TXT[mc][2]}`); return out; } }
   const A = DAY.alt || 0, hot = dayHot(), hotTxt = hot.map(x => `${JB_NOM[x.z]} ${x.k === 'douleur' ? '(douleur signalée)' : x.k === 'depasse' ? '(budget dépassé)' : '(presque au budget)'}`).join(', ');
   if (R.score < 45 && !A) {
@@ -30,8 +33,8 @@ function dayPlan0(min) {
   // séance générée : muscles les moins travaillés cette semaine, avec ton matériel
   const groups = [['quadris', 'fessiers'], ['pecs', 'triceps'], ['dorsaux', 'milieudos', 'biceps'], ['ischios', 'fessiers'], ['epaules'], ['abdos']];
   const need0 = groups.map(g => [g, g.reduce((a, k) => a + (Z[k] || 0), 0) / g.length]).sort((a, b) => a[1] - b[1]), need = need0.slice(A % need0.length).concat(need0.slice(0, A % need0.length));
-  const nEx = T <= 20 ? 3 : T <= 40 ? 5 : 7, used = new Set(), items = [], cool = id => !hot.some(x => ((jbFiche(id) || { z: {} }).z[x.z] || 0) >= 2) && !((mc === 'j2' || mc === 'lendemain') && ['quadris', 'fessiers', 'ischios'].includes(((mvById(id) || {}).pk || [])[0]));
-  const cand = k => ESSENTIELS.concat(LIB.filter(m => !m.ext).map(m => m.id)).map(mvById).filter(m => m && m.cat === 'force' && !m.reh && m.s !== 'mobilite' && (m.pk || []).includes(k) && matOk(m) && !used.has(m.id) && !(typeof mvZones === 'function' && mvZones(m.id).some(z => activePain().includes(z))) && !(S.health && S.health.done && mvRisk(m.id)));
+  const LVL0 = userLvl(), nEx = T <= 15 ? 3 : T <= 20 ? (LVL0 <= 1 ? 4 : 3) : T <= 40 ? 5 : 7, used = new Set(), items = [], cool = id => !hot.some(x => ((jbFiche(id) || { z: {} }).z[x.z] || 0) >= 2) && !((mc === 'j2' || mc === 'lendemain') && ['quadris', 'fessiers', 'ischios'].includes(((mvById(id) || {}).pk || [])[0]));
+  const cand = k => ESSENTIELS.concat(LIB.filter(m => !m.ext).map(m => m.id)).map(mvById).filter(m => m && m.cat === 'force' && (LVL0 > 1 || (m.niv || 1) <= 1) && !m.reh && m.s !== 'mobilite' && (m.pk || []).includes(k) && matOk(m) && !used.has(m.id) && !(typeof mvZones === 'function' && mvZones(m.id).some(z => activePain().includes(z))) && !(S.health && S.health.done && mvRisk(m.id)));
   for (const [g] of need.concat(need)) { if (items.length >= nEx) break; const pk = L0 => { const L = L0.filter(m => cool(m.id)); return L.length ? L[(A * 2 + (A ? items.length : 0)) % Math.min(L.length, 6)] : null; }, m = pk(cand(g[0])) || pk(cand(g[1] || g[0])); if (!m) continue; used.add(m.id); items.push(m.id); }
   // gros exercices d’abord
   items.sort((a, b) => isPoly(mvById(b)) - isPoly(mvById(a)));
@@ -46,10 +49,13 @@ function dayPlan0(min) {
 }
 // zones articulaires à ménager aujourd'hui (budget presque plein, dépassé, ou douleur signalée)
 function dayHot() { return typeof jbOn === 'function' && jbOn() ? JB_Z.map(z => jbState(z)).filter(x => ['presque', 'depasse', 'douleur'].includes(x.k)) : []; }
+// v20.0 : durée par défaut toujours visible parmi les boutons ; 20 min pour débuter ou reprendre, sinon ta durée habituelle
+const DAY_MINS = [15, 20, 30, 45, 60];
+function dayMinDefault() { const P = S.profile || {}; if (userLvl() <= 1 || ['debut', 'peu'].includes(P.start)) return 20; const m = +P.min || 30; return DAY_MINS.reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a); }
 function dayPlanSheet(min, alt) {
-  if (alt === undefined && !min) DAY.alt = 0; if (alt) DAY.alt = (DAY.alt || 0) + 1; if (min) DAY.min = min; else if (!DAY.set && +(S.profile || {}).min) DAY.min = [15, 30, 45, 60].reduce((a, b) => Math.abs(b - S.profile.min) < Math.abs(a - S.profile.min) ? b : a); if (min) DAY.set = 1; const D = dayPlan(), s = D.s;
+  if (alt === undefined && !min) DAY.alt = 0; if (alt) DAY.alt = (DAY.alt || 0) + 1; if (min) DAY.min = min; else if (!DAY.set) DAY.min = dayMinDefault(); if (min) DAY.set = 1; const D = dayPlan(), s = D.s;
   window.__day = D;
-  sheet(`<h2>⚡ Séance du jour</h2><p class="mu small">Combien de temps as-tu ?</p><div class="seg" style="margin:8px 0 12px">${[15, 30, 45, 60].map(m => `<button class="${DAY.min === m ? 'on' : ''}" onclick="dayPlanSheet(${m})">${m} min</button>`).join('')}</div>
+  sheet(`<h2>⚡ Séance du jour</h2><p class="mu small">Combien de temps as-tu ?</p><div class="seg" style="margin:8px 0 12px">${DAY_MINS.map(m => `<button class="${DAY.min === m ? 'on' : ''}" aria-pressed="${DAY.min === m}" onclick="dayPlanSheet(${m})">${m} min</button>`).join('')}</div>
     <div class="card"><b>${SPORTS[s.sport].ic} ${esc(s.nom)}</b><div class="mu small" style="margin-top:6px;line-height:1.5">${D.why.map(esc).join('<br>')}</div></div>
     ${(s.items || []).map(it => { const m = mvById(it.mv); return `<div class="li" style="cursor:default">${mvImg(it.mv, 'thumb') || '<span class="em">🏋️</span>'}<span class="t"><b>${esc(m ? m.n : mvName(it))}</b><small>${esc(itPlan(it))}${it.rest ? ' · repos ' + restTxt(it.rest) : ''}</small></span></div>`; }).join('')}
     <button class="btn pri w" style="margin-top:12px" onclick="dayGo()">${ic('play')}C’est parti</button>
