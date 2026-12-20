@@ -1112,6 +1112,9 @@ body:has(#live) #toasts{top:auto;bottom:calc(env(safe-area-inset-bottom) + 96px)
 .nav button{min-width:0;white-space:nowrap;letter-spacing:-.01em;font-size:min(12px,3.1vw)}
 body:has(#live):has(#sheetBg) #toasts{top:calc(env(safe-area-inset-top) + 10px);bottom:auto} /* une fenêtre est ouverte : le message repasse en haut pour ne pas la masquer */
 
+/* v19.5 : entre deux exercices — ajouter ici + superset */
+.between{display:flex;gap:8px;align-items:stretch;justify-content:center;margin:6px 0 12px}.between .sslink{margin:0}.between .addhere{flex:0 0 auto;padding-left:14px;padding-right:14px;color:var(--ac)}
+
 </style>
 </head>
 <body>
@@ -2737,8 +2740,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '19.4', APP_DATE = '2026-12-20';
+const APP_VERSION = '19.5', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['19.5', '20/12/2026', 'Séance en cours : bouton « ＋ Ajouter ici » entre deux exercices, à côté du superset. Ajouté au milieu d’un superset, l’exercice rejoint l’enchaînement.'],
   ['19.4', '20/12/2026', 'Annonces vocales et bips joués par-dessus ta musique au lieu de la couper (iPhone). Remplacer un exercice : alternatives plus justes (même type d’exercice) et recherche dans toute la bibliothèque, ex. presse à cuisses → squat Smith machine.'],
   ['{cur}', '20/12/2026', 'Blessures prises en compte PARTOUT : un seul garde-fou pour toutes les séances (programme, séance du jour, séances prêtes, express, mobilité) — sauts, course et fentes écartés si une jambe est blessée ou douloureuse, matériel vérifié, soins ajoutés ; course → vélo avec une jambe douloureuse ; WOD du jour et échauffement tiennent compte de la douleur du jour ; tes propres séances types ne sont pas modifiées mais les exercices déconseillés sont signalés. Douleur signalée pendant la séance : ce qui reste s’adapte tout de suite (remplacé ou arrêté, soins doux), et à 7/10 l’appli propose d’arrêter. Nouvelle zone « Tibia / mollet / Achille », type « Surmenage » et programme « Périostite tibiale » (8 semaines, reprise de la course marche/course). Bouton pause pendant la séance (chrono et repos arrêtés). Séance de moins de 2 min : confirmation avant de compter dans les totaux et badges. Libellés au féminin (Débutante, Confirmée…). Barre du bas jamais coupée.'],
   ['19.2.1', '20/12/2026', 'Séance interrompue toujours proposée en haut de l’accueil (« Reprendre »), même si la fenêtre de reprise a été recouverte. Création du profil : la reprise ne saute plus jamais l’étape santé, et le récapitulatif signale une santé non renseignée.'],
@@ -6093,7 +6097,7 @@ function libRefresh() { const pk = $('#libip'); LX.ctx = pk ? 'pick' : 'view'; c
 function vLib() { $('#view').innerHTML = `<h1 class="vt">Exercices</h1><p class="mu small" style="margin:-6px 4px 10px">${LIB.length} mouvements classés par muscle et par type. Photos et consignes pour chacun.</p>${libExplorer('view')}`; }
 // choix d’un exercice pendant une séance (la fenêtre reste ouverte pour en ajouter plusieurs)
 function libPick(id) {
-  if (!L) return; L.items.push(newItem(id)); LX.added++; LX.ids.push(id); libRefresh(); renderLive(); haptic(10); toast('✅ ' + mvName({ mv: id }) + ' ajouté');
+  if (!L) return; liveInsert(newItem(id)); LX.added++; LX.ids.push(id); libRefresh(); renderLive(); haptic(10); toast('✅ ' + mvName({ mv: id }) + ' ajouté');
   const b = $('#pkDone'); if (b) b.textContent = `Terminé (${LX.added})`;
 }
 // ---------- fiche d’un exercice : muscles + courbe de progression ----------
@@ -6370,7 +6374,7 @@ function myExoSave(id, pick) {
   myExoSync(); save(); closeSheet();
   /* le nom affiché dans les séances passées suit la modification */
   if (id) S.sessions.forEach(s => (s.items || []).forEach(it => { if (it.mv === id) it.n = n; }));
-  if (pick && L && !id) { L.items.push(newItem(x.id)); renderLive(); toast('✅ ' + n + ' créé et ajouté'); }
+  if (pick && L && !id) { liveInsert(newItem(x.id)); renderLive(); toast('✅ ' + n + ' créé et ajouté'); }
   else { toast(id ? '✏️ Exercice modifié' : '✍️ Exercice créé : retrouve-le dans la bibliothèque'); if (typeof libRefresh === 'function') try { libRefresh(); } catch (e) {} if (route.v === 'lib') render(); }
 }
 async function myExoDel(id) {
@@ -12283,7 +12287,7 @@ function renderLive() {
           ${timed ? (durBig(it, z) ? `<button class="dur-b" onclick="durSet(${i},${j})" aria-label="Régler la durée">${mmss(+z.sec || 0)}</button>` : `<input type="text" inputmode="numeric" value="${z.sec ?? ''}" onchange="setIn(${i},${j},'sec',this)">`) : `<input type="text" inputmode="numeric" value="${z.reps ?? ''}" onchange="setIn(${i},${j},'reps',this)">${hasKg ? `<input type="text" inputmode="decimal" data-kg="${i},${j}" class="kgi" value="${z.kg === '' || z.kg == null ? '' : String(z.kg).replace('.', ',')}" placeholder="—" onchange="setIn(${i},${j},'kg',this)" aria-label="Charge en kg : glisse à gauche ou à droite pour régler, appui long pour la molette">` : ''}`}
           ${L.tplMode ? `<button class="ok" onclick="L.items[${i}].sets.splice(${j},1);renderLive()">${ic('x')}</button>` : `<button class="ok" onclick="toggleSet(${i},${j})" aria-label="${z.done ? 'Annuler la validation de la série' : 'Valider la série'} ${j + 1}" aria-pressed="${z.done ? 'true' : 'false'}">${timed && !z.done ? ic('play') : ic('check')}</button>`}</div>${feelRow(i, j)}${cardRow(i, j)}${L.tplMode ? '' : duoRow(i, j, timed, hasKg)}${it.rv ? `<div class="srest"><span class="mu tiny">⏱ Repos après la série ${j + 1}</span><span class="stepper sm"><button onclick="setRestAdj(${i},${j},-15)">−</button><span id="sr${i}_${j}">${restTxt(setRest(it, j))}</span><button onclick="setRestAdj(${i},${j},15)">+</button></span></div>` : ''}`).join('')}
         <div class="row" style="margin-top:10px;justify-content:space-between"><button class="btn sm" onclick="addSet(${i})">${ic('plus')}Série</button>${bw ? `<button class="btn sm ghost" onclick="L.items[${i}].lest=1;renderLive()">＋ Lest</button>` : ''}${!hasKg || !it.sets.some(z => +z.kg) ? (() => { const d = it.sets.filter(z => z.done); return d.length ? `<span class="mu tiny">Total ${itTotal(d)}${timed ? ' s' : ''}${last ? ' / ' + itTotal(last.sets) : ''}</span>` : ''; })() : ''}
-        ${S.easy ? `<button class="btn sm ghost" onclick="tooHard(${i})">😮‍💨 Trop dur ?</button>` : ''}</div>${L.tplMode || S.easy ? '' : typeQuick(i, timed, hasKg)}</div>${i < L.items.length - 1 && !S.easy ? `<button class="sslink ${it.ss ? 'on' : ''}" onclick="toggleSS(${i})">${it.ss ? '🔗 Enchaîné avec le suivant (superset) — toucher pour délier' : '🔗 Enchaîner avec le suivant (superset / circuit)'}</button>` : ''}`;
+        ${S.easy ? `<button class="btn sm ghost" onclick="tooHard(${i})">😮‍💨 Trop dur ?</button>` : ''}</div>${L.tplMode || S.easy ? '' : typeQuick(i, timed, hasKg)}</div>${i < L.items.length - 1 ? `<div class="between"><button class="sslink addhere" onclick="pickExo(${i + 1})">＋ Ajouter ici</button>${S.easy ? '' : `<button class="sslink ${it.ss ? 'on' : ''}" onclick="toggleSS(${i})">${it.ss ? '🔗 Enchaîné (superset) — délier' : '🔗 Enchaîner avec le suivant'}</button>`}</div>` : ''}`;
     }).join('');
     h += `<div style="padding:12px 16px"><button class="btn w" onclick="pickExo()">${ic('plus')}Ajouter un exercice</button>${L.items.length ? `<button class="btn w ${L.tplMode ? 'pri' : 'ghost'}" style="margin-top:8px" onclick="anaSheet('live')">🔍 Vérifier ma séance</button>` : ''}</div>`;
   } else {
@@ -12343,8 +12347,14 @@ function setDoneFx(i, j) {
   setTimeout(() => { const nx = $('#live .set:not(.done) .ok'); if (nx) nx.closest('.set').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 350);
 }
 function nextLabel(i, j) { const ns = nextSet(i, j); return ns ? `${mvName(L.items[ns[0]])} — série ${ns[1] + 1}${ssTag(ns[0]) ? ' (' + ssTag(ns[0]) + ')' : ''}` : 'Dernière série faite 💪'; }
-function pickExo() {
-  LX.added = 0; LX.ids = []; LX.q = ''; LX.mode = 'quick'; LX.path = []; LX.qz = 'all'; LX.more = false;
+// at : position où insérer (bouton « Ajouter ici » entre deux exercices) ; sinon à la fin
+// v19.5 : insère à la position choisie ; au milieu d’un superset, le nouvel exercice rejoint l’enchaînement
+function liveInsert(it) {
+  const at = LX.at; if (at == null || at >= L.items.length) { L.items.push(it); return; }
+  if (at > 0 && L.items[at - 1].ss) it.ss = true; L.items.splice(at, 0, it); LX.at = at + 1; livePersist();
+}
+function pickExo(at) {
+  LX.at = Number.isInteger(at) ? at : null; LX.added = 0; LX.ids = []; LX.q = ''; LX.mode = 'quick'; LX.path = []; LX.qz = 'all'; LX.more = false;
   sheet(`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Ajouter des exercices</h2><button class="btn sm pri" id="pkDone" onclick="closeSheet()">Terminé</button></div>
     <p class="mu tiny" style="margin:4px 2px 0">Touche autant d’exercices que tu veux : ils s’ajoutent à la séance.</p>${libExplorer('pick')}
     <button class="li" style="margin-top:10px" onclick="myExoForm(null, LX.q, 1)"><span class="em">✍️</span><span class="t"><b>Créer mon exercice</b><small>Introuvable dans la bibliothèque ? Ajoute-le, il sera gardé pour les prochaines fois</small></span>${ic('plus')}</button>`);

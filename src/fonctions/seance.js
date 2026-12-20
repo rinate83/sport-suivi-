@@ -752,7 +752,7 @@ function renderLive() {
           ${timed ? (durBig(it, z) ? `<button class="dur-b" onclick="durSet(${i},${j})" aria-label="Régler la durée">${mmss(+z.sec || 0)}</button>` : `<input type="text" inputmode="numeric" value="${z.sec ?? ''}" onchange="setIn(${i},${j},'sec',this)">`) : `<input type="text" inputmode="numeric" value="${z.reps ?? ''}" onchange="setIn(${i},${j},'reps',this)">${hasKg ? `<input type="text" inputmode="decimal" data-kg="${i},${j}" class="kgi" value="${z.kg === '' || z.kg == null ? '' : String(z.kg).replace('.', ',')}" placeholder="—" onchange="setIn(${i},${j},'kg',this)" aria-label="Charge en kg : glisse à gauche ou à droite pour régler, appui long pour la molette">` : ''}`}
           ${L.tplMode ? `<button class="ok" onclick="L.items[${i}].sets.splice(${j},1);renderLive()">${ic('x')}</button>` : `<button class="ok" onclick="toggleSet(${i},${j})" aria-label="${z.done ? 'Annuler la validation de la série' : 'Valider la série'} ${j + 1}" aria-pressed="${z.done ? 'true' : 'false'}">${timed && !z.done ? ic('play') : ic('check')}</button>`}</div>${feelRow(i, j)}${cardRow(i, j)}${L.tplMode ? '' : duoRow(i, j, timed, hasKg)}${it.rv ? `<div class="srest"><span class="mu tiny">⏱ Repos après la série ${j + 1}</span><span class="stepper sm"><button onclick="setRestAdj(${i},${j},-15)">−</button><span id="sr${i}_${j}">${restTxt(setRest(it, j))}</span><button onclick="setRestAdj(${i},${j},15)">+</button></span></div>` : ''}`).join('')}
         <div class="row" style="margin-top:10px;justify-content:space-between"><button class="btn sm" onclick="addSet(${i})">${ic('plus')}Série</button>${bw ? `<button class="btn sm ghost" onclick="L.items[${i}].lest=1;renderLive()">＋ Lest</button>` : ''}${!hasKg || !it.sets.some(z => +z.kg) ? (() => { const d = it.sets.filter(z => z.done); return d.length ? `<span class="mu tiny">Total ${itTotal(d)}${timed ? ' s' : ''}${last ? ' / ' + itTotal(last.sets) : ''}</span>` : ''; })() : ''}
-        ${S.easy ? `<button class="btn sm ghost" onclick="tooHard(${i})">😮‍💨 Trop dur ?</button>` : ''}</div>${L.tplMode || S.easy ? '' : typeQuick(i, timed, hasKg)}</div>${i < L.items.length - 1 && !S.easy ? `<button class="sslink ${it.ss ? 'on' : ''}" onclick="toggleSS(${i})">${it.ss ? '🔗 Enchaîné avec le suivant (superset) — toucher pour délier' : '🔗 Enchaîner avec le suivant (superset / circuit)'}</button>` : ''}`;
+        ${S.easy ? `<button class="btn sm ghost" onclick="tooHard(${i})">😮‍💨 Trop dur ?</button>` : ''}</div>${L.tplMode || S.easy ? '' : typeQuick(i, timed, hasKg)}</div>${i < L.items.length - 1 ? `<div class="between"><button class="sslink addhere" onclick="pickExo(${i + 1})">＋ Ajouter ici</button>${S.easy ? '' : `<button class="sslink ${it.ss ? 'on' : ''}" onclick="toggleSS(${i})">${it.ss ? '🔗 Enchaîné (superset) — délier' : '🔗 Enchaîner avec le suivant'}</button>`}</div>` : ''}`;
     }).join('');
     h += `<div style="padding:12px 16px"><button class="btn w" onclick="pickExo()">${ic('plus')}Ajouter un exercice</button>${L.items.length ? `<button class="btn w ${L.tplMode ? 'pri' : 'ghost'}" style="margin-top:8px" onclick="anaSheet('live')">🔍 Vérifier ma séance</button>` : ''}</div>`;
   } else {
@@ -812,8 +812,14 @@ function setDoneFx(i, j) {
   setTimeout(() => { const nx = $('#live .set:not(.done) .ok'); if (nx) nx.closest('.set').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 350);
 }
 function nextLabel(i, j) { const ns = nextSet(i, j); return ns ? `${mvName(L.items[ns[0]])} — série ${ns[1] + 1}${ssTag(ns[0]) ? ' (' + ssTag(ns[0]) + ')' : ''}` : 'Dernière série faite 💪'; }
-function pickExo() {
-  LX.added = 0; LX.ids = []; LX.q = ''; LX.mode = 'quick'; LX.path = []; LX.qz = 'all'; LX.more = false;
+// at : position où insérer (bouton « Ajouter ici » entre deux exercices) ; sinon à la fin
+// v19.5 : insère à la position choisie ; au milieu d’un superset, le nouvel exercice rejoint l’enchaînement
+function liveInsert(it) {
+  const at = LX.at; if (at == null || at >= L.items.length) { L.items.push(it); return; }
+  if (at > 0 && L.items[at - 1].ss) it.ss = true; L.items.splice(at, 0, it); LX.at = at + 1; livePersist();
+}
+function pickExo(at) {
+  LX.at = Number.isInteger(at) ? at : null; LX.added = 0; LX.ids = []; LX.q = ''; LX.mode = 'quick'; LX.path = []; LX.qz = 'all'; LX.more = false;
   sheet(`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Ajouter des exercices</h2><button class="btn sm pri" id="pkDone" onclick="closeSheet()">Terminé</button></div>
     <p class="mu tiny" style="margin:4px 2px 0">Touche autant d’exercices que tu veux : ils s’ajoutent à la séance.</p>${libExplorer('pick')}
     <button class="li" style="margin-top:10px" onclick="myExoForm(null, LX.q, 1)"><span class="em">✍️</span><span class="t"><b>Créer mon exercice</b><small>Introuvable dans la bibliothèque ? Ajoute-le, il sera gardé pour les prochaines fois</small></span>${ic('plus')}</button>`);

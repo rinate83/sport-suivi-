@@ -70,7 +70,7 @@ function libRefresh() { const pk = $('#libip'); LX.ctx = pk ? 'pick' : 'view'; c
 function vLib() { $('#view').innerHTML = `<h1 class="vt">Exercices</h1><p class="mu small" style="margin:-6px 4px 10px">${LIB.length} mouvements classés par muscle et par type. Photos et consignes pour chacun.</p>${libExplorer('view')}`; }
 // choix d’un exercice pendant une séance (la fenêtre reste ouverte pour en ajouter plusieurs)
 function libPick(id) {
-  if (!L) return; L.items.push(newItem(id)); LX.added++; LX.ids.push(id); libRefresh(); renderLive(); haptic(10); toast('✅ ' + mvName({ mv: id }) + ' ajouté');
+  if (!L) return; liveInsert(newItem(id)); LX.added++; LX.ids.push(id); libRefresh(); renderLive(); haptic(10); toast('✅ ' + mvName({ mv: id }) + ' ajouté');
   const b = $('#pkDone'); if (b) b.textContent = `Terminé (${LX.added})`;
 }
 // ---------- fiche d’un exercice : muscles + courbe de progression ----------
@@ -347,7 +347,7 @@ function myExoSave(id, pick) {
   myExoSync(); save(); closeSheet();
   /* le nom affiché dans les séances passées suit la modification */
   if (id) S.sessions.forEach(s => (s.items || []).forEach(it => { if (it.mv === id) it.n = n; }));
-  if (pick && L && !id) { L.items.push(newItem(x.id)); renderLive(); toast('✅ ' + n + ' créé et ajouté'); }
+  if (pick && L && !id) { liveInsert(newItem(x.id)); renderLive(); toast('✅ ' + n + ' créé et ajouté'); }
   else { toast(id ? '✏️ Exercice modifié' : '✍️ Exercice créé : retrouve-le dans la bibliothèque'); if (typeof libRefresh === 'function') try { libRefresh(); } catch (e) {} if (route.v === 'lib') render(); }
 }
 async function myExoDel(id) {
