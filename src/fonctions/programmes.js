@@ -1,7 +1,13 @@
 // ===================== Programmes (prêts, créateur, plans vélo/tri, tempo) =====================
 // (fonctions rangées par thème — voir src/ORDRE.txt)
 
-function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="checkUpdate(1)">🔄 Vérifier la mise à jour</button><p onclick="changelogSheet()">Bogatyr v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
+// 1 appui = vérifier la mise à jour ; 6 appuis rapides = tableau de bord (clé admin demandée une seule fois, puis retenue sur ce téléphone)
+var UPD_T = { n: 0, t: 0 };
+function updTap() {
+  const now = Date.now(); if (now - UPD_T.t > 2500) UPD_T.n = 0; UPD_T.t = now; UPD_T.n++;
+  if (UPD_T.n === 1) checkUpdate(1); else if (UPD_T.n >= 6) { UPD_T.n = 0; statsAdmin(); }
+}
+function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="updTap()">🔄 Vérifier la mise à jour</button><p onclick="changelogSheet()">Bogatyr v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
 // mise à jour sans geste de rechargement (appli installée sur l’écran d’accueil)
 async function checkUpdate(manual) {
   if (!manual && (L || TS)) return; // pas d’interruption pendant une séance ou un test

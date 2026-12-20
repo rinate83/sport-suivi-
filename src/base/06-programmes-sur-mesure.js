@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '18.9', APP_DATE = '2026-12-18';
+const APP_VERSION = '18.9.1', APP_DATE = '2026-12-18';
 const CHANGELOG = [
+  ['18.9.1', '20/12/2026', 'Tableau de bord : 6 appuis rapides sur « Vérifier la mise à jour » l’ouvrent. La clé n’est demandée qu’une fois, puis retenue sur ce téléphone.'],
   ['18.9', '20/12/2026', '📊 « Aider à améliorer Bogatyr » (sur ton accord, désactivé par défaut) : chaque jour au plus, des totaux anonymes des 30 derniers jours (séances par sport, séries ratées, ressenti, alertes articulaires, sorties GPS coupées, fonctions utilisées, erreurs rencontrées) partent vers le serveur, avec un identifiant tiré au hasard qui change chaque mois. Jamais tes dates, parcours, notes, poids, douleurs ni données Strava. Tu peux voir exactement ce qui est envoyé, et tout arrêter et effacer dans Profil › Confidentialité.'],
   ['18.8', '20/12/2026', 'Sortie GPS sur iPhone : si l’écran est verrouillé, le GPS d’une appli web s’arrête, et la distance et l’allure étaient très sous-estimées sans prévenir. L’appli te prévient maintenant clairement avant le départ, t’alerte dès que tu rouvres l’écran, et en fin de sortie te propose de saisir la distance réelle (montre ou Strava), qui corrige l’allure.'],
   ['18.7', '19/12/2026', 'Record pendant la séance : l’annonce « Nouveau record » ne revient plus à chaque série à la même charge. Elle ne s’affiche qu’une fois par exercice ; si tu fais encore mieux sur une série suivante, un simple message « Record encore amélioré » s’affiche, et seul le meilleur est compté.'],
