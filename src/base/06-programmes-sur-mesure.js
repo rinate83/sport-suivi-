@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '19.0.1', APP_DATE = '2026-12-20';
+const APP_VERSION = '19.0.2', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['19.0.2', '20/12/2026', 'Plus de zoom quand tu appuies plusieurs fois vite. Les 6 appuis sur « Vérifier la mise à jour » comptent tous (le bouton ne se bloque plus pendant la vérification).'],
   ['19.0.1', '20/12/2026', 'Tableau de bord : une clé refusée n’est plus gardée (tu peux la retaper), vrai champ mot de passe, et le serveur ignore majuscules et caractères automatiques du clavier iPhone (serveur 3.7).'],
   ['19.0', '20/12/2026', 'Accueil : touche la séance du jour (ou « Voir le détail ») pour voir avant de la lancer chaque exercice, les séries, répétitions, charges proposées et repos.'],
   ['18.9.1', '20/12/2026', 'Tableau de bord : 6 appuis rapides sur « Vérifier la mise à jour » l’ouvrent. La clé n’est demandée qu’une fois, puis retenue sur ce téléphone.'],

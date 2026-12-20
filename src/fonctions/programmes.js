@@ -5,13 +5,13 @@
 var UPD_T = { n: 0, t: 0 };
 function updTap() {
   const now = Date.now(); if (now - UPD_T.t > 2500) UPD_T.n = 0; UPD_T.t = now; UPD_T.n++;
-  if (UPD_T.n === 1) checkUpdate(1); else if (UPD_T.n >= 6) { UPD_T.n = 0; statsAdmin(); }
+  if (UPD_T.n === 1) checkUpdate(1); else if (UPD_T.n >= 6) { UPD_T.n = 0; closeSheet(); statsAdmin(); }
 }
 function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="updTap()">🔄 Vérifier la mise à jour</button><p onclick="changelogSheet()">Bogatyr v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
 // mise à jour sans geste de rechargement (appli installée sur l’écran d’accueil)
 async function checkUpdate(manual) {
   if (!manual && (L || TS)) return; // pas d’interruption pendant une séance ou un test
-  const b = $('#updBtn'); if (manual && b) { b.disabled = true; b.textContent = '⏳ Vérification…'; }
+  const b = $('#updBtn'); if (manual && b) b.textContent = '⏳ Vérification…'; // bouton laissé actif : les 6 appuis rapides doivent tous compter
   try {
     const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) reg.update().catch(() => {});
     const txt = await (await fetch('index.html?v=' + Date.now(), { cache: 'no-store' })).text(), m = txt.match(/APP_VERSION = '([\d.]+)'/), v = m ? m[1] : null;
@@ -19,7 +19,7 @@ async function checkUpdate(manual) {
       sheet(`<h2>🆕 Nouvelle version ${v} disponible</h2><p class="mu small">Tu as la ${APP_VERSION}. Tes données restent sur le téléphone : la mise à jour ne change que l’appli.</p><button class="btn pri w" onclick="applyUpdate()">⬇️ Installer maintenant</button>`);
     } else if (manual) toast(navigator.onLine === false ? '📶 Pas de connexion : réessaie avec Internet' : `✅ Tu as la dernière version (${APP_VERSION})`);
   } catch (e) { if (manual) toast('📶 Impossible de vérifier : pas de connexion ?'); }
-  if (manual && b) { b.disabled = false; b.textContent = '🔄 Vérifier la mise à jour'; }
+  if (manual && b) b.textContent = '🔄 Vérifier la mise à jour';
 }
 async function applyUpdate() {
   try { flushAll(); } catch (e) {}

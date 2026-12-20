@@ -1077,3 +1077,5 @@ details.fin-more{margin-top:14px;border:1px solid var(--line,rgba(255,255,255,.0
 .ap-n{flex:none;width:26px;height:26px;border-radius:50%;background:rgba(34,197,94,.15);color:var(--ac);display:grid;place-items:center;font-weight:800;font-size:13px}
 .ap-s{font-weight:700;color:var(--ac);margin:2px 0;font-size:14.5px}
 .today.min .t-see{display:inline-block;margin-top:6px;font-size:13.5px;font-weight:700;color:var(--ac);background:none;border:0;padding:0;cursor:pointer}
+/* v19.0.2 : pas de zoom au double appui sur iPhone (le pincement pour zoomer reste possible) */
+html,body,button,a,input,label,.card,.vfoot p{touch-action:manipulation}
