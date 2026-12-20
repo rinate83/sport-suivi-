@@ -231,12 +231,18 @@ function readyForm(after) {
     <button class="btn pri w" style="margin-top:16px" onclick="saveReady(${after ? 1 : 0})">Valider</button>`);
 }
 function challengeLine() { const c = monthChallenge(), p = clamp(c.cur / c.target, 0, 1); return `<div class="chal"><span>${c.ic} Défi de ${c.month} : ${Math.min(c.cur, c.target)}/${c.target} ${c.lab}${p >= 1 ? ' ✅' : ''}</span><div class="pbar"><i style="width:${Math.round(p * 100)}%"></i></div></div>`; }
+// v19.2.1 : séance interrompue (rechargement, appli fermée) toujours visible en haut de l’accueil, même si la fenêtre de reprise a été recouverte
+function liveResumeCard() {
+  if (typeof L !== 'undefined' && L) return ''; let o = null; try { o = JSON.parse(localStorage.getItem(LIVEKEY)); } catch (e) {}
+  if (!o || Date.now() - (o.at || 0) > 18 * 36e5) return '';
+  return `<div class="card row notice" style="border-color:rgba(34,197,94,.6)"><span class="em">⏯</span><div style="flex:1"><b>Séance en cours : ${esc(o.nom || (SPORTS[o.sport] || {}).nom || '')}</b><div class="mu small">Rien n’est perdu, reprends où tu en étais.</div></div><button class="btn sm pri" onclick="liveResume()">Reprendre</button></div>`;
+}
 function vHome() {
   // Accueil minimaliste (façon Hevy / Apple Forme) : 1. la bande du jour, 2. la séance du jour + Démarrer, 3. la semaine en une ligne,
   // 4. un seul rappel à la fois (les autres derrière « N rappels »). Le carrousel, la forme, les plateaux… sont dans Progrès.
   const w = weekStats(), goal = +S.profile.jours || 3, p = clamp(Math.round(w.n / goal * 100), 0, 100); // un seul compteur partout : le nombre de séances de la semaine
   const nx = nextProgSession(), r = readyToday(), tp = plannedMap().get(today()), doneToday = S.sessions.filter(x => x.date === today()), ph = phase(), PPH = nx ? progPlan(nx) : null;
-  let h = homeStrip();
+  let h = liveResumeCard() + homeStrip();
   // ---- la séance du jour
   const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'}` : tp && tp.express ? 'Aujourd’hui · journée chargée' : tp ? 'Prévue aujourd’hui' : nx ? 'Prochaine séance' : 'Aujourd’hui';
   const sub = doneToday.length ? todayDone(doneToday) : nx ? `${esc(nx.s.nom)}` : 'Une séance adaptée à ton temps et ton matériel';

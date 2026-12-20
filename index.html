@@ -2733,8 +2733,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '19.2', APP_DATE = '2026-12-20';
+const APP_VERSION = '19.2.1', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['19.2.1', '20/12/2026', 'Séance interrompue toujours proposée en haut de l’accueil (« Reprendre »), même si la fenêtre de reprise a été recouverte. Création du profil : la reprise ne saute plus jamais l’étape santé, et le récapitulatif signale une santé non renseignée.'],
   ['19.2', '20/12/2026', 'Suite à un audit : listes de choix sans rectangle noir sur iPhone ; durée et effort jamais inventés (WOD, saisie, GPS) ; textes honnêtes (plus de « sans risque », nombre réel de programmes, premium offert pendant la bêta) ; garde-fous débutant et matériel (pas d’isométrie lourde au début, mollet lesté → poids du corps, burpees et sauts remplacés, WOD du jour à ton niveau, « Reprise après bébé » seulement si une naissance est indiquée) ; logo lisible ; messages en bas pendant la séance ; création du profil reprise là où tu t’étais arrêté, récapitulatif exact.'],
   ['19.1', '20/12/2026', 'Blessures : les programmes de rééducation ne sont plus vidés par le filtre de douleur ; une douleur 4-6/10 garde la zone en mouvement avec des soins doux ; soins des tendinites dosés (isométrie 4 × 45 s, charge lente 3 × 15) ; tendinite déclarée sans précision = soins quand même ; remplacements toujours du même type d’exercice.'],
   ['19.0.3', '20/12/2026', 'Tableau de bord : si la clé est refusée, l’appli dit pourquoi (clé absente du serveur, serveur pas à jour, ou différence de longueur/empreinte) — serveur 3.8.'],
@@ -4599,12 +4600,18 @@ function readyForm(after) {
     <button class="btn pri w" style="margin-top:16px" onclick="saveReady(${after ? 1 : 0})">Valider</button>`);
 }
 function challengeLine() { const c = monthChallenge(), p = clamp(c.cur / c.target, 0, 1); return `<div class="chal"><span>${c.ic} Défi de ${c.month} : ${Math.min(c.cur, c.target)}/${c.target} ${c.lab}${p >= 1 ? ' ✅' : ''}</span><div class="pbar"><i style="width:${Math.round(p * 100)}%"></i></div></div>`; }
+// v19.2.1 : séance interrompue (rechargement, appli fermée) toujours visible en haut de l’accueil, même si la fenêtre de reprise a été recouverte
+function liveResumeCard() {
+  if (typeof L !== 'undefined' && L) return ''; let o = null; try { o = JSON.parse(localStorage.getItem(LIVEKEY)); } catch (e) {}
+  if (!o || Date.now() - (o.at || 0) > 18 * 36e5) return '';
+  return `<div class="card row notice" style="border-color:rgba(34,197,94,.6)"><span class="em">⏯</span><div style="flex:1"><b>Séance en cours : ${esc(o.nom || (SPORTS[o.sport] || {}).nom || '')}</b><div class="mu small">Rien n’est perdu, reprends où tu en étais.</div></div><button class="btn sm pri" onclick="liveResume()">Reprendre</button></div>`;
+}
 function vHome() {
   // Accueil minimaliste (façon Hevy / Apple Forme) : 1. la bande du jour, 2. la séance du jour + Démarrer, 3. la semaine en une ligne,
   // 4. un seul rappel à la fois (les autres derrière « N rappels »). Le carrousel, la forme, les plateaux… sont dans Progrès.
   const w = weekStats(), goal = +S.profile.jours || 3, p = clamp(Math.round(w.n / goal * 100), 0, 100); // un seul compteur partout : le nombre de séances de la semaine
   const nx = nextProgSession(), r = readyToday(), tp = plannedMap().get(today()), doneToday = S.sessions.filter(x => x.date === today()), ph = phase(), PPH = nx ? progPlan(nx) : null;
-  let h = homeStrip();
+  let h = liveResumeCard() + homeStrip();
   // ---- la séance du jour
   const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'}` : tp && tp.express ? 'Aujourd’hui · journée chargée' : tp ? 'Prévue aujourd’hui' : nx ? 'Prochaine séance' : 'Aujourd’hui';
   const sub = doneToday.length ? todayDone(doneToday) : nx ? `${esc(nx.s.nom)}` : 'Une séance adaptée à ton temps et ton matériel';
@@ -8981,7 +8988,7 @@ function hLevel(h) {
   if (h.status === 'gene') return m < strictUntil ? 3 : 2;
   return m < strictUntil ? 3 : m < prudUntil ? 2 : m < vigUntil || h.type === 'arthrose' ? 1 : 0;
 }
-function onboardStart(edit) { const back = !edit && S.obStep > 0 && S.profile.prenom; OB = { step: edit === 'sante' ? 3 : back ? Math.min(S.obStep, 4) : 0, edit: !!edit }; if (back) setTimeout(() => toast('↩️ On reprend là où tu t’étais arrêté'), 400); S.health = S.health || { items: [], conds: {} }; onboardRender(); }
+function onboardStart(edit) { const back = !edit && S.obStep > 0 && S.profile.prenom; OB = { step: edit === 'sante' ? 3 : back ? Math.min(S.obStep, (S.health || {}).asked ? 4 : 3) : 0, edit: !!edit }; if (back) setTimeout(() => toast('↩️ On reprend là où tu t’étais arrêté'), 400); S.health = S.health || { items: [], conds: {} }; onboardRender(); }
 function obShell(title, body, foot) {
   const N = 5; let el = $('#onb'); if (!el) { el = document.createElement('div'); el.id = 'onb'; el.className = 'live'; document.body.appendChild(el); }
   el.innerHTML = `<div class="lh"><div style="flex:1"><div class="test-step">Création de ton profil · ${OB.step + 1}/${N}</div><b>${title}</b></div>${OB.edit || S.health.done ? `<button class="btn sm ghost" onclick="onboardClose()">${ic('x')}</button>` : ''}</div>
@@ -9016,7 +9023,7 @@ function onboardRender0() {
   }
   // récapitulatif : ce que l’appli adapte
   const Z = healthZones(), C = H.conds || {}, prot = Object.entries(Z).filter(([, l]) => l), reh = (H.items || []).filter(h => hLevel(h) >= 2).map(rehFor).filter(Boolean), r0 = reh[0] && PROGRAMS.find(p => p.id === reh[0]);
-  return obShell('Ton profil est prêt ✅', `<div class="card"><b>${esc(P.prenom || 'Toi')}</b>${obAge() ? ', ' + obAge() + ' ans' : ''}${STARTS[P.start] ? ' · ' + STARTS[P.start][1].toLowerCase() : ''}${OBJ[P.obj] ? ' · objectif ' + OBJ[P.obj].toLowerCase() : ''}${+P.jours ? ' · ' + P.jours + ' séance' + (P.jours > 1 ? 's' : '') + '/semaine' : ''}<div class="mu small" style="margin-top:4px">🏋️ Matériel : ${esc((P.mat || ['aucun']).map(m => ({ aucun: 'rien (maison)', halteres: 'haltères', kb: 'kettlebell', barre: 'barre de traction', salle: 'salle de sport', piscine: 'piscine', velo: 'vélo' })[m] || m).join(', '))} · 🩺 ${(H.items || []).length ? (H.items || []).length + ' antécédent' + ((H.items || []).length > 1 ? 's' : '') : H.none ? 'rien à signaler' : 'aucun antécédent indiqué'}</div><button class="btn sm ghost" style="margin-top:6px" onclick="OB.step=1;onboardRender()">Corriger</button></div>
+  return obShell('Ton profil est prêt ✅', `<div class="card"><b>${esc(P.prenom || 'Toi')}</b>${obAge() ? ', ' + obAge() + ' ans' : ''}${STARTS[P.start] ? ' · ' + STARTS[P.start][1].toLowerCase() : ''}${OBJ[P.obj] ? ' · objectif ' + OBJ[P.obj].toLowerCase() : ''}${+P.jours ? ' · ' + P.jours + ' séance' + (P.jours > 1 ? 's' : '') + '/semaine' : ''}<div class="mu small" style="margin-top:4px">🏋️ Matériel : ${esc((P.mat || ['aucun']).map(m => ({ aucun: 'rien (maison)', halteres: 'haltères', kb: 'kettlebell', barre: 'barre de traction', salle: 'salle de sport', piscine: 'piscine', velo: 'vélo' })[m] || m).join(', '))} · 🩺 ${(H.items || []).length ? (H.items || []).length + ' antécédent' + ((H.items || []).length > 1 ? 's' : '') : H.none ? 'rien à signaler' : H.asked ? 'aucun antécédent indiqué' : '<b style="color:#fbbf24">santé pas encore renseignée</b>'}</div><button class="btn sm ghost" style="margin-top:6px" onclick="OB.step=1;onboardRender()">Corriger</button></div>
     <h3 class="sec">Ce que l’appli adapte pour toi</h3>
     ${prot.length ? prot.map(([z, l]) => `<div class="li" style="cursor:default"><span class="em">${['', '🟢', '🟠', '🔴'][l]}</span><span class="t"><b>${H_ZONES()[z]} : ${['', 'vigilance', 'prudence', 'zone protégée'][l]}</b><small>${['', 'Échauffement ciblé et attention aux sensations.', 'Pas d’impact (sauts, course), pas de charge maximale : variantes plus douces proposées automatiquement.', 'Les exercices qui la sollicitent sont retirés et remplacés. Le test évite cette zone.'][l]}</small></span></div>`).join('') : '<div class="mu small">Aucune zone à protéger : programmes complets.</div>'}
     ${Object.keys(C).filter(k => C[k]).length ? `<div class="tip" style="margin-top:10px;border-color:rgba(244,63,94,.45)">🩺 ${Object.keys(C).filter(k => C[k]).map(k => H_CONDS[k][1]).join(', ')} : ${medHigh() ? 'demande l’accord de ton médecin avant les efforts intenses. Pendant le test et les séances, arrête-toi à un effort « dur mais confortable » (7/10), sans bloquer la respiration ; le test d’effort cardio maximal est évité.' : 'penses-y avant chaque séance (échauffement plus long, collation ou inhalateur à portée de main).'}</div>` : ''}
@@ -9032,6 +9039,7 @@ function obSave() {
     Object.assign(P, { prenom: $('#oP').value.trim().slice(0, 30), sexe: $('#oS').value, taille: T.v, poids: W.v }); }
   if (st === 1) { if (!P.start) { toast('Choisis ton point de départ'); return false; } if (!$('#oO').value) { toast('Choisis ton objectif'); return false; } if (!+$('#oJ').value) { toast('Indique combien de séances par semaine'); return false; } P.obj = $('#oO').value; P.jours = +$('#oJ').value; S.easy = P.start === 'debut' || P.start === 'peu'; }
   if (st === 3 && OB.hd) { if (!obAddH(true)) return false; }
+  if (st === 3) S.health.asked = 1;
   if (st === 2) { P.mat = $$('#onb .chip.on[data-m]').map(b => b.dataset.m); if (!P.mat.length) P.mat = ['aucun']; P.pratique = $$(`[id^="oSp_"] .chip.on`).map(b => b.dataset.sp); if ($('#oEn')) { P.endu = $('#oEn').value; enduAddSport(); } }
   save();
 }
