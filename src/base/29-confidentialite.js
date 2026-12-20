@@ -10,7 +10,8 @@ const PRIV_KINDS = [
   ['push', '🔔 Rappels (notifications)', () => !!S.pushOn],
   ['social', '🏆 Groupes et classement', () => !!(S.social && S.social.uid)],
   ['coach', '🧑‍🏫 Coach', () => !!(S.myCoach || (S.coach && S.coach.space))],
-  ['strava', '🟧 Strava', () => !!(S.strava && S.strava.k)]];
+  ['strava', '🟧 Strava', () => !!(S.strava && S.strava.k)],
+  ['stats', '📊 Aider à améliorer Bogatyr', () => !!(S.consent || {}).stats]];
 
 /* ===================== Rapport de problème (sans traceur) =====================
    Les erreurs sont notées seulement sur le téléphone (20 dernières). Rien n’est envoyé automatiquement :

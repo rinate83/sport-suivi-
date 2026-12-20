@@ -20,6 +20,7 @@ function privacySheet() {
     <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><a class="btn sm" href="confidentialite.html" target="_blank">📄 Politique de confidentialité</a><a class="btn sm ghost" href="cgu.html" target="_blank">Conditions d’utilisation</a><a class="btn sm ghost" href="mentions-legales.html" target="_blank">Mentions légales</a></div>
     <h3 class="sec">Tes accords</h3>
     ${PRIV_KINDS.map(([k, n, on]) => { const a = on(); return `<div class="card" style="padding:10px 12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><div><b>${n}</b><div class="mu tiny">${a ? `Actif${C[k] ? ' · accord du ' + fmt(C[k]) : ''}` : 'Inactif : rien n’est envoyé'}</div></div>${a || C[k] ? `<button class="btn sm ghost" style="color:#f87171" onclick="privRevoke('${k}')">Retirer et effacer</button>` : ''}</div></div>`; }).join('')}
+    ${statsOn() ? '<a class="small" onclick="statsDetail()">📊 Voir exactement ce qui est envoyé</a>' : ''}
     <h3 class="sec">Tes droits</h3>
     <button class="btn w" onclick="closeSheet();exportData()">💾 Récupérer toutes mes données (fichier)</button>
     <button class="btn dan w" style="margin-top:8px" onclick="wipeAll()">🗑 Supprimer toutes mes données (téléphone + serveur)</button>
@@ -37,6 +38,7 @@ async function privRevokeRaw(k) {
   }
   if (k === 'social' && S.social && S.social.uid) { if (S.coach && S.coach.space && !fail) await q(api(`/coach/${S.coach.space.id}/del`, auth())); if (await q(api('/me', auth(), 'DELETE'))) delete S.social; }
   if (k === 'strava' && S.strava && S.strava.k) { if (await q(api('/strava/off', { k: S.strava.k }))) delete S.strava; }
+  if (k === 'stats' && (S.statsIds || []).length) { if (await q(api('/stats', { ids: S.statsIds }, 'DELETE'))) { delete S.statsIds; delete S.statsSent; } }
   if (k === 'ai') { try { localStorage.removeItem(AIK); } catch (e) {} delete S.aiChat; delete S.aiLast; delete S.aiWeek; }
   S.consent = S.consent || {}; if (!fail) delete S.consent[k];
   return !fail;

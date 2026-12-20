@@ -902,5 +902,16 @@ await t('v18.6 audit : records stables, test vide, FC max unique, programme rest
   st.prog = { id: 'id-inexistant', start: today(), done: [] }; save(); assert.doesNotThrow(() => progRaw()); assert.equal(S().prog, null);
   st.sessions = sv.s; st.perf = sv.perf; st.prog = sv.prog; save();
 });
+await t('v18.9 statistiques anonymes : rien de personnel, Strava exclu, identifiant mensuel', () => {
+  const st = S(), sv = { s: st.sessions, c: st.consent, ids: st.statsIds };
+  st.sessions = [{ id: 'a', date: today(), sport: 'muscu', nom: 'Séance secrète', notes: 'mal au dos', dur: 50, rpe: 7, items: [{ mv: 'squat', target: 8, sets: [{ reps: 8, kg: 80, done: true, feel: 'j' }, { reps: 5, kg: 80, done: true }] }] },
+    { id: 'b', date: today(), sport: 'course', dur: 40, ext: { src: 'strava' }, dist: 8 }]; save();
+  const R = statsReport(), J = JSON.stringify(R);
+  assert.equal(R.n, 1, 'Strava exclu'); assert.equal(R.failPct, 50); assert.equal(R.feel.j, 1);
+  for (const x of ['secrète', 'mal au dos', today(), '80']) assert.ok(!J.includes(x), 'ne contient pas ' + x);
+  const a = statsId(); assert.ok(/^[a-f0-9]{16}$/.test(a.id)); assert.equal(statsId().id, a.id, 'même id dans le mois');
+  assert.equal(statsOn(), !!(st.consent || {}).stats);
+  st.sessions = sv.s; st.consent = sv.c; st.statsIds = sv.ids; save();
+});
 console.log(`\n${ok} tests réussis`);
 

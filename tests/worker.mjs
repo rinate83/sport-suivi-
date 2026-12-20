@@ -102,4 +102,14 @@ await t('défis : officiels du mois, défi entre amis sur invitation, plafond pa
   assert.equal((await j('/ch/leave', { ...B, c: c2 })).s, 200); assert.equal((await j('/ch/board', { ...A, c: c2 })).o.rows.length, 1);
   assert.equal((await j('/me', { ...A }, 'DELETE')).s, 200); assert.ok(![...env.DB.m.keys()].some(k => k.startsWith('cs:') && k.endsWith(A.uid)), 'scores effacés avec le profil');
 });
+await t('v3.6 statistiques anonymes : dépôt nettoyé, tableau admin protégé, effacement', async () => {
+  const mo = new Date().toISOString().slice(0, 7), id = 'a1b2c3d4e5f60718';
+  const r = await call('/stats', { b: { id, m: mo, d: { v: '18.9', os: 'ios', n: 6, sp: { course: 2, muscu: 4 }, failPct: 10, feel: { f: 3, j: 5, d: 2 }, nom: 'Ryan', err: [{ m: '<b>Boom</b> @ x.js:1', c: 2 }] } } });
+  assert.equal(r.status, 200); const v = JSON.parse(env.DB.m.get(`sx:${mo}:${id}`).v); assert.ok(!('nom' in v), 'champ inconnu ignoré'); assert.ok(!v.err[0].m.includes('<'));
+  assert.equal((await call('/stats', { b: { id: 'pas-hex', m: mo, d: {} } })).status, 400);
+  assert.equal((await call('/stats/admin', { m: 'GET' })).status, 403, 'sans clé admin');
+  env.ADMIN_KEY = 'cle-test'; const A = await W.fetch(new Request('https://x.workers.dev/api/stats/admin', { headers: { 'X-Admin': 'cle-test' } }), env, { waitUntil() {} }).then(x => x.json());
+  assert.equal(A.cur.users, 1); assert.equal(A.cur.sp.muscu, 4); assert.equal(A.err[0].c, 2); delete env.ADMIN_KEY;
+  await call('/stats', { b: { ids: [{ m: mo, id }] }, m: 'DELETE' }); assert.ok(!env.DB.m.has(`sx:${mo}:${id}`), 'effacé au retrait de l’accord');
+});
 console.log(`\n${ok} tests serveur réussis`);

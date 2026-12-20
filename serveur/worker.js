@@ -7,11 +7,11 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '3.5';
+const VERSION = '3.6';
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,X-Stamp,X-Dev,X-Uid,X-Key,X-Member', 'Access-Control-Expose-Headers': 'X-Stamp,X-Dev,X-Read' };
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,X-Stamp,X-Dev,X-Uid,X-Key,X-Member,X-Admin', 'Access-Control-Expose-Headers': 'X-Stamp,X-Dev,X-Read' };
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, ...SEC, 'Content-Type': 'application/json' } });
 // seuls les vrais services de notification (Apple, Google, Mozilla, Microsoft) : empêche d’utiliser le serveur pour frapper d’autres sites
@@ -292,6 +292,42 @@ async function challenges(req, env, b, body, u, me) {
   return json({ ok: false, err: 'action inconnue' }, 400);
 }
 
+
+// =====================================================================
+// v3.6 : statistiques anonymes « Aider à améliorer Bogatyr » (sur accord, identifiant tiré au hasard chaque mois)
+// =====================================================================
+const SID = /^[a-f0-9]{16}$/, SMO = /^\d{4}-\d{2}$/;
+async function stats(req, env, b) {
+  if (b === 'admin' && req.method === 'GET') {
+    if (!env.ADMIN_KEY || req.headers.get('X-Admin') !== env.ADMIN_KEY) return json({ ok: false, err: 'clé admin refusée' }, 403);
+    const mo = new Date().toISOString().slice(0, 7), L = await env.DB.list({ prefix: 'sx:' + mo + ':' }), R = (await Promise.all(L.keys.slice(0, 500).map(k => env.DB.get(k.name, 'json')))).filter(Boolean);
+    const avg = f => { const v = R.map(f).filter(x => typeof x === 'number' && isFinite(x)); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : null; }, pct = f => R.length ? Math.round(R.filter(f).length / R.length * 100) : null, sum = f => R.reduce((a, r) => a + (+f(r) || 0), 0);
+    const fe = { f: sum(r => r.feel && r.feel.f), j: sum(r => r.feel && r.feel.j), d: sum(r => r.feel && r.feel.d) }, ft = fe.f + fe.j + fe.d, sp = {}, v = {}, F = {};
+    R.forEach(r => { Object.entries(r.sp || {}).forEach(([k, n]) => { sp[k] = (sp[k] || 0) + (+n || 0); }); v[r.v] = (v[r.v] || 0) + 1; Object.entries(r.f || {}).forEach(([k, x]) => { if (k !== 'theme' && x) F[k] = (F[k] || 0) + 1; }); });
+    Object.keys(F).forEach(k => { F[k] = Math.round(F[k] / R.length * 100); });
+    const E = {}; R.forEach(r => (r.err || []).forEach(e => { const k = String(e.m).slice(0, 160); E[k] = E[k] || { m: k, c: 0, u: 0 }; E[k].c += +e.c || 1; E[k].u++; }));
+    return json({ ok: true, mo, cur: { users: R.length, n: avg(r => r.n), dur: avg(r => r.dur), livePct: R.length ? Math.round(sum(r => r.live) / Math.max(1, sum(r => r.n)) * 100) : null, failPct: avg(r => r.failPct), rpe: avg(r => r.rpe),
+      feel: ft ? { f: Math.round(fe.f / ft * 100), j: Math.round(fe.j / ft * 100), d: Math.round(fe.d / ft * 100) } : null, jbPct: pct(r => r.jb && r.jb.on), jbAlert: avg(r => r.jb && r.jb.on ? (+r.jb.presque || 0) + (+r.jb.depasse || 0) : undefined),
+      gps: sum(r => r.gps), gpsGap: sum(r => r.gpsGap), pwaPct: pct(r => r.pwa), sp, v, f: F }, err: Object.values(E).sort((a, b) => b.c - a.c).slice(0, 25) });
+  }
+  if (req.method === 'DELETE') { // retrait de l'accord : on efface tous les rapports de ce téléphone
+    const o = await req.json().catch(() => ({})); for (const x of (Array.isArray(o.ids) ? o.ids : []).slice(0, 24)) if (x && SID.test(x.id) && SMO.test(x.m)) await env.DB.delete(`sx:${x.m}:${x.id}`);
+    return json({ ok: true });
+  }
+  if (req.method === 'POST') {
+    if (limited(req, 'stats', 6)) return json({ ok: false, err: 'trop de demandes' }, 429);
+    const t = await req.text(); if (t.length > 8000) return json({ ok: false, err: 'trop gros' }, 413);
+    let o; try { o = JSON.parse(t); } catch (e) { return json({ ok: false, err: 'invalide' }, 400); }
+    if (!SID.test(o.id || '') || !SMO.test(o.m || '') || !o.d || typeof o.d !== 'object') return json({ ok: false, err: 'invalide' }, 400);
+    const d = o.d, N = x => (typeof x === 'number' && isFinite(x) ? Math.max(-1e6, Math.min(1e6, x)) : null), S2 = x => String(x == null ? '' : x).replace(/[<>]/g, '').slice(0, 40), O = (x, f) => Object.fromEntries(Object.entries(x && typeof x === 'object' ? x : {}).slice(0, 30).map(([k, v]) => [S2(k), f(v)]));
+    const clean = { v: S2(d.v), os: S2(d.os), pwa: !!d.pwa, n: N(d.n), sp: O(d.sp, N), dur: N(d.dur), live: N(d.live), sets: N(d.sets), failPct: N(d.failPct), feel: O(d.feel, N), rpe: N(d.rpe), rpeN: N(d.rpeN),
+      jb: O(d.jb, N), painN: N(d.painN), gps: N(d.gps), gpsGap: N(d.gpsGap), distFix: N(d.distFix), va: N(d.va), prog: d.prog == null ? null : S2(d.prog), adj: (Array.isArray(d.adj) ? d.adj : []).slice(0, 6).map(S2),
+      f: O(d.f, x => (typeof x === 'number' ? N(x) : typeof x === 'boolean' ? x : S2(x))), err: (Array.isArray(d.err) ? d.err : []).slice(0, 15).map(e => ({ m: String((e && e.m) || '').replace(/[<>]/g, '').slice(0, 160), c: N(e && e.c) || 1 })) };
+    await env.DB.put(`sx:${o.m}:${o.id}`, JSON.stringify(clean), { expirationTtl: 400 * 864e5 / 1000 }); return json({ ok: true });
+  }
+  return json({ ok: false, err: 'action inconnue' }, 400);
+}
+
 async function social(req, env, a, b, c) {
   const body = ['POST', 'PUT', 'DELETE'].includes(req.method) ? await req.clone().json().catch(() => ({})) : {};
   // ----- profil public (pseudo + chiffres) -----
@@ -505,7 +541,7 @@ export default {
     if (!env.DB) return json({ ok: false, err: 'Liaison KV « DB » manquante (voir LISEZMOI)' }, 500);
     const u0 = new URL(req.url);
     // appli hébergée sur le même projet : une adresse inconnue (ex. /sport-suivi-/, ancien lien) renvoie vers l’appli au lieu d’une page 404
-    if (env.ASSETS && !/^\/(api|vapid|sub|test|msg|sync|me|grp|top|coach|strava|fr|act|feed|react|ch|health)(\/|$)/.test(u0.pathname) && req.method === 'GET') return Response.redirect(u0.origin + '/' + u0.search, 302);
+    if (env.ASSETS && !/^\/(api|vapid|sub|test|msg|sync|me|grp|top|coach|strava|fr|act|feed|react|ch|health|stats)(\/|$)/.test(u0.pathname) && req.method === 'GET') return Response.redirect(u0.origin + '/' + u0.search, 302);
     const u = new URL(req.url), [, a, b] = u.pathname.replace(/^\/api(?=\/|$)/, '').split('/'); // accepte /api/… (appli et serveur sur le même projet)
     try {
       if (!a) return json({ ok: true, app: 'Bogatyr', v: VERSION });
@@ -548,6 +584,7 @@ export default {
       }
       if (a === 'strava') return await strava(req, env, b);
       if (a === 'health') { const t0 = Date.now(); let kv = true; try { await env.DB.get('health'); } catch (e) { kv = false; } return json({ ok: kv, v: VERSION, kv, ms: Date.now() - t0, t: new Date().toISOString() }, kv ? 200 : 503); } // surveillance (ex. UptimeRobot)
+      if (a === 'stats') return stats(req, env, b);
       if (['me', 'grp', 'top', 'coach', 'report', 'fr', 'act', 'feed', 'react', 'ch'].includes(a)) { const r = await social(req, env, a, b, u.pathname.replace(/^\/api/, '').split('/')[3]); if (r) return r; }
       return json({ ok: false, err: 'inconnu' }, 404);
     } catch (e) { console.error(e); return json({ ok: false, err: 'erreur du serveur' }, 500); }

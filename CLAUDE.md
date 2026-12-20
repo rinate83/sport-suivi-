@@ -21,6 +21,7 @@ Appli web installable (PWA) de suivi sportif, en JavaScript sans framework. Prop
 - **Strava** : connexion liée à l’appareil (cookie) sinon code à 6 chiffres à recopier (`/strava/claim`).
 - **Montre** : Garmin Fenix 6 → passe par Strava pour l’instant ; branchement Garmin direct envisagé (demande au programme développeur).
 - Pas de module respiration/méditation pour l’instant (jugé secondaire).
+- **Statistiques anonymes** (v18.9, `fonctions/stats-anonymes.js`, route `/stats`) : sur accord, désactivées par défaut, totaux 30 j sans données perso ; tableau de bord admin protégé par le secret Cloudflare `ADMIN_KEY` (5 appuis sur le numéro de version dans Profil).
 - Priorité actuelle : **stabiliser et corriger à partir de vrais retours**, plutôt qu’ajouter des fonctions.
 
 ## Architecture

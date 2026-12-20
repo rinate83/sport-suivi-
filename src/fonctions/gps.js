@@ -317,6 +317,7 @@ function stravaCard() {
 function stravaBoot() {
   const q = new URLSearchParams(location.search); if (q.get('strava') === 'ok') { history.replaceState(null, '', location.pathname); setTimeout(() => toast('🟧 Strava connecté : import des activités…', 3000), 600); }
   if (STV().k) { stravaStatus().then(() => { if (STV().on && Date.now() - (STV().at || 0) > 36e5) stravaSync(); }); }
+  if (typeof statsSend === 'function') setTimeout(() => statsSend(), 8000);
 }
 function trkSpeedLine(s) {
   if (!s.dist || !s.dur) return ''; const v = s.dist / ((s.sec ? s.sec / 60 : s.dur || 1) / 60);
