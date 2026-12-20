@@ -253,7 +253,7 @@ function vHome() {
     ${nx && !doneToday.length ? `<div class="t-p"${see}><div class="pbar"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><span>${esc(nx.p.nom)} · ${PPH ? `sem. ${PPH.wk + 1}/${PPH.nWk} · séance ${Math.min(PPH.doneWk + 1, PPH.inWk.length || PPH.perWk)}/${PPH.inWk.length || PPH.perWk}` : nx.done + '/' + nx.total}${ph ? ' · ' + PH[ph.k][1] : ''}</span></div>${PPH ? `<div class="today-al" style="cursor:pointer;background:rgba(129,140,248,.1);border-color:rgba(129,140,248,.35)" onclick="progPlanSheet()">${progPlanLine(PPH)}${PPH.st === 'repos' ? ' · touche pour ton planning' : ''}</div>` : ''}` : ''}
     ${doneToday.length ? secondSession(doneToday, nx) : `${typeof seasonLine === 'function' ? seasonLine() : ''}${todayAlert(nx)}<button class="btn pri w today-go" onclick="${nx ? 'startAdapted()' : 'dayPlanSheet()'}">${ic('play')}${nx ? (r && r.mode !== 'go' ? 'Démarrer (adaptée)' : 'Démarrer') : 'Ma séance du jour'}</button>
     <div class="t-l">${nx ? `<button onclick="dayPlanSheet()">Autre</button><button onclick="startProgSession(1)">Express</button>` : `<button onclick="go('programmes')">Programmes</button>`}<button onclick="expressLog()">Déjà faite</button><button onclick="readyForm()">${r ? MODE[r.mode][0] + ' Forme' : 'Ma forme'}</button></div>`}</div>`;
-  h += homeKpis();
+  h += homeKpis(); h += remStrip();
   // ---- la semaine en une ligne
   h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}"><div><b>${w.n}/${goal}</b></div></div>
     <div class="t"><b>Cette semaine</b><small>${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min) || '0 min'}${w.km ? ' · ' + fr(w.km, 1) + ' km' : ''}${streak() > 1 ? ` · 🔥 ${streak()} j` : ''}</small></div>${ic('right')}</button>`;
@@ -284,19 +284,38 @@ function idleCard() {
   const n = daysSince(last); if (n < 3 || S.idleHide === today() || (typeof L !== 'undefined' && L)) return '';
   return `<div class="card row notice"><span class="em">⏱️</span><div style="flex:1;cursor:pointer" onclick="DAY.alt=0;dayPlanSheet(15)"><b>${n} jours sans séance</b><div class="mu small">Une version de 15 min, adaptée à ta forme du jour ? Ça suffit pour garder le rythme.</div></div><button class="btn ghost sm" onclick="S.idleHide=today();save();render()" aria-label="Plus tard">✕</button></div>`;
 }
+// v19.9 : rappels de suivi discrets (pesée, mensurations, photo, pouls, tests, sauvegarde) — une ligne de pastilles ambre sous les indicateurs
+function remItems() {
+  if (isNewbie() && !(S.body || []).length) return [];
+  const off = S.remOff || [], sn = S.remSnooze || {}, R = [], add = (k, ic, n, sub, go) => { if (!off.includes(k) && !(sn[k] && sn[k] > today())) R.push({ k, ic, n, sub, go }); };
+  const W = [...(S.body || [])].filter(b => b.poids).map(b => b.date).sort().at(-1), mon = mesDue() ? mesChk() : [];
+  if (!W) { if (S.profile.poids) add('poids', '⚖️', 'Pesée', 'à noter', 'mesStart()'); } else if (daysSince(W) >= 7) add('poids', '⚖️', 'Pesée', daysSince(W) + ' j', 'mesStart()');
+  mon.filter(x => !x.ok && x.k !== 'poids').forEach(x => add(x.k, x.ic, { mes: 'Mensurations', photo: 'Photo du mois', fc: 'Pouls au repos', test: x.n.startsWith('Refaire le test') ? 'Retest' : 'Test complémentaire' }[x.k] || x.n, x.k === 'test' ? '6 sem.' : 'du mois', x.go));
+  if (!mon.some(x => x.k === 'photo') && photoDue()) add('photo', '📸', 'Photo du mois', '', 'photoMonthSheet()');
+  if (!mon.some(x => x.k === 'test')) { if (!S.tests.length && !S.skipTest) add('test', '🧪', 'Test initial', '20 min', 'startTest()'); else if (retestDue()) add('test', '🧪', 'Retest', '6 sem.', 'startTest()'); else if (tmodDueK().length) add('test', '🔬', 'Test complémentaire', '8 sem.', 'tmodHub()'); }
+  if (needBackup()) add('save', '💾', 'Sauvegarde', daysSince(S.lastBackup) > 400 ? 'jamais' : daysSince(S.lastBackup) + ' j', 'exportData()');
+  return R;
+}
+function remStrip() {
+  const R = remItems(); if (!R.length) return '';
+  const vis = R.slice(0, 4);
+  return `<div class="rem-strip"><span class="rem-h">📌 À faire</span>${vis.map(x => `<button class="rem" onclick="${x.go}">${x.ic} ${x.n}${x.sub ? ` <small>${x.sub}</small>` : ''}</button>`).join('')}${R.length > 4 ? `<button class="rem more" onclick="remSheet()">+${R.length - 4}</button>` : ''}<button class="rem gear" onclick="remSheet()" aria-label="Gérer les rappels">⋯</button></div>`;
+}
+function remSheet() {
+  const R = remItems(), all = [['poids', '⚖️ Pesée chaque semaine'], ['mes', '📏 Mensurations du mois'], ['photo', '📸 Photo du mois'], ['fc', '💓 Pouls au repos'], ['test', '🧪 Test de capacités (toutes les 6 semaines)'], ['save', '💾 Sauvegarde']], off = S.remOff || [];
+  sheet(`<h2>📌 Rappels de suivi</h2><p class="mu small">Ils s’affichent en petit sous tes indicateurs, seulement quand c’est le moment.</p>
+    ${R.length ? R.map(x => `<div class="row" style="gap:8px;margin:6px 0"><button class="li" style="flex:1;margin:0" onclick="closeSheet();${x.go}"><span class="em">${x.ic}</span><span class="t"><b>${x.n}</b>${x.sub ? `<small>${x.sub}</small>` : ''}</span></button><button class="btn sm ghost" onclick="(S.remSnooze=S.remSnooze||{})['${x.k}']=ymd(new Date(Date.now()+3*864e5));save();render();remSheet()">Plus tard</button></div>`).join('') : '<p class="mu small">Rien à faire pour l’instant ✅</p>'}
+    <h3 class="sec">Afficher</h3>${all.map(([k, n]) => `<label class="row tgl"><span style="flex:1">${n}</span><input type="checkbox" ${off.includes(k) ? '' : 'checked'} onchange="S.remOff=(S.remOff||[]).filter(x=>x!=='${k}');if(!this.checked)S.remOff.push('${k}');save();render()"></label>`).join('')}`);
+}
 // tous les rappels possibles, du plus important au moins important (affichés un par un sur l’accueil)
 function homeNotices() {
-  const nb = isNewbie(), lastTest = S.tests.at(-1), ph = phase(), L = [];
+  const nb = isNewbie(), ph = phase(), L = [];
   const push = x => { if (x && String(x).trim()) L.push(x); };
   push(privCard()); push(syncNewerCard()); if (nb) push(firstStepsCard()); push(rehCard()); push(healthHomeCard()); push(penCard(penMissed().filter(g => !penDone(g))));
-  push(friendReqNotice()); if (typeof statsAskCard === 'function') push(statsAskCard()); if (typeof chNotice === 'function') push(chNotice()); push(idleCard()); push(mesCard()); push(bilanBanner()); if (S.event && ph && !(S.event.type && S.event.type !== 'compet')) push(eventCard()); push(planPrompt());
-  if (!nb && !lastTest && !S.skipTest) push(`<div class="card row notice" onclick="startTest()" style="cursor:pointer"><span class="em">🧪</span><div style="flex:1"><b>Fais le test de capacités</b><div class="mu small">15–25 min pour des charges et un programme à ton niveau.</div></div>${ic('right')}</div>`);
-  else if (retestDue()) push(`<div class="card row notice" onclick="startTest()" style="cursor:pointer"><span class="em">🧪</span><div style="flex:1"><b>C’est l’heure du retest</b><div class="mu small">6 semaines depuis le dernier : mesure tes progrès.</div></div>${ic('right')}</div>`);
-  if (!nb && lastTest) push(tmodDueCard());
+  push(friendReqNotice()); if (typeof statsAskCard === 'function') push(statsAskCard()); if (typeof chNotice === 'function') push(chNotice()); push(idleCard()); push(bilanBanner()); if (S.event && ph && !(S.event.type && S.event.type !== 'compet')) push(eventCard()); push(planPrompt());
+
   if (!S.profile.naissance && S.health && S.health.done && !S.birthHide) push(`<div class="card row notice" onclick="go('profil')" style="cursor:pointer"><span class="em">🎂</span><div style="flex:1"><b>Ta date de naissance</b><div class="mu small">Pour que l’âge (FC max, calories) se mette à jour tout seul.</div></div>${ic('right')}</div>`);
-  if (needBackup()) push(`<div class="card row notice" onclick="exportData()" style="cursor:pointer"><span class="em">💾</span><div style="flex:1"><b>Pense à sauvegarder</b><div class="mu small">${S.lastBackup ? 'Dernière sauvegarde il y a ' + daysSince(S.lastBackup) + ' jours.' : 'Aucune sauvegarde pour l’instant.'}</div></div>${ic('right')}</div>`);
   push(backupCard()); push(installCard());
-  if (photoDue()) push(`<div class="card row notice" onclick="photoMonthSheet()" style="cursor:pointer"><span class="em">📸</span><div style="flex:1"><b>Photo du mois</b><div class="mu small">Face et profil, 1 minute.</div></div>${ic('right')}</div>`);
   push(aiWeekCard()); push(coachMsgCard()); if (!nb) push(beginnerCard());
   return L;
 }

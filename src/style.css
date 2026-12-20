@@ -1102,3 +1102,9 @@ body:has(#live):has(#sheetBg) #toasts{top:calc(env(safe-area-inset-top) + 10px);
 .zen-ph{font-size:34px;font-weight:800;letter-spacing:.5px}.zen-sub{color:var(--mu);font-size:14px}
 .zen-txt{min-height:72px;padding:0 26px;text-align:center;font-size:17px;line-height:1.45;color:#d1fae5;opacity:0;transition:opacity .8s}.zen-txt.on{opacity:1}
 .zen-bar{padding:0 26px}.zen-c{margin:8px 0;padding:12px}
+
+/* v19.9 : rappels de suivi discrets (ambre) */
+.rem-strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 12px;padding:8px 10px;border-radius:14px;background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.28)}
+.rem-h{font-size:12px;font-weight:800;letter-spacing:.3px;color:#fbbf24;margin-right:2px}
+.rem{font:inherit;font-size:13px;font-weight:650;color:#fde68a;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);border-radius:99px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+.rem small{color:#fbbf24;opacity:.8;font-weight:600;margin-left:2px}.rem.more,.rem.gear{padding:5px 9px;color:#fbbf24}

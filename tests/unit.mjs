@@ -992,4 +992,14 @@ await t('v19.7 détente : 7 séances guidées, durées, textes répartis sur tou
   assert.ok(P.every((x, i) => !i || x[0] > P[i - 1][0]));
   const s0 = JSON.parse(JSON.stringify(S())); try { S().zen = [{ date: today(), id: 'coherence', min: 5 }]; assert.equal(zenWeek(), 5); assert.ok(!S().sessions.some(s => s.id === 'zen')); } finally { __ctx.S = s0; }
 });
+await t('v19.9 rappels de suivi : pesée hebdo, photo, retest 6 semaines, sauvegarde, plus tard et masquer', () => {
+  const s0 = JSON.parse(JSON.stringify(S())), d = n => ymd(new Date(Date.now() - n * 864e5));
+  try {
+    Object.assign(S(), { sessions: Array.from({ length: 8 }, (_, i) => ({ id: 's' + i, date: d(i * 3 + 1), sport: 'muscu', dur: 50, items: [] })), tests: [{ date: d(50), ...scoreTest({ pompes: 20, squats: 30, gainage: 60, tractions: 3, course: 0 }) }], body: [{ date: d(9), poids: 80 }, { date: d(40), photo: 1 }], lastBackup: d(30), remOff: [], remSnooze: {} });
+    const k = () => remItems().map(x => x.k); assert.ok(['poids', 'photo', 'test', 'save'].every(x => k().includes(x)), JSON.stringify(k()));
+    S().body.push({ date: today(), poids: 79.5 }); assert.ok(!k().includes('poids'), 'pesée faite');
+    S().remSnooze = { photo: ymd(new Date(Date.now() + 3 * 864e5)) }; assert.ok(!k().includes('photo'), 'plus tard'); S().remOff = ['save']; assert.ok(!k().includes('save'), 'masqué');
+    S().tests = [{ date: d(10), ...scoreTest({ pompes: 20, squats: 30, gainage: 60, tractions: 3, course: 0 }) }]; assert.ok(!k().includes('test'), 'retest pas encore dû');
+  } finally { __ctx.S = s0; }
+});
 console.log(`\n${ok} tests réussis`);
