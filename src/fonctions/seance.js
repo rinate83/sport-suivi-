@@ -7,7 +7,7 @@ function altsFor(mv, n = 3) {
   const m = mvById(mv); if (!m) return []; const pk = m.pk || [], poly = isPoly(m), inSess = L ? L.items.map(x => x.mv) : [];
   // v19.4 : même sport et même type d’exercice (plus de gamme de course ou de battement de natation pour remplacer une presse), même famille de muscles en priorité
   const same = x => x.s === m.s || (['muscu', 'hiit'].includes(x.s) && ['muscu', 'hiit'].includes(m.s) && x.cat === m.cat);
-  return LIB.filter(x => x.id !== mv && !x.dup && !x.reh && !inSess.includes(x.id) && same(x) && (!m.cat || !x.cat || x.cat === m.cat || (m.cat === 'force' && x.cat === 'machine')) && (x.pk || []).some(k => pk.includes(k)) && matOk(x) && x.cat !== 'etir' && (['cardio', 'plio'].includes(x.cat) === ['cardio', 'plio'].includes(m.cat)))
+  return LIB.filter(x => x.id !== mv && !x.dup && !x.reh && !inSess.includes(x.id) && same(x) && ((x.cat || 'force') === (m.cat || 'force') || ((m.cat || 'force') === 'force' && x.cat === 'machine')) && !(!/etir|mob/.test(m.cat || '') && /étirement|mobilit|massage|respiration/i.test(x.n)) && (x.pk || []).some(k => pk.includes(k)) && matOk(x) && x.cat !== 'etir' && (['cardio', 'plio'].includes(x.cat) === ['cardio', 'plio'].includes(m.cat)))
     .map(x => [(x.pk[0] === pk[0] ? 4 : 0) + (x.g === m.g ? 3 : 0) + ((x.sk || []).some(k => (m.sk || []).includes(k)) ? 2 : 0) + (isPoly(x) === poly ? 3 : 0) + (ESSENTIELS.includes(x.id) ? 2 : 0) + (x.ext ? 0 : 2) - Math.abs((x.niv || 1) - (m.niv || 1)) + (lastPerf(x.id) ? 1 : 0), x])
     .sort((a, b) => b[0] - a[0]).slice(0, n).map(x => x[1]);
 }

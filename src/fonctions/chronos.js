@@ -329,6 +329,29 @@ function chartBox(s) {
   h += setsSvg(s);
   return h ? `<div class="card" style="margin-top:10px"><b>📈 Courbes de la séance</b>${h}</div>` : '';
 }
+// v19.6 : mots du métronome adaptés au mouvement. Le tempo se lit toujours « retour freiné - pause - effort - pause »,
+// mais un leg curl, un tirage ou une élévation COMMENCE par l’effort : on démarre donc par la 3e phase et on dit « plie / tire / monte » puis « retiens ».
+const TKS = {
+  push: { v: ['DESCENDS', 'TIENS', 'POUSSE', 'EN HAUT'], say: ['Descends', 'Pause', 'Pousse'], l: ['Descente', 'Pause en bas', 'Montée', 'Pause en haut'], sub: ['freine la charge', 'immobile, sans rebond', 'pousse fort', 'bras / jambes tendus'], lines: ['HAUT', 'BAS'], first: 0 },
+  hinge: { v: ['DESCENDS', 'TIENS', 'REMONTE', 'EN HAUT'], say: ['Descends', 'Pause', 'Remonte'], l: ['Descente', 'Pause en bas', 'Remontée', 'Pause en haut'], sub: ['hanches en arrière, freine', 'étiré, dos gainé', 'pousse les hanches', 'debout, serre les fessiers'], lines: ['HAUT', 'BAS'], first: 0 },
+  flex: { v: ['RETIENS', 'TENDU', 'PLIE', 'SERRE'], say: ['Retiens', 'Pause', 'Plie'], l: ['Retour freiné', 'Pause tendu', 'Flexion', 'Pause serrée'], sub: ['freine le retour, ne lâche pas', 'sans relâcher', 'force pour plier', 'contracte fort'], lines: ['CONTRACTÉ', 'TENDU'], first: 2 },
+  pull: { v: ['RETIENS', 'ÉTIRÉ', 'TIRE', 'SERRE'], say: ['Retiens', 'Pause', 'Tire'], l: ['Retour freiné', 'Pause étiré', 'Tirage', 'Pause serrée'], sub: ['laisse revenir lentement', 'bras tendus, sans relâcher', 'tire avec le dos', 'omoplates serrées'], lines: ['CONTRACTÉ', 'ÉTIRÉ'], first: 2 },
+  tend: { v: ['RETIENS', 'PLIÉ', 'TENDS', 'SERRE'], say: ['Retiens', 'Pause', 'Tends'], l: ['Retour freiné', 'Pause plié', 'Extension', 'Pause tendu'], sub: ['freine le retour', 'sans relâcher', 'tends complètement', 'contracte fort'], lines: ['TENDU', 'PLIÉ'], first: 2 },
+  raise: { v: ['DESCENDS', 'EN BAS', 'MONTE', 'SERRE'], say: ['Descends', 'Pause', 'Monte'], l: ['Descente freinée', 'Pause en bas', 'Montée', 'Pause en haut'], sub: ['freine la descente', 'sans relâcher', 'monte avec contrôle', 'contracte en haut'], lines: ['HAUT', 'BAS'], first: 2 },
+};
+let TK = TKS.push;
+function tempoKind(mv) {
+  const n = String((mvById(mv) || {}).n || mv || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (/nordic/.test(n)) return TKS.push;
+  if (/curl/.test(n)) return TKS.flex;
+  if (/roumain|jambes tendues|good morning/.test(n)) return TKS.hinge;
+  if (/traction|tirage|rowing|\brow\b|face pull|pull.?down|chin|pull.?up|oiseau|reverse fly/.test(n)) return TKS.pull;
+  if (/extension|pushdown|barre au front|kickback|leg ext/.test(n)) return TKS.tend;
+  if (/elevation|hip thrust|pont|mollet|shrug|haussement|souleve de terre|deadlift|releve de|crunch/.test(n)) return TKS.raise;
+  return TKS.push;
+}
+const tph = k => [TK.l[k], TK.sub[k], TPH[k][2], TPH[k][3]];
+const tkOrder = ph => TK.first === 2 ? [...ph.filter(x => x[0] >= 2), ...ph.filter(x => x[0] < 2)] : ph;
 // courbe du tempo façon écran de salle : la boule suit le mouvement (descente, pause en bas, montée, pause en haut)
 const MC = { W: 400, top: 34, bot: 176, pad: 18 };
 function metGeo(ph) { const tot = ph.reduce((a, x) => a + Math.max(x[1], .35), 0), w = MC.W - MC.pad * 2; let x = MC.pad; return ph.map(([k, d]) => { const dx = Math.max(d, .35) / tot * w, g = { k, d, x0: x, x1: x + dx }; x += dx; return g; }); }
@@ -336,34 +359,36 @@ function metY(k, f) { const e = (1 - Math.cos(Math.PI * f)) / 2; return k === 0 
 function metCurveSvg(ph, id) {
   const G = metGeo(ph), seg = g => { let d = ''; for (let i = 0; i <= 24; i++) { const f = i / 24; d += (i ? 'L' : 'M') + (g.x0 + (g.x1 - g.x0) * f).toFixed(1) + ' ' + metY(g.k, f).toFixed(1); } return d; };
   return `<svg class="m2-curve" viewBox="0 0 ${MC.W} 220" aria-hidden="true"><line x1="0" x2="${MC.W}" y1="${MC.top}" y2="${MC.top}" class="m2-gd"/><line x1="0" x2="${MC.W}" y1="${MC.bot}" y2="${MC.bot}" class="m2-gd"/>
-    <text x="4" y="${MC.top - 8}" class="m2-gl">HAUT</text><text x="4" y="${MC.bot + 18}" class="m2-gl">BAS</text>
+    <text x="4" y="${MC.top - 8}" class="m2-gl">${TK.lines[0]}</text><text x="4" y="${MC.bot + 18}" class="m2-gl">${TK.lines[1]}</text>
     ${G.map(g => `<path d="${seg(g)}" stroke="${TPH[g.k][2]}" class="m2-path"/><text x="${((g.x0 + g.x1) / 2).toFixed(1)}" y="208" class="m2-lab" fill="${TPH[g.k][2]}">${TPH[g.k][3]} ${g.d === .6 ? 'X' : fr(g.d, g.d % 1 ? 1 : 0) + ' s'}</text>`).join('')}
     <circle id="${id}" r="15" cx="${MC.pad}" cy="${MC.top}" class="m2-ball"/></svg>`;
 }
 function metBallAt(el, ph, k, t) { if (!el) return; const G = metGeo(ph), g = G[k]; if (!g) return; const f = g.d ? Math.min(1, t / g.d) : 1; el.setAttribute('cx', (g.x0 + (g.x1 - g.x0) * f).toFixed(1)); el.setAttribute('cy', metY(g.k, f).toFixed(1)); el.style.fill = TPH[g.k][2]; }
-function tempoSteps(code, k) { const p = tempoParse(code) || [3, 0, 1, 0]; return `<div class="met-steps">${TPH.map((x, i) => `<span class="${k === i ? 'on' : ''}" style="--c:${x[2]}">${x[3]} ${p[i] === .6 ? 'X' : p[i]}${p[i] === .6 ? '' : ' s'}<small>${x[0]}</small></span>`).join('')}</div>`; }
+function tempoSteps(code, k) { const p = tempoParse(code) || [3, 0, 1, 0], o = TK.first === 2 ? [2, 3, 0, 1] : [0, 1, 2, 3]; return `<div class="met-steps">${o.map(i => { const x = tph(i); return `<span class="${k === i ? 'on' : ''}" style="--c:${x[2]}">${x[3]} ${p[i] === .6 ? 'X' : p[i]}${p[i] === .6 ? '' : ' s'}<small>${x[0]}</small></span>`; }).join('')}</div>`; }
 function tempoHelp(code, i) {
-  code = tempoCode(code || '3-1-1-0') || '3-1-1-0'; const p = tempoParse(code);
+  code = tempoCode(code || '3-1-1-0') || '3-1-1-0'; const p = tempoParse(code); TK = i != null && L && L.items[i] ? tempoKind(L.items[i].mv) : TKS.push;
   sheet(`<h2>🎵 Comprendre le tempo ${code}</h2>
     <p class="small" style="margin:4px 0 10px">Les 4 chiffres sont des <b>secondes</b>, dans l’ordre du mouvement. Regarde la charge bouger : c’est exactement le rythme à suivre.</p>
-    <div class="met-demo2">${metCurveSvg(p.map((d, k) => [k, d]).filter(x => x[1] > 0), 'demoBall')}<div class="row" style="justify-content:space-between;align-items:baseline"><div class="met-ph" id="demoPh" style="font-size:22px">—</div><div class="mu small" id="demoSub"></div></div><div id="demoSteps">${tempoSteps(code, -1)}</div></div>
+    <div class="met-demo2">${metCurveSvg(tkOrder(p.map((d, k) => [k, d]).filter(x => x[1] > 0)), 'demoBall')}<div class="row" style="justify-content:space-between;align-items:baseline"><div class="met-ph" id="demoPh" style="font-size:22px">—</div><div class="mu small" id="demoSub"></div></div><div id="demoSteps">${tempoSteps(code, -1)}</div></div>
     <div class="card" style="margin-top:10px;font-size:14px;line-height:1.55">
       <b>1er chiffre : ${p[0] === .6 ? 'X' : p[0] + ' s'} de descente</b> (ou de retour) : tu freines la charge. C’est la phase qui travaille le plus les tendons.<br>
       <b>2e : ${p[1]} s de pause en bas</b>, en position étirée, sans rebondir.<br>
       <b>3e : ${p[2] === .6 ? 'X = montée explosive' : p[2] + ' s de montée'}</b> : tu pousses ou tire${p[2] === .6 ? ' le plus vite possible, en restant propre' : ''}.<br>
       <b>4e : ${p[3]} s de pause en haut</b>${p[3] ? '' : ' : on enchaîne directement'}.<br>
       <span class="mu">Exemple au squat : ${p[0] === .6 ? 'descente rapide' : p[0] + ' s pour descendre'}, ${p[1] ? p[1] + ' s immobile en bas, ' : ''}${p[2] === .6 ? 'remontée explosive' : p[2] + ' s pour remonter'}${p[3] ? ', ' + p[3] + ' s en haut' : ''}.</span></div>
+    ${TK.first === 2 && i != null ? `<div class="tip" style="margin-top:8px">👉 <b>${esc(mvName(L.items[i]))}</b> commence par l’effort : <b>${TK.v[2].toLowerCase()}</b> (${p[2] === .6 ? 'vite' : p[2] + ' s'}), puis <b>${TK.v[0].toLowerCase()}</b> le retour (${p[0] === .6 ? 'vite' : p[0] + ' s'}). Le 1er chiffre reste toujours la phase freinée.</div>` : ''}
     <div class="tip" style="margin-top:8px">🔊 Pendant la série, avec ▶ Métronome : un son <b>grave</b> lance la descente, un son <b>aigu</b> la montée, un petit tic marque chaque seconde, et la voix compte les répétitions.</div>
     ${i != null ? `<button class="btn pri w" style="margin-top:12px" onclick="closeSheet();S.tempoSeen=1;save();tempoGo(${i},1)">▶ Lancer le métronome pour ma série</button>` : `<button class="btn w" style="margin-top:12px" onclick="closeSheet()">J’ai compris</button>`}`);
-  clearInterval(DEMO); const t0 = performance.now(), ph = p.map((d, k) => [k, d]).filter(x => x[1] > 0), cyc = ph.reduce((a, x) => a + x[1], 0);
+  clearInterval(DEMO); const t0 = performance.now(), ph = tkOrder(p.map((d, k) => [k, d]).filter(x => x[1] > 0)), cyc = ph.reduce((a, x) => a + x[1], 0);
   DEMO = setInterval(() => { const ball = $('#demoBall'); if (!ball) { clearInterval(DEMO); return; } const t = ((performance.now() - t0) / 1000) % cyc; let r = t, k = 0; while (k < ph.length - 1 && r >= ph[k][1]) { r -= ph[k][1]; k++; }
-    const [pk, d] = ph[k]; metBallAt(ball, ph, k, r); const P = TPH[pk]; $('#demoPh').textContent = `${P[3]} ${P[0]}`; $('#demoPh').style.color = P[2]; $('#demoSub').textContent = `${P[1]} · ${d === .6 ? 'vite !' : Math.max(1, Math.ceil(d - r)) + ' s'}`; $('#demoSteps').innerHTML = tempoSteps(code, pk); }, 50);
+    const [pk, d] = ph[k]; metBallAt(ball, ph, k, r); const P = tph(pk); $('#demoPh').textContent = `${P[3]} ${P[0]}`; $('#demoPh').style.color = P[2]; $('#demoSub').textContent = `${P[1]} · ${d === .6 ? 'vite !' : Math.max(1, Math.ceil(d - r)) + ' s'}`; $('#demoSteps').innerHTML = tempoSteps(code, pk); }, 50);
 }
 function metPos(ball, pk, f) { const y = pk === 0 ? f : pk === 1 ? 1 : pk === 2 ? 1 - f : 0; ball.style.top = `calc(${(y * 100).toFixed(1)}% - ${(y * 34).toFixed(1)}px)`; ball.style.background = TPH[pk][2]; }
 function tempoGo(i, seen) {
   const it = L.items[i], j = it.sets.findIndex(z => !z.done); if (j < 0) return toast('Toutes les séries sont faites');
   if (!seen && !S.tempoSeen) return tempoHelp(it.tempo || '3-0-1-0', i);
-  const z = it.sets[j], reps = +z.reps || it.target || 8, code = tempoCode(it.tempo || '3-0-1-0'), p = tempoParse(code), ph = p.map((d, k) => [k, d]).filter(x => x[1] > 0);
+  const z = it.sets[j], reps = +z.reps || it.target || 8, code = tempoCode(it.tempo || '3-0-1-0'), p = tempoParse(code), ph0 = p.map((d, k) => [k, d]).filter(x => x[1] > 0);
+  TK = tempoKind(it.mv); const ph = tkOrder(ph0);
   metStop(); awakeOn(); MET = { i, j, reps, rep: 0, ph, k: -1, code, t0: performance.now() + 3000, tut: reps * p.reduce((a, b) => a + b, 0), cyc: ph.reduce((a, x) => a + x[1], 0) };
   const d = document.createElement('div'); d.id = 'metBar'; d.className = 'met-bar met2'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Métronome de tempo');
   d.innerHTML = `<div class="m2-top"><div><b>${esc(mvName(it))}</b><small>Série ${j + 1} / ${it.sets.length} · tempo ${code}</small></div><button class="m2-x" onclick="metStop()" aria-label="Arrêter le métronome">✕</button></div>
@@ -389,13 +414,13 @@ function metTick() {
   const el = (now - MET.t0) / 1000, rep = Math.floor(el / MET.cyc) + 1;
   if (rep > MET.reps) { const it = L.items[MET.i], z = it.sets[MET.j]; beep(990, 500); if (voice) say('Série terminée, bravo'); z.tut = Math.round(MET.tut); const { i, j } = MET; metStop(); if (!z.done) toggleSet(i, j); return; }
   let t = el % MET.cyc, k = 0; while (k < MET.ph.length - 1 && t >= MET.ph[k][1]) { t -= MET.ph[k][1]; k++; }
-  const [pk, d] = MET.ph[k], P = TPH[pk];
+  const [pk, d] = MET.ph[k], P = tph(pk);
   if (rep !== MET.rep || k !== MET.k) {
     const newRep = rep !== MET.rep; MET.rep = rep; MET.k = k; MET.lastS = -1;
     beep(pk === 0 ? 440 : pk === 2 ? 880 : 620, pk === 1 || pk === 3 ? 70 : 180); if (pk === 2 && d === .6) setTimeout(() => beep(1100, 60), 90); haptic(pk === 2 ? 25 : 12);
-    if (voice) { if (newRep) say(rep === MET.reps ? 'Dernière' : String(rep)); else if (rep <= 2 && d >= 1.5) say(pk === 2 ? 'Monte' : pk === 0 ? 'Descends' : 'Pause'); }
+    if (voice) { if (newRep) say(rep === MET.reps ? 'Dernière' : String(rep)); else if (rep <= 2 && d >= 1.5) say(pk === 2 ? TK.say[2] : pk === 0 ? TK.say[0] : TK.say[1]); }
     const bar = $('#metBar'); if (bar) bar.style.setProperty('--mc', P[2]);
-    const ph = $('#metPh'); if (ph) ph.textContent = pk === 2 && d === .6 ? 'EXPLOSE !' : MET_VERB[pk];
+    const ph = $('#metPh'); if (ph) ph.textContent = pk === 2 && d === .6 ? 'EXPLOSE !' : TK.v[pk];
     const n = $('#metN'); if (n) n.textContent = P[1]; const r = $('#metRep'); if (r) r.textContent = String(rep).padStart(2, '0');
   }
   const sNow = Math.floor(t); if (sNow !== MET.lastS) { MET.lastS = sNow; if (sNow > 0) beep(300, 25); }
