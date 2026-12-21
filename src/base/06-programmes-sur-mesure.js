@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '21.8', APP_DATE = '2026-12-21';
+const APP_VERSION = '21.9', APP_DATE = '2026-12-21';
 const CHANGELOG = [
+  ['21.9', '21/12/2026', 'Espace coach : le nom du coach s’affiche avant que tu acceptes de partager ; retirer une catégorie affiche ce que ton coach ne voit plus. Coach : changer de code (l’ancien ne marche plus, les clients sont prévenus), notes privées par client, export daté d’un résumé (catégories partagées seulement). Textes : douleur légère expliquée pendant la séance. Le bas de page n’est plus caché par la barre ; un rechargement garde l’écran en cours.'],
   ['21.8', '21/12/2026', 'Espace coach : fiche client complète (profil sportif, assiduité expliquée, toutes les séances sur 6 mois, douleurs avec seuil, poids et mensurations, ce qui n’est pas partagé). Liste des clients avec seuils écrits (douleur ≥ 4/10, plus de 7 jours sans séance). Envoi d’un programme : 3 groupes (54 programmes, préparations, rééducation), recherche, filtres niveau, matériel, durée, objectif, aperçu de la 1re séance ; envoi modifiable ou retirable.'],
   ['21.7', '21/12/2026', 'Espace coach : l’envoi du coach (programme + message) s’affiche tout en haut d’Aujourd’hui et de Suivi › Amis, avec un point sur Suivi ; boutons Appliquer (devient ton programme, à la date choisie par le coach), Plus tard, Refuser. Vérification toutes les 30 s et à l’ouverture. Côté coach : envoi vérifié avant « Envoyé », erreur claire avec Réessayer, date de début, statut réel (reçu, lu, appliqué, refusé) avec date et heure, historique des envois et retrait d’un envoi.'],
   ['21.6', '21/12/2026', 'Plan nutrition : le lien vers Mon Garde-Manger est remplacé par « 📸 Analyser une assiette » : l’IA estime les aliments, quantités, calories et macros d’une photo. Sur ton accord, rien n’est enregistré.'],

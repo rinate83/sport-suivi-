@@ -87,7 +87,10 @@ function go(v, p = {}) {
   if (!back && route && (route.v !== v || JSON.stringify(route) !== JSON.stringify(Object.assign({ v }, p)))) { RSTACK.push(Object.assign({}, route)); if (RSTACK.length > 40) RSTACK.shift(); }
   route = Object.assign({ v }, p); render(); window.scrollTo(0, 0); if (!back) navPage();
 }
+// v21.9 : l’écran en cours est gardé si la page est rechargée (même onglet)
+function rtKeep() { try { sessionStorage.setItem('bgRt', JSON.stringify({ route, progT, trT, SOCT })); } catch (e) {} }
 function render() {
+  rtKeep();
   if (route.v === 'lib') { route = { v: 'programmes' }; trT = 'ex'; } /* v21.0 : la bibliothèque est l’onglet Exercices de S’entraîner */
   const v = route.v; document.body.classList.toggle('calm', !!S.calm); document.body.classList.toggle('orig', !!S.imgOrig); ageSync();
   $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || ((v === 'sport' || v === 'charges') && b.dataset.v === 'sports') || ((v === 'lib' || v === 'wods') && b.dataset.v === 'programmes') || ((v === 'defis' || v === 'coach') && b.dataset.v === 'sports')));

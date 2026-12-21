@@ -157,4 +157,9 @@ await t('v4.2 coach : envoi, reçu, lu, appliqué, historique, retrait, nouvel e
   assert.deepEqual(hist.map(h => h.st), ['applique', 'retire']); assert.equal(hist[1].t, put2.t); assert.ok(!JSON.stringify(hist).includes('note'));
   assert.equal((await call(`/coach/${id}/leave`, { b: cl })).status, 200); assert.ok(![...env.DB.m.keys()].some(k => k.startsWith(`cmh:${id}:`)));
 });
+await t('v4.3 coach : nom visible avant l’accord, code inconnu → 404', async () => {
+  const co = U('coachb'); await call('/me', { b: { ...co, pseudo: 'Martine' } }); const { id } = await (await call('/coach', { b: { ...co, name: 'Coach Martine' } })).json();
+  const r = await (await call(`/coach/${id}/info`)).json(); assert.equal(r.n, 'Coach Martine'); assert.equal(Object.keys(r).sort().join(), 'n,ok');
+  assert.equal((await call('/coach/ZZZZZZZZ/info')).status, 404); assert.equal((await call(`/coach/${id}/del`, { b: co })).status, 200); assert.equal((await call(`/coach/${id}/info`)).status, 404);
+});
 console.log(`\n${ok} tests serveur réussis`);

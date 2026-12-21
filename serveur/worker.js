@@ -7,7 +7,7 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '4.2';
+const VERSION = '4.3';
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
@@ -470,6 +470,8 @@ async function social(req, env, a, b, c, c2) {
   if (a === 'top') return json((await env.DB.get('top', 'json')) || { t: 0, week: [], xp: [] });
   // ----- mode coach -----
   if (a === 'coach') {
+    // v4.3 : nom du coach montré au client AVANT son accord de partage (seulement le nom affiché)
+    if (c === 'info' && req.method === 'GET') { if (limited(req, 'coachi', 30)) return json({ ok: false, err: 'trop de demandes' }, 429); const C = /^[A-Z0-9]{8}$/.test(b || '') && await env.DB.get('cs:' + b, 'json'); return C ? json({ ok: true, n: C.n }) : json({ ok: false, err: 'code coach inconnu ou changé' }, 404); }
     const uid = body.uid || req.headers.get('X-Uid'), key = body.key || req.headers.get('X-Key'), u = await auth(env, uid, key);
     if (!u) return json({ ok: false, err: 'profil inconnu : enregistrez d’abord un pseudo' }, 403);
     if (!b && req.method === 'POST') { // créer un espace coach

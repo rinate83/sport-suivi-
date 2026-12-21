@@ -198,7 +198,7 @@ function filterPain(s) {
 // 4-6/10 : exercices qui chargent la zone remplacés (ou arrêtés), séries déjà faites gardées, soins doux ajoutés ; ≥ 7/10 : on propose d’arrêter
 function livePainAdapt() {
   const zs = activePain(), P = S.pain || {}; if (!L || !L.items) { if (zs.length) toast('🩹 Noté : les prochaines séances seront adaptées.', 4000); return; }
-  if (!zs.length) { renderLive(); return toast('✅ Aucune douleur active'); }
+  if (!zs.length) { renderLive(); return toast(Object.values(S.pain || {}).some(p => p.lvl > 0) ? '✅ Douleur légère (moins de 4/10) : la séance reste la même. Si elle monte, signale-la.' : '✅ Aucune douleur signalée', 4500); }
   const max = Math.max(0, ...zs.map(z => (P[z] || {}).lvl || 0)), ch = [];
   L.items = L.items.flatMap(it => {
     if (isSoin(it) || !zoneHit(it.mv, zs)) return [it];
