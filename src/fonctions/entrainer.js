@@ -74,18 +74,14 @@ function trainTools() {
 }
 function vProgrammes() {
   const parts = progRaw().split(/<!--§(\w+)-->/), P = {}; for (let i = 1; i < parts.length; i += 2) P[parts[i]] = parts[i + 1];
-  if (route.t) { trT = route.t; delete route.t; }
-  const T = [['go', '▶️ Démarrer'], ['prog', '📋 Programmes'], ['tools', '🧰 Outils']];
-  let h = `<h1 class="vt">S’entraîner</h1>${trainSearch()}<div class="seg">${T.map(([k, l]) => `<button class="${trT === k ? 'on' : ''}" onclick="trT='${k}';render();window.scrollTo(0,0)">${l}</button>`).join('')}</div>`;
-  if (trT === 'go') {
-    h += `<button class="btn pri w qs-go" style="margin:12px 0 4px" onclick="qsSheet()">${objArt('kettlebell-peche', 'qs-art')}▶️ Je m’entraîne maintenant <small>3 questions, 10 secondes</small></button>` + favHtml() + redoLine() + startGrid() + (S.prog ? P.encours : (S.tests.length ? '' : P.test) + P.rec);
-    h += `<button class="li" style="margin-top:10px" onclick="rehSheet()"><span class="em">🩹</span><span class="t"><b>Rééducation</b><small>Genou, dos, épaule, cheville… par phases, avec l’accord de ton kiné</small></span>${ic('right')}</button>`;
-    h += S.prog ? '' : `<button class="li" style="margin-top:10px" onclick="trT='prog';render()"><span class="em">📋</span><span class="t"><b>Choisir ou créer un programme</b><small>${catCount().prog} programmes, ${catCount().sp} préparations par sport, ou le tien en 10 questions</small></span>${ic('right')}</button>`;
-    const tp = (S.templates || []).slice(-4).reverse();
-    if (tp.length) h += `<h3 class="sec">Mes séances types</h3>` + tp.map(t => `<button class="li" onclick="startLive(JSON.parse(JSON.stringify(S.templates.find(x=>x.id==='${t.id}'))))"><span class="em">${(SPORTS[t.sport] || SPORTS.autre).ic}</span><span class="t"><b>${esc(t.nom)}</b><small>${(t.items || []).length} exercices</small></span>${ic('play')}</button>`).join('');
-  } else if (trT === 'prog') h += (S.prog ? P.encours : '') + P.custom + `<h3 class="sec">Programmes tout prêts <span class="mu tiny">· ${catCount().prog} en ${catCount().fam} familles</span></h3>` + progFamilies() + P.sports;
-  else h += trainTools() + `<h3 class="sec">Séances guidées</h3><div class="tools">${[['🧘', 'Détente', 'respiration, méditation', 'zenSheet()'], ['🔥', 'Abdos 8 min', 'guidé à la voix', 'abdosSheet()'], ['🚣', 'Rameur', 'coups / min, minuteur', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})"], ['🤸', 'Mobilité', 'programmes', "trT='prog';OPEN.pf_mob=true;FOLDGO='pf_mob';render();foldScroll()"]].map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${s}</small></button>`).join('')}</div>`;
-  $('#view').innerHTML = h;
+  if (route.t) { trT = route.t; delete route.t; } if (trT === 'go' || !['prog', 'ex', 'sports', 'tools'].includes(trT)) trT = 'prog'; // v21.0 : catalogue seulement (démarrer = Aujourd’hui ou Démarrer)
+  const T = [['prog', 'Programmes'], ['ex', 'Exercices'], ['sports', 'Sports'], ['tools', 'Outils']];
+  let h = `<h1 class="vt">S’entraîner</h1><div class="seg">${T.map(([k, l]) => `<button class="${trT === k ? 'on' : ''}" aria-pressed="${trT === k}" onclick="trT='${k}';render();window.scrollTo(0,0)">${l}</button>`).join('')}</div>`;
+  if (trT === 'prog') h += (S.prog ? P.encours : '') + P.custom + (P.test || '') + (P.rec || '') + `<h3 class="sec">Programmes tout prêts <span class="mu tiny">· ${catCount().prog} en ${catCount().fam} familles</span></h3>` + progFamilies();
+  else if (trT === 'ex') h += `<p class="mu small" style="margin:2px 4px 10px">${nFr(catCount().ex)} exercices différents, classés par muscle et par type. Photos et consignes pour chacun.</p><p class="mu tiny" style="margin:-4px 4px 10px;line-height:1.45">ℹ️ Un exercice qui travaille plusieurs muscles est rangé dans chacun (ex. pompes : pectoraux et triceps), et les séances de course, vélo ou natation ne sont dans aucun muscle : additionner les dossiers ne donne donc pas le total.</p>${libExplorer('view')}`;
+  else if (trT === 'sports') h += sportsTab();
+  else h += toolsTab();
+  $('#view').innerHTML = h; if (trT === 'ex' && typeof loadThumbs === 'function') loadThumbs();
 }
 function secondSession(done, nx) {
   const per = +S.profile.perDay || 1, load = dayLoad(done), worked = dayMuscles(done.flatMap(s => s.items || [])), heavy = load >= 480 || done.length >= 2;

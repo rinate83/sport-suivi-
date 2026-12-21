@@ -1070,4 +1070,9 @@ await t('v20.2 vague 3 : images lisibles et justes, nouveautés, objectif du moi
     S().profile.jours = 3; S().profile.since = '2020-01-01'; const d = new Date(), t0 = monthTrack(d.getFullYear(), d.getMonth()); assert.equal(t0.goal, Math.round(3 * t0.nd / 7));
   } finally { __ctx.S = s0; }
 });
+await t('v21.0 rangement : Démarrer = 8 actions nommées, onglets Santé et Suivi, S’entraîner atterrit sur Programmes', () => {
+  assert.equal(START8.length, 8); START8.forEach(a => assert.ok(a[1] && typeof window[a[3].replace(/\(.*$/, '')] === 'function' || /^go\(/.test(a[3]), a[1]));
+  ['vSante', 'sportsTab', 'toolsTab', 'moiGo'].forEach(f => assert.equal(typeof window[f], 'function', f));
+  assert.ok(['reh_tibia', 'reh_achille'].every(id => PROGRAMS.some(p => p.id === id)));
+});
 console.log(`\n${ok} tests réussis`);

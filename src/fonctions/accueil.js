@@ -266,13 +266,17 @@ function vHome() {
   h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}"><div><b>${w.n}/${goal}</b></div></div>
     <div class="t"><b>Cette semaine</b><small>${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min) || '0 min'}${w.km ? ' · ' + fr(w.km, 1) + ' km' : ''}${streak() > 1 ? ` · 🔥 ${streak()} j` : ''}</small></div>${ic('right')}</button>`;
   h += homeGlance();
+  // v21.0 : raccourcis visibles (la séance du jour reste l’unique porte quotidienne, au-dessus)
+  const TL = (e, n, d, a) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${d}</small></button>`;
+  h += `<div class="tools home-sc">${TL('🛰️', 'Course GPS', 'course, vélo, marche', 'gpsSheet()')}${TL('🔥', 'WOD / chrono', catCount().wod + ' classiques', "go('wods')")}${TL('🧪', 'Test', 'de capacités', 'startTest()')}${TL('✍️', 'Saisie', 'séance déjà faite', 'logForm()')}</div>
+    <div class="tools home-sc">${TL('🩹', 'Douleur', 'la signaler', 'painForm()')}${TL('📅', 'Planning', 'ma semaine', 'openPlanner(0)')}${TL('🏆', 'Défis', 'du mois, entre amis', "go('sports',{t:'amis'})")}${TL('🏅', 'Badges', 'rangs, série', "progT='apercu';go('sports');setTimeout(()=>{const h=[...document.querySelectorAll('h3.sec')].find(x=>/Badges/.test(x.textContent));h&&h.scrollIntoView({block:'start'})},80)")}</div>`;
   if (S.event && S.event.type && S.event.type !== 'compet' && phase()) h += objCard();
   if (typeof lvlUpCard === 'function') h += lvlUpCard() || (typeof pbLvlCard === 'function' ? pbLvlCard() : '');
   if (typeof jbHomeCard === 'function') h += jbHomeCard(nx && nx.s);
   // ---- un seul rappel affiché, les autres regroupés
   const N = homeNotices();
   if (N.length) h += N[0] + (N.length > 1 ? `<button class="notice-more" onclick="noticesSheet()">🔔 ${N.length - 1} autre${N.length > 2 ? 's' : ''} rappel${N.length > 2 ? 's' : ''} ›</button>` : '');
-  if (!S.sessions.length) h += `<div class="mu small" style="text-align:center;margin-top:14px">Première fois ? Touche <b>Ma séance du jour</b>, ou <b>+</b> pour noter une séance.</div>`;
+  if (!S.sessions.length) h += `<div class="mu small" style="text-align:center;margin-top:14px">Première fois ? Touche <b>Ma séance du jour</b>, ou <b>Démarrer</b> en bas pour toutes les façons de commencer.</div>`;
   $('#view').innerHTML = h; hhInit();
 }
 // image décorative de la carte du jour (style verre) : choisie selon le sport de la séance. Fichiers img/deco-*.

@@ -37,33 +37,17 @@ function searchRun() {
 // ---------- carte de l’appli ----------
 function whereSheet() {
   const R = (e, t, d, a) => `<button class="li" onclick="closeSheet();setTimeout(()=>{${a}},150)"><span class="em">${e}</span><span class="t"><b>${t}</b><small>${d}</small></span>${ic('right')}</button>`;
-  sheet(`<h2>🧭 Où trouver quoi ?</h2><p class="mu small">Les 5 boutons du bas, et la loupe 🔍 en haut pour tout retrouver en tapant un mot.</p>
-    <h3 class="sec">🏠 Accueil</h3>${R('📅', 'Le mois en un coup d’œil', 'Calendrier, puis glisse : par sport, semaines, tendances, mes progrès', "go('home')")}
-    <h3 class="sec">＋ Le bouton du milieu</h3>${R('▶️', 'Démarrer ou enregistrer une séance', 'Programme, séance libre, GPS, WOD, séance déjà faite, pesée', 'plusMenu()')}
-    <h3 class="sec">🏋️ S’entraîner</h3>${R('▶️', 'Démarrer', 'Séance du programme, séance du jour, mes séances types', "go('programmes',{t:'go'})")}${R('📋', 'Programmes', 'Créer le mien, programmes tout prêts, préparation par sport, rééducation', "go('programmes',{t:'prog'})")}${R('🧰', 'Outils', 'Exercices, chrono, disques, fractionné, cardio guidé, abdos 8 min', "go('programmes',{t:'tools'})")}
-    <h3 class="sec">📈 Progrès</h3>${R('📊', 'Aperçu', 'Objectifs, muscles travaillés, mes progrès, charges, bilans PDF', "go('sports',{t:'apercu'})")}${R('📜', 'Historique', 'Toutes mes séances, par mois et par sport, records', "go('sports',{t:'histo'})")}${R('🧪', 'Corps et tests', 'Poids, mensurations, tests de niveau', "go('sports',{t:'corps'})")}${R('👥', 'Amis', 'Classements, défis, coach', "go('sports',{t:'amis'})")}
-    <h3 class="sec">👤 Profil</h3>${R('⚙️', 'Moi et mes réglages', 'Santé, sports, temps par séance, rappels, montre et Strava, sauvegarde', "go('profil')")}`);
+  sheet(`<h2>🧭 Où trouver quoi ?</h2><p class="mu small">Les 5 boutons du bas, la loupe 🔍 en haut pour tout retrouver en tapant un mot, et ton avatar <b>Moi</b> pour tes réglages.</p>
+    <h3 class="sec">🏠 Aujourd’hui</h3>${R('⚡', 'Ma séance du jour', 'La séance du jour, ta semaine, tes articulations, la douleur, les raccourcis GPS, WOD, test, saisie', "go('home')")}
+    <h3 class="sec">🏋️ S’entraîner</h3>${R('📋', 'Programmes', 'Créer le mien, programme automatique, ' + catCount().prog + ' programmes tout prêts', "trT='prog';go('programmes')")}${R('📚', 'Exercices', nFr(catCount().ex) + ' exercices, par muscle et par type', "trT='ex';go('programmes')")}${R('🏅', 'Sports', catCount().sp + ' préparations physiques', "trT='sports';go('programmes')")}${R('🧰', 'Outils', 'Séance libre, disques, 1RM, zones cardio, chronos, séances guidées', "trT='tools';go('programmes')")}
+    <h3 class="sec">▶ Démarrer (au centre)</h3>${R('▶️', 'Huit façons de commencer', 'Séance du jour, libre, course GPS, WOD / chrono, saisie, test, planifier, créer un programme', 'plusMenu()')}
+    <h3 class="sec">🩺 Santé</h3>${R('🩹', 'Blessures, douleurs, rééducation', 'Antécédents, zones sensibles, articulations, programmes de rééducation', "go('sante')")}
+    <h3 class="sec">📈 Suivi</h3>${R('📊', 'Aperçu', 'Progrès, records, récupération, badges, série', "progT='apercu';go('sports')")}${R('📅', 'Historique', 'Le calendrier, toutes mes séances', "go('sports',{t:'histo'})")}${R('🧪', 'Corps et tests', 'Test de capacités, mensurations, zones cardio', "go('sports',{t:'corps'})")}${R('👥', 'Amis et classement', 'Facultatif : défis, groupes, classement', "go('sports',{t:'amis'})")}
+    <h3 class="sec">👤 Moi (l’avatar en haut)</h3>${R('⚙️', 'Profil et réglages', 'Premium, Strava, installation, notifications, thème, séance, données, aide, version', "go('profil')")}`);
 }
 // ---------- menu ＋ : recherche + démarrer + enregistrer ----------
 function plusRun() { const q = SRCH.trim(), b = $('#plusBody'), r = $('#srchR'); if (!b || !r) return; b.hidden = !!q; if (q) searchRun(); else r.innerHTML = ''; }
-function plusMenu() {
-  const nx = nextProgSession(), G = (e, n, d, a) => `<button onclick="closeSheet();setTimeout(()=>{${a}},120)"><span>${e}</span><b>${n}</b><small>${d}</small></button>`;
-  SRCH = '';
-  sheet(`<h2 style="margin-bottom:8px">Que veux-tu faire ?</h2>
-    <input class="in" id="srchI" type="search" placeholder="🔍 Chercher une fonction, un exercice…" oninput="SRCH=this.value;plusRun()" autocomplete="off"><div id="srchR" style="margin-top:6px"></div>
-    <div id="plusBody">
-    ${nx ? `<button class="li" style="margin-top:8px;border-color:rgba(34,197,94,.55)" onclick="closeSheet();startProgSession()"><span class="em">📋</span><span class="t"><b>Séance du programme</b><small>${esc(nx.s.nom)}</small></span>${ic('play')}</button>` : ''}
-    <h3 class="sec" style="margin-top:10px">Commencer maintenant</h3>
-    <div class="tools">${G('⚡', 'Séance du jour', '20, 40, 60 min', 'dayPlanSheet()')}${G('▶️', 'Séance libre', 'chrono, séries', 'startPicker()')}${G('🛰️', 'Sortie GPS', 'course, vélo', 'gpsSheet()')}${G('🔥', 'WOD', 'classiques', "go('wods')")}${G('🎧', 'Cardio guidé', 'à la voix', 'guideSheet()')}${G('💪', 'Abdos 8 min', 'guidé', 'abdosSheet()')}${G('🔋', 'Récupération', 'par muscle', 'recovSheet()')}${G('🔥', 'Carte de chaleur', 'mes parcours', 'heatSheet()')}</div>
-    ${redoLine()}
-    <h3 class="sec">Enregistrer</h3>
-    <button class="li" onclick="expressLog()"><span class="em">⚡</span><span class="t"><b>Séance déjà faite, en 2 appuis</b><small>Le sport, la durée : c’est noté</small></span>${ic('right')}</button>
-    <button class="li" onclick="closeSheet();logForm()"><span class="em">✍️</span><span class="t"><b>Avec tous les détails</b><small>Distance, dénivelé, ressenti, notes…</small></span>${ic('right')}</button>
-    <button class="li" onclick="quickLog()"><span class="em">🎙️</span><span class="t"><b>En la racontant</b><small>Dictée ou texte : « squat 3 séries de 10 »</small></span>${ic('right')}</button>
-    <button class="li" onclick="closeSheet();mesStart()"><span class="em">⚖️</span><span class="t"><b>Pesée et mensurations</b><small>Poids, tour de taille, photo</small></span>${ic('right')}</button>
-    <button class="li" onclick="fcRestSheet()"><span class="em">💓</span><span class="t"><b>Pouls au repos</b><small>Au réveil, sur 1 minute</small></span>${ic('right')}</button>
-    <button class="btn ghost w" style="margin-top:10px" onclick="closeSheet();whereSheet()">🧭 Où trouver quoi dans l’appli ?</button></div>`);
-}
+// v21.0 : plusMenu (menu « Démarrer ») est dans fonctions/onglets.js
 function expressLog() {
   const P = [...new Set([...(typeof practiced === 'function' ? practiced() : []), ...S.sessions.slice(-30).map(s => s.sport), 'course', 'muscu', 'velo', 'marche'])].filter(k => SPORTS[k]).slice(0, 8);
   if (!EXL.sp || !P.includes(EXL.sp)) EXL.sp = P[0];
@@ -104,13 +88,14 @@ function go(v, p = {}) {
   route = Object.assign({ v }, p); render(); window.scrollTo(0, 0); if (!back) navPage();
 }
 function render() {
+  if (route.v === 'lib') { route = { v: 'programmes' }; trT = 'ex'; } /* v21.0 : la bibliothèque est l’onglet Exercices de S’entraîner */
   const v = route.v; document.body.classList.toggle('calm', !!S.calm); document.body.classList.toggle('orig', !!S.imgOrig); ageSync();
   $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || ((v === 'sport' || v === 'charges') && b.dataset.v === 'sports') || ((v === 'lib' || v === 'wods') && b.dataset.v === 'programmes') || ((v === 'defis' || v === 'coach') && b.dataset.v === 'sports')));
   const back = ['sport', 'lib', 'defis', 'charges'].includes(v), bT = v === 'lib' ? '📚 Exercices' : v === 'defis' ? '🏆 Défis' : v === 'charges' ? '📈 Charges' : '';
   $('#top').innerHTML = `${back ? `<button class="back" aria-label="Retour" onclick="route.v === 'defis' || route.v === 'coach' ? go('sports', { t: 'amis' }) : go(route.v === 'sport' || route.v === 'charges' ? 'sports' : route.v === 'lib' || route.v === 'wods' ? 'programmes' : 'home')">${ic('left')}</button>` : helmIcon(40)}
     <div><b>${back ? esc(bT || SPORTS[route.sp].ic + ' ' + SPORTS[route.sp].nom) : WORDMARK}</b><small>${back ? (bT ? 'Bogatyr' : 'Suivi, mouvements, séances types') : greeting()}</small></div>
-    <button class="srch" onclick="searchSheet()" aria-label="Rechercher">🔍</button><div class="streak ${streak() ? 'hot' : ''}">${ic('flame')}<span>${streak()} j</span></div>`;
-  try { ({ home: vHome, sports: vProgres, sport: vSport, programmes: vProgrammes, profil: vProfil, coach: vCoach, wods: vWods, lib: vLib, defis: vDefis, charges: vCharges })[v](); if (v !== 'charges') $('#view').insertAdjacentHTML('beforeend', versionFooter());
+    <button class="srch" onclick="searchSheet()" aria-label="Rechercher">🔍</button><button class="streak moi-btn ${v === 'profil' ? 'on' : ''}" onclick="go('profil')" aria-label="Moi : profil, réglages et données">${avatarHtml(24)}<span>Moi</span></button>`;
+  try { ({ home: vHome, sante: vSante, sports: vProgres, sport: vSport, programmes: vProgrammes, profil: vProfil, coach: vCoach, wods: vWods, lib: vLib, defis: vDefis, charges: vCharges })[v](); if (v === 'profil') $('#view').insertAdjacentHTML('beforeend', versionFooter()); /* v21.0 : version, mise à jour et signalement seulement dans Moi */
   enhance(); if ($('#svSt')) saveStatusHtml().then(h => { const e = $('#svSt'); if (e) e.innerHTML = h; });
   }
   catch (e) { console.error(e); $('#view').innerHTML = `<div class="card empty"><div class="e">⚠️</div>Un problème d’affichage est survenu.<br><small class="mu">${esc(e.message)}</small></div>`; }

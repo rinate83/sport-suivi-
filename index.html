@@ -1192,6 +1192,19 @@ body.light .hw-d.ok em{color:#166534}
 .cl-ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.5}.cl-ul li{margin:3px 0}.cl-v{padding:12px 14px}
 /* v20.2 : petits liens (« Modifier », « Tes données ») plus faciles à toucher, sans décaler la mise en page */
 .sec a,.mu a[onclick],p a[onclick]{display:inline-block;padding:10px 6px;margin:-10px -6px}
+/* v21.0 : barre basse à 5 emplacements libellés, Démarrer au centre surélevé et nommé ; avatar « Moi » dans l’en-tête */
+.nav button{font-size:11.5px;letter-spacing:-.01em;white-space:nowrap}
+.nav .plus{width:64px;height:62px;margin:-20px auto 0;flex-direction:column;gap:1px;font-size:11px;font-weight:800;border-radius:20px}
+.nav .plus svg{width:22px;height:22px}
+.nav .plus span{color:var(--onac);line-height:1}
+.moi-btn{cursor:pointer;color:inherit;gap:6px;padding:4px 10px 4px 4px}
+.moi-btn .av,.moi-btn img{width:24px;height:24px;border-radius:50%}
+.moi-btn.on{border-color:rgba(var(--acR),.7);color:var(--acT)}
+.moi-sec{scroll-margin-top:90px}
+.home-sc{margin-top:10px}
+.seg button{min-width:0;padding-left:3px;padding-right:3px;letter-spacing:-.015em}@media(max-width:400px){.seg button{font-size:13px}}
+.bdg:not(.on){opacity:1}.bdg:not(.on) span{opacity:.45}.bdg:not(.on) b{color:var(--mu)}
+@media(max-width:400px){.seg button{font-size:12.5px;padding-left:1px;padding-right:1px}.seg button.on{letter-spacing:-.03em}}
 
 </style>
 </head>
@@ -2818,8 +2831,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '20.2.1', APP_DATE = '2026-12-20';
+const APP_VERSION = '21.0', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['21.0', '21/12/2026', 'Nouveau rangement : barre du bas Aujourd’hui, S’entraîner, Démarrer (au centre, 8 actions nommées), Santé, Suivi ; ton avatar « Moi » en haut pour les réglages. S’entraîner devient le catalogue (Programmes, Exercices, Sports, Outils avec calculateurs disques, 1RM, zones cardio). Santé réunit blessures, douleur, zones et rééducation. Suivi garde ton calendrier dans Historique. Moi : toutes les rubriques visibles, sans menus repliés. Version et mise à jour seulement dans Moi.'],
   ['20.2.1', '20/12/2026', 'Contrôle final après les trois vagues : historique à la seconde près pour les séances courtes (« 15 s »), séances éclair signalées « non comptée » et totaux du mois identiques partout.'],
   ['20.2', '20/12/2026', 'Finitions après audit (vague 3) : photos d’exercices éclaircies une par une et images dédiées (demi-pompes, marche sur les talons) ; nouveautés lisibles avec ta version en tête ; objectif du mois expliqué et réglable (touche « séances / objectif ») ; croix de fermeture toujours visible dans les feuilles (GPS compris) ; contrastes lisibles dans tous les thèmes et couleurs ; boutons et réglages nommés pour VoiceOver ; textes qui passent à la ligne quand le texte est agrandi.'],
   ['20.1', '20/12/2026', 'Corrections après audit (vague 2) : mêmes chiffres partout, recomptables (programmes par famille, WOD par catégorie, exercices) ; accords selon ton profil et tournures neutres ; durées lisibles (« 20 min » au lieu de « 1200 s ») ; blessure déclarée : la rééducation passe en premier dans les conseils ; page Premium claire (gratuit, prix prévus, essai, pause, résiliation) ; textes légaux datés et versionnés ; simulation de sortie sans GPS (rien n’est enregistré).'],
@@ -3768,19 +3782,19 @@ const FEAT = [
   ['📊', 'Indicateurs GPS', 'ecran donnees vitesse personnaliser', "gmSheet('course')"], ['▶️', 'Séance libre', 'demarrer commencer muscu chrono series', 'startPicker()'], ['⚡', 'Séance du jour', '20 40 60 minutes rapide', 'dayPlanSheet()'],
   ['✍️', 'Enregistrer une séance faite', 'ajouter saisir oubli', 'logForm()'], ['🎙️', 'Raconter une séance', 'dictee vocal texte', 'quickLog()'], ['🔥', 'WOD', 'crossfit murph fran cindy crossops militaire operationnel commando hero', "go('wods')"],
   ['📚', 'Exercices', 'mouvements bibliotheque technique', "go('lib')"], ['📋', 'Programmes', 'plan entrainement', "go('programmes',{t:'prog'})"], ['🛠️', 'Créer mon programme', 'programme sur mesure personnalise custom creer questions mon propre', 'pbOpen()'], ['📝', 'Modifier mon programme', 'changer exercice programme cree remplacer', "go('programmes',{t:'prog'})"], ['📜', 'Historique des séances', 'historique toutes mes seances passees anciennes liste journal', "go('sports',{t:'histo'})"], ['💪', 'Mes progrès', 'progression evolution stagne progresse augmenter', "go('sports',{t:'apercu'})"], ['⏱', 'Temps par séance', 'duree minutes seance courte longue temps disponible', "go('profil')"], ['🧭', 'Où trouver quoi ?', 'aide perdu navigation menu plan carte', 'whereSheet()'], ['🦴', 'Tendons solides', 'tendon isometrie achille rotulien tendinite', "openProg('tendons')"],
-  ['🩹', 'Rééducation', 'blessure operation genou dos epaule kine', 'rehSheet()'], ['🧪', 'Test de capacités', 'niveau evaluation retest', 'startTest()'], ['🔬', 'Tests complémentaires', 'force 1rm vma mobilite saut', 'tmodHub()'],
+  ['🩹', 'Rééducation', 'blessure operation genou dos epaule kine', "go('sante')"], ['🧪', 'Test de capacités', 'niveau evaluation retest', 'startTest()'], ['🔬', 'Tests complémentaires', 'force 1rm vma mobilite saut', 'tmodHub()'],
   ['⚖️', 'Pesée et mensurations', 'poids taille corps mesures', 'mesStart()'], ['📸', 'Photo du mois', 'avant apres photo', 'photoMonthSheet()'], ['💓', 'Pouls au repos', 'frequence cardiaque coeur bpm', 'fcRestSheet()'],
   ['🔋', 'Récupération par muscle', 'recup fatigue courbatures muscles prets repos', 'recovSheet()'], ['🔥', 'Carte de chaleur', 'heatmap parcours gps carte toutes sorties', 'heatSheet()'], ['⚖️', 'Comparer deux séances', 'comparateur comparaison avant apres progres seance', "go('sports',{t:'histo'});toast('Ouvre une séance puis « Comparer »')"],
   ['📄', 'Bilan PDF', 'rapport mensuel imprimer envoyer medecin coach', 'pdfSheet()'], ['🗓️', 'Bilan de la semaine', 'resume semaine', 'bilanSheet()'], ['📆', 'Rapport du mois', 'mois resume', 'monthReport()'],
-  ['📈', 'Mes charges', 'poids souleves 1rm progression muscu', "go('charges')"], ['🏅', 'Records', 'meilleur pr temps', "go('sports',{t:'histo'})"], ['📅', 'Calendrier', 'mois jours suivi', "go('home')"],
-  ['🏅', 'Badges et succès', 'trophees rangs niveau xp', "go('sports',{t:'succes'})"], ['👥', 'Amis et classements', 'groupe classement social pseudo', "go('sports',{t:'amis'})"], ['🏆', 'Défi du mois', 'challenge amis mois', "go('sports',{t:'amis'})"],
+  ['📈', 'Mes charges', 'poids souleves 1rm progression muscu', "go('charges')"], ['🏅', 'Records', 'meilleur pr temps', "go('sports',{t:'histo'})"], ['📅', 'Calendrier', 'mois jours suivi', "go('sports',{t:'histo'})"],
+  ['🏅', 'Badges et succès', 'trophees rangs niveau xp', "go('sports',{t:'apercu'})"], ['👥', 'Amis et classements', 'groupe classement social pseudo', "go('sports',{t:'amis'})"], ['🏆', 'Défi du mois', 'challenge amis mois', "go('sports',{t:'amis'})"],
   ['🔗', 'Défis par lien', 'defi partager lien', "go('defis')"], ['🧑‍🏫', 'Mon coach', 'coach client suivi', "go('sports',{t:'amis'})"], ['📋', 'Espace coach', 'coach eleves clients', "go('coach')"],
   ['🟧', 'Strava', 'connexion import synchro', "goFold('con')"], ['⌚', 'Montre et import', 'garmin apple watch fichier fit gpx tcx', "goFold('con')"], ['❤️', 'Zones cardio', 'frequence cardiaque fc max', 'openCoach()'],
   ['📝', 'Forme du jour', 'sommeil energie fatigue courbatures', 'readyForm()'], ['🩹', 'Douleurs', 'mal blessure', 'painForm()'], ['🎯', 'Objectif ou événement', 'course competition date marathon', 'eventForm()'],
   ['🍽️', 'Nutrition', 'manger proteines repas calories', 'nutritionSheet()'], ['🧮', 'Calculateur de disques', 'barre charge plaques', 'plateCalc()'], ['⏱', 'Chrono de repos', 'minuteur timer', 'quickTimer()'],
   ['🎧', 'Cardio guidé', 'audio seance guidee rameur velo', 'guideSheet()'], ['🔥', 'Abdos 8 min guidé', 'abdos ventre video youtube 8 minutes crunch', 'abdosSheet()'], ['⏳', 'Minuteur rameur / cadence', 'rameur coups par minute cadence compte a rebours timer inverse', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})"], ['🔔', 'Rappels', 'notification heure jours', "goFold('rap')"], ['☁️', 'Sauvegarde en ligne', 'serveur synchro notifications', "goFold('srv')"],
   ['💾', 'Exporter mes données', 'sauvegarde transfert restaurer', "goFold('dat')"], ['⚙️', 'Réglages', 'affichage voix grand ecran rir', "goFold('reg')"], ['2️⃣', 'Deux séances par jour', 'matin soir double', "goFold('reg')"],
-  ['📤', 'Partager l’appli', 'inviter whatsapp qr code', 'shareAppNow()'], ['📲', 'Raccourcis iPhone', 'siri widget', 'shortcutsSheet()'], ['👤', 'Mon profil', 'age sante taille sexe', "go('profil')"]
+  ['📤', 'Partager l’appli', 'inviter whatsapp qr code', 'shareAppNow()'], ['📲', 'Raccourcis iPhone', 'siri widget', 'shortcutsSheet()'], ['👤', 'Moi : profil et réglages', 'age taille sexe avatar reglages', "go('profil')"], ['🩺', 'Santé', 'blessure antecedent douleur zone reeducation periostite achille', "go('sante')"]
 ];
 let SRCH = '';
 
@@ -4743,13 +4757,17 @@ function vHome() {
   h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}"><div><b>${w.n}/${goal}</b></div></div>
     <div class="t"><b>Cette semaine</b><small>${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min) || '0 min'}${w.km ? ' · ' + fr(w.km, 1) + ' km' : ''}${streak() > 1 ? ` · 🔥 ${streak()} j` : ''}</small></div>${ic('right')}</button>`;
   h += homeGlance();
+  // v21.0 : raccourcis visibles (la séance du jour reste l’unique porte quotidienne, au-dessus)
+  const TL = (e, n, d, a) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${d}</small></button>`;
+  h += `<div class="tools home-sc">${TL('🛰️', 'Course GPS', 'course, vélo, marche', 'gpsSheet()')}${TL('🔥', 'WOD / chrono', catCount().wod + ' classiques', "go('wods')")}${TL('🧪', 'Test', 'de capacités', 'startTest()')}${TL('✍️', 'Saisie', 'séance déjà faite', 'logForm()')}</div>
+    <div class="tools home-sc">${TL('🩹', 'Douleur', 'la signaler', 'painForm()')}${TL('📅', 'Planning', 'ma semaine', 'openPlanner(0)')}${TL('🏆', 'Défis', 'du mois, entre amis', "go('sports',{t:'amis'})")}${TL('🏅', 'Badges', 'rangs, série', "progT='apercu';go('sports');setTimeout(()=>{const h=[...document.querySelectorAll('h3.sec')].find(x=>/Badges/.test(x.textContent));h&&h.scrollIntoView({block:'start'})},80)")}</div>`;
   if (S.event && S.event.type && S.event.type !== 'compet' && phase()) h += objCard();
   if (typeof lvlUpCard === 'function') h += lvlUpCard() || (typeof pbLvlCard === 'function' ? pbLvlCard() : '');
   if (typeof jbHomeCard === 'function') h += jbHomeCard(nx && nx.s);
   // ---- un seul rappel affiché, les autres regroupés
   const N = homeNotices();
   if (N.length) h += N[0] + (N.length > 1 ? `<button class="notice-more" onclick="noticesSheet()">🔔 ${N.length - 1} autre${N.length > 2 ? 's' : ''} rappel${N.length > 2 ? 's' : ''} ›</button>` : '');
-  if (!S.sessions.length) h += `<div class="mu small" style="text-align:center;margin-top:14px">Première fois ? Touche <b>Ma séance du jour</b>, ou <b>+</b> pour noter une séance.</div>`;
+  if (!S.sessions.length) h += `<div class="mu small" style="text-align:center;margin-top:14px">Première fois ? Touche <b>Ma séance du jour</b>, ou <b>Démarrer</b> en bas pour toutes les façons de commencer.</div>`;
   $('#view').innerHTML = h; hhInit();
 }
 // image décorative de la carte du jour (style verre) : choisie selon le sport de la séance. Fichiers img/deco-*.
@@ -7947,18 +7965,14 @@ function trainTools() {
 }
 function vProgrammes() {
   const parts = progRaw().split(/<!--§(\w+)-->/), P = {}; for (let i = 1; i < parts.length; i += 2) P[parts[i]] = parts[i + 1];
-  if (route.t) { trT = route.t; delete route.t; }
-  const T = [['go', '▶️ Démarrer'], ['prog', '📋 Programmes'], ['tools', '🧰 Outils']];
-  let h = `<h1 class="vt">S’entraîner</h1>${trainSearch()}<div class="seg">${T.map(([k, l]) => `<button class="${trT === k ? 'on' : ''}" onclick="trT='${k}';render();window.scrollTo(0,0)">${l}</button>`).join('')}</div>`;
-  if (trT === 'go') {
-    h += `<button class="btn pri w qs-go" style="margin:12px 0 4px" onclick="qsSheet()">${objArt('kettlebell-peche', 'qs-art')}▶️ Je m’entraîne maintenant <small>3 questions, 10 secondes</small></button>` + favHtml() + redoLine() + startGrid() + (S.prog ? P.encours : (S.tests.length ? '' : P.test) + P.rec);
-    h += `<button class="li" style="margin-top:10px" onclick="rehSheet()"><span class="em">🩹</span><span class="t"><b>Rééducation</b><small>Genou, dos, épaule, cheville… par phases, avec l’accord de ton kiné</small></span>${ic('right')}</button>`;
-    h += S.prog ? '' : `<button class="li" style="margin-top:10px" onclick="trT='prog';render()"><span class="em">📋</span><span class="t"><b>Choisir ou créer un programme</b><small>${catCount().prog} programmes, ${catCount().sp} préparations par sport, ou le tien en 10 questions</small></span>${ic('right')}</button>`;
-    const tp = (S.templates || []).slice(-4).reverse();
-    if (tp.length) h += `<h3 class="sec">Mes séances types</h3>` + tp.map(t => `<button class="li" onclick="startLive(JSON.parse(JSON.stringify(S.templates.find(x=>x.id==='${t.id}'))))"><span class="em">${(SPORTS[t.sport] || SPORTS.autre).ic}</span><span class="t"><b>${esc(t.nom)}</b><small>${(t.items || []).length} exercices</small></span>${ic('play')}</button>`).join('');
-  } else if (trT === 'prog') h += (S.prog ? P.encours : '') + P.custom + `<h3 class="sec">Programmes tout prêts <span class="mu tiny">· ${catCount().prog} en ${catCount().fam} familles</span></h3>` + progFamilies() + P.sports;
-  else h += trainTools() + `<h3 class="sec">Séances guidées</h3><div class="tools">${[['🧘', 'Détente', 'respiration, méditation', 'zenSheet()'], ['🔥', 'Abdos 8 min', 'guidé à la voix', 'abdosSheet()'], ['🚣', 'Rameur', 'coups / min, minuteur', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})"], ['🤸', 'Mobilité', 'programmes', "trT='prog';OPEN.pf_mob=true;FOLDGO='pf_mob';render();foldScroll()"]].map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${s}</small></button>`).join('')}</div>`;
-  $('#view').innerHTML = h;
+  if (route.t) { trT = route.t; delete route.t; } if (trT === 'go' || !['prog', 'ex', 'sports', 'tools'].includes(trT)) trT = 'prog'; // v21.0 : catalogue seulement (démarrer = Aujourd’hui ou Démarrer)
+  const T = [['prog', 'Programmes'], ['ex', 'Exercices'], ['sports', 'Sports'], ['tools', 'Outils']];
+  let h = `<h1 class="vt">S’entraîner</h1><div class="seg">${T.map(([k, l]) => `<button class="${trT === k ? 'on' : ''}" aria-pressed="${trT === k}" onclick="trT='${k}';render();window.scrollTo(0,0)">${l}</button>`).join('')}</div>`;
+  if (trT === 'prog') h += (S.prog ? P.encours : '') + P.custom + (P.test || '') + (P.rec || '') + `<h3 class="sec">Programmes tout prêts <span class="mu tiny">· ${catCount().prog} en ${catCount().fam} familles</span></h3>` + progFamilies();
+  else if (trT === 'ex') h += `<p class="mu small" style="margin:2px 4px 10px">${nFr(catCount().ex)} exercices différents, classés par muscle et par type. Photos et consignes pour chacun.</p><p class="mu tiny" style="margin:-4px 4px 10px;line-height:1.45">ℹ️ Un exercice qui travaille plusieurs muscles est rangé dans chacun (ex. pompes : pectoraux et triceps), et les séances de course, vélo ou natation ne sont dans aucun muscle : additionner les dossiers ne donne donc pas le total.</p>${libExplorer('view')}`;
+  else if (trT === 'sports') h += sportsTab();
+  else h += toolsTab();
+  $('#view').innerHTML = h; if (trT === 'ex' && typeof loadThumbs === 'function') loadThumbs();
 }
 function secondSession(done, nx) {
   const per = +S.profile.perDay || 1, load = dayLoad(done), worked = dayMuscles(done.flatMap(s => s.items || [])), heavy = load >= 480 || done.length >= 2;
@@ -9099,33 +9113,17 @@ function searchRun() {
 // ---------- carte de l’appli ----------
 function whereSheet() {
   const R = (e, t, d, a) => `<button class="li" onclick="closeSheet();setTimeout(()=>{${a}},150)"><span class="em">${e}</span><span class="t"><b>${t}</b><small>${d}</small></span>${ic('right')}</button>`;
-  sheet(`<h2>🧭 Où trouver quoi ?</h2><p class="mu small">Les 5 boutons du bas, et la loupe 🔍 en haut pour tout retrouver en tapant un mot.</p>
-    <h3 class="sec">🏠 Accueil</h3>${R('📅', 'Le mois en un coup d’œil', 'Calendrier, puis glisse : par sport, semaines, tendances, mes progrès', "go('home')")}
-    <h3 class="sec">＋ Le bouton du milieu</h3>${R('▶️', 'Démarrer ou enregistrer une séance', 'Programme, séance libre, GPS, WOD, séance déjà faite, pesée', 'plusMenu()')}
-    <h3 class="sec">🏋️ S’entraîner</h3>${R('▶️', 'Démarrer', 'Séance du programme, séance du jour, mes séances types', "go('programmes',{t:'go'})")}${R('📋', 'Programmes', 'Créer le mien, programmes tout prêts, préparation par sport, rééducation', "go('programmes',{t:'prog'})")}${R('🧰', 'Outils', 'Exercices, chrono, disques, fractionné, cardio guidé, abdos 8 min', "go('programmes',{t:'tools'})")}
-    <h3 class="sec">📈 Progrès</h3>${R('📊', 'Aperçu', 'Objectifs, muscles travaillés, mes progrès, charges, bilans PDF', "go('sports',{t:'apercu'})")}${R('📜', 'Historique', 'Toutes mes séances, par mois et par sport, records', "go('sports',{t:'histo'})")}${R('🧪', 'Corps et tests', 'Poids, mensurations, tests de niveau', "go('sports',{t:'corps'})")}${R('👥', 'Amis', 'Classements, défis, coach', "go('sports',{t:'amis'})")}
-    <h3 class="sec">👤 Profil</h3>${R('⚙️', 'Moi et mes réglages', 'Santé, sports, temps par séance, rappels, montre et Strava, sauvegarde', "go('profil')")}`);
+  sheet(`<h2>🧭 Où trouver quoi ?</h2><p class="mu small">Les 5 boutons du bas, la loupe 🔍 en haut pour tout retrouver en tapant un mot, et ton avatar <b>Moi</b> pour tes réglages.</p>
+    <h3 class="sec">🏠 Aujourd’hui</h3>${R('⚡', 'Ma séance du jour', 'La séance du jour, ta semaine, tes articulations, la douleur, les raccourcis GPS, WOD, test, saisie', "go('home')")}
+    <h3 class="sec">🏋️ S’entraîner</h3>${R('📋', 'Programmes', 'Créer le mien, programme automatique, ' + catCount().prog + ' programmes tout prêts', "trT='prog';go('programmes')")}${R('📚', 'Exercices', nFr(catCount().ex) + ' exercices, par muscle et par type', "trT='ex';go('programmes')")}${R('🏅', 'Sports', catCount().sp + ' préparations physiques', "trT='sports';go('programmes')")}${R('🧰', 'Outils', 'Séance libre, disques, 1RM, zones cardio, chronos, séances guidées', "trT='tools';go('programmes')")}
+    <h3 class="sec">▶ Démarrer (au centre)</h3>${R('▶️', 'Huit façons de commencer', 'Séance du jour, libre, course GPS, WOD / chrono, saisie, test, planifier, créer un programme', 'plusMenu()')}
+    <h3 class="sec">🩺 Santé</h3>${R('🩹', 'Blessures, douleurs, rééducation', 'Antécédents, zones sensibles, articulations, programmes de rééducation', "go('sante')")}
+    <h3 class="sec">📈 Suivi</h3>${R('📊', 'Aperçu', 'Progrès, records, récupération, badges, série', "progT='apercu';go('sports')")}${R('📅', 'Historique', 'Le calendrier, toutes mes séances', "go('sports',{t:'histo'})")}${R('🧪', 'Corps et tests', 'Test de capacités, mensurations, zones cardio', "go('sports',{t:'corps'})")}${R('👥', 'Amis et classement', 'Facultatif : défis, groupes, classement', "go('sports',{t:'amis'})")}
+    <h3 class="sec">👤 Moi (l’avatar en haut)</h3>${R('⚙️', 'Profil et réglages', 'Premium, Strava, installation, notifications, thème, séance, données, aide, version', "go('profil')")}`);
 }
 // ---------- menu ＋ : recherche + démarrer + enregistrer ----------
 function plusRun() { const q = SRCH.trim(), b = $('#plusBody'), r = $('#srchR'); if (!b || !r) return; b.hidden = !!q; if (q) searchRun(); else r.innerHTML = ''; }
-function plusMenu() {
-  const nx = nextProgSession(), G = (e, n, d, a) => `<button onclick="closeSheet();setTimeout(()=>{${a}},120)"><span>${e}</span><b>${n}</b><small>${d}</small></button>`;
-  SRCH = '';
-  sheet(`<h2 style="margin-bottom:8px">Que veux-tu faire ?</h2>
-    <input class="in" id="srchI" type="search" placeholder="🔍 Chercher une fonction, un exercice…" oninput="SRCH=this.value;plusRun()" autocomplete="off"><div id="srchR" style="margin-top:6px"></div>
-    <div id="plusBody">
-    ${nx ? `<button class="li" style="margin-top:8px;border-color:rgba(34,197,94,.55)" onclick="closeSheet();startProgSession()"><span class="em">📋</span><span class="t"><b>Séance du programme</b><small>${esc(nx.s.nom)}</small></span>${ic('play')}</button>` : ''}
-    <h3 class="sec" style="margin-top:10px">Commencer maintenant</h3>
-    <div class="tools">${G('⚡', 'Séance du jour', '20, 40, 60 min', 'dayPlanSheet()')}${G('▶️', 'Séance libre', 'chrono, séries', 'startPicker()')}${G('🛰️', 'Sortie GPS', 'course, vélo', 'gpsSheet()')}${G('🔥', 'WOD', 'classiques', "go('wods')")}${G('🎧', 'Cardio guidé', 'à la voix', 'guideSheet()')}${G('💪', 'Abdos 8 min', 'guidé', 'abdosSheet()')}${G('🔋', 'Récupération', 'par muscle', 'recovSheet()')}${G('🔥', 'Carte de chaleur', 'mes parcours', 'heatSheet()')}</div>
-    ${redoLine()}
-    <h3 class="sec">Enregistrer</h3>
-    <button class="li" onclick="expressLog()"><span class="em">⚡</span><span class="t"><b>Séance déjà faite, en 2 appuis</b><small>Le sport, la durée : c’est noté</small></span>${ic('right')}</button>
-    <button class="li" onclick="closeSheet();logForm()"><span class="em">✍️</span><span class="t"><b>Avec tous les détails</b><small>Distance, dénivelé, ressenti, notes…</small></span>${ic('right')}</button>
-    <button class="li" onclick="quickLog()"><span class="em">🎙️</span><span class="t"><b>En la racontant</b><small>Dictée ou texte : « squat 3 séries de 10 »</small></span>${ic('right')}</button>
-    <button class="li" onclick="closeSheet();mesStart()"><span class="em">⚖️</span><span class="t"><b>Pesée et mensurations</b><small>Poids, tour de taille, photo</small></span>${ic('right')}</button>
-    <button class="li" onclick="fcRestSheet()"><span class="em">💓</span><span class="t"><b>Pouls au repos</b><small>Au réveil, sur 1 minute</small></span>${ic('right')}</button>
-    <button class="btn ghost w" style="margin-top:10px" onclick="closeSheet();whereSheet()">🧭 Où trouver quoi dans l’appli ?</button></div>`);
-}
+// v21.0 : plusMenu (menu « Démarrer ») est dans fonctions/onglets.js
 function expressLog() {
   const P = [...new Set([...(typeof practiced === 'function' ? practiced() : []), ...S.sessions.slice(-30).map(s => s.sport), 'course', 'muscu', 'velo', 'marche'])].filter(k => SPORTS[k]).slice(0, 8);
   if (!EXL.sp || !P.includes(EXL.sp)) EXL.sp = P[0];
@@ -9166,13 +9164,14 @@ function go(v, p = {}) {
   route = Object.assign({ v }, p); render(); window.scrollTo(0, 0); if (!back) navPage();
 }
 function render() {
+  if (route.v === 'lib') { route = { v: 'programmes' }; trT = 'ex'; } /* v21.0 : la bibliothèque est l’onglet Exercices de S’entraîner */
   const v = route.v; document.body.classList.toggle('calm', !!S.calm); document.body.classList.toggle('orig', !!S.imgOrig); ageSync();
   $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || ((v === 'sport' || v === 'charges') && b.dataset.v === 'sports') || ((v === 'lib' || v === 'wods') && b.dataset.v === 'programmes') || ((v === 'defis' || v === 'coach') && b.dataset.v === 'sports')));
   const back = ['sport', 'lib', 'defis', 'charges'].includes(v), bT = v === 'lib' ? '📚 Exercices' : v === 'defis' ? '🏆 Défis' : v === 'charges' ? '📈 Charges' : '';
   $('#top').innerHTML = `${back ? `<button class="back" aria-label="Retour" onclick="route.v === 'defis' || route.v === 'coach' ? go('sports', { t: 'amis' }) : go(route.v === 'sport' || route.v === 'charges' ? 'sports' : route.v === 'lib' || route.v === 'wods' ? 'programmes' : 'home')">${ic('left')}</button>` : helmIcon(40)}
     <div><b>${back ? esc(bT || SPORTS[route.sp].ic + ' ' + SPORTS[route.sp].nom) : WORDMARK}</b><small>${back ? (bT ? 'Bogatyr' : 'Suivi, mouvements, séances types') : greeting()}</small></div>
-    <button class="srch" onclick="searchSheet()" aria-label="Rechercher">🔍</button><div class="streak ${streak() ? 'hot' : ''}">${ic('flame')}<span>${streak()} j</span></div>`;
-  try { ({ home: vHome, sports: vProgres, sport: vSport, programmes: vProgrammes, profil: vProfil, coach: vCoach, wods: vWods, lib: vLib, defis: vDefis, charges: vCharges })[v](); if (v !== 'charges') $('#view').insertAdjacentHTML('beforeend', versionFooter());
+    <button class="srch" onclick="searchSheet()" aria-label="Rechercher">🔍</button><button class="streak moi-btn ${v === 'profil' ? 'on' : ''}" onclick="go('profil')" aria-label="Moi : profil, réglages et données">${avatarHtml(24)}<span>Moi</span></button>`;
+  try { ({ home: vHome, sante: vSante, sports: vProgres, sport: vSport, programmes: vProgrammes, profil: vProfil, coach: vCoach, wods: vWods, lib: vLib, defis: vDefis, charges: vCharges })[v](); if (v === 'profil') $('#view').insertAdjacentHTML('beforeend', versionFooter()); /* v21.0 : version, mise à jour et signalement seulement dans Moi */
   enhance(); if ($('#svSt')) saveStatusHtml().then(h => { const e = $('#svSt'); if (e) e.innerHTML = h; });
   }
   catch (e) { console.error(e); $('#view').innerHTML = `<div class="card empty"><div class="e">⚠️</div>Un problème d’affichage est survenu.<br><small class="mu">${esc(e.message)}</small></div>`; }
@@ -9479,24 +9478,25 @@ function obFinish() { const first = !OB.edit; delete S.obStep; if (!S.profile.si
 // ---------- découpage des sections du profil (réutilisées dans Progrès) ----------
 function profilSegs() { const parts = profilRaw().split(/<!--§(\w+)-->/), o = { head: parts[0] }; for (let i = 1; i < parts.length; i += 2) o[parts[i]] = parts[i + 1]; return o; }
 function vProfil() {
-  const P = profilSegs(); if (!(S.health && S.health.done) && OPEN.sante == null) OPEN.sante = true;
+  // v21.0 : « Moi » (par l’avatar en haut) : toutes les rubriques visibles, sans accordéon fermé ; la santé a son onglet
+  const P = profilSegs(), inst = STANDALONE() ? '<div class="card small">✅ Bogatyr est installée sur ton écran d’accueil.</div>' : `<button class="li" onclick="installApp()"><span class="em">📲</span><span class="t"><b>Installer l’appli</b><small>Plein écran, hors ligne, icône sur ton écran d’accueil${IOS ? ' (iPhone)' : ANDROID ? ' (Android)' : ''}</small></span>${ic('right')}</button>`;
+  const row = (e, t, d, a) => `<button class="li" onclick="${a}"><span class="em">${e}</span><span class="t"><b>${t}</b><small>${d}</small></span>${ic('right')}</button>`;
   $('#view').innerHTML = P.head + staleCard()
-    // liste façon « Réglages » : chaque rubrique est une ligne repliée, on n’ouvre que ce qu’on cherche
-    + profBlock('👤 Moi', '') + fold('sante', '🩺 Santé et blessures', S.health && S.health.done ? ((S.health.items || []).length ? (S.health.items || []).length + ' antécédent(s) pris en compte' : 'Aucun antécédent déclaré') : 'À remplir pour des séances sans risque', P.sante)
-    + fold('moi', '🏃 Mes sports et ma semaine', 'Sports pratiqués, jours indisponibles', P.moi)
-    + profBlock('🏋️ Mon entraînement', '') + matLine() + fold('entr', '🎯 Objectif, douleurs, zones, nutrition', 'Course ciblée, gênes du moment, repères', P.entr) + fold('rap', '🔔 Rappels et partenaire', 'Jours et heure de séance, s’entraîner à deux', P.rappels + P.duo)
-    + profBlock('⚙️ Réglages et données', '')
-    + `<button class="li" onclick="whereSheet()"><span class="em">🧭</span><span class="t"><b>Où trouver quoi ?</b><small>Le plan de l’appli, en un écran</small></span>${ic('right')}</button>`
-    + fold('reg', '⚙️ Affichage et séance', 'Couleur de l’appli, voix, grand affichage, RIR, séances par jour', (P.theme || '') + P.affich + ffSetting() + P.motiv + perDaySetting() + `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="shortcutsSheet()">📲 Raccourcis iPhone</button><button class="btn" onclick="offlineSheet()">📶 Photos hors ligne</button></div>`)
-    + fold('con', '⌚ Montre, Strava et zones cardio', 'Garmin, Strava, import de fichiers, assistant', P.connex)
-    + fold('srv', '☁️ Notifications et sauvegarde en ligne', 'Facultatif · rappels sur le téléphone, données chiffrées', serverSection())
-    + fold('dat', '💾 Sauvegarde et données', 'Exporter, transférer, restaurer', P.data)
-    + `<button class="li" onclick="shareAppNow()"><span class="em">📣</span><span class="t"><b>Partager Bogatyr à mes proches</b><small>Lien ou QR code</small></span>${ic('right')}</button>`;
+    + `<div class="chips moi-idx" style="flex-wrap:wrap;gap:6px;margin:4px 0 6px">${MOI_IDX.map(([k, l]) => `<button class="chip" onclick="moiGo('${k}')">${l}</button>`).join('')}</div>`
+    + moiSec('prem', '⭐ Premium', row('⭐', 'Bogatyr Premium', PAY_OPEN ? 'Ce qui est inclus, prix, essai, pause, résiliation' : 'Offert pendant la bêta · ce qui reste gratuit, prix prévus', 'premOffer()'))
+    + moiSec('profil', '👤 Profil, niveau et matériel', row('✏️', 'Modifier mon profil', 'Prénom, âge, objectif, séances par semaine', 'editProfile()') + matLine() + P.moi + P.entr)
+    + moiSec('con', '⌚ Strava, montre et intégrations', P.connex)
+    + moiSec('inst', '📲 Installation', inst + row('📲', 'Raccourcis iPhone', 'Siri, écran d’accueil', 'shortcutsSheet()'))
+    + moiSec('notif', '🔔 Notifications et rappels', P.rappels + serverSection() + P.duo)
+    + moiSec('reg', '🎨 Thème et couleur', (P.theme || '') + P.motiv)
+    + moiSec('seance', '⚙️ Réglages de séance', P.affich + ffSetting() + perDaySetting() + `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="offlineSheet()">📶 Photos hors ligne</button><button class="btn" onclick="shareAppNow()">📣 Partager Bogatyr</button></div>`)
+    + moiSec('dat', '💾 Données (sur ce téléphone)', P.data)
+    + moiSec('aide', '🧭 Aide', row('🧭', 'Où trouver quoi ?', 'Le plan de l’appli, en un écran', 'whereSheet()') + row('🆕', 'Nouveautés', 'Version ' + APP_VERSION, 'changelogSheet()') + row('🐞', 'Signaler un problème', 'Sans compte, avec capture si tu veux', 'bugReport()'));
   loadThumbs(); foldScroll();
 }
 // ouvre un menu replié du profil et y descend (utilisé par la recherche)
-function goFold(k) { OPEN[k] = true; FOLDGO = k; go('profil'); }
-function foldScroll() { if (!FOLDGO) return; const k = FOLDGO; FOLDGO = null; setTimeout(() => { const d = document.querySelector(`details[ontoggle*="'${k}'"]`); if (d) d.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); }
+function goFold(k) { if (k === 'sante') return go('sante'); const M = { rap: 'notif', srv: 'notif', entr: 'profil', moi: 'profil' }; OPEN[k] = true; FOLDGO = M[k] || k; go('profil'); }
+function foldScroll() { if (!FOLDGO) return; const k = FOLDGO; FOLDGO = null; setTimeout(() => { const d = document.getElementById('m_' + k) || document.querySelector(`details[ontoggle*="'${k}'"]`); if (d) d.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); }
 // =====================================================================
 // Bogatyr v6.7 : âge suivi à partir de la date de naissance (recalculé tout seul, anniversaire)
 // + rendez-vous mensuel « pesée & mensurations » toujours au même jour du mois (rappel calendrier possible)
@@ -9661,7 +9661,7 @@ function goalProgress(g, off = 0) {
 function profilRaw() {
   const first = S.sessions.length ? monday(parseD(S.sessions.map(x => x.date).sort()[0])) : new Date(), P = S.profile, rate = (() => { let ok = 0, n = 0; for (let w = 1; w <= 8; w++) { if (weekStats(-w).a < first) break; S.goals.forEach(g => { n++; if (goalProgress(g, -w).p >= 1) ok++; }); } return n ? Math.round(ok / n * 100) + '<small>%</small>' : '—'; })();
   const missed = penMissed();
-  let h = `${objSpot('gourde', 'os-t os-pf')}<h1 class="vt">Profil</h1><div class="card"><div class="row"><button class="pf-av" onclick="photoSheet()" aria-label="${P.photo ? 'Changer ma photo' : 'Ajouter ma photo'}">${avatarHtml(64)}<span class="pf-cam">${P.photo ? ic('edit') : '+'}</span></button><div style="flex:1"><b style="font-size:17px">${esc(P.prenom || 'Toi')}</b><div class="mu small">${P.age ? P.age + ' ans · ' : ''}${OBJ[P.obj]} · ${+P.jours || '?'} séances/sem.</div></div><button class="btn sm" onclick="editProfile()">${ic('edit')}</button></div>
+  let h = `${objSpot('gourde', 'os-t os-pf')}<h1 class="vt">Moi</h1><div class="card"><div class="row"><button class="pf-av" onclick="photoSheet()" aria-label="${P.photo ? 'Changer ma photo' : 'Ajouter ma photo'}">${avatarHtml(64)}<span class="pf-cam">${P.photo ? ic('edit') : '+'}</span></button><div style="flex:1"><b style="font-size:17px">${esc(P.prenom || 'Toi')}</b><div class="mu small">${P.age ? P.age + ' ans · ' : ''}${OBJ[P.obj]} · ${+P.jours || '?'} séances/sem.</div></div><button class="btn sm" onclick="editProfile()">${ic('edit')}</button></div>
     <div class="grid3" style="margin-top:12px"><div class="kpi"><div class="l">Séances</div><div class="v">${sessTot(S.sessions).n}</div></div><div class="kpi"><div class="l">Temps total</div><div class="v" style="font-size:19px">${hmin(sessTot(S.sessions).min) || '0 min'}</div></div><div class="kpi"><div class="l">Objectifs tenus</div><div class="v">${rate}</div></div></div>
     <p class="mu small" style="margin:10px 0 0" onclick="kcalInfo()">🔥 Dépense totale estimée : <b style="color:var(--tx)">${kcTxt(S.sessions.reduce((a, x) => a + kc(x), 0))}</b> · ce mois-ci ${kcTxt(S.sessions.filter(x => x.date.startsWith(today().slice(0, 7))).reduce((a, x) => a + kc(x), 0))} <span style="color:var(--acT2)">ⓘ</span></p></div>`;
   const prt = S.profile.pratique || [];
@@ -9684,8 +9684,8 @@ function profilRaw() {
     <div class="pbar" style="margin:10px 0 6px"><i style="width:${r.p * 100}%"></i></div><div class="row" style="justify-content:space-between"><span class="mu small">${g.type === 'km' ? r.v.toFixed(1) : Math.round(r.v)} / ${g.target} ${g.type === 'km' ? 'km' : g.type === 'minutes' ? 'min' : 'séances'}</span>${r.p >= 1 ? '<span class="pill ok">Réussi ✓</span>' : `<span class="pill dan">Pénalité : ${esc(g.penalite || '—')}</span>`}</div></div>`; }).join('') || '<div class="card empty">Aucun objectif.</div>';
   h += penCard(missed);
   h += '<!--§tests-->' + `<h3 class="sec">Tests de capacités</h3><button class="btn w" style="margin-bottom:8px" onclick="knownStats()">✍️ Entrer mes chiffres connus (FTP, VMA, 1RM, chronos…)</button>${testEvo()}${tmodSection()}${retestDue() ? '<div class="tip" style="margin-bottom:8px">🧪 Ton dernier test date de plus de 6 semaines : refais-le pour mesurer tes progrès.</div>' : ''}${S.tests.length ? S.tests.map((t, i) => `<button class="li" onclick="showTest(${i})"><span class="em">🧪</span><span class="t"><b>${lvTxt(t) || 'Test'}${t.avg != null ? ' · ' + fr(+t.avg, 1) + '/5' : ''}</b><small>${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>${ic('right')}</button>`).reverse().join('') : ''}<button class="btn w" style="margin-top:8px" onclick="startTest()">${ic('test')}${S.tests.length ? 'Refaire le test (conseillé toutes les 6 semaines)' : 'Faire le test'}</button>`;
-  h += '<!--§data-->' + `<h3 class="sec">Données</h3><button class="btn pri w" style="min-height:56px;flex-direction:column;gap:2px" onclick="exportData()"><b>💾 Tout sauvegarder (un seul fichier)</b><small style="font-weight:500;opacity:.85">Toutes les séances, programmes, tests, pesées, photos, tracés GPS, réglages · chiffrement par mot de passe possible</small></button><label class="btn w" style="cursor:pointer;margin:8px 0 14px">⬆️ Restaurer une sauvegarde<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label><button class="li" onclick="pdfSheet()"><span class="em">📄</span><span class="t"><b>Bilan mensuel en PDF</b><small>Un résumé lisible d’un mois (ce n’est pas une sauvegarde)</small></span>${ic('right')}</button><div class="card"><p class="mu small" style="margin-top:0">Tes données restent sur cet appareil (<a onclick="privacySheet()">en savoir plus</a>). Sauvegarde-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde fichier : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div id="svSt" style="margin:-2px 0 10px"></div><div class="grid2" style="margin-bottom:8px"><button class="btn" onclick="qrSendSheet()">📤 Envoyer (QR)</button><button class="btn" onclick="qrRecvSheet()">📥 Recevoir (QR)</button></div>
-    <button class="btn ghost w" style="margin-top:8px" onclick="premOffer()">⭐ Premium : ce qui est offert, ce qui reste gratuit</button><button class="btn ghost w" style="margin-top:8px" onclick="privacySheet()">🔒 Confidentialité et accords</button><button class="btn ghost w" style="margin-top:8px" onclick="bugReport()">🐞 Signaler un problème</button><button class="btn dan w" style="margin-top:8px" onclick="wipeAll()">🗑 Supprimer toutes mes données (téléphone + serveur)</button></div>
+  h += '<!--§data-->' + `<button class="btn w" style="min-height:56px;flex-direction:column;gap:2px" onclick="exportData()"><b>💾 Tout sauvegarder (un seul fichier)</b><small style="font-weight:500;opacity:.85">Toutes les séances, programmes, tests, pesées, photos, tracés GPS, réglages · chiffrement par mot de passe possible</small></button><label class="btn w" style="cursor:pointer;margin:8px 0 14px">⬆️ Restaurer une sauvegarde<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label><button class="li" onclick="pdfSheet()"><span class="em">📄</span><span class="t"><b>Bilan mensuel en PDF</b><small>Un résumé lisible d’un mois (ce n’est pas une sauvegarde)</small></span>${ic('right')}</button><div class="card"><p class="mu small" style="margin-top:0">Tes données restent sur cet appareil (<a onclick="privacySheet()">en savoir plus</a>). Sauvegarde-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde fichier : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div id="svSt" style="margin:-2px 0 10px"></div><div class="grid2" style="margin-bottom:8px"><button class="btn" onclick="qrSendSheet()">📤 Envoyer (QR)</button><button class="btn" onclick="qrRecvSheet()">📥 Recevoir (QR)</button></div>
+    <button class="btn ghost w" style="margin-top:8px" onclick="privacySheet()">🔒 Confidentialité et accords</button><button class="btn ghost w" style="margin-top:8px" onclick="bugReport()">🐞 Signaler un problème</button><button class="btn dan w" style="margin-top:8px" onclick="wipeAll()">🗑 Supprimer toutes mes données (téléphone + serveur)</button></div>
     ${S.adminKey ? '<button class="btn w sm" style="margin-top:14px" onclick="statsAdmin()">📊 Tableau de bord (admin)</button>' : ''}<p class="mu tiny" style="text-align:center;margin:18px 0"><span onclick="window.ADM_T=(window.ADM_T||0)+1;if(ADM_T>=5){ADM_T=0;statsAdmin()}">Bogatyr v${APP_VERSION}</span> · données sur ton téléphone, rien n’est envoyé sans ton accord · <a onclick="privacySheet()">confidentialité</a> · <a href="mentions-legales.html" target="_blank">mentions légales</a><br>Photos d’exercices : free-exercise-db (domaine public) · Planche anatomique : react-body-highlighter (MIT, © GV79)</p>`;
   return h;
 }
@@ -10648,7 +10648,7 @@ function progRaw() {
   const t = S.tests.at(-1), rec = recommend();
   let h = `<!--§custom--><button class="li" style="${S.prog ? '' : 'border-color:rgba(34,197,94,.6);background:linear-gradient(135deg,rgba(34,197,94,.12),rgba(129,140,248,.1))'}" onclick="pbOpen()"><span class="em" style="font-size:26px">🛠️</span><span class="t"><b>Créer mon programme</b><small>10 questions : objectif, maxis, jours, temps, priorités, exercices, gênes, autre sport</small></span>${ic('right')}</button>`
     + (S.pb && S.pb.T ? `<button class="li" onclick="PB_DRAFT=JSON.parse(JSON.stringify(S.pb));PB_WK=0;pbPreview()"><span class="em">📝</span><span class="t"><b>Modifier mon programme créé</b><small>Exercices, séries, puis relancer</small></span>${ic('right')}</button>` : '')
-    + `<button class="li" onclick="customProgSheet()"><span class="em">🧬</span><span class="t"><b>Programme automatique rapide</b><small>Sans questions, à partir du profil</small></span>${ic('right')}</button>` + healthRehCard();
+    + `<button class="li" onclick="customProgSheet()"><span class="em">🧬</span><span class="t"><b>Programme automatique rapide</b><small>Sans questions, à partir du profil</small></span>${ic('right')}</button>`;
   h += '<!--§test-->' + (t ? `<div class="card"><div class="row"><div class="em" style="font-size:28px">🧪</div><div style="flex:1"><b>Ton niveau : ${lvTxt(t)}</b><div class="mu small">Test du ${fmtDate(t.date, { day: 'numeric', month: 'long' })} · objectif ${OBJ[S.profile.obj].toLowerCase()}</div></div><button class="btn sm" onclick="showTest(${S.tests.length - 1})">Détail</button></div>
       <div class="grid2" style="margin-top:12px"><button class="btn" onclick="startTest()">${ic('test')}Refaire le test</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button></div></div>`
     : `<div class="card" style="border-color:rgba(245,158,11,.45)"><b>🧪 Avant de choisir : teste tes capacités</b><p class="mu small">Une séance structurée (échauffement + 5 tests) pour connaître ton niveau et adapter les séries, durées et allures du programme.</p><button class="btn pri w" onclick="startTest()">${ic('test')}Faire le test</button></div>`);
@@ -10796,14 +10796,14 @@ function vCharges() {
   const M = liftedMvs(); if (!CH.sel) CH.sel = M.slice(0, 3);
   CH.sel = CH.sel.filter(m => M.includes(m));
   let h = `<h1 class="vt">Progression des charges</h1>`;
-  if (!M.length) { $('#view').innerHTML = h + `<div class="card empty"><div class="e">📈</div>Valide des séries avec une charge (kg) : tes courbes apparaîtront ici.</div>` + versionFooter(); return; }
+  if (!M.length) { $('#view').innerHTML = h + `<div class="card empty"><div class="e">📈</div>Valide des séries avec une charge (kg) : tes courbes apparaîtront ici.</div>`; return; }
   h += `<div class="seg" style="margin:4px 0 8px">${[['max', 'Charge max'], ['rm', '1RM estimé'], ['vol', 'Volume']].map(([k, l]) => `<button class="${CH.mode === k ? 'on' : ''}" onclick="CH.mode='${k}';render()">${l}</button>`).join('')}</div>
     <div class="chips hs">${[[90, '3 mois'], [180, '6 mois'], [365, '1 an'], [9999, 'Tout']].map(([k, l]) => `<button class="chip ${CH.per === k ? 'on' : ''}" onclick="CH.per=${k};render()">${l}</button>`).join('')}</div>
     <div class="card" style="margin-top:10px"><canvas class="ch" id="liftChart" height="440"></canvas><div id="liftLeg"></div><p class="mu tiny" style="margin:6px 0 0">${{ max: 'Charge la plus lourde de chaque séance (kg)', rm: '1RM estimé (Epley) : comparable même si les répétitions changent', vol: 'Volume de la séance : répétitions × kg' }[CH.mode]}</p></div>
     <h3 class="sec">Exercices affichés (jusqu’à 5)</h3><div class="chips" style="flex-wrap:wrap">${M.map(m => `<button class="chip ${CH.sel.includes(m) ? 'on' : ''}" onclick="chTog('${m}')">${esc(mvName({ mv: m }))}</button>`).join('')}</div>`;
   h += `<h3 class="sec">Résumé</h3>${CH.sel.map((m, i) => { const S0 = liftSeries(m, CH.mode).filter(p => p[0] >= Date.now() - CH.per * 864e5); if (!S0.length) return ''; const a = S0[0][1], b = S0.at(-1)[1], p = a ? Math.round((b - a) / a * 100) : 0;
     return `<button class="li" onclick="openMv('${m}')"><span class="em" style="color:${PAL[i]}">●</span><span class="t"><b>${esc(mvName({ mv: m }))}</b><small>${String(a).replace('.', ',')} → ${String(b).replace('.', ',')} ${CH.mode === 'vol' ? 'kg de volume' : 'kg'} · ${S0.length} séances</small></span><b style="color:${p >= 0 ? 'var(--ac2)' : '#fb7185'}">${p >= 0 ? '+' : ''}${p} %</b></button>`; }).join('')}`;
-  $('#view').innerHTML = h + versionFooter();
+  $('#view').innerHTML = h;
   const lim = Date.now() - CH.per * 864e5, ser = CH.sel.map((m, i) => ({ n: mvName({ mv: m }), pts: liftSeries(m, CH.mode).filter(p => p[0] >= lim), col: PAL[i] }));
   setTimeout(() => { multiLine($('#liftChart'), ser); const l = $('#liftLeg'); if (l) l.innerHTML = legend(ser); }, 30);
 }
@@ -10825,21 +10825,21 @@ function rankUp(i) {
 }
 function vProgres() {
   if (route.t) { progT = route.t; delete route.t; } if (progT === 'succes') { progT = 'apercu'; OPEN.succes = true; } if (progT === 'sports') progT = 'histo';
-  const T = [['apercu', 'Aperçu'], ['histo', 'Historique'], ['corps', 'Corps et tests'], ['amis', 'Amis']];
-  let h = `${objSpot('disque', 'os-t')}<h1 class="vt">Progrès</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
+  const T = [['apercu', 'Aperçu'], ['histo', 'Historique'], ['corps', 'Corps et tests'], ['amis', 'Amis']]; const V = (t, b) => `<h3 class="sec">${t}</h3>${b}`; // v21.0 : sections visibles, plus d’accordéon fermé
+  let h = `${objSpot('disque', 'os-t')}<h1 class="vt">Suivi</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" aria-pressed="${progT === k}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
   const P = progT === 'histo' || progT === 'amis' ? null : profilSegs();
   // Aperçu : l’essentiel visible (carrousel du mois, phrase du mois, forme, objectifs), le détail replié
-  if (progT === 'apercu') h += homeCal() + monthLine() + (isNewbie() ? '' : `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`) + (typeof chargeCard === 'function' ? chargeCard() : overloadCard()) + stuckCard() + (typeof projCard === 'function' ? projCard() : '') + (typeof vaProgressCard === 'function' ? vaProgressCard() : '')
+  if (progT === 'apercu') h += monthLine() + (isNewbie() ? '' : `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`) + (typeof chargeCard === 'function' ? chargeCard() : overloadCard()) + stuckCard() + (typeof projCard === 'function' ? projCard() : '') + (typeof vaProgressCard === 'function' ? vaProgressCard() : '')
     + goalsCard() + P.goals
-    + `<div class="grid2 tools2" style="margin:14px 0 4px"><button class="btn" onclick="go('charges')">📈 Mes charges</button><button class="btn" onclick="bilansSheet()">📊 Bilans & PDF</button><button class="btn" onclick="heatSheet()">🔥 Carte de chaleur</button><button class="btn" onclick="go('sports',{t:'histo'})">⚖️ Comparer</button></div>`
-    + fold('recup', '🔋 Récupération par muscle', 'Qui est prêt, qui doit souffler', recovHtml()) + fold('mmap', '🫀 Muscles travaillés', 'Cette semaine, sur la silhouette', muscleMapCard())
-    + fold('prog', '💪 Mes progrès', 'Ce qui monte, stagne ou baisse', progHtml()) + fold('succes', '🏅 Succès, badges et rangs', 'Ce que tu as débloqué', rankCard() + P.succes)
+    + `<div class="grid2 tools2" style="margin:14px 0 4px"><button class="btn" onclick="go('charges')">📈 Mes charges</button><button class="btn" onclick="bilansSheet()">📊 Bilans & PDF</button><button class="btn" onclick="heatSheet()">🔥 Carte de chaleur</button><button class="btn" onclick="go('sports',{t:'histo'})">⚖️ Comparer</button><button class="btn" onclick="bilanSheet()">🗓️ Bilan de la semaine</button><button class="btn" onclick="monthReport()">📆 Rapport du mois</button></div>`
+    + V('💪 Mes progrès et records', progHtml()) + V('🔋 Récupération par muscle', recovHtml()) + V('🫀 Muscles travaillés cette semaine', muscleMapCard())
+    + V('🏅 Badges, rangs et série', rankCard() + P.succes) + `<button class="li" style="margin-top:8px" onclick="progT='amis';render();window.scrollTo(0,0)"><span class="em">🏆</span><span class="t"><b>Défis et classement</b><small>Avec tes amis, si tu actives ton profil (facultatif)</small></span>${ic('right')}</button>`
     + `<button class="btn ghost w" style="margin-top:12px" onclick="weekRecapImage(0)">📤 Partager ma semaine</button>`;
-  else if (progT === 'histo') h += histHtml();
-  else if (progT === 'corps') h += `<div class="grid2" style="margin:12px 0"><button class="btn" onclick="startTest()">🧪 Test de capacités</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button></div>` + P.tests + P.corps;
+  else if (progT === 'histo') h += homeCal() + histHtml(); /* calendrier actuel, inchangé */
+  else if (progT === 'corps') h += `<div class="grid2" style="margin:12px 0"><button class="btn" onclick="startTest()">🧪 Test de capacités</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button><button class="btn" onclick="mesStart()">⚖️ Mensurations</button><button class="btn" onclick="photoMonthSheet()">📸 Photo du mois</button><button class="btn" onclick="fcRestSheet()">💓 Pouls au repos</button><button class="btn" onclick="openCoach()">❤️ Zones cardio</button></div>` + P.tests + P.corps;
   else h += amisHtml() + `<h3 class="sec">Mon profil, mon coach</h3>` + socialSection() + `<button class="li" style="margin-top:8px" onclick="go('defis')"><span class="em">🔗</span><span class="t"><b>Défis par lien</b><small>Sans compte : un lien qui circule entre amis</small></span>${ic('right')}</button>`;
   $('#view').innerHTML = h;
-  if (progT === 'corps') { bodyChart(); drawTestEvo(); } if (progT === 'apercu') hcarInit(); loadThumbs();
+  if (progT === 'corps') { bodyChart(); drawTestEvo(); } if (progT === 'histo') hcarInit(); loadThumbs();
 }
 function bilansSheet() {
   sheet(`<h2>📊 Bilans</h2>
@@ -11699,7 +11699,7 @@ async function saveStatusHtml() {
   return `<div class="mu small" style="line-height:1.7">${SV.err === 'plein' ? '⚠️ Mémoire pleine : fais une sauvegarde fichier' : `✅ Progression enregistrée automatiquement${SV.last ? ' (' + new Date(SV.last).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + ')' : ''}`}<br>
     ${SV.mirror || snaps.length ? `✅ Copie de secours sur l’appareil · ${snaps.length} copie(s) datée(s)` : '⏳ Copie de secours en cours'}<br>
     ${st ? '✅ Stockage protégé : le navigateur ne l’effacera pas' : sa ? 'ℹ️ Appli installée sur l’écran d’accueil : données conservées' : (IOS ? '⚠️ <b>Installe l’appli sur l’écran d’accueil</b> (Safari › Partager › Sur l’écran d’accueil) : sinon Safari peut effacer les données d’un site non visité pendant 7 jours.' : '⚠️ <b>Installe l’appli</b> (Chrome › menu ⋮ › Installer l’application) : le stockage sera mieux protégé.')}</div>
-    ${snaps.length ? `<details style="margin-top:8px"><summary class="mu small">Revenir à une copie précédente</summary>${snaps.map(k => `<button class="li" onclick="snapRestore('${k}')"><span class="t"><b>${fmtDate(k.slice(5), { weekday: 'long', day: 'numeric', month: 'long' })}</b><small>Copie automatique du jour</small></span>${ic('right')}</button>`).join('')}</details>` : ''}`;
+    ${snaps.length ? `<details open style="margin-top:8px"><summary class="mu small">Revenir à une copie précédente</summary>${snaps.map(k => `<button class="li" onclick="snapRestore('${k}')"><span class="t"><b>${fmtDate(k.slice(5), { weekday: 'long', day: 'numeric', month: 'long' })}</b><small>Copie automatique du jour</small></span>${ic('right')}</button>`).join('')}</details>` : ''}`;
 }
 async function snapRestore(k) {
   try { const o = JSON.parse(await svGet(k)); if (!o || o.v !== 3) throw 0;
@@ -14510,6 +14510,69 @@ function jbFinishPainSave(s) {
   S.pain = P; if (Object.keys(pz).length) { s.painZ = pz; if (s.pain == null) s.pain = Math.max(...Object.values(pz)); }
 }
 
+// ===================== v21.0 : rangement des onglets (Aujourd’hui · S’entraîner · Démarrer · Santé · Suivi · Moi) =====================
+// Rien de nouveau ici : chaque écran assemble des fonctions qui existaient déjà, pour qu’elles soient visibles en deux gestes au plus.
+
+// ---------- Santé : le domicile unique des blessures, antécédents, zones, douleurs et rééducation ----------
+function vSante() {
+  const R = PROGRAMS.filter(p => p.reh), IR = typeof injRecs === 'function' ? injRecs() : [], row = (e, t, d, a, st) => `<button class="li"${st ? ` style="${st}"` : ''} onclick="${a}"><span class="em">${e}</span><span class="t"><b>${t}</b><small>${d}</small></span>${ic('right')}</button>`;
+  const named = ['reh_tibia', 'reh_achille'].map(id => R.find(p => p.id === id)).filter(Boolean), rest = R.filter(p => !named.includes(p));
+  let h = `<h1 class="vt">Santé</h1>`;
+  // garde-fou médical écrit (textes déjà présents dans l’appli, réunis ici)
+  h += `<div class="tip" style="border-color:rgba(244,63,94,.45);margin-bottom:12px">🛡️ <b>Garde-fou médical</b> : Bogatyr ne remplace pas ton médecin ni ton kinésithérapeute, et ses conseils ne sont pas un diagnostic. Douleur forte (7/10 ou plus), qui dure plus d’une semaine, gonflement, fourmillements ou douleur la nuit : arrête et consulte. Les séances tiennent compte de tes antécédents et de ta douleur du jour.</div>`;
+  // 1. douleur du jour
+  h += `<h3 class="sec">🩹 Douleur du jour</h3>${row('🩹', 'Signaler une douleur', 'De 0 à 10 par zone : les exercices qui chargent la zone sont remplacés tout de suite', 'painForm()', 'border-color:rgba(244,63,94,.45)')}${painNote()}`;
+  // 2. blessures et antécédents (écran existant de la santé)
+  h += healthSection();
+  // 3. zones sensibles et articulations
+  h += `<h3 class="sec">🦴 Zones sensibles et articulations</h3>${typeof jbHomeCard === 'function' ? jbHomeCard() : ''}${typeof jbSettingsRow === 'function' ? jbSettingsRow() : ''}`;
+  // 4. programmes conseillés pour tes antécédents
+  if (IR.length) h += `<h3 class="sec">⭐ Conseillé pour tes antécédents</h3>` + IR.map(x => row(x.p.ic, esc(x.p.nom), esc(x.why), `openProg('${x.p.id}')`, 'border-color:rgba(56,189,248,.55)')).join('');
+  // 5. rééducation : périostite et Achille nommées, puis toutes les autres
+  h += `<h3 class="sec">🩹 Rééducation <span class="mu tiny">· ${R.length} programmes</span></h3><p class="mu small" style="margin:-4px 2px 8px">Par phases, avec l’accord de ton kiné. ${esc(REH_INFO.feux)}</p>`
+    + named.concat(rest).map(p => row(p.ic, esc(p.nom), `${esc(p.reh)} · ${p.sem} semaines · ${p.phases.length} phases`, `openProg('${p.id}')`)).join('');
+  h += `<h3 class="sec">📏 Repères santé</h3>${row('💓', 'Pouls au repos', 'Au réveil, sur 1 minute', 'fcRestSheet()')}${row('📝', 'Forme du jour', 'Sommeil, énergie, courbatures', 'readyForm()')}${typeof cycleSheet === 'function' && S.profile.sexe === 'f' ? row('🌸', 'Suivi du cycle', S.cycle ? 'Activé' : 'Facultatif, désactivé', 'cycleSheet()') : ''}`;
+  $('#view').innerHTML = h;
+}
+
+// ---------- Démarrer : le menu central, huit actions nommées ----------
+const START8 = [['⚡', 'Séance du jour', 'adaptée à ta forme, ton temps, ton matériel', 'dayPlanSheet()'], ['▶️', 'Séance libre', 'chrono, séries, repos', 'startPicker()'],
+  ['🛰️', 'Course GPS', 'course, vélo, marche, ski', 'gpsSheet()'], ['🔥', 'WOD / chrono', 'classiques et minuteurs', "go('wods')"],
+  ['✍️', 'Saisie manuelle', 'une séance déjà faite', 'logForm()'], ['🧪', 'Test de capacités', 'ton niveau réel', 'startTest()'],
+  ['📅', 'Planifier', 'répartir ta semaine', 'openPlanner(0)'], ['🛠️', 'Créer un programme', '10 questions', 'pbOpen()']];
+function plusMenu() {
+  const nx = nextProgSession(), G = (e, n, d, a) => `<button onclick="closeSheet();setTimeout(()=>{${a}},120)"><span>${e}</span><b>${n}</b><small>${d}</small></button>`, L = (e, n, d, a) => `<button class="li" onclick="closeSheet();setTimeout(()=>{${a}},120)"><span class="em">${e}</span><span class="t"><b>${n}</b><small>${d}</small></span>${ic('right')}</button>`;
+  const tp = (S.templates || []).slice(-4).reverse();
+  sheet(`<h2 style="margin-bottom:8px">▶ Démarrer</h2>
+    ${nx ? `<button class="li" style="margin-top:4px;border-color:rgba(34,197,94,.55)" onclick="closeSheet();startProgSession()"><span class="em">📋</span><span class="t"><b>Séance du programme</b><small>${esc(nx.s.nom)}</small></span>${ic('play')}</button>` : ''}
+    <div class="tools start8">${START8.map(([e, n, d, a]) => G(e, n, d, a)).join('')}</div>
+    <h3 class="sec">Autres façons de commencer</h3>${typeof redoLine === 'function' ? redoLine() : ''}${typeof favHtml === 'function' ? favHtml() : ''}
+    ${L('🎯', 'Séance en 3 questions', '10 secondes', 'qsSheet()')}${tp.map(t => `<button class="li" onclick="closeSheet();startLive(JSON.parse(JSON.stringify(S.templates.find(x=>x.id==='${t.id}'))))"><span class="em">${(SPORTS[t.sport] || SPORTS.autre).ic}</span><span class="t"><b>${esc(t.nom)}</b><small>Ma séance type · ${(t.items || []).length} exercices</small></span>${ic('play')}</button>`).join('')}
+    <div class="tools">${G('🎧', 'Cardio guidé', 'à la voix', 'guideSheet()')}${G('💪', 'Abdos 8 min', 'guidé', 'abdosSheet()')}${G('🧘', 'Détente', 'respiration', 'zenSheet()')}${G('🚣', 'Rameur', 'cadence', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})")}</div>
+    <h3 class="sec">Noter</h3>${L('⚡', 'Séance déjà faite, en 2 appuis', 'Le sport, la durée : c’est noté', 'expressLog()')}${L('🎙️', 'En la racontant', 'Dictée ou texte : « squat 3 séries de 10 »', 'quickLog()')}${L('⚖️', 'Pesée et mensurations', 'Poids, tour de taille, photo', 'mesStart()')}`);
+}
+
+// ---------- S’entraîner › Sports : les préparations, toutes nommées ----------
+function sportsTab() {
+  const pr = S.profile.pratique || [], K = Object.keys(SPEC).sort((a, b) => pr.includes(b) - pr.includes(a));
+  return `<p class="mu small" style="margin:2px 2px 10px">${catCount().sp} préparations physiques, en 3 niveaux, avec les risques de blessure et la prévention de chaque sport.</p>
+    <button class="btn w" style="margin-bottom:10px" onclick="sportsPicker()">🏅 Mes sports pratiqués${pr.length ? ` (${pr.length})` : ''}</button>`
+    + K.map(k => `<button class="li" onclick="openSpec('${k}')"><span class="em" style="font-size:24px">${SPEC[k].ic}</span><span class="t"><b>Préparation ${esc(SPEC[k].nom)}${pr.includes(k) ? ' <span class="mu tiny">· mon sport</span>' : ''}</b><small>${pr.includes(k) ? `Niveau ${LV[specLevel(k)]} · ` : ''}${esc(SPEC[k].qual)}</small></span>${ic('right')}</button>`).join('');
+}
+// ---------- S’entraîner › Outils : séance libre, outils et calculateurs regroupés et nommés ----------
+function toolsTab() {
+  const T = (e, n, s, a) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${esc(s)}</small></button>`;
+  return `<h3 class="sec">Séance</h3><div class="tools">${T('▶️', 'Séance libre', 'chrono, séries, repos', 'startPicker()')}${T('✍️', 'Créer', 'ma séance type', 'createSession()')}${T('🔥', 'WOD', catCount().wod + ' classiques', "go('wods')")}${T('📹', 'Analyse vidéo', 'compte tes rép. · bêta', 'vaOpen()')}</div>
+    <h3 class="sec">Vélo, triathlon et GPS</h3><div class="tools">${T('🚴', 'Séance vélo', 'intervalles, Zwift', 'bkBuilder()')}${T('🏊', 'Triathlon', 'préparer une course', 'triPlanForm()')}${T('🧭', 'Parcours', 'suivre, fantôme', 'rtPick()')}${T('📥', 'Cartes', 'hors ligne', 'offSheet()')}${T('🔊', 'Annonces', 'vocales GPS', "vocSheet('course')")}${T('📊', 'Indicateurs', 'écran GPS', "gmSheet('course')")}</div>
+    <h3 class="sec">Calculateurs</h3><div class="tools">${T('🧮', 'Disques', 'charge sur la barre', 'plateCalc()')}${T('🏋️', '1RM', 'estimé par exercice, % de charge', "go('charges')")}${T('❤️', 'Zones cardio', 'FC max, allures', 'openCoach()')}${T('✍️', 'Mes chiffres', 'FTP, VMA, 1RM connus', 'knownStats()')}</div>
+    <h3 class="sec">Chronos et séances guidées</h3><div class="tools">${T('⏱', 'Chrono', 'de repos', 'quickTimer()')}${T('⚡', 'Fractionné', 'guidé au GPS', 'ivSheet()')}${T('🎧', 'Cardio guidé', 'à la voix', 'guideSheet()')}${T('🧘', 'Détente', 'respiration, méditation', 'zenSheet()')}${T('🔥', 'Abdos 8 min', 'guidé à la voix', 'abdosSheet()')}${T('🚣', 'Rameur', 'coups / min, minuteur', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})")}${T('🤸', 'Mobilité', 'programmes', "trT='prog';OPEN.pf_mob=true;FOLDGO='pf_mob';render();foldScroll()")}</div>`;
+}
+
+// ---------- Moi : sections toujours visibles (plus d’accordéon fermé) ----------
+const moiSec = (k, t, body) => `<section class="moi-sec" id="m_${k}"><h3 class="sec">${t}</h3>${body}</section>`;
+const MOI_IDX = [['prem', '⭐ Premium'], ['profil', '👤 Profil'], ['con', '⌚ Strava'], ['inst', '📲 Installer'], ['notif', '🔔 Notifications'], ['reg', '🎨 Affichage'], ['seance', '⚙️ Séance'], ['dat', '💾 Données'], ['aide', '🧭 Aide']];
+function moiGo(k) { const e = document.getElementById('m_' + k); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+
 /* v16.0 — Analyse vidéo du mouvement : moteur (sans écran, testable seul : tests/video.mjs).
    Le modèle de pose (MediaPipe, sur le téléphone) donne 33 points du corps à chaque image. Tout le reste est à Bogatyr :
    lissage, angles, fiches d'exercices, machine à états (comptage), calibration, score, fautes et conseils.
@@ -15506,7 +15569,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const monday = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 const ICONS = {
   home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>', grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>', trend: '<path d="M3 20h18"/><path d="m4 15 5-5 4 4 7-7"/><path d="M15 7h5v5"/>', dumb: '<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M8 12h2l1-2 2 4 1-2h2"/>', trend: '<path d="M3 20h18"/><path d="m4 15 5-5 4 4 7-7"/><path d="M15 7h5v5"/>', dumb: '<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>', check: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
   play: '<path d="M7 4v16l13-8z"/>', trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>', save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
   flame: '<path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-5 5-5 8-1-1-2-2-2-4-2 2-2 5-2 8 0 4 3 7 7 7z"/>', test: '<path d="M9 3h6M10 3v6L4 20a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1L14 9V3"/>',
@@ -15708,8 +15771,8 @@ document.addEventListener('pointerdown', e => { if (e.target.closest('button, .l
 // ===================== DÉMARRAGE =====================
 if (!window.__TEST__) {
 
-$('#nav').innerHTML = `<button data-v="home" onclick="go('home')">${ic('home')}Accueil</button><button data-v="programmes" onclick="go('programmes')">${ic('dumb')}S’entraîner</button>
-  <button class="plus" onclick="plusMenu()" aria-label="Nouvelle séance">${ic('plus')}</button><button data-v="sports" onclick="go('sports')">${ic('trend')}Progrès</button><button data-v="profil" onclick="go('profil')">${ic('user')}Profil</button>`;
+$('#nav').innerHTML = `<button data-v="home" onclick="go('home')">${ic('home')}Aujourd’hui</button><button data-v="programmes" onclick="trT='prog';go('programmes')">${ic('dumb')}S’entraîner</button>
+  <button class="plus" onclick="plusMenu()" aria-label="Démarrer : huit façons de commencer">${ic('play')}<span>Démarrer</span></button><button data-v="sante" onclick="go('sante')">${ic('heart')}Santé</button><button data-v="sports" onclick="progT='apercu';go('sports')">${ic('trend')}Suivi</button>`;
 save(); ageSync(true); render(); checkBadges(true); addBadges(); ZRE.ventre = /crunch|sit-up|relevé|roue abdo|v-up|jackknife|portefeuille|dragon|hollow/; mvZoneCacheReset(); rescoreTests(); if (S.awakeAll) awakeOn(); if (!S.health && !S.sessions.length && !S.profile.start) { if (!SHARED_IN) setTimeout(() => (!STANDALONE() && !S.landSeen ? landingShow() : onboardStart()), 600); } inviteLinks(); setTimeout(() => { coachMsgCheck(); socSoon(); if (S.myCoach && Date.now() - (S.myCoach.sent || 0) > 6 * 36e5) coachShare(1); }, 3000); urlAction(); storageBoot(); setTimeout(friendHash, 900); window.addEventListener('hashchange', friendHash); gpsResumeCheck(); setTimeout(stravaBoot, 2000); setTimeout(() => { syncCheck(); pushRefresh(); }, 2500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncCheck(); coachMsgCheck(); if (STV().on && Date.now() - (STV().at || 0) > 9e5) stravaSync(); } else if (S.syncCode && S.syncT !== S._ts) syncUp(); }); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ Bogatyr mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); triPlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
 window.addEventListener('resize', () => { if (route.v === 'home') weekChart(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

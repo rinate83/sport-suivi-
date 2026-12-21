@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '20.2.1', APP_DATE = '2026-12-20';
+const APP_VERSION = '21.0', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['21.0', '21/12/2026', 'Nouveau rangement : barre du bas Aujourd’hui, S’entraîner, Démarrer (au centre, 8 actions nommées), Santé, Suivi ; ton avatar « Moi » en haut pour les réglages. S’entraîner devient le catalogue (Programmes, Exercices, Sports, Outils avec calculateurs disques, 1RM, zones cardio). Santé réunit blessures, douleur, zones et rééducation. Suivi garde ton calendrier dans Historique. Moi : toutes les rubriques visibles, sans menus repliés. Version et mise à jour seulement dans Moi.'],
   ['20.2.1', '20/12/2026', 'Contrôle final après les trois vagues : historique à la seconde près pour les séances courtes (« 15 s »), séances éclair signalées « non comptée » et totaux du mois identiques partout.'],
   ['20.2', '20/12/2026', 'Finitions après audit (vague 3) : photos d’exercices éclaircies une par une et images dédiées (demi-pompes, marche sur les talons) ; nouveautés lisibles avec ta version en tête ; objectif du mois expliqué et réglable (touche « séances / objectif ») ; croix de fermeture toujours visible dans les feuilles (GPS compris) ; contrastes lisibles dans tous les thèmes et couleurs ; boutons et réglages nommés pour VoiceOver ; textes qui passent à la ligne quand le texte est agrandi.'],
   ['20.1', '20/12/2026', 'Corrections après audit (vague 2) : mêmes chiffres partout, recomptables (programmes par famille, WOD par catégorie, exercices) ; accords selon ton profil et tournures neutres ; durées lisibles (« 20 min » au lieu de « 1200 s ») ; blessure déclarée : la rééducation passe en premier dans les conseils ; page Premium claire (gratuit, prix prévus, essai, pause, résiliation) ; textes légaux datés et versionnés ; simulation de sortie sans GPS (rien n’est enregistré).'],

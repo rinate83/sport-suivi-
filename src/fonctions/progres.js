@@ -60,14 +60,14 @@ function vCharges() {
   const M = liftedMvs(); if (!CH.sel) CH.sel = M.slice(0, 3);
   CH.sel = CH.sel.filter(m => M.includes(m));
   let h = `<h1 class="vt">Progression des charges</h1>`;
-  if (!M.length) { $('#view').innerHTML = h + `<div class="card empty"><div class="e">📈</div>Valide des séries avec une charge (kg) : tes courbes apparaîtront ici.</div>` + versionFooter(); return; }
+  if (!M.length) { $('#view').innerHTML = h + `<div class="card empty"><div class="e">📈</div>Valide des séries avec une charge (kg) : tes courbes apparaîtront ici.</div>`; return; }
   h += `<div class="seg" style="margin:4px 0 8px">${[['max', 'Charge max'], ['rm', '1RM estimé'], ['vol', 'Volume']].map(([k, l]) => `<button class="${CH.mode === k ? 'on' : ''}" onclick="CH.mode='${k}';render()">${l}</button>`).join('')}</div>
     <div class="chips hs">${[[90, '3 mois'], [180, '6 mois'], [365, '1 an'], [9999, 'Tout']].map(([k, l]) => `<button class="chip ${CH.per === k ? 'on' : ''}" onclick="CH.per=${k};render()">${l}</button>`).join('')}</div>
     <div class="card" style="margin-top:10px"><canvas class="ch" id="liftChart" height="440"></canvas><div id="liftLeg"></div><p class="mu tiny" style="margin:6px 0 0">${{ max: 'Charge la plus lourde de chaque séance (kg)', rm: '1RM estimé (Epley) : comparable même si les répétitions changent', vol: 'Volume de la séance : répétitions × kg' }[CH.mode]}</p></div>
     <h3 class="sec">Exercices affichés (jusqu’à 5)</h3><div class="chips" style="flex-wrap:wrap">${M.map(m => `<button class="chip ${CH.sel.includes(m) ? 'on' : ''}" onclick="chTog('${m}')">${esc(mvName({ mv: m }))}</button>`).join('')}</div>`;
   h += `<h3 class="sec">Résumé</h3>${CH.sel.map((m, i) => { const S0 = liftSeries(m, CH.mode).filter(p => p[0] >= Date.now() - CH.per * 864e5); if (!S0.length) return ''; const a = S0[0][1], b = S0.at(-1)[1], p = a ? Math.round((b - a) / a * 100) : 0;
     return `<button class="li" onclick="openMv('${m}')"><span class="em" style="color:${PAL[i]}">●</span><span class="t"><b>${esc(mvName({ mv: m }))}</b><small>${String(a).replace('.', ',')} → ${String(b).replace('.', ',')} ${CH.mode === 'vol' ? 'kg de volume' : 'kg'} · ${S0.length} séances</small></span><b style="color:${p >= 0 ? 'var(--ac2)' : '#fb7185'}">${p >= 0 ? '+' : ''}${p} %</b></button>`; }).join('')}`;
-  $('#view').innerHTML = h + versionFooter();
+  $('#view').innerHTML = h;
   const lim = Date.now() - CH.per * 864e5, ser = CH.sel.map((m, i) => ({ n: mvName({ mv: m }), pts: liftSeries(m, CH.mode).filter(p => p[0] >= lim), col: PAL[i] }));
   setTimeout(() => { multiLine($('#liftChart'), ser); const l = $('#liftLeg'); if (l) l.innerHTML = legend(ser); }, 30);
 }
@@ -89,21 +89,21 @@ function rankUp(i) {
 }
 function vProgres() {
   if (route.t) { progT = route.t; delete route.t; } if (progT === 'succes') { progT = 'apercu'; OPEN.succes = true; } if (progT === 'sports') progT = 'histo';
-  const T = [['apercu', 'Aperçu'], ['histo', 'Historique'], ['corps', 'Corps et tests'], ['amis', 'Amis']];
-  let h = `${objSpot('disque', 'os-t')}<h1 class="vt">Progrès</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
+  const T = [['apercu', 'Aperçu'], ['histo', 'Historique'], ['corps', 'Corps et tests'], ['amis', 'Amis']]; const V = (t, b) => `<h3 class="sec">${t}</h3>${b}`; // v21.0 : sections visibles, plus d’accordéon fermé
+  let h = `${objSpot('disque', 'os-t')}<h1 class="vt">Suivi</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" aria-pressed="${progT === k}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
   const P = progT === 'histo' || progT === 'amis' ? null : profilSegs();
   // Aperçu : l’essentiel visible (carrousel du mois, phrase du mois, forme, objectifs), le détail replié
-  if (progT === 'apercu') h += homeCal() + monthLine() + (isNewbie() ? '' : `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`) + (typeof chargeCard === 'function' ? chargeCard() : overloadCard()) + stuckCard() + (typeof projCard === 'function' ? projCard() : '') + (typeof vaProgressCard === 'function' ? vaProgressCard() : '')
+  if (progT === 'apercu') h += monthLine() + (isNewbie() ? '' : `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`) + (typeof chargeCard === 'function' ? chargeCard() : overloadCard()) + stuckCard() + (typeof projCard === 'function' ? projCard() : '') + (typeof vaProgressCard === 'function' ? vaProgressCard() : '')
     + goalsCard() + P.goals
-    + `<div class="grid2 tools2" style="margin:14px 0 4px"><button class="btn" onclick="go('charges')">📈 Mes charges</button><button class="btn" onclick="bilansSheet()">📊 Bilans & PDF</button><button class="btn" onclick="heatSheet()">🔥 Carte de chaleur</button><button class="btn" onclick="go('sports',{t:'histo'})">⚖️ Comparer</button></div>`
-    + fold('recup', '🔋 Récupération par muscle', 'Qui est prêt, qui doit souffler', recovHtml()) + fold('mmap', '🫀 Muscles travaillés', 'Cette semaine, sur la silhouette', muscleMapCard())
-    + fold('prog', '💪 Mes progrès', 'Ce qui monte, stagne ou baisse', progHtml()) + fold('succes', '🏅 Succès, badges et rangs', 'Ce que tu as débloqué', rankCard() + P.succes)
+    + `<div class="grid2 tools2" style="margin:14px 0 4px"><button class="btn" onclick="go('charges')">📈 Mes charges</button><button class="btn" onclick="bilansSheet()">📊 Bilans & PDF</button><button class="btn" onclick="heatSheet()">🔥 Carte de chaleur</button><button class="btn" onclick="go('sports',{t:'histo'})">⚖️ Comparer</button><button class="btn" onclick="bilanSheet()">🗓️ Bilan de la semaine</button><button class="btn" onclick="monthReport()">📆 Rapport du mois</button></div>`
+    + V('💪 Mes progrès et records', progHtml()) + V('🔋 Récupération par muscle', recovHtml()) + V('🫀 Muscles travaillés cette semaine', muscleMapCard())
+    + V('🏅 Badges, rangs et série', rankCard() + P.succes) + `<button class="li" style="margin-top:8px" onclick="progT='amis';render();window.scrollTo(0,0)"><span class="em">🏆</span><span class="t"><b>Défis et classement</b><small>Avec tes amis, si tu actives ton profil (facultatif)</small></span>${ic('right')}</button>`
     + `<button class="btn ghost w" style="margin-top:12px" onclick="weekRecapImage(0)">📤 Partager ma semaine</button>`;
-  else if (progT === 'histo') h += histHtml();
-  else if (progT === 'corps') h += `<div class="grid2" style="margin:12px 0"><button class="btn" onclick="startTest()">🧪 Test de capacités</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button></div>` + P.tests + P.corps;
+  else if (progT === 'histo') h += homeCal() + histHtml(); /* calendrier actuel, inchangé */
+  else if (progT === 'corps') h += `<div class="grid2" style="margin:12px 0"><button class="btn" onclick="startTest()">🧪 Test de capacités</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button><button class="btn" onclick="mesStart()">⚖️ Mensurations</button><button class="btn" onclick="photoMonthSheet()">📸 Photo du mois</button><button class="btn" onclick="fcRestSheet()">💓 Pouls au repos</button><button class="btn" onclick="openCoach()">❤️ Zones cardio</button></div>` + P.tests + P.corps;
   else h += amisHtml() + `<h3 class="sec">Mon profil, mon coach</h3>` + socialSection() + `<button class="li" style="margin-top:8px" onclick="go('defis')"><span class="em">🔗</span><span class="t"><b>Défis par lien</b><small>Sans compte : un lien qui circule entre amis</small></span>${ic('right')}</button>`;
   $('#view').innerHTML = h;
-  if (progT === 'corps') { bodyChart(); drawTestEvo(); } if (progT === 'apercu') hcarInit(); loadThumbs();
+  if (progT === 'corps') { bodyChart(); drawTestEvo(); } if (progT === 'histo') hcarInit(); loadThumbs();
 }
 function bilansSheet() {
   sheet(`<h2>📊 Bilans</h2>
