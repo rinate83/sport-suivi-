@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '21.1', APP_DATE = '2026-12-20';
+const APP_VERSION = '21.2', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['21.2', '21/12/2026', 'Le calendrier « Ma semaine » revient sur Aujourd’hui, sous ta semaine (glisse pour records, projections, articulations, défis, souvenir).'],
   ['21.1', '21/12/2026', 'Pages allégées : Aujourd’hui garde la séance du jour, tes indicateurs, une ligne de rappels, ta semaine et 4 raccourcis ; Moi devient une liste courte façon Réglages (chaque ligne ouvre sa page) ; Santé et Suivi montrent un résumé puis « Tout voir » rubrique par rubrique ; Démarrer affiche juste le nom des 8 actions.'],
   ['21.0', '21/12/2026', 'Nouveau rangement : barre du bas Aujourd’hui, S’entraîner, Démarrer (au centre, 8 actions nommées), Santé, Suivi ; ton avatar « Moi » en haut pour les réglages. S’entraîner devient le catalogue (Programmes, Exercices, Sports, Outils avec calculateurs disques, 1RM, zones cardio). Santé réunit blessures, douleur, zones et rééducation. Suivi garde ton calendrier dans Historique. Moi : toutes les rubriques visibles, sans menus repliés. Version et mise à jour seulement dans Moi.'],
   ['20.2.1', '20/12/2026', 'Contrôle final après les trois vagues : historique à la seconde près pour les séances courtes (« 15 s »), séances éclair signalées « non comptée » et totaux du mois identiques partout.'],

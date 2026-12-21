@@ -265,7 +265,7 @@ function vHome() {
   // ---- la semaine en une ligne
   h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}"><div><b>${w.n}/${goal}</b></div></div>
     <div class="t"><b>Cette semaine</b><small>${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min) || '0 min'}${w.km ? ' · ' + fr(w.km, 1) + ' km' : ''}${streak() > 1 ? ` · 🔥 ${streak()} j` : ''}</small></div>${ic('right')}</button>`;
-  /* v21.1 : le carrousel « en un coup d’œil » est dans Suivi › Aperçu */
+  h += homeGlance(); /* v21.2 : « Ma semaine » (calendrier de la semaine) revient sur Aujourd’hui, à la demande de Nat */
   // v21.0 : raccourcis visibles (la séance du jour reste l’unique porte quotidienne, au-dessus)
   const TL = (e, n, d, a) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${d}</small></button>`;
   h += `<div class="tools home-sc">${TL('🛰️', 'Course GPS', 'course, vélo, marche', 'gpsSheet()')}${TL('🔥', 'WOD / chrono', catCount().wod + ' classiques', "go('wods')")}${TL('🩹', 'Douleur', 'la signaler', 'painForm()')}${TL('✍️', 'Saisie', 'séance faite', 'logForm()')}</div>
