@@ -265,14 +265,13 @@ function vHome() {
   // ---- la semaine en une ligne
   h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}"><div><b>${w.n}/${goal}</b></div></div>
     <div class="t"><b>Cette semaine</b><small>${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min) || '0 min'}${w.km ? ' · ' + fr(w.km, 1) + ' km' : ''}${streak() > 1 ? ` · 🔥 ${streak()} j` : ''}</small></div>${ic('right')}</button>`;
-  h += homeGlance();
+  /* v21.1 : le carrousel « en un coup d’œil » est dans Suivi › Aperçu */
   // v21.0 : raccourcis visibles (la séance du jour reste l’unique porte quotidienne, au-dessus)
   const TL = (e, n, d, a) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${d}</small></button>`;
-  h += `<div class="tools home-sc">${TL('🛰️', 'Course GPS', 'course, vélo, marche', 'gpsSheet()')}${TL('🔥', 'WOD / chrono', catCount().wod + ' classiques', "go('wods')")}${TL('🧪', 'Test', 'de capacités', 'startTest()')}${TL('✍️', 'Saisie', 'séance déjà faite', 'logForm()')}</div>
-    <div class="tools home-sc">${TL('🩹', 'Douleur', 'la signaler', 'painForm()')}${TL('📅', 'Planning', 'ma semaine', 'openPlanner(0)')}${TL('🏆', 'Défis', 'du mois, entre amis', "go('sports',{t:'amis'})")}${TL('🏅', 'Badges', 'rangs, série', "progT='apercu';go('sports');setTimeout(()=>{const h=[...document.querySelectorAll('h3.sec')].find(x=>/Badges/.test(x.textContent));h&&h.scrollIntoView({block:'start'})},80)")}</div>`;
-  if (S.event && S.event.type && S.event.type !== 'compet' && phase()) h += objCard();
+  h += `<div class="tools home-sc">${TL('🛰️', 'Course GPS', 'course, vélo, marche', 'gpsSheet()')}${TL('🔥', 'WOD / chrono', catCount().wod + ' classiques', "go('wods')")}${TL('🩹', 'Douleur', 'la signaler', 'painForm()')}${TL('✍️', 'Saisie', 'séance faite', 'logForm()')}</div>
+`;
   if (typeof lvlUpCard === 'function') h += lvlUpCard() || (typeof pbLvlCard === 'function' ? pbLvlCard() : '');
-  if (typeof jbHomeCard === 'function') h += jbHomeCard(nx && nx.s);
+  /* articulations : dans Santé (et la tuile ci-dessus) */
   // ---- un seul rappel affiché, les autres regroupés
   const N = homeNotices();
   if (N.length) h += N[0] + (N.length > 1 ? `<button class="notice-more" onclick="noticesSheet()">🔔 ${N.length - 1} autre${N.length > 2 ? 's' : ''} rappel${N.length > 2 ? 's' : ''} ›</button>` : '');
@@ -310,8 +309,8 @@ function remItems() {
 }
 function remStrip() {
   const R = remItems(); if (!R.length) return '';
-  const vis = R.slice(0, 4);
-  return `<div class="rem-strip"><span class="rem-h">📌 À faire</span>${vis.map(x => `<button class="rem" onclick="${x.go}">${x.ic} ${x.n}${x.sub ? ` <small>${x.sub}</small>` : ''}</button>`).join('')}${R.length > 4 ? `<button class="rem more" onclick="remSheet()">+${R.length - 4}</button>` : ''}<button class="rem gear" onclick="remSheet()" aria-label="Gérer les rappels">⋯</button></div>`;
+  const vis = R.slice(0, 2); /* v21.1 : une seule ligne, le reste derrière « +N » */
+  return `<div class="rem-strip rem-1l"><span class="rem-h">📌 À faire</span>${vis.map(x => `<button class="rem" onclick="${x.go}">${x.ic} ${x.n}${x.sub ? ` <small>${x.sub}</small>` : ''}</button>`).join('')}${R.length > 2 ? `<button class="rem more" onclick="remSheet()" aria-label="${R.length - 2} autres rappels">+${R.length - 2}</button>` : ''}${R.length > 2 ? '' : '<button class="rem gear" onclick="remSheet()" aria-label="Gérer les rappels">⋯</button>'}</div>`;
 }
 function remSheet() {
   const R = remItems(), all = [['poids', '⚖️ Pesée chaque semaine'], ['mes', '📏 Mensurations du mois'], ['photo', '📸 Photo du mois'], ['fc', '💓 Pouls au repos'], ['test', '🧪 Test de capacités (toutes les 6 semaines)'], ['save', '💾 Sauvegarde']], off = S.remOff || [];

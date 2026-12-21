@@ -1,25 +1,29 @@
 // ===================== v21.0 : rangement des onglets (Aujourd’hui · S’entraîner · Démarrer · Santé · Suivi · Moi) =====================
 // Rien de nouveau ici : chaque écran assemble des fonctions qui existaient déjà, pour qu’elles soient visibles en deux gestes au plus.
 
+// v21.1 : sous-pages : une ligne par rubrique, chaque ligne ouvre sa page (rien de replié, rien d’entassé)
+const subRow = (v, k, e, t, d) => `<button class="li" onclick="go('${v}',{s:'${k}'})"><span class="em">${e}</span><span class="t"><b>${t}</b><small>${d}</small></span>${ic('right')}</button>`;
+const subHead = (v, back, t) => `<button class="sub-back" onclick="go('${v}')" aria-label="Retour : ${back}">${ic('left')} ${back}</button><h1 class="vt">${t}</h1>`;
 // ---------- Santé : le domicile unique des blessures, antécédents, zones, douleurs et rééducation ----------
 function vSante() {
   const R = PROGRAMS.filter(p => p.reh), IR = typeof injRecs === 'function' ? injRecs() : [], row = (e, t, d, a, st) => `<button class="li"${st ? ` style="${st}"` : ''} onclick="${a}"><span class="em">${e}</span><span class="t"><b>${t}</b><small>${d}</small></span>${ic('right')}</button>`;
-  const named = ['reh_tibia', 'reh_achille'].map(id => R.find(p => p.id === id)).filter(Boolean), rest = R.filter(p => !named.includes(p));
+  const named = ['reh_tibia', 'reh_achille'].map(id => R.find(p => p.id === id)).filter(Boolean), rest = R.filter(p => !named.includes(p)), H = S.health || {}, nA = (H.items || []).length;
+  const SB = { ant: ['🩺', 'Blessures et antécédents', () => healthSection()],
+    zones: ['🦴', 'Zones sensibles et articulations', () => (typeof jbHomeCard === 'function' ? jbHomeCard() : '') + (typeof jbSettingsRow === 'function' ? jbSettingsRow() : '')],
+    reh: ['🩹', 'Rééducation', () => (IR.length ? `<h3 class="sec">⭐ Conseillé pour tes antécédents</h3>` + IR.map(x => row(x.p.ic, esc(x.p.nom), esc(x.why), `openProg('${x.p.id}')`, 'border-color:rgba(56,189,248,.55)')).join('') : '')
+      + `<h3 class="sec">${R.length} programmes</h3><p class="mu small" style="margin:-4px 2px 8px">Par phases, avec l’accord de ton kiné. ${esc(REH_INFO.feux)}</p>` + named.concat(rest).map(p => row(p.ic, esc(p.nom), `${esc(p.reh)} · ${p.sem} semaines · ${p.phases.length} phases`, `openProg('${p.id}')`)).join('')],
+    rep: ['📏', 'Repères santé', () => row('💓', 'Pouls au repos', 'Au réveil, sur 1 minute', 'fcRestSheet()') + row('📝', 'Forme du jour', 'Sommeil, énergie, courbatures', 'readyForm()') + (typeof cycleSheet === 'function' && S.profile.sexe === 'f' ? row('🌸', 'Suivi du cycle', S.cycle ? 'Activé' : 'Facultatif, désactivé', 'cycleSheet()') : '')] };
+  const k = route.s && SB[route.s] ? route.s : null;
+  if (k) { $('#view').innerHTML = subHead('sante', 'Santé', SB[k][0] + ' ' + SB[k][1]) + SB[k][2](); return; }
   let h = `<h1 class="vt">Santé</h1>`;
-  // garde-fou médical écrit (textes déjà présents dans l’appli, réunis ici)
-  h += `<div class="tip" style="border-color:rgba(244,63,94,.45);margin-bottom:12px">🛡️ <b>Garde-fou médical</b> : Bogatyr ne remplace pas ton médecin ni ton kinésithérapeute, et ses conseils ne sont pas un diagnostic. Douleur forte (7/10 ou plus), qui dure plus d’une semaine, gonflement, fourmillements ou douleur la nuit : arrête et consulte. Les séances tiennent compte de tes antécédents et de ta douleur du jour.</div>`;
-  // 1. douleur du jour
-  h += `<h3 class="sec">🩹 Douleur du jour</h3>${row('🩹', 'Signaler une douleur', 'De 0 à 10 par zone : les exercices qui chargent la zone sont remplacés tout de suite', 'painForm()', 'border-color:rgba(244,63,94,.45)')}${painNote()}`;
-  // 2. blessures et antécédents (écran existant de la santé)
-  h += healthSection();
-  // 3. zones sensibles et articulations
-  h += `<h3 class="sec">🦴 Zones sensibles et articulations</h3>${typeof jbHomeCard === 'function' ? jbHomeCard() : ''}${typeof jbSettingsRow === 'function' ? jbSettingsRow() : ''}`;
-  // 4. programmes conseillés pour tes antécédents
-  if (IR.length) h += `<h3 class="sec">⭐ Conseillé pour tes antécédents</h3>` + IR.map(x => row(x.p.ic, esc(x.p.nom), esc(x.why), `openProg('${x.p.id}')`, 'border-color:rgba(56,189,248,.55)')).join('');
-  // 5. rééducation : périostite et Achille nommées, puis toutes les autres
-  h += `<h3 class="sec">🩹 Rééducation <span class="mu tiny">· ${R.length} programmes</span></h3><p class="mu small" style="margin:-4px 2px 8px">Par phases, avec l’accord de ton kiné. ${esc(REH_INFO.feux)}</p>`
-    + named.concat(rest).map(p => row(p.ic, esc(p.nom), `${esc(p.reh)} · ${p.sem} semaines · ${p.phases.length} phases`, `openProg('${p.id}')`)).join('');
-  h += `<h3 class="sec">📏 Repères santé</h3>${row('💓', 'Pouls au repos', 'Au réveil, sur 1 minute', 'fcRestSheet()')}${row('📝', 'Forme du jour', 'Sommeil, énergie, courbatures', 'readyForm()')}${typeof cycleSheet === 'function' && S.profile.sexe === 'f' ? row('🌸', 'Suivi du cycle', S.cycle ? 'Activé' : 'Facultatif, désactivé', 'cycleSheet()') : ''}`;
+  // garde-fou médical écrit, en tête
+  h += `<div class="tip" style="border-color:rgba(244,63,94,.45);margin-bottom:12px">🛡️ <b>Garde-fou médical</b> : ce n’est pas un diagnostic et ça ne remplace pas ton médecin ni ton kiné. Douleur 7/10 ou plus, qui dure plus d’une semaine, gonflement, fourmillements ou douleur la nuit : arrête et consulte.</div>`;
+  h += row('🩹', 'Signaler une douleur', 'De 0 à 10 par zone : la séance s’adapte tout de suite', 'painForm()', 'border-color:rgba(244,63,94,.45)') + painNote();
+  if (IR[0]) h += row(IR[0].p.ic, '⭐ ' + esc(IR[0].p.nom), 'Conseillé pour ton antécédent, avant les programmes généraux', `openProg('${IR[0].p.id}')`, 'border-color:rgba(56,189,248,.55)');
+  h += `<h3 class="sec">Tout voir</h3>` + subRow('sante', 'ant', '🩺', 'Blessures et antécédents', H.done ? (nA ? nA + ' antécédent' + (nA > 1 ? 's' : '') + ' pris en compte' : 'Aucun antécédent déclaré') : 'À remplir pour des séances sans risque')
+    + subRow('sante', 'zones', '🦴', 'Zones sensibles et articulations', typeof jbOn === 'function' && jbOn() ? 'Budget articulaire activé' : 'Budget articulaire, zones surveillées')
+    + subRow('sante', 'reh', '🩹', 'Rééducation', R.length + ' programmes : périostite, tendinite d’Achille, genou, dos, épaule…')
+    + subRow('sante', 'rep', '📏', 'Repères santé', 'Pouls au repos, forme du jour' + (S.profile.sexe === 'f' ? ', cycle' : ''));
   $('#view').innerHTML = h;
 }
 
@@ -33,7 +37,7 @@ function plusMenu() {
   const tp = (S.templates || []).slice(-4).reverse();
   sheet(`<h2 style="margin-bottom:8px">▶ Démarrer</h2>
     ${nx ? `<button class="li" style="margin-top:4px;border-color:rgba(34,197,94,.55)" onclick="closeSheet();startProgSession()"><span class="em">📋</span><span class="t"><b>Séance du programme</b><small>${esc(nx.s.nom)}</small></span>${ic('play')}</button>` : ''}
-    <div class="tools start8">${START8.map(([e, n, d, a]) => G(e, n, d, a)).join('')}</div>
+    <div class="tools start8">${START8.map(([e, n, , a]) => G(e, n, '', a)).join('')}</div>
     <h3 class="sec">Autres façons de commencer</h3>${typeof redoLine === 'function' ? redoLine() : ''}${typeof favHtml === 'function' ? favHtml() : ''}
     ${L('🎯', 'Séance en 3 questions', '10 secondes', 'qsSheet()')}${tp.map(t => `<button class="li" onclick="closeSheet();startLive(JSON.parse(JSON.stringify(S.templates.find(x=>x.id==='${t.id}'))))"><span class="em">${(SPORTS[t.sport] || SPORTS.autre).ic}</span><span class="t"><b>${esc(t.nom)}</b><small>Ma séance type · ${(t.items || []).length} exercices</small></span>${ic('play')}</button>`).join('')}
     <div class="tools">${G('🎧', 'Cardio guidé', 'à la voix', 'guideSheet()')}${G('💪', 'Abdos 8 min', 'guidé', 'abdosSheet()')}${G('🧘', 'Détente', 'respiration', 'zenSheet()')}${G('🚣', 'Rameur', 'cadence', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})")}</div>
@@ -56,7 +60,7 @@ function toolsTab() {
     <h3 class="sec">Chronos et séances guidées</h3><div class="tools">${T('⏱', 'Chrono', 'de repos', 'quickTimer()')}${T('⚡', 'Fractionné', 'guidé au GPS', 'ivSheet()')}${T('🎧', 'Cardio guidé', 'à la voix', 'guideSheet()')}${T('🧘', 'Détente', 'respiration, méditation', 'zenSheet()')}${T('🔥', 'Abdos 8 min', 'guidé à la voix', 'abdosSheet()')}${T('🚣', 'Rameur', 'coups / min, minuteur', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})")}${T('🤸', 'Mobilité', 'programmes', "trT='prog';OPEN.pf_mob=true;FOLDGO='pf_mob';render();foldScroll()")}</div>`;
 }
 
-// ---------- Moi : sections toujours visibles (plus d’accordéon fermé) ----------
-const moiSec = (k, t, body) => `<section class="moi-sec" id="m_${k}"><h3 class="sec">${t}</h3>${body}</section>`;
-const MOI_IDX = [['prem', '⭐ Premium'], ['profil', '👤 Profil'], ['con', '⌚ Strava'], ['inst', '📲 Installer'], ['notif', '🔔 Notifications'], ['reg', '🎨 Affichage'], ['seance', '⚙️ Séance'], ['dat', '💾 Données'], ['aide', '🧭 Aide']];
-function moiGo(k) { const e = document.getElementById('m_' + k); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+// ---------- Moi : une liste courte façon Réglages, chaque ligne ouvre sa page (v21.1) ----------
+const MOI_IDX = [['prem', '⭐', 'Premium', 'Offert pendant la bêta · prix prévus, ce qui reste gratuit'], ['profil', '👤', 'Profil, niveau et matériel', 'Âge, objectif, sports, semaine, matériel, nutrition'], ['con', '⌚', 'Strava, montre et intégrations', 'Garmin, Strava, import de fichiers, coach'], ['inst', '📲', 'Installation', 'Écran d’accueil, raccourcis iPhone'],
+  ['notif', '🔔', 'Notifications et rappels', 'Jours et heure, sauvegarde en ligne, partenaire'], ['reg', '🎨', 'Thème et couleur', 'Sombre, clair, verre, couleur, bannières'], ['seance', '⚙️', 'Réglages de séance', 'Voix, grand affichage, RIR, écran allumé, 2 séances/jour'], ['dat', '💾', 'Données', 'Sauvegarder, restaurer, transférer, effacer'], ['aide', '🧭', 'Aide', 'Où trouver quoi, nouveautés, signaler un problème']];
+function moiGo(k) { go('profil', { s: k }); }

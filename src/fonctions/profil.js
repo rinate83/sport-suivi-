@@ -107,21 +107,18 @@ function vProfil() {
   // v21.0 : « Moi » (par l’avatar en haut) : toutes les rubriques visibles, sans accordéon fermé ; la santé a son onglet
   const P = profilSegs(), inst = STANDALONE() ? '<div class="card small">✅ Bogatyr est installée sur ton écran d’accueil.</div>' : `<button class="li" onclick="installApp()"><span class="em">📲</span><span class="t"><b>Installer l’appli</b><small>Plein écran, hors ligne, icône sur ton écran d’accueil${IOS ? ' (iPhone)' : ANDROID ? ' (Android)' : ''}</small></span>${ic('right')}</button>`;
   const row = (e, t, d, a) => `<button class="li" onclick="${a}"><span class="em">${e}</span><span class="t"><b>${t}</b><small>${d}</small></span>${ic('right')}</button>`;
-  $('#view').innerHTML = P.head + staleCard()
-    + `<div class="chips moi-idx" style="flex-wrap:wrap;gap:6px;margin:4px 0 6px">${MOI_IDX.map(([k, l]) => `<button class="chip" onclick="moiGo('${k}')">${l}</button>`).join('')}</div>`
-    + moiSec('prem', '⭐ Premium', row('⭐', 'Bogatyr Premium', PAY_OPEN ? 'Ce qui est inclus, prix, essai, pause, résiliation' : 'Offert pendant la bêta · ce qui reste gratuit, prix prévus', 'premOffer()'))
-    + moiSec('profil', '👤 Profil, niveau et matériel', row('✏️', 'Modifier mon profil', 'Prénom, âge, objectif, séances par semaine', 'editProfile()') + matLine() + P.moi + P.entr)
-    + moiSec('con', '⌚ Strava, montre et intégrations', P.connex)
-    + moiSec('inst', '📲 Installation', inst + row('📲', 'Raccourcis iPhone', 'Siri, écran d’accueil', 'shortcutsSheet()'))
-    + moiSec('notif', '🔔 Notifications et rappels', P.rappels + serverSection() + P.duo)
-    + moiSec('reg', '🎨 Thème et couleur', (P.theme || '') + P.motiv)
-    + moiSec('seance', '⚙️ Réglages de séance', P.affich + ffSetting() + perDaySetting() + `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="offlineSheet()">📶 Photos hors ligne</button><button class="btn" onclick="shareAppNow()">📣 Partager Bogatyr</button></div>`)
-    + moiSec('dat', '💾 Données (sur ce téléphone)', P.data)
-    + moiSec('aide', '🧭 Aide', row('🧭', 'Où trouver quoi ?', 'Le plan de l’appli, en un écran', 'whereSheet()') + row('🆕', 'Nouveautés', 'Version ' + APP_VERSION, 'changelogSheet()') + row('🐞', 'Signaler un problème', 'Sans compte, avec capture si tu veux', 'bugReport()'));
+  const SB = { prem: () => row('⭐', 'Bogatyr Premium', PAY_OPEN ? 'Ce qui est inclus, prix, essai, pause, résiliation' : 'Offert pendant la bêta · ce qui reste gratuit, prix prévus', 'premOffer()'),
+    profil: () => row('✏️', 'Modifier mon profil', 'Prénom, âge, objectif, séances par semaine', 'editProfile()') + matLine() + P.moi + P.entr, con: () => P.connex,
+    inst: () => inst + row('📲', 'Raccourcis iPhone', 'Siri, écran d’accueil', 'shortcutsSheet()'), notif: () => P.rappels + serverSection() + P.duo, reg: () => (P.theme || '') + P.motiv,
+    seance: () => P.affich + ffSetting() + perDaySetting() + `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="offlineSheet()">📶 Photos hors ligne</button><button class="btn" onclick="shareAppNow()">📣 Partager Bogatyr</button></div>`,
+    dat: () => P.data, aide: () => row('🧭', 'Où trouver quoi ?', 'Le plan de l’appli, en un écran', 'whereSheet()') + row('🆕', 'Nouveautés', 'Version ' + APP_VERSION, 'changelogSheet()') + row('🐞', 'Signaler un problème', 'Sans compte, avec capture si tu veux', 'bugReport()') };
+  const k = route.s && SB[route.s] ? route.s : null, M = MOI_IDX.find(x => x[0] === k);
+  $('#view').innerHTML = k ? subHead('profil', 'Moi', M[1] + ' ' + M[2]) + SB[k]()
+    : P.head + staleCard() + MOI_IDX.map(([kk, e, t, d]) => subRow('profil', kk, e, t, d)).join('');
   loadThumbs(); foldScroll();
 }
 // ouvre un menu replié du profil et y descend (utilisé par la recherche)
-function goFold(k) { if (k === 'sante') return go('sante'); const M = { rap: 'notif', srv: 'notif', entr: 'profil', moi: 'profil' }; OPEN[k] = true; FOLDGO = M[k] || k; go('profil'); }
+function goFold(k) { if (k === 'sante') return go('sante', { s: 'ant' }); const M = { rap: 'notif', srv: 'notif', entr: 'profil', moi: 'profil' }; OPEN[k] = true; go('profil', { s: M[k] || k }); }
 function foldScroll() { if (!FOLDGO) return; const k = FOLDGO; FOLDGO = null; setTimeout(() => { const d = document.getElementById('m_' + k) || document.querySelector(`details[ontoggle*="'${k}'"]`); if (d) d.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); }
 // =====================================================================
 // Bogatyr v6.7 : âge suivi à partir de la date de naissance (recalculé tout seul, anniversaire)

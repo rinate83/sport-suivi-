@@ -1206,6 +1206,12 @@ body.light .hw-d.ok em{color:#166534}
 .bdg:not(.on){opacity:1}.bdg:not(.on) span{opacity:.45}.bdg:not(.on) b{color:var(--mu)}
 @media(max-width:400px){.seg button{font-size:12.5px;padding-left:1px;padding-right:1px}.seg button.on{letter-spacing:-.03em}}
 
+/* v21.1 : pages allégées */
+.rem-strip.rem-1l{flex-wrap:nowrap;overflow:hidden}.rem-1l .rem{white-space:nowrap;flex:none}.rem-1l .rem small{display:none}
+.start8 small:empty{display:none}.start8 button{min-height:84px;justify-content:center}
+.sub-back{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;padding:8px 2px;background:none;border:0;color:var(--acT);font:inherit;font-weight:700;cursor:pointer}
+.home-sc{grid-template-columns:repeat(4,1fr)!important;gap:8px}.home-sc small{display:none}.home-sc button{min-height:72px;padding:10px 4px}.home-sc b{font-size:12.5px}.rem-1l .rem-h{white-space:nowrap;flex:none}
+
 </style>
 </head>
 <body>
@@ -2831,8 +2837,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '21.0', APP_DATE = '2026-12-20';
+const APP_VERSION = '21.1', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['21.1', '21/12/2026', 'Pages allégées : Aujourd’hui garde la séance du jour, tes indicateurs, une ligne de rappels, ta semaine et 4 raccourcis ; Moi devient une liste courte façon Réglages (chaque ligne ouvre sa page) ; Santé et Suivi montrent un résumé puis « Tout voir » rubrique par rubrique ; Démarrer affiche juste le nom des 8 actions.'],
   ['21.0', '21/12/2026', 'Nouveau rangement : barre du bas Aujourd’hui, S’entraîner, Démarrer (au centre, 8 actions nommées), Santé, Suivi ; ton avatar « Moi » en haut pour les réglages. S’entraîner devient le catalogue (Programmes, Exercices, Sports, Outils avec calculateurs disques, 1RM, zones cardio). Santé réunit blessures, douleur, zones et rééducation. Suivi garde ton calendrier dans Historique. Moi : toutes les rubriques visibles, sans menus repliés. Version et mise à jour seulement dans Moi.'],
   ['20.2.1', '20/12/2026', 'Contrôle final après les trois vagues : historique à la seconde près pour les séances courtes (« 15 s »), séances éclair signalées « non comptée » et totaux du mois identiques partout.'],
   ['20.2', '20/12/2026', 'Finitions après audit (vague 3) : photos d’exercices éclaircies une par une et images dédiées (demi-pompes, marche sur les talons) ; nouveautés lisibles avec ta version en tête ; objectif du mois expliqué et réglable (touche « séances / objectif ») ; croix de fermeture toujours visible dans les feuilles (GPS compris) ; contrastes lisibles dans tous les thèmes et couleurs ; boutons et réglages nommés pour VoiceOver ; textes qui passent à la ligne quand le texte est agrandi.'],
@@ -4756,14 +4763,13 @@ function vHome() {
   // ---- la semaine en une ligne
   h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}"><div><b>${w.n}/${goal}</b></div></div>
     <div class="t"><b>Cette semaine</b><small>${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min) || '0 min'}${w.km ? ' · ' + fr(w.km, 1) + ' km' : ''}${streak() > 1 ? ` · 🔥 ${streak()} j` : ''}</small></div>${ic('right')}</button>`;
-  h += homeGlance();
+  /* v21.1 : le carrousel « en un coup d’œil » est dans Suivi › Aperçu */
   // v21.0 : raccourcis visibles (la séance du jour reste l’unique porte quotidienne, au-dessus)
   const TL = (e, n, d, a) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${d}</small></button>`;
-  h += `<div class="tools home-sc">${TL('🛰️', 'Course GPS', 'course, vélo, marche', 'gpsSheet()')}${TL('🔥', 'WOD / chrono', catCount().wod + ' classiques', "go('wods')")}${TL('🧪', 'Test', 'de capacités', 'startTest()')}${TL('✍️', 'Saisie', 'séance déjà faite', 'logForm()')}</div>
-    <div class="tools home-sc">${TL('🩹', 'Douleur', 'la signaler', 'painForm()')}${TL('📅', 'Planning', 'ma semaine', 'openPlanner(0)')}${TL('🏆', 'Défis', 'du mois, entre amis', "go('sports',{t:'amis'})")}${TL('🏅', 'Badges', 'rangs, série', "progT='apercu';go('sports');setTimeout(()=>{const h=[...document.querySelectorAll('h3.sec')].find(x=>/Badges/.test(x.textContent));h&&h.scrollIntoView({block:'start'})},80)")}</div>`;
-  if (S.event && S.event.type && S.event.type !== 'compet' && phase()) h += objCard();
+  h += `<div class="tools home-sc">${TL('🛰️', 'Course GPS', 'course, vélo, marche', 'gpsSheet()')}${TL('🔥', 'WOD / chrono', catCount().wod + ' classiques', "go('wods')")}${TL('🩹', 'Douleur', 'la signaler', 'painForm()')}${TL('✍️', 'Saisie', 'séance faite', 'logForm()')}</div>
+`;
   if (typeof lvlUpCard === 'function') h += lvlUpCard() || (typeof pbLvlCard === 'function' ? pbLvlCard() : '');
-  if (typeof jbHomeCard === 'function') h += jbHomeCard(nx && nx.s);
+  /* articulations : dans Santé (et la tuile ci-dessus) */
   // ---- un seul rappel affiché, les autres regroupés
   const N = homeNotices();
   if (N.length) h += N[0] + (N.length > 1 ? `<button class="notice-more" onclick="noticesSheet()">🔔 ${N.length - 1} autre${N.length > 2 ? 's' : ''} rappel${N.length > 2 ? 's' : ''} ›</button>` : '');
@@ -4801,8 +4807,8 @@ function remItems() {
 }
 function remStrip() {
   const R = remItems(); if (!R.length) return '';
-  const vis = R.slice(0, 4);
-  return `<div class="rem-strip"><span class="rem-h">📌 À faire</span>${vis.map(x => `<button class="rem" onclick="${x.go}">${x.ic} ${x.n}${x.sub ? ` <small>${x.sub}</small>` : ''}</button>`).join('')}${R.length > 4 ? `<button class="rem more" onclick="remSheet()">+${R.length - 4}</button>` : ''}<button class="rem gear" onclick="remSheet()" aria-label="Gérer les rappels">⋯</button></div>`;
+  const vis = R.slice(0, 2); /* v21.1 : une seule ligne, le reste derrière « +N » */
+  return `<div class="rem-strip rem-1l"><span class="rem-h">📌 À faire</span>${vis.map(x => `<button class="rem" onclick="${x.go}">${x.ic} ${x.n}${x.sub ? ` <small>${x.sub}</small>` : ''}</button>`).join('')}${R.length > 2 ? `<button class="rem more" onclick="remSheet()" aria-label="${R.length - 2} autres rappels">+${R.length - 2}</button>` : ''}${R.length > 2 ? '' : '<button class="rem gear" onclick="remSheet()" aria-label="Gérer les rappels">⋯</button>'}</div>`;
 }
 function remSheet() {
   const R = remItems(), all = [['poids', '⚖️ Pesée chaque semaine'], ['mes', '📏 Mensurations du mois'], ['photo', '📸 Photo du mois'], ['fc', '💓 Pouls au repos'], ['test', '🧪 Test de capacités (toutes les 6 semaines)'], ['save', '💾 Sauvegarde']], off = S.remOff || [];
@@ -9171,7 +9177,7 @@ function render() {
   $('#top').innerHTML = `${back ? `<button class="back" aria-label="Retour" onclick="route.v === 'defis' || route.v === 'coach' ? go('sports', { t: 'amis' }) : go(route.v === 'sport' || route.v === 'charges' ? 'sports' : route.v === 'lib' || route.v === 'wods' ? 'programmes' : 'home')">${ic('left')}</button>` : helmIcon(40)}
     <div><b>${back ? esc(bT || SPORTS[route.sp].ic + ' ' + SPORTS[route.sp].nom) : WORDMARK}</b><small>${back ? (bT ? 'Bogatyr' : 'Suivi, mouvements, séances types') : greeting()}</small></div>
     <button class="srch" onclick="searchSheet()" aria-label="Rechercher">🔍</button><button class="streak moi-btn ${v === 'profil' ? 'on' : ''}" onclick="go('profil')" aria-label="Moi : profil, réglages et données">${avatarHtml(24)}<span>Moi</span></button>`;
-  try { ({ home: vHome, sante: vSante, sports: vProgres, sport: vSport, programmes: vProgrammes, profil: vProfil, coach: vCoach, wods: vWods, lib: vLib, defis: vDefis, charges: vCharges })[v](); if (v === 'profil') $('#view').insertAdjacentHTML('beforeend', versionFooter()); /* v21.0 : version, mise à jour et signalement seulement dans Moi */
+  try { ({ home: vHome, sante: vSante, sports: vProgres, sport: vSport, programmes: vProgrammes, profil: vProfil, coach: vCoach, wods: vWods, lib: vLib, defis: vDefis, charges: vCharges })[v](); if (v === 'profil' && (!route.s || route.s === 'aide')) $('#view').insertAdjacentHTML('beforeend', versionFooter()); /* v21.0 : version, mise à jour et signalement seulement dans Moi */
   enhance(); if ($('#svSt')) saveStatusHtml().then(h => { const e = $('#svSt'); if (e) e.innerHTML = h; });
   }
   catch (e) { console.error(e); $('#view').innerHTML = `<div class="card empty"><div class="e">⚠️</div>Un problème d’affichage est survenu.<br><small class="mu">${esc(e.message)}</small></div>`; }
@@ -9481,21 +9487,18 @@ function vProfil() {
   // v21.0 : « Moi » (par l’avatar en haut) : toutes les rubriques visibles, sans accordéon fermé ; la santé a son onglet
   const P = profilSegs(), inst = STANDALONE() ? '<div class="card small">✅ Bogatyr est installée sur ton écran d’accueil.</div>' : `<button class="li" onclick="installApp()"><span class="em">📲</span><span class="t"><b>Installer l’appli</b><small>Plein écran, hors ligne, icône sur ton écran d’accueil${IOS ? ' (iPhone)' : ANDROID ? ' (Android)' : ''}</small></span>${ic('right')}</button>`;
   const row = (e, t, d, a) => `<button class="li" onclick="${a}"><span class="em">${e}</span><span class="t"><b>${t}</b><small>${d}</small></span>${ic('right')}</button>`;
-  $('#view').innerHTML = P.head + staleCard()
-    + `<div class="chips moi-idx" style="flex-wrap:wrap;gap:6px;margin:4px 0 6px">${MOI_IDX.map(([k, l]) => `<button class="chip" onclick="moiGo('${k}')">${l}</button>`).join('')}</div>`
-    + moiSec('prem', '⭐ Premium', row('⭐', 'Bogatyr Premium', PAY_OPEN ? 'Ce qui est inclus, prix, essai, pause, résiliation' : 'Offert pendant la bêta · ce qui reste gratuit, prix prévus', 'premOffer()'))
-    + moiSec('profil', '👤 Profil, niveau et matériel', row('✏️', 'Modifier mon profil', 'Prénom, âge, objectif, séances par semaine', 'editProfile()') + matLine() + P.moi + P.entr)
-    + moiSec('con', '⌚ Strava, montre et intégrations', P.connex)
-    + moiSec('inst', '📲 Installation', inst + row('📲', 'Raccourcis iPhone', 'Siri, écran d’accueil', 'shortcutsSheet()'))
-    + moiSec('notif', '🔔 Notifications et rappels', P.rappels + serverSection() + P.duo)
-    + moiSec('reg', '🎨 Thème et couleur', (P.theme || '') + P.motiv)
-    + moiSec('seance', '⚙️ Réglages de séance', P.affich + ffSetting() + perDaySetting() + `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="offlineSheet()">📶 Photos hors ligne</button><button class="btn" onclick="shareAppNow()">📣 Partager Bogatyr</button></div>`)
-    + moiSec('dat', '💾 Données (sur ce téléphone)', P.data)
-    + moiSec('aide', '🧭 Aide', row('🧭', 'Où trouver quoi ?', 'Le plan de l’appli, en un écran', 'whereSheet()') + row('🆕', 'Nouveautés', 'Version ' + APP_VERSION, 'changelogSheet()') + row('🐞', 'Signaler un problème', 'Sans compte, avec capture si tu veux', 'bugReport()'));
+  const SB = { prem: () => row('⭐', 'Bogatyr Premium', PAY_OPEN ? 'Ce qui est inclus, prix, essai, pause, résiliation' : 'Offert pendant la bêta · ce qui reste gratuit, prix prévus', 'premOffer()'),
+    profil: () => row('✏️', 'Modifier mon profil', 'Prénom, âge, objectif, séances par semaine', 'editProfile()') + matLine() + P.moi + P.entr, con: () => P.connex,
+    inst: () => inst + row('📲', 'Raccourcis iPhone', 'Siri, écran d’accueil', 'shortcutsSheet()'), notif: () => P.rappels + serverSection() + P.duo, reg: () => (P.theme || '') + P.motiv,
+    seance: () => P.affich + ffSetting() + perDaySetting() + `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="offlineSheet()">📶 Photos hors ligne</button><button class="btn" onclick="shareAppNow()">📣 Partager Bogatyr</button></div>`,
+    dat: () => P.data, aide: () => row('🧭', 'Où trouver quoi ?', 'Le plan de l’appli, en un écran', 'whereSheet()') + row('🆕', 'Nouveautés', 'Version ' + APP_VERSION, 'changelogSheet()') + row('🐞', 'Signaler un problème', 'Sans compte, avec capture si tu veux', 'bugReport()') };
+  const k = route.s && SB[route.s] ? route.s : null, M = MOI_IDX.find(x => x[0] === k);
+  $('#view').innerHTML = k ? subHead('profil', 'Moi', M[1] + ' ' + M[2]) + SB[k]()
+    : P.head + staleCard() + MOI_IDX.map(([kk, e, t, d]) => subRow('profil', kk, e, t, d)).join('');
   loadThumbs(); foldScroll();
 }
 // ouvre un menu replié du profil et y descend (utilisé par la recherche)
-function goFold(k) { if (k === 'sante') return go('sante'); const M = { rap: 'notif', srv: 'notif', entr: 'profil', moi: 'profil' }; OPEN[k] = true; FOLDGO = M[k] || k; go('profil'); }
+function goFold(k) { if (k === 'sante') return go('sante', { s: 'ant' }); const M = { rap: 'notif', srv: 'notif', entr: 'profil', moi: 'profil' }; OPEN[k] = true; go('profil', { s: M[k] || k }); }
 function foldScroll() { if (!FOLDGO) return; const k = FOLDGO; FOLDGO = null; setTimeout(() => { const d = document.getElementById('m_' + k) || document.querySelector(`details[ontoggle*="'${k}'"]`); if (d) d.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); }
 // =====================================================================
 // Bogatyr v6.7 : âge suivi à partir de la date de naissance (recalculé tout seul, anniversaire)
@@ -10829,17 +10832,25 @@ function vProgres() {
   let h = `${objSpot('disque', 'os-t')}<h1 class="vt">Suivi</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" aria-pressed="${progT === k}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
   const P = progT === 'histo' || progT === 'amis' ? null : profilSegs();
   // Aperçu : l’essentiel visible (carrousel du mois, phrase du mois, forme, objectifs), le détail replié
-  if (progT === 'apercu') h += monthLine() + (isNewbie() ? '' : `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`) + (typeof chargeCard === 'function' ? chargeCard() : overloadCard()) + stuckCard() + (typeof projCard === 'function' ? projCard() : '') + (typeof vaProgressCard === 'function' ? vaProgressCard() : '')
-    + goalsCard() + P.goals
-    + `<div class="grid2 tools2" style="margin:14px 0 4px"><button class="btn" onclick="go('charges')">📈 Mes charges</button><button class="btn" onclick="bilansSheet()">📊 Bilans & PDF</button><button class="btn" onclick="heatSheet()">🔥 Carte de chaleur</button><button class="btn" onclick="go('sports',{t:'histo'})">⚖️ Comparer</button><button class="btn" onclick="bilanSheet()">🗓️ Bilan de la semaine</button><button class="btn" onclick="monthReport()">📆 Rapport du mois</button></div>`
-    + V('💪 Mes progrès et records', progHtml()) + V('🔋 Récupération par muscle', recovHtml()) + V('🫀 Muscles travaillés cette semaine', muscleMapCard())
-    + V('🏅 Badges, rangs et série', rankCard() + P.succes) + `<button class="li" style="margin-top:8px" onclick="progT='amis';render();window.scrollTo(0,0)"><span class="em">🏆</span><span class="t"><b>Défis et classement</b><small>Avec tes amis, si tu actives ton profil (facultatif)</small></span>${ic('right')}</button>`
-    + `<button class="btn ghost w" style="margin-top:12px" onclick="weekRecapImage(0)">📤 Partager ma semaine</button>`;
+  if (progT === 'apercu') { // v21.1 : un résumé, puis une ligne par rubrique (chaque ligne ouvre sa page)
+    const SB = { coup: ['👀', 'En un coup d’œil', () => homeGlance() || '<div class="card empty">Pas encore de séance.</div>'], charge: ['⚖️', 'Charge de la semaine', () => (typeof chargeCard === 'function' ? chargeCard() : overloadCard())],
+      prog: ['💪', 'Mes progrès et records', () => progHtml() + (typeof projCard === 'function' ? projCard() : '') + (typeof vaProgressCard === 'function' ? vaProgressCard() : '')], recup: ['🔋', 'Récupération et muscles', () => recovHtml() + V('🫀 Muscles travaillés cette semaine', muscleMapCard())],
+      badges: ['🏅', 'Badges, rangs et série', () => rankCard() + P.succes], obj: ['🎯', 'Objectifs', () => goalsCard() + P.goals + (S.event && S.event.type && S.event.type !== 'compet' && phase() ? objCard() : '')],
+      outils: ['📊', 'Charges, bilans et partage', () => `<div class="grid2 tools2" style="margin:14px 0 4px"><button class="btn" onclick="go('charges')">📈 Mes charges</button><button class="btn" onclick="bilansSheet()">📊 Bilans & PDF</button><button class="btn" onclick="heatSheet()">🔥 Carte de chaleur</button><button class="btn" onclick="go('sports',{t:'histo'})">⚖️ Comparer</button><button class="btn" onclick="bilanSheet()">🗓️ Bilan de la semaine</button><button class="btn" onclick="monthReport()">📆 Rapport du mois</button></div>` + `<button class="btn ghost w" style="margin-top:12px" onclick="weekRecapImage(0)">📤 Partager ma semaine</button>`] };
+    const k = route.s && SB[route.s] ? route.s : null;
+    if (k) h = subHead('sports', 'Suivi', SB[k][0] + ' ' + SB[k][1]) + SB[k][2]();
+    else h += monthLine() + (isNewbie() ? '' : `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`) + stuckCard()
+      + subRow('sports', 'coup', '👀', 'En un coup d’œil', 'Ma semaine, derniers records, projections, défis, souvenir') + subRow('sports', 'charge', '⚖️', 'Charge de la semaine', 'Par articulation, comparée à d’habitude')
+      + subRow('sports', 'prog', '💪', 'Mes progrès et records', 'Ce qui monte, stagne ou baisse') + subRow('sports', 'recup', '🔋', 'Récupération et muscles', 'Qui est prêt, qui doit souffler')
+      + subRow('sports', 'badges', '🏅', 'Badges, rangs et série', 'Ce que tu as débloqué') + subRow('sports', 'obj', '🎯', 'Objectifs', 'Semaine, date à viser')
+      + subRow('sports', 'outils', '📊', 'Charges, bilans et partage', 'Courbes, PDF, carte de chaleur, comparer')
+      + `<button class="li" onclick="progT='amis';render();window.scrollTo(0,0)"><span class="em">🏆</span><span class="t"><b>Défis et classement</b><small>Avec tes amis, si tu actives ton profil (facultatif)</small></span>${ic('right')}</button>`;
+  }
   else if (progT === 'histo') h += homeCal() + histHtml(); /* calendrier actuel, inchangé */
   else if (progT === 'corps') h += `<div class="grid2" style="margin:12px 0"><button class="btn" onclick="startTest()">🧪 Test de capacités</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button><button class="btn" onclick="mesStart()">⚖️ Mensurations</button><button class="btn" onclick="photoMonthSheet()">📸 Photo du mois</button><button class="btn" onclick="fcRestSheet()">💓 Pouls au repos</button><button class="btn" onclick="openCoach()">❤️ Zones cardio</button></div>` + P.tests + P.corps;
   else h += amisHtml() + `<h3 class="sec">Mon profil, mon coach</h3>` + socialSection() + `<button class="li" style="margin-top:8px" onclick="go('defis')"><span class="em">🔗</span><span class="t"><b>Défis par lien</b><small>Sans compte : un lien qui circule entre amis</small></span>${ic('right')}</button>`;
   $('#view').innerHTML = h;
-  if (progT === 'corps') { bodyChart(); drawTestEvo(); } if (progT === 'histo') hcarInit(); loadThumbs();
+  if (progT === 'corps') { bodyChart(); drawTestEvo(); } if (progT === 'histo') hcarInit(); if (route.s === 'coup' && typeof hhInit === 'function') hhInit(); loadThumbs();
 }
 function bilansSheet() {
   sheet(`<h2>📊 Bilans</h2>
@@ -14513,25 +14524,29 @@ function jbFinishPainSave(s) {
 // ===================== v21.0 : rangement des onglets (Aujourd’hui · S’entraîner · Démarrer · Santé · Suivi · Moi) =====================
 // Rien de nouveau ici : chaque écran assemble des fonctions qui existaient déjà, pour qu’elles soient visibles en deux gestes au plus.
 
+// v21.1 : sous-pages : une ligne par rubrique, chaque ligne ouvre sa page (rien de replié, rien d’entassé)
+const subRow = (v, k, e, t, d) => `<button class="li" onclick="go('${v}',{s:'${k}'})"><span class="em">${e}</span><span class="t"><b>${t}</b><small>${d}</small></span>${ic('right')}</button>`;
+const subHead = (v, back, t) => `<button class="sub-back" onclick="go('${v}')" aria-label="Retour : ${back}">${ic('left')} ${back}</button><h1 class="vt">${t}</h1>`;
 // ---------- Santé : le domicile unique des blessures, antécédents, zones, douleurs et rééducation ----------
 function vSante() {
   const R = PROGRAMS.filter(p => p.reh), IR = typeof injRecs === 'function' ? injRecs() : [], row = (e, t, d, a, st) => `<button class="li"${st ? ` style="${st}"` : ''} onclick="${a}"><span class="em">${e}</span><span class="t"><b>${t}</b><small>${d}</small></span>${ic('right')}</button>`;
-  const named = ['reh_tibia', 'reh_achille'].map(id => R.find(p => p.id === id)).filter(Boolean), rest = R.filter(p => !named.includes(p));
+  const named = ['reh_tibia', 'reh_achille'].map(id => R.find(p => p.id === id)).filter(Boolean), rest = R.filter(p => !named.includes(p)), H = S.health || {}, nA = (H.items || []).length;
+  const SB = { ant: ['🩺', 'Blessures et antécédents', () => healthSection()],
+    zones: ['🦴', 'Zones sensibles et articulations', () => (typeof jbHomeCard === 'function' ? jbHomeCard() : '') + (typeof jbSettingsRow === 'function' ? jbSettingsRow() : '')],
+    reh: ['🩹', 'Rééducation', () => (IR.length ? `<h3 class="sec">⭐ Conseillé pour tes antécédents</h3>` + IR.map(x => row(x.p.ic, esc(x.p.nom), esc(x.why), `openProg('${x.p.id}')`, 'border-color:rgba(56,189,248,.55)')).join('') : '')
+      + `<h3 class="sec">${R.length} programmes</h3><p class="mu small" style="margin:-4px 2px 8px">Par phases, avec l’accord de ton kiné. ${esc(REH_INFO.feux)}</p>` + named.concat(rest).map(p => row(p.ic, esc(p.nom), `${esc(p.reh)} · ${p.sem} semaines · ${p.phases.length} phases`, `openProg('${p.id}')`)).join('')],
+    rep: ['📏', 'Repères santé', () => row('💓', 'Pouls au repos', 'Au réveil, sur 1 minute', 'fcRestSheet()') + row('📝', 'Forme du jour', 'Sommeil, énergie, courbatures', 'readyForm()') + (typeof cycleSheet === 'function' && S.profile.sexe === 'f' ? row('🌸', 'Suivi du cycle', S.cycle ? 'Activé' : 'Facultatif, désactivé', 'cycleSheet()') : '')] };
+  const k = route.s && SB[route.s] ? route.s : null;
+  if (k) { $('#view').innerHTML = subHead('sante', 'Santé', SB[k][0] + ' ' + SB[k][1]) + SB[k][2](); return; }
   let h = `<h1 class="vt">Santé</h1>`;
-  // garde-fou médical écrit (textes déjà présents dans l’appli, réunis ici)
-  h += `<div class="tip" style="border-color:rgba(244,63,94,.45);margin-bottom:12px">🛡️ <b>Garde-fou médical</b> : Bogatyr ne remplace pas ton médecin ni ton kinésithérapeute, et ses conseils ne sont pas un diagnostic. Douleur forte (7/10 ou plus), qui dure plus d’une semaine, gonflement, fourmillements ou douleur la nuit : arrête et consulte. Les séances tiennent compte de tes antécédents et de ta douleur du jour.</div>`;
-  // 1. douleur du jour
-  h += `<h3 class="sec">🩹 Douleur du jour</h3>${row('🩹', 'Signaler une douleur', 'De 0 à 10 par zone : les exercices qui chargent la zone sont remplacés tout de suite', 'painForm()', 'border-color:rgba(244,63,94,.45)')}${painNote()}`;
-  // 2. blessures et antécédents (écran existant de la santé)
-  h += healthSection();
-  // 3. zones sensibles et articulations
-  h += `<h3 class="sec">🦴 Zones sensibles et articulations</h3>${typeof jbHomeCard === 'function' ? jbHomeCard() : ''}${typeof jbSettingsRow === 'function' ? jbSettingsRow() : ''}`;
-  // 4. programmes conseillés pour tes antécédents
-  if (IR.length) h += `<h3 class="sec">⭐ Conseillé pour tes antécédents</h3>` + IR.map(x => row(x.p.ic, esc(x.p.nom), esc(x.why), `openProg('${x.p.id}')`, 'border-color:rgba(56,189,248,.55)')).join('');
-  // 5. rééducation : périostite et Achille nommées, puis toutes les autres
-  h += `<h3 class="sec">🩹 Rééducation <span class="mu tiny">· ${R.length} programmes</span></h3><p class="mu small" style="margin:-4px 2px 8px">Par phases, avec l’accord de ton kiné. ${esc(REH_INFO.feux)}</p>`
-    + named.concat(rest).map(p => row(p.ic, esc(p.nom), `${esc(p.reh)} · ${p.sem} semaines · ${p.phases.length} phases`, `openProg('${p.id}')`)).join('');
-  h += `<h3 class="sec">📏 Repères santé</h3>${row('💓', 'Pouls au repos', 'Au réveil, sur 1 minute', 'fcRestSheet()')}${row('📝', 'Forme du jour', 'Sommeil, énergie, courbatures', 'readyForm()')}${typeof cycleSheet === 'function' && S.profile.sexe === 'f' ? row('🌸', 'Suivi du cycle', S.cycle ? 'Activé' : 'Facultatif, désactivé', 'cycleSheet()') : ''}`;
+  // garde-fou médical écrit, en tête
+  h += `<div class="tip" style="border-color:rgba(244,63,94,.45);margin-bottom:12px">🛡️ <b>Garde-fou médical</b> : ce n’est pas un diagnostic et ça ne remplace pas ton médecin ni ton kiné. Douleur 7/10 ou plus, qui dure plus d’une semaine, gonflement, fourmillements ou douleur la nuit : arrête et consulte.</div>`;
+  h += row('🩹', 'Signaler une douleur', 'De 0 à 10 par zone : la séance s’adapte tout de suite', 'painForm()', 'border-color:rgba(244,63,94,.45)') + painNote();
+  if (IR[0]) h += row(IR[0].p.ic, '⭐ ' + esc(IR[0].p.nom), 'Conseillé pour ton antécédent, avant les programmes généraux', `openProg('${IR[0].p.id}')`, 'border-color:rgba(56,189,248,.55)');
+  h += `<h3 class="sec">Tout voir</h3>` + subRow('sante', 'ant', '🩺', 'Blessures et antécédents', H.done ? (nA ? nA + ' antécédent' + (nA > 1 ? 's' : '') + ' pris en compte' : 'Aucun antécédent déclaré') : 'À remplir pour des séances sans risque')
+    + subRow('sante', 'zones', '🦴', 'Zones sensibles et articulations', typeof jbOn === 'function' && jbOn() ? 'Budget articulaire activé' : 'Budget articulaire, zones surveillées')
+    + subRow('sante', 'reh', '🩹', 'Rééducation', R.length + ' programmes : périostite, tendinite d’Achille, genou, dos, épaule…')
+    + subRow('sante', 'rep', '📏', 'Repères santé', 'Pouls au repos, forme du jour' + (S.profile.sexe === 'f' ? ', cycle' : ''));
   $('#view').innerHTML = h;
 }
 
@@ -14545,7 +14560,7 @@ function plusMenu() {
   const tp = (S.templates || []).slice(-4).reverse();
   sheet(`<h2 style="margin-bottom:8px">▶ Démarrer</h2>
     ${nx ? `<button class="li" style="margin-top:4px;border-color:rgba(34,197,94,.55)" onclick="closeSheet();startProgSession()"><span class="em">📋</span><span class="t"><b>Séance du programme</b><small>${esc(nx.s.nom)}</small></span>${ic('play')}</button>` : ''}
-    <div class="tools start8">${START8.map(([e, n, d, a]) => G(e, n, d, a)).join('')}</div>
+    <div class="tools start8">${START8.map(([e, n, , a]) => G(e, n, '', a)).join('')}</div>
     <h3 class="sec">Autres façons de commencer</h3>${typeof redoLine === 'function' ? redoLine() : ''}${typeof favHtml === 'function' ? favHtml() : ''}
     ${L('🎯', 'Séance en 3 questions', '10 secondes', 'qsSheet()')}${tp.map(t => `<button class="li" onclick="closeSheet();startLive(JSON.parse(JSON.stringify(S.templates.find(x=>x.id==='${t.id}'))))"><span class="em">${(SPORTS[t.sport] || SPORTS.autre).ic}</span><span class="t"><b>${esc(t.nom)}</b><small>Ma séance type · ${(t.items || []).length} exercices</small></span>${ic('play')}</button>`).join('')}
     <div class="tools">${G('🎧', 'Cardio guidé', 'à la voix', 'guideSheet()')}${G('💪', 'Abdos 8 min', 'guidé', 'abdosSheet()')}${G('🧘', 'Détente', 'respiration', 'zenSheet()')}${G('🚣', 'Rameur', 'cadence', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})")}</div>
@@ -14568,10 +14583,10 @@ function toolsTab() {
     <h3 class="sec">Chronos et séances guidées</h3><div class="tools">${T('⏱', 'Chrono', 'de repos', 'quickTimer()')}${T('⚡', 'Fractionné', 'guidé au GPS', 'ivSheet()')}${T('🎧', 'Cardio guidé', 'à la voix', 'guideSheet()')}${T('🧘', 'Détente', 'respiration, méditation', 'zenSheet()')}${T('🔥', 'Abdos 8 min', 'guidé à la voix', 'abdosSheet()')}${T('🚣', 'Rameur', 'coups / min, minuteur', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})")}${T('🤸', 'Mobilité', 'programmes', "trT='prog';OPEN.pf_mob=true;FOLDGO='pf_mob';render();foldScroll()")}</div>`;
 }
 
-// ---------- Moi : sections toujours visibles (plus d’accordéon fermé) ----------
-const moiSec = (k, t, body) => `<section class="moi-sec" id="m_${k}"><h3 class="sec">${t}</h3>${body}</section>`;
-const MOI_IDX = [['prem', '⭐ Premium'], ['profil', '👤 Profil'], ['con', '⌚ Strava'], ['inst', '📲 Installer'], ['notif', '🔔 Notifications'], ['reg', '🎨 Affichage'], ['seance', '⚙️ Séance'], ['dat', '💾 Données'], ['aide', '🧭 Aide']];
-function moiGo(k) { const e = document.getElementById('m_' + k); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+// ---------- Moi : une liste courte façon Réglages, chaque ligne ouvre sa page (v21.1) ----------
+const MOI_IDX = [['prem', '⭐', 'Premium', 'Offert pendant la bêta · prix prévus, ce qui reste gratuit'], ['profil', '👤', 'Profil, niveau et matériel', 'Âge, objectif, sports, semaine, matériel, nutrition'], ['con', '⌚', 'Strava, montre et intégrations', 'Garmin, Strava, import de fichiers, coach'], ['inst', '📲', 'Installation', 'Écran d’accueil, raccourcis iPhone'],
+  ['notif', '🔔', 'Notifications et rappels', 'Jours et heure, sauvegarde en ligne, partenaire'], ['reg', '🎨', 'Thème et couleur', 'Sombre, clair, verre, couleur, bannières'], ['seance', '⚙️', 'Réglages de séance', 'Voix, grand affichage, RIR, écran allumé, 2 séances/jour'], ['dat', '💾', 'Données', 'Sauvegarder, restaurer, transférer, effacer'], ['aide', '🧭', 'Aide', 'Où trouver quoi, nouveautés, signaler un problème']];
+function moiGo(k) { go('profil', { s: k }); }
 
 /* v16.0 — Analyse vidéo du mouvement : moteur (sans écran, testable seul : tests/video.mjs).
    Le modèle de pose (MediaPipe, sur le téléphone) donne 33 points du corps à chaque image. Tout le reste est à Bogatyr :
