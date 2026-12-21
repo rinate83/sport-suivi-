@@ -1190,3 +1190,5 @@ body.light .hw-d.ok em{color:#166534}
 .start8 small:empty{display:none}.start8 button{min-height:84px;justify-content:center}
 .sub-back{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;padding:8px 2px;background:none;border:0;color:var(--acT);font:inherit;font-weight:700;cursor:pointer}
 .home-sc{grid-template-columns:repeat(4,1fr)!important;gap:8px}.home-sc small{display:none}.home-sc button{min-height:72px;padding:10px 4px}.home-sc b{font-size:12.5px}.rem-1l .rem-h{white-space:nowrap;flex:none}
+
+.nav button.dot{position:relative}.nav button.dot::after{content:'';position:absolute;top:4px;right:calc(50% - 16px);width:9px;height:9px;border-radius:50%;background:#818cf8;box-shadow:0 0 0 2px var(--bg)}

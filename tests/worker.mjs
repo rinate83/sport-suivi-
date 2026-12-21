@@ -138,4 +138,23 @@ await t('v4.1 analyse d’assiette : IA absente → 503, réponse nettoyée, rie
   assert.equal((await call('/plate', { b: { img: 'pas une image' } })).status, 400);
   delete env.AI;
 });
+await t('v4.2 coach : envoi, reçu, lu, appliqué, historique, retrait, nouvel envoi = ancien « remplacé »', async () => {
+  const co = U('coacha'), cl = U('clienta'); await call('/me', { b: { ...co, pseudo: 'Marcus' } }); await call('/me', { b: { ...cl, pseudo: 'Juliette' } });
+  const cr = await (await call('/coach', { b: { ...co, name: 'Coach A' } })).json(), id = cr.id; assert.ok(id, JSON.stringify(cr));
+  assert.equal((await call(`/coach/${id}/join`, { b: cl })).status, 200);
+  const H = (o, x = {}) => ({ 'X-Uid': o.uid, 'X-Key': o.key, ...x }), blob = new Uint8Array(64).fill(3);
+  const put = await (await call(`/coach/${id}/msg`, { m: 'PUT', raw: blob, h: H(co, { 'X-Member': cl.uid, 'Content-Type': 'application/octet-stream' }) })).json(); assert.ok(put.t);
+  let g = await call(`/coach/${id}/msg`, { h: H(cl) }); assert.equal(g.status, 200); assert.equal(+g.headers.get('X-Stamp'), put.t); assert.equal(g.headers.get('X-Recv'), '0');
+  assert.equal((await call(`/coach/${id}/msg`, { b: { ...cl, s: 'recu', t: put.t } })).status, 200);
+  assert.equal((await call(`/coach/${id}/msg`, { b: { ...cl, s: 'applique', t: 1 } })).status, 409);
+  const ap = await (await call(`/coach/${id}/msg`, { b: { ...cl, s: 'applique', t: put.t } })).json(); assert.equal(ap.st, 'applique'); assert.ok(ap.r && ap.rc && ap.sa);
+  const L = (await (await call(`/coach/${id}/list`, { b: co })).json()).list[0]; assert.equal(L.mst, 'applique'); assert.ok(L.mrc);
+  assert.equal((await call(`/coach/${id}/msg/hist`, { h: H(cl) })).status, 403, 'le client ne lit pas l’historique du coach');
+  const put2 = await (await call(`/coach/${id}/msg`, { m: 'PUT', raw: blob, h: H(co, { 'X-Member': cl.uid, 'Content-Type': 'application/octet-stream' }) })).json();
+  assert.equal((await call(`/coach/${id}/msg`, { m: 'DELETE', h: H(co, { 'X-Member': cl.uid }) })).status, 200);
+  assert.equal((await call(`/coach/${id}/msg`, { h: H(cl) })).status, 404);
+  const hist = (await (await call(`/coach/${id}/msg/hist`, { h: H(co, { 'X-Member': cl.uid }) })).json()).hist;
+  assert.deepEqual(hist.map(h => h.st), ['applique', 'retire']); assert.equal(hist[1].t, put2.t); assert.ok(!JSON.stringify(hist).includes('note'));
+  assert.equal((await call(`/coach/${id}/leave`, { b: cl })).status, 200); assert.ok(![...env.DB.m.keys()].some(k => k.startsWith(`cmh:${id}:`)));
+});
 console.log(`\n${ok} tests serveur réussis`);

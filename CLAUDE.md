@@ -58,6 +58,7 @@ Appli web installable (PWA) de suivi sportif, en JavaScript sans framework. Prop
 - Records en séance : comparer aussi aux séries déjà faites de la séance en cours.
 - Les programmes construits à partir des données (sur mesure, vélo, tri) se reconstruisent après restauration : `progReinstall()`.
 - Les réponses `/api/*` ne doivent jamais être mises en cache par le service worker.
+- **Espace coach (v21.7, serveur 4.2)** : un seul envoi en cours par client (`cm:{id}:{uid}`, chiffré) ; statuts en métadonnées (`rc` reçu, `r` lu, `st` applique/refuse/plus_tard, `sa`) + historique sans contenu `cmh:{id}:{uid}` (20 derniers, lu par le coach seul via `/msg/hist`, effacé au départ du client). Client : `coachMsgCheck` (ouverture, retour, 30 s, Amis, « Partager maintenant ») → `coachAck(statut)` ; carte `coachMsgCard()` en haut d’Aujourd’hui et `coachInbox()` en haut de Suivi › Amis ; point `.dot` sur Suivi (`coachBadge`). Coach : `coachSend` relit le dépôt avant « Envoyé » ; `coachHist`/`coachWithdraw` dans la fiche client.
 
 ## Avant chaque mise en ligne
 1. `sh build.sh`
