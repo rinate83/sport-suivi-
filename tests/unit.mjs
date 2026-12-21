@@ -1077,4 +1077,9 @@ await t('v21.0 rangement : Démarrer = 8 actions nommées, onglets Santé et Sui
   ['vSante', 'sportsTab', 'toolsTab', 'moiGo'].forEach(f => assert.equal(typeof window[f], 'function', f));
   assert.ok(['reh_tibia', 'reh_achille'].every(id => PROGRAMS.some(p => p.id === id)));
 });
+await t('v21.5 semaine standard : aucune réécriture appliquée', () => {
+  const s0 = JSON.parse(JSON.stringify(S()));
+  try { S().prog = { id: PROGRAMS.find(p => p.seances || p.weeks).id, start: today(), done: [], adj: { wk: 0, mode: 'allege', why: ['test'] }, wkStd: 1 }; const it = [{ mv: 'squat', sets: [{ reps: 5, kg: 100 }, { reps: 5, kg: 100 }, { reps: 5, kg: 100 }] }]; applyWeekAdj(it); assert.equal(it[0].sets.length, 3); assert.equal(it[0].sets[0].kg, 100); assert.ok(/Semaine standard/.test(wkModeHtml())); }
+  finally { __ctx.S = s0; }
+});
 console.log(`\n${ok} tests réussis`);

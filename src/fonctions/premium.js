@@ -53,6 +53,7 @@ const WR_TXT = { allege: ['🔻', 'Semaine allégée', 'Une série de moins par 
   pousse: ['📈', 'Semaine renforcée', 'Une série de plus sur les 2 premiers exercices : tu encaisses bien, on monte le volume.'], reprise: ['🔁', 'Semaine de reprise', 'Charges −5 % pour reprendre le rythme sans te blesser. Les séances manquées ne sont pas à rattraper.'] };
 // appliqué au lancement d'une séance du programme (après les charges proposées)
 function applyWeekAdj(items) {
+  if (S.prog && S.prog.wkStd) return; // v21.5 : semaine standard choisie → rien n’est réécrit
   const A = S.prog && S.prog.adj, P = A && typeof progPlan === 'function' ? progPlan() : null; if (!A || !P || A.wk !== P.wk || A.mode === 'normal') return;
   const work = (items || []).filter(it => it.sets && it.sets.length && !(typeof isWarm === 'function' && isWarm(it)));
   work.forEach((it, i) => {
@@ -70,11 +71,16 @@ async function progSkipTo() {
   if (!(await ask(`Passer directement à la semaine ${tgt + 1} ?\n\n${skip.length} séance${skip.length > 1 ? 's' : ''} non faite${skip.length > 1 ? 's' : ''} seront marquées « sautées » (pas de rattrapage).`, { ok: 'Passer' }))) return;
   S.prog.done.push(...skip.map(s => s.key)); S.prog.skip = (S.prog.skip || []).concat(skip.map(s => s.key)); S.prog.adj = null; save(); render(); toast('⏭️ Programme recalé sur la semaine en cours');
 }
+function weekAdjBehind(b) { return `<div class="pp-next" style="margin-top:8px"><div class="small">⏳ <b>${b} semaine${b > 1 ? 's' : ''} de retard</b> sur le calendrier</div><div class="mu tiny" style="margin-top:3px">Tu peux continuer dans l’ordre, ou passer à la semaine en cours sans rattraper.</div><button class="btn sm" style="margin-top:6px" onclick="progSkipTo()">Passer à la semaine en cours</button></div>`; }
+// v21.5 : au choix, réécriture automatique (premium) ou semaine standard (le programme tel qu’écrit)
+function wkModeSet(std) { S.prog.wkStd = std ? 1 : 0; save(); render(); toast(std ? '📋 Semaines standard : le programme tel qu’il est écrit' : '⭐ Réécriture automatique activée'); }
+function wkModeHtml() { const std = !!S.prog.wkStd; return `<div class="seg" role="group" aria-label="Mode des semaines" style="margin-top:8px"><button class="${std ? '' : 'on'}" aria-pressed="${!std}" onclick="wkModeSet(0)">⭐ Réécriture auto</button><button class="${std ? 'on' : ''}" aria-pressed="${std}" onclick="wkModeSet(1)">📋 Semaine standard</button></div><div class="mu tiny" style="margin:4px 2px 0">${std ? 'Les séances restent celles du programme, sans ajustement.' : 'Automatique, rien à cocher : chaque semaine s’ajuste à tes séances de la semaine d’avant (séries ratées, effort, forme).'}</div>`; }
 function weekAdjHtml(P) {
-  const A = weekReview(P), b = progBehind(P); if (!A && !b) return '';
-  const T = A && A.mode !== 'normal' ? WR_TXT[A.mode] : null; if (!T && !b) return ''; // semaine normale : rien à signaler (un seul message mis en avant)
-  return `${T ? `<div class="pp-next" style="margin-top:8px;background:rgba(245,196,81,.07);border-color:rgba(245,196,81,.3)"><div class="small">${T[0]} <b>Semaine ${P.wk + 1} réécrite : ${T[1].toLowerCase()}</b> ${PREM_TAG}</div><div class="mu tiny" style="margin-top:3px">Pourquoi : ${esc(A.why.join(', '))}. ${T[2]}</div>${A.mode !== 'normal' ? `<a class="tiny" onclick="S.prog.adj={...S.prog.adj,mode:'normal',why:['remis à normal par toi']};save();render()">Garder la semaine prévue</a>` : ''}</div>` : ''}
-    ${b ? `<div class="pp-next" style="margin-top:8px"><div class="small">⏳ <b>${b} semaine${b > 1 ? 's' : ''} de retard</b> sur le calendrier</div><div class="mu tiny" style="margin-top:3px">Tu peux continuer dans l’ordre, ou passer à la semaine en cours sans rattraper.</div><button class="btn sm" style="margin-top:6px" onclick="progSkipTo()">Passer à la semaine en cours</button></div>` : ''}`;
+  if (S.prog && S.prog.wkStd) { const b0 = progBehind(P); return wkModeHtml() + (b0 ? weekAdjBehind(b0) : ''); }
+  const A = weekReview(P), b = progBehind(P);
+  const T = A && A.mode !== 'normal' ? WR_TXT[A.mode] : null;
+  return wkModeHtml() + `${T ? `<div class="pp-next" style="margin-top:8px;background:rgba(245,196,81,.07);border-color:rgba(245,196,81,.3)"><div class="small">${T[0]} <b>Semaine ${P.wk + 1} réécrite : ${T[1].toLowerCase()}</b> ${PREM_TAG}</div><div class="mu tiny" style="margin-top:3px">Pourquoi : ${esc(A.why.join(', '))}. ${T[2]}</div>${A.mode !== 'normal' ? `<a class="tiny" onclick="S.prog.adj={...S.prog.adj,mode:'normal',why:['remis à normal par toi']};save();render()">Garder la semaine prévue</a>` : ''}</div>` : ''}
+    ${b ? weekAdjBehind(b) : ''}`;
 }
 
 // ---------- 2. PROJECTIONS ET STAGNATIONS ----------
