@@ -2837,8 +2837,9 @@ window.addEventListener('storage', e => {
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '21.2', APP_DATE = '2026-12-20';
+const APP_VERSION = '21.3', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['21.3', '21/12/2026', 'Aujourd’hui : le calendrier du mois (le même que dans Suivi › Historique) remplace « Ma semaine ». Glisse pour par sport, semaines, tendances, progrès, récupération.'],
   ['21.2', '21/12/2026', 'Le calendrier « Ma semaine » revient sur Aujourd’hui, sous ta semaine (glisse pour records, projections, articulations, défis, souvenir).'],
   ['21.1', '21/12/2026', 'Pages allégées : Aujourd’hui garde la séance du jour, tes indicateurs, une ligne de rappels, ta semaine et 4 raccourcis ; Moi devient une liste courte façon Réglages (chaque ligne ouvre sa page) ; Santé et Suivi montrent un résumé puis « Tout voir » rubrique par rubrique ; Démarrer affiche juste le nom des 8 actions.'],
   ['21.0', '21/12/2026', 'Nouveau rangement : barre du bas Aujourd’hui, S’entraîner, Démarrer (au centre, 8 actions nommées), Santé, Suivi ; ton avatar « Moi » en haut pour les réglages. S’entraîner devient le catalogue (Programmes, Exercices, Sports, Outils avec calculateurs disques, 1RM, zones cardio). Santé réunit blessures, douleur, zones et rééducation. Suivi garde ton calendrier dans Historique. Moi : toutes les rubriques visibles, sans menus repliés. Version et mise à jour seulement dans Moi.'],
@@ -4764,7 +4765,7 @@ function vHome() {
   // ---- la semaine en une ligne
   h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}"><div><b>${w.n}/${goal}</b></div></div>
     <div class="t"><b>Cette semaine</b><small>${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min) || '0 min'}${w.km ? ' · ' + fr(w.km, 1) + ' km' : ''}${streak() > 1 ? ` · 🔥 ${streak()} j` : ''}</small></div>${ic('right')}</button>`;
-  h += homeGlance(); /* v21.2 : « Ma semaine » (calendrier de la semaine) revient sur Aujourd’hui, à la demande de Nat */
+  h += homeCal(); /* v21.3 : le calendrier du mois (celui de Suivi › Historique) sur Aujourd’hui, à la demande de Nat */
   // v21.0 : raccourcis visibles (la séance du jour reste l’unique porte quotidienne, au-dessus)
   const TL = (e, n, d, a) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${d}</small></button>`;
   h += `<div class="tools home-sc">${TL('🛰️', 'Course GPS', 'course, vélo, marche', 'gpsSheet()')}${TL('🔥', 'WOD / chrono', catCount().wod + ' classiques', "go('wods')")}${TL('🩹', 'Douleur', 'la signaler', 'painForm()')}${TL('✍️', 'Saisie', 'séance faite', 'logForm()')}</div>
@@ -4775,7 +4776,7 @@ function vHome() {
   const N = homeNotices();
   if (N.length) h += N[0] + (N.length > 1 ? `<button class="notice-more" onclick="noticesSheet()">🔔 ${N.length - 1} autre${N.length > 2 ? 's' : ''} rappel${N.length > 2 ? 's' : ''} ›</button>` : '');
   if (!S.sessions.length) h += `<div class="mu small" style="text-align:center;margin-top:14px">Première fois ? Touche <b>Ma séance du jour</b>, ou <b>Démarrer</b> en bas pour toutes les façons de commencer.</div>`;
-  $('#view').innerHTML = h; hhInit();
+  $('#view').innerHTML = h; hhInit(); hcarInit();
 }
 // image décorative de la carte du jour (style verre) : choisie selon le sport de la séance. Fichiers img/deco-*.
 function decoArt(sess) {

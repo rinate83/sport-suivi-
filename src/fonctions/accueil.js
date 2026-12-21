@@ -265,7 +265,7 @@ function vHome() {
   // ---- la semaine en une ligne
   h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}"><div><b>${w.n}/${goal}</b></div></div>
     <div class="t"><b>Cette semaine</b><small>${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min) || '0 min'}${w.km ? ' · ' + fr(w.km, 1) + ' km' : ''}${streak() > 1 ? ` · 🔥 ${streak()} j` : ''}</small></div>${ic('right')}</button>`;
-  h += homeGlance(); /* v21.2 : « Ma semaine » (calendrier de la semaine) revient sur Aujourd’hui, à la demande de Nat */
+  h += homeCal(); /* v21.3 : le calendrier du mois (celui de Suivi › Historique) sur Aujourd’hui, à la demande de Nat */
   // v21.0 : raccourcis visibles (la séance du jour reste l’unique porte quotidienne, au-dessus)
   const TL = (e, n, d, a) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${d}</small></button>`;
   h += `<div class="tools home-sc">${TL('🛰️', 'Course GPS', 'course, vélo, marche', 'gpsSheet()')}${TL('🔥', 'WOD / chrono', catCount().wod + ' classiques', "go('wods')")}${TL('🩹', 'Douleur', 'la signaler', 'painForm()')}${TL('✍️', 'Saisie', 'séance faite', 'logForm()')}</div>
@@ -276,7 +276,7 @@ function vHome() {
   const N = homeNotices();
   if (N.length) h += N[0] + (N.length > 1 ? `<button class="notice-more" onclick="noticesSheet()">🔔 ${N.length - 1} autre${N.length > 2 ? 's' : ''} rappel${N.length > 2 ? 's' : ''} ›</button>` : '');
   if (!S.sessions.length) h += `<div class="mu small" style="text-align:center;margin-top:14px">Première fois ? Touche <b>Ma séance du jour</b>, ou <b>Démarrer</b> en bas pour toutes les façons de commencer.</div>`;
-  $('#view').innerHTML = h; hhInit();
+  $('#view').innerHTML = h; hhInit(); hcarInit();
 }
 // image décorative de la carte du jour (style verre) : choisie selon le sport de la séance. Fichiers img/deco-*.
 function decoArt(sess) {
