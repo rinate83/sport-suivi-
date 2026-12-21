@@ -224,8 +224,10 @@ function cSan(o) {
   if (o.week) o.week = { ...o.week, s: N(o.week.s) }; if (o.prog) o.prog = { ...o.prog, done: N(o.prog.done), total: N(o.prog.total), diff: o.prog.diff == null ? null : N(o.prog.diff) };
   if (Array.isArray(o.pain)) o.pain = o.pain.map(p => ({ ...p, lvl: N(p.lvl), since: D(p.since) }));
   if (Array.isArray(o.sessions)) o.sessions = o.sessions.map(x => ({ ...x, d: D(x.d), dur: x.dur == null ? null : N(x.dur), rpe: x.rpe == null ? null : N(x.rpe) }));
-  if (Array.isArray(o.body)) o.body = o.body.map(b => ({ ...b, d: D(b.d), kg: N(b.kg) }));
-  if ('start' in o) o.start = D(o.start); if ('diff' in o) o.diff = o.diff == null ? null : N(o.diff);
+  if (Array.isArray(o.body)) o.body = o.body.map(b => { const x = { d: D(b.d), kg: N(b.kg) }; Object.keys(MES).forEach(k => { if (b[k] != null) x[k] = N(b[k]); }); return x; });
+  if ('sh' in o) o.sh = (Array.isArray(o.sh) ? o.sh : []).filter(k => SHARE.some(x => x[0] === k));
+  if (o.prof) o.prof = { lvl: N(o.prof.lvl), jours: N(o.prof.jours), start: String(o.prof.start || '').slice(0, 80), obj: String(o.prof.obj || '').slice(0, 20), mat: (Array.isArray(o.prof.mat) ? o.prof.mat : []).slice(0, 10).map(m => String(m).slice(0, 20)) };
+  if ('start' in o) o.start = D(o.start); if ('edit' in o) o.edit = o.edit ? 1 : 0; if ('diff' in o) o.diff = o.diff == null ? null : N(o.diff);
   return o;
 }
 async function cFetch(path, opt = {}, extra = {}) { return srv(path, { ...opt, headers: { 'X-Uid': SO().uid, 'X-Key': SO().key, ...extra, ...(opt.headers || {}) } }); }
@@ -244,28 +246,30 @@ function myCoachHtml() {
   if (!M) return `<div class="card"><b>🧑‍🏫 Tu as un coach ?</b><p class="mu small">Entre le code qu’il t’a donné. Tu choisiras ensuite ce que tu partages.</p><div class="row" style="gap:8px"><input class="in" id="cJ" placeholder="XXXXXXXX-XXXXXXXXXXXXXXXXXXXX" autocapitalize="characters" style="flex:1;font-family:ui-monospace,monospace;font-size:13px"><button class="btn pri" onclick="coachJoinForm($('#cJ').value)">OK</button></div></div>`;
   return `<div class="card"><div class="row" style="justify-content:space-between"><b>🧑‍🏫 Coach : ${esc(M.n)}</b><span class="mu tiny">partagé ${M.sent ? new Date(M.sent).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'}</span></div>
     <div class="mu tiny" style="margin:4px 0 8px">Chiffré : seul ton coach peut lire ce que tu partages.</div>
-    ${SHARE.map(([k, l]) => `<label class="row tgl"><span style="flex:1" class="small">${l}</span><input type="checkbox" ${M.share[k] ? 'checked' : ''} onchange="S.myCoach.share['${k}']=this.checked;save();coachShare(1)"></label>`).join('')}
+    ${SHARE.map(([k, l]) => `<label class="row tgl"><span style="flex:1" class="small">${l}${k === 'prog' && M.prof ? '<br><span class="mu tiny">avec ton niveau, ton objectif et ton matériel</span>' : ''}</span><input type="checkbox" ${M.share[k] ? 'checked' : ''} onchange="S.myCoach.share['${k}']=this.checked;save();coachShare(1)"></label>`).join('')}
+    ${M.share.prog && M.prof == null ? `<div class="tip" style="margin-top:8px">Nouveau : avec ton programme, tu peux aussi montrer ton niveau, ton objectif et ton matériel à ton coach.<div class="row" style="gap:8px;margin-top:6px"><button class="btn sm pri" onclick="S.myCoach.prof=true;save();coachShare(1,1)">Partager aussi</button><button class="btn sm ghost" onclick="S.myCoach.prof=false;save();render()">Non merci</button></div></div>` : ''}
     <div class="grid2" style="margin-top:10px"><button class="btn" onclick="coachShare(1,1)">Partager maintenant</button><button class="btn ghost" onclick="coachQuit()">Quitter ce coach</button></div></div>`;
 }
 function coachJoinForm(code) {
   code = normCoach(code); if (!CODE_RE.test(code)) return toast('Code coach incomplet (8 + 20 caractères)');
   sheet(`<h2>🧑‍🏫 Rejoindre mon coach</h2><p class="mu small" style="line-height:1.5">Choisis ce que ton coach pourra voir. Tout est <b>chiffré sur ton téléphone</b> : le serveur ne peut pas le lire. Tu pourras changer d’avis ou quitter à tout moment.</p>
-    ${SHARE.map(([k, l, d]) => `<label class="row tgl"><span style="flex:1" class="small">${l}</span><input type="checkbox" data-sh="${k}" ${d ? 'checked' : ''}></label>`).join('')}
+    ${SHARE.map(([k, l, d]) => `<label class="row tgl"><span style="flex:1" class="small">${l}${k === 'prog' ? '<br><span class="mu tiny">avec ton niveau, ton objectif et ton matériel</span>' : ''}</span><input type="checkbox" data-sh="${k}" ${d ? 'checked' : ''}></label>`).join('')}
     <label class="f" style="margin-top:8px">Nom affiché pour ton coach<input class="in" id="cNm" value="${esc(S.profile.prenom || '')}" maxlength="30"></label>
     <button class="btn pri w" style="margin-top:10px" onclick="coachJoin('${code}')">Rejoindre et partager</button>`);
 }
 async function coachJoin(code) {
   if (!(await consentOk('coach'))) return; const [, id, k] = code.match(CODE_RE), share = {}; $$('[data-sh]').forEach(i => share[i.dataset.sh] = i.checked);
   try { if (!SO().uid) await socEnsure(null, true); const r = await api(`/coach/${id}/join`, auth());
-    S.myCoach = { id, k, n: r.n, share, name: ($('#cNm') || {}).value.trim() || SO().pseudo }; save(); closeSheet(); await coachShare(1); render(); toast(`✅ Tu es suivi par ${r.n}`); } catch (e) { toast('⚠️ ' + e.message, 4000); }
+    S.myCoach = { id, k, n: r.n, share, prof: !!share.prog, name: ($('#cNm') || {}).value.trim() || SO().pseudo }; save(); closeSheet(); await coachShare(1); render(); toast(`✅ Tu es suivi par ${r.n}`); } catch (e) { toast('⚠️ ' + e.message, 4000); }
 }
 function coachPayload() {
-  const M = S.myCoach, sh = M.share, since = ymd(new Date(Date.now() - 70 * 864e5)), p = S.prog && PROGRAMS.find(x => x.id === S.prog.id), o = { v: 1, name: M.name, t: Date.now(), week: socStats() };
-  if (sh.sessions) o.sessions = S.sessions.filter(s => s.date >= since && !(s.ext && s.ext.src === 'strava')).map(s => ({ d: s.date, sp: s.sport, n: s.nom, dur: s.dur, rpe: s.rpe, kg: Math.round(volKg(s)), feel: s.feel }));
+  const M = S.myCoach, sh = M.share, since = ymd(new Date(Date.now() - 182 * 864e5)), p = S.prog && PROGRAMS.find(x => x.id === S.prog.id), o = { v: 1, name: M.name, t: Date.now(), week: socStats(), sh: SHARE.map(x => x[0]).filter(k => sh[k]) };
+  if (sh.sessions) o.sessions = S.sessions.filter(s => s.date >= since && !(s.ext && s.ext.src === 'strava')).slice(-200).map(s => ({ d: s.date, sp: s.sport, n: s.nom, dur: s.dur, rpe: s.rpe, kg: Math.round(volKg(s)), feel: s.feel }));
   if (sh.prog && p) { const nx = nextProgSession(); o.prog = { id: p.id, nom: p.nom, done: nx ? nx.done : (S.prog.done || []).length, total: nx ? nx.total : 0, diff: diffOf(p.id) }; }
-  if (sh.tests) o.tests = S.tests.slice(-3).map(t => ({ d: t.date, avg: t.avg, lvl: t.lvl, sc: t.sc }));
+  if (sh.prog && M.prof) { const P = S.profile || {}; o.prof = { lvl: userLvl(), start: (STARTS[P.start] || [])[1] || '', obj: P.obj || '', mat: P.mat || ['aucun'], jours: +P.jours || 0 }; }
+  if (sh.tests) o.tests = S.tests.slice(-10).map(t => ({ d: t.date, avg: t.avg, lvl: t.lvl, sc: t.sc }));
   if (sh.pain) o.pain = Object.entries(S.pain || {}).map(([z, p]) => ({ z: ZONES[z] || z, lvl: p.lvl, since: p.since }));
-  if (sh.body) o.body = (S.body || []).filter(b => b.poids).slice(-8).map(b => ({ d: b.date, kg: b.poids, taille: b.taille_t }));
+  if (sh.body) o.body = (S.body || []).filter(b => Object.keys(MES).some(k => b[k])).slice(-12).map(b => { const x = { d: b.date }; Object.keys(MES).forEach(k => { if (b[k]) x[k] = b[k]; }); if (b.poids) x.kg = b.poids; return x; });
   if (sh.health && S.health && S.health.done) o.health = { items: (S.health.items || []).map(h => ({ zone: H_ZONES()[h.zone], type: H_TYPES[h.type][1], date: h.date, etat: H_STATUS[h.status], niveau: ['aucune', 'vigilance', 'prudence', 'zone protégée'][hLevel(h)] })), conds: Object.keys(S.health.conds || {}).filter(k => S.health.conds[k]).map(k => H_CONDS[k][1]) };
   return o;
 }
@@ -300,7 +304,7 @@ function coachMsgCard(where) {
   if (where !== 'amis' && (['applique', 'refuse'].includes(st) || (st === 'plus_tard' && M.later === today()))) return '';
   const when = new Date(m._t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return `<div class="card coach-in" style="border-color:rgba(129,140,248,.7)"><div class="row" style="justify-content:space-between;gap:8px"><b>🧑‍🏫 ${p ? 'Programme de ton coach' : 'Message de ton coach'}</b><span class="mu tiny">${when}</span></div>
-    <div class="mu small" style="margin-top:2px">De <b>${esc(M.n)}</b>${st && st !== 'recu' ? ` · ${CST[st]}` : ''}</div>
+    <div class="mu small" style="margin-top:2px">De <b>${esc(M.n)}</b>${m.edit ? ' · modifié par ton coach' : ''}${st && st !== 'recu' ? ` · ${CST[st]}` : ''}</div>
     ${m.note ? `<p class="small" style="white-space:pre-wrap;line-height:1.5;margin:8px 0">${esc(m.note)}</p>` : ''}
     ${p ? `<button class="li" onclick="openProg('${p.id}')"><span class="em">${p.ic}</span><span class="t"><b>${esc(p.nom)}</b><small>${p.sem} semaines · ${p.freq} séances/semaine${m.diff ? ' · difficulté ' + m.diff + '/5' : ''}${m.start ? ' · début ' + fmtDate(m.start, { day: 'numeric', month: 'short' }) : ''} · voir le détail</small></span>${ic('right')}</button>` : (m.pid ? '<div class="mu small">Programme inconnu de ta version : mets l’appli à jour.</div>' : '')}
     ${st === 'applique' ? '<div class="tip" style="margin-top:8px">✅ Appliqué : c’est ton programme en cours.</div>' : st === 'refuse' ? '<div class="mu small" style="margin-top:8px">Tu as refusé cet envoi.</div>'
@@ -330,21 +334,28 @@ function vCoach() {
     else if (!CLIST.length) h += `<div class="card mu small">Aucun client pour l’instant. Donne-leur ton code : ils l’entrent dans Progrès › Amis &amp; défis.</div>`;
     else {
       const rows = CLIST.map(c => ({ c, d: CDATA[c.id] })).sort((a, b) => coachAlert(b.d) - coachAlert(a.d));
-      const act = rows.filter(r => r.d && r.d.week && r.d.week.s > 0).length;
-      h += `<div class="grid3" style="margin:10px 0"><div class="card" style="text-align:center;margin:0"><b style="font-size:22px">${rows.length}</b><div class="mu tiny">clients</div></div><div class="card" style="text-align:center;margin:0"><b style="font-size:22px;color:var(--acT2)">${act}</b><div class="mu tiny">actifs cette semaine</div></div><div class="card" style="text-align:center;margin:0"><b style="font-size:22px;color:#f59e0b">${rows.filter(r => coachAlert(r.d) >= 2).length}</b><div class="mu tiny">à surveiller</div></div></div>`;
+      const act = rows.filter(r => cLastDays(r.d) != null && cLastDays(r.d) <= CDROP).length, watch = rows.filter(r => coachAlert(r.d) >= 2).length, n = rows.length;
+      const tile = (v, l, c) => `<div class="card" style="text-align:center;margin:0"><b style="font-size:22px${c ? ';color:' + c : ''}">${v}</b><div class="mu tiny">${l}</div></div>`;
+      h += `<div class="grid3" style="margin:10px 0">${tile(n, n > 1 ? 'clients' : 'client')}${tile(act, act > 1 ? 'actifs' : 'actif', 'var(--acT2)')}${tile(watch, 'à surveiller', '#f59e0b')}</div>
+        <div class="mu tiny" style="margin:-2px 4px 10px;line-height:1.5">Actif = au moins une séance ces ${CDROP} derniers jours. À surveiller = douleur ≥ ${CPAIN}/10 ou plus de ${CDROP} jours sans séance partagée. Les douleurs plus légères sont signalées en jaune sur la ligne du client.</div>`;
       h += rows.map(({ c, d }) => coachRow(c, d)).join('');
     }
     h += `<div class="mu tiny" style="text-align:center;margin:16px 0"><a onclick="CLIST=null;CDATA={};render()">Actualiser</a> · <a onclick="ask('Fermer ton espace coach sur ce téléphone ? (tes clients restent inscrits)').then(o=>{if(o){delete S.coach;save();render()}})">Fermer l’espace sur ce téléphone</a></div>`;
   }
   $('#view').innerHTML = h;
 }
-function coachAlert(d) { if (!d) return 1; const last = (d.sessions || []).map(s => s.d).sort().at(-1), ds = last ? daysSince(last) : 99; return ((d.pain || []).some(p => p.lvl >= 4) ? 3 : 0) + (ds > 10 ? 2 : ds > 5 ? 1 : 0); }
+// seuils écrits à l’écran : douleur ≥ 4/10 et plus de 7 jours sans séance = à surveiller
+const CPAIN = 4, CDROP = 7;
+function cLastDays(d) { if (!d) return null; const last = (d.sessions || []).map(s => s.d).sort().at(-1); return last ? daysSince(last) : (d.week && d.week.s > 0 ? 0 : null); }
+function coachAlert(d) { if (!d) return 1; const ds = cLastDays(d), P = d.pain || []; return (P.some(p => p.lvl >= CPAIN) ? 3 : P.some(p => p.lvl > 0) ? 1 : 0) + (d.sessions && (ds == null || ds > CDROP) ? 2 : 0); }
+const cPerWk = d => (d.sessions || []).filter(s => daysSince(s.d) < 28).length / 4;
 function coachRow(c, d) {
-  if (!d) return `<div class="li" style="cursor:default"><span class="em">⏳</span><span class="t"><b>Client</b><small>${c.t ? 'données illisibles (code changé ?)' : 'n’a encore rien partagé'}</small></span><button class="btn sm ghost" onclick="coachRemove('${c.id}')">${ic('trash')}</button></div>`;
-  const S2 = d.sessions || [], last = S2.map(s => s.d).sort().at(-1), ds = last ? daysSince(last) : null, wk = d.week || {}, pain = (d.pain || []).filter(p => p.lvl >= 4);
-  const four = S2.filter(s => daysSince(s.d) < 28).length / 4, col = ds == null ? 'var(--mu)' : ds > 10 ? '#f43f5e' : ds > 5 ? '#f59e0b' : '#4ade80';
-  return `<button class="li" onclick="coachClient('${c.id}')"><span class="em" style="font-size:24px">${pain.length ? '🤕' : ds != null && ds <= 5 ? '💪' : '😴'}</span><span class="t"><b>${esc(d.name || 'Client')}</b>
-    <small><span style="color:${col}">${ds == null ? 'aucune séance partagée' : ds === 0 ? 'séance aujourd’hui' : `dernière séance il y a ${ds} j`}</span> · ${wk.s || 0} cette semaine (moy. ${fr(four, 1)})${d.prog ? ` · ${esc(d.prog.nom)} ${d.prog.done}/${d.prog.total}` : ''}${pain.length ? ` · <span style="color:#f43f5e">douleur ${pain.map(p => esc(p.z)).join(', ')}</span>` : ''}${c.mt ? ` · ${coachStShort(c)}` : ''}</small></span>${ic('right')}</button>`;
+  if (!d) return `<div class="li" style="cursor:default"><span class="em">⏳</span><span class="t"><b>Client</b><small>${c.t ? 'données illisibles (code changé ?)' : 'n’a encore rien partagé'}</small></span><button class="btn sm ghost" aria-label="Retirer ce client" onclick="coachRemove('${c.id}')">${ic('trash')}</button></div>`;
+  const ds = cLastDays(d), wk = d.week || {}, P = (d.pain || []).filter(p => p.lvl > 0), hi = P.filter(p => p.lvl >= CPAIN);
+  const col = ds == null ? 'var(--mu)' : ds > CDROP ? '#f43f5e' : ds > 4 ? '#f59e0b' : '#4ade80';
+  const reg = d.sessions ? ` · ${wk.s || 0} séance${(wk.s || 0) > 1 ? 's' : ''} cette semaine · ${fr(cPerWk(d), 1)}/sem. en moyenne (4 dernières semaines)` : ' · séances non partagées';
+  return `<button class="li" onclick="coachClient('${c.id}')"><span class="em" style="font-size:24px">${hi.length ? '🤕' : ds != null && ds <= CDROP ? '💪' : '😴'}</span><span class="t"><b>${esc(d.name || 'Client')}</b>
+    <small><span class="hc" style="--hc:${col}">${ds == null ? (d.sessions ? 'aucune séance partagée' : '') : ds === 0 ? 'séance aujourd’hui' : `dernière séance il y a ${ds} j${ds > CDROP ? ' (décroche)' : ''}`}</span>${reg}${d.prog ? ` · ${esc(d.prog.nom)} ${d.prog.done}/${d.prog.total}` : ''}${P.length ? ` · <span class="hc" style="--hc:${hi.length ? '#f43f5e' : '#f59e0b'}">douleur ${P.map(p => esc(p.z) + ' ' + p.lvl + '/10').join(', ')}</span>` : ''}${c.mt ? ` · ${coachStShort(c)}` : ''}</small></span>${ic('right')}</button>`;
 }
 async function coachCreate() {
   const n = ($('#coN') || {}).value.trim(); if (n.length < 2) return toast('Indique un nom');
@@ -361,30 +372,71 @@ async function coachLoad() {
     await Promise.all(r.list.map(async c => { try { CDATA[c.id] = await cGet(`/coach/${C.id}/data`, C.k, { 'X-Member': c.id }); } catch (e) { CDATA[c.id] = null; } })); if (route.v === 'coach') render();
   } catch (e) { CLIST = []; toast('⚠️ ' + e.message, 4000); render(); }
 }
-function coachClient(id) {
-  const d = CDATA[id]; if (!d) return; const T = d.tests || [], P = d.pain || [], B = d.body || []; if (!CHIST[id] || !CHIST[id].h) setTimeout(() => coachHist(id), 0);
-  sheet(`<h2>${esc(d.name || 'Client')}</h2><p class="mu tiny">Partagé le ${new Date(d._t || d.t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>
-    ${d.prog ? `<div class="card"><b>📋 ${esc(d.prog.nom)}</b><div class="pbar" style="margin-top:8px"><i style="width:${d.prog.total ? d.prog.done / d.prog.total * 100 : 0}%"></i></div><div class="mu tiny" style="margin-top:4px">${d.prog.done}/${d.prog.total} séances${d.prog.diff ? ' · difficulté ' + d.prog.diff + '/5' : ''}</div></div>` : ''}
-    ${P.length ? `<div class="card" style="border-color:rgba(244,63,94,.5)"><b>🤕 Douleurs</b>${P.map(p => `<div class="small">${esc(p.z)} : ${p.lvl}/10 depuis le ${fmtDate(p.since, { day: 'numeric', month: 'short' })}</div>`).join('')}</div>` : ''}
-    ${d.health ? `<div class="card"><b>🩺 Santé</b>${d.health.items.map(h => `<div class="small">${esc(h.type)} · ${esc(h.zone)} · ${esc(h.date || '?')} · ${esc(h.etat)} → <b>${esc(h.niveau)}</b></div>`).join('') || '<div class="mu small">Aucun antécédent</div>'}${d.health.conds.length ? `<div class="small" style="margin-top:4px">Conditions : ${d.health.conds.map(esc).join(', ')}</div>` : ''}</div>` : ''}
-    ${d.sessions ? `<h3 class="sec">Séances (10 dernières)</h3>${d.sessions.slice(-10).reverse().map(s => `<div class="row small" style="padding:6px 0;border-bottom:1px solid var(--line);gap:8px"><span style="width:64px" class="mu">${fmtDate(s.d, { day: 'numeric', month: 'short' })}</span><span style="flex:1">${esc(s.n || s.sp)}</span><span class="mu">${s.dur || '?'} min${s.rpe ? ' · effort ' + s.rpe + '/10' : ''}${s.kg ? ' · ' + s.kg.toLocaleString('fr-FR') + ' kg' : ''}</span></div>`).join('') || '<div class="mu small">Aucune</div>'}` : ''}
-    ${T.length ? `<h3 class="sec">Tests</h3>${T.map(t => `<div class="small">${fmtDate(t.d, { day: 'numeric', month: 'short', year: 'numeric' })} : niveau ${NIV[t.lvl] || '?'}${t.avg ? ' · moyenne ' + (+t.avg).toFixed(1) + '/5' : ''}</div>`).join('')}` : ''}
-    ${B.length ? `<h3 class="sec">Poids</h3><div class="small">${B.map(b => `${fmtDate(b.d, { day: 'numeric', month: 'short' })} : <b>${String(b.kg).replace('.', ',')} kg</b>`).join(' · ')}</div>` : ''}
+const CMAT = { aucun: 'rien (maison)', halteres: 'haltères', kb: 'kettlebell', barre: 'barre de traction', salle: 'salle de sport', piscine: 'piscine', velo: 'vélo', elastique: 'élastique' };
+const cD = (d, y) => fmtDate(d, y ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
+function cSessRow(s) { return `<div class="row small" style="padding:6px 0;border-bottom:1px solid var(--line);gap:8px"><span style="width:64px" class="mu">${cD(s.d)}</span><span style="flex:1">${esc(s.n || s.sp || 'Séance')}</span><span class="mu">${s.dur ? s.dur + ' min' : 'durée ?'} · ${s.rpe ? 'effort ' + s.rpe + '/10' : 'effort non noté'}${s.kg ? ' · ' + s.kg.toLocaleString('fr-FR') + ' kg' : ''}</span></div>`; }
+function coachClient(id, all) {
+  const d = CDATA[id]; if (!d) return; const T = d.tests || [], P = (d.pain || []).filter(p => p.lvl > 0), B = d.body || [], L = (d.sessions || []).slice().sort((a, b) => a.d < b.d ? -1 : 1).reverse(); if (!CHIST[id] || !CHIST[id].h) setTimeout(() => coachHist(id), 0);
+  const off = [['sessions', 'séances'], ['prog', 'programme'], ['tests', 'tests'], ['pain', 'douleurs'], ['body', 'poids et mensurations'], ['health', 'antécédents']].filter(([k]) => (Array.isArray(d.sh) ? !d.sh.includes(k) : !(k in d))).map(x => x[1]), sc = document.querySelector('.sheet') && document.querySelector('.sheet').scrollTop;
+  const n4 = L.filter(s => daysSince(s.d) < 28).length, ds = cLastDays(d), pf = d.prof;
+  sheet(`<h2>${esc(d.name || 'Client')}</h2><p class="mu tiny">Partagé le ${new Date(d._t || d.t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}${off.length ? ` · non partagé : ${off.join(', ')}` : ''}</p>
+    ${pf ? `<div class="card"><b>🧍 Profil sportif</b><div class="small" style="margin-top:4px;line-height:1.6">Niveau : <b>${NIV[pf.lvl] || '?'}</b>${pf.start ? ` · ${esc(pf.start.toLowerCase())}` : ''}<br>Objectif : <b>${esc(OBJ[pf.obj] || 'non précisé')}</b>${pf.jours ? ` · ${pf.jours} séance${pf.jours > 1 ? 's' : ''}/semaine visée${pf.jours > 1 ? 's' : ''}` : ''}<br>Matériel : ${esc((pf.mat || []).map(m => CMAT[m] || m).join(', ') || 'non précisé')}</div></div>` : ''}
+    ${d.sessions ? `<div class="card"><b>📅 Assiduité</b><div class="small" style="margin-top:4px;line-height:1.6">${ds == null ? 'Aucune séance partagée' : ds === 0 ? 'Dernière séance : aujourd’hui' : `Dernière séance : il y a ${ds} jour${ds > 1 ? 's' : ''}`}${ds != null && ds > CDROP ? ' <span class="hc" style="--hc:#f43f5e">(plus de ' + CDROP + ' jours : décroche)</span>' : ''}<br>Cette semaine : <b>${(d.week || {}).s || 0}</b> séance${((d.week || {}).s || 0) > 1 ? 's' : ''}${pf && pf.jours ? ' sur ' + pf.jours + ' visées' : ''}<br>4 dernières semaines : <b>${n4}</b> séance${n4 > 1 ? 's' : ''}, soit <b>${fr(n4 / 4, 1)}</b> par semaine en moyenne</div></div>` : ''}
+    ${!d.prog && Array.isArray(d.sh) && d.sh.includes('prog') ? '<div class="card mu small">📋 Pas de programme en cours</div>' : ''}${d.prog ? `<div class="card"><b>📋 ${esc(d.prog.nom)}</b><div class="pbar" style="margin-top:8px"><i style="width:${d.prog.total ? d.prog.done / d.prog.total * 100 : 0}%"></i></div><div class="mu tiny" style="margin-top:4px">${d.prog.done}/${d.prog.total} séances faites${d.prog.diff ? ' · difficulté ' + d.prog.diff + '/5' : ''}</div></div>` : ''}
+    ${'pain' in d ? `<div class="card" ${P.some(p => p.lvl >= CPAIN) ? 'style="border-color:rgba(244,63,94,.5)"' : ''}><b>🤕 Douleurs</b>${P.map(p => `<div class="small">${esc(p.z)} : <b>${p.lvl}/10</b>${p.lvl >= CPAIN ? ' (à surveiller)' : ' (légère)'} · depuis le ${cD(p.since)}</div>`).join('') || '<div class="mu small">Aucune douleur déclarée</div>'}<div class="mu tiny" style="margin-top:4px">À surveiller à partir de ${CPAIN}/10.</div></div>` : ''}
+    ${d.health ? `<div class="card"><b>🩺 Antécédents</b>${d.health.items.map(h => `<div class="small">${esc(h.type)} · ${esc(h.zone)} · ${esc(h.date || '?')} · ${esc(h.etat)} → <b>${esc(h.niveau)}</b></div>`).join('') || '<div class="mu small">Aucun antécédent</div>'}${d.health.conds.length ? `<div class="small" style="margin-top:4px">Conditions : ${d.health.conds.map(esc).join(', ')}</div>` : ''}</div>` : ''}
+    ${d.sessions ? `<h3 class="sec">Séances (${L.length} sur 6 mois)</h3>${L.slice(0, all ? 200 : 10).map(cSessRow).join('') || '<div class="mu small">Aucune</div>'}${!all && L.length > 10 ? `<button class="btn ghost w" style="margin-top:6px" onclick="coachClient('${id}',1)">Voir les ${L.length} séances</button>` : ''}` : ''}
+    ${'tests' in d ? `<h3 class="sec">Tests</h3>${T.slice().reverse().map(t => `<div class="small">${cD(t.d, 1)} : niveau ${NIV[t.lvl] || '?'}${t.avg ? ' · moyenne ' + fr(+t.avg, 1) + '/5' : ''}</div>`).join('') || '<div class="mu small">Aucun test</div>'}` : ''}
+    ${'body' in d ? `<h3 class="sec">Poids et mensurations</h3>${B.slice().reverse().map(b => `<div class="small" style="padding:3px 0">${cD(b.d, 1)} : ${Object.keys(MES).filter(k => b[k] || (k === 'poids' && b.kg)).map(k => `${MES[k][0]} <b>${fr(+(b[k] || b.kg), 1)} ${MES[k][1]}</b>`).join(' · ')}</div>`).join('') || '<div class="mu small">Aucune mesure</div>'}` : ''}
     <h3 class="sec">Tes envois</h3><div id="cHist">${coachHistHtml(id)}</div>
     <div class="grid2" style="margin-top:14px"><button class="btn pri" onclick="coachSendForm('${id}')">📋 Programme / message</button><button class="btn ghost" onclick="coachRemove('${id}')">Retirer</button></div>`);
+  if (all && sc) { const el = document.querySelector('.sheet'); if (el) el.scrollTop = sc; }
 }
-function coachSendForm(id) {
-  const d = CDATA[id] || {};
-  sheet(`<h2>Envoyer à ${esc(d.name || 'ce client')}</h2><label class="f">Programme (facultatif)<select class="in" id="csP"><option value="">— Aucun, juste un message —</option>${PROGRAMS.filter(p => p.seances || p.weeks).map(p => `<option value="${p.id}">${p.reh ? '🩹 ' : ''}${esc(p.nom)} (${p.sem} sem., ${NIV[p.niv] || ''})</option>`).join('')}</select></label>
-    <label class="f">Début du programme<input class="in" type="date" id="csS" value="${today()}" min="${today()}"></label>
-    <label class="f">Difficulté<select class="in" id="csD"><option value="">Inchangée</option>${[1, 2, 3, 4, 5].map(n => `<option value="${n}">${n} ${['', '(très facile)', '(facile)', '(normale)', '(difficile)', '(très difficile)'][n]}</option>`).join('')}</select></label>
-    <label class="f">Message<textarea class="in" id="csM" rows="4" maxlength="1000" placeholder="Ex. Super semaine ! On passe au programme force, 3 séances. Préviens-moi si le genou tire."></textarea></label>
-    <div id="csErr"></div><button class="btn pri w" id="csGo" onclick="coachSend('${id}')">Envoyer (chiffré)</button>
-    <p class="mu tiny" style="margin-top:8px">Un nouvel envoi remplace le précédent chez ton client.</p>`);
+// v21.8 : choix du programme en 3 groupes (54 programmes · préparations · rééducation), recherche, filtres, aperçu
+// durée estimée = 1re séance + 8 min (échauffement, transitions)
+const CPK = { q: '', niv: '', mat: '', dur: '', obj: '', sel: '' }, CDUR = {};
+const CMATP = { aucun: 'Sans matériel', salle: 'Salle', piscine: 'Piscine', velo: 'Vélo', kb: 'Kettlebell' };
+function cGroups() { const fam = progFamRows().flatMap(r => r[2]), all = PROGRAMS.filter(p => p.seances || p.weeks); return [['prog', `Programmes (${fam.length})`, fam], ['spec', `Préparations sportives (${all.filter(p => p.spec && !p.reh).length})`, all.filter(p => p.spec && !p.reh)], ['reh', `🩹 Rééducation (${all.filter(p => p.reh).length})`, all.filter(p => p.reh)]]; }
+const cFirst = p => ((p.weeks ? p.weeks[0] : p.seances) || [])[0];
+function cDurOf(p) { if (p.id in CDUR) return CDUR[p.id]; let m = 0; try { const s0 = cFirst(p); m = s0 && s0.items ? estDur(JSON.parse(JSON.stringify(s0.items))) + 8 : 0; } catch (e) { m = 0; } return (CDUR[p.id] = m); }
+function cMatch(p) {
+  const F = CPK, q = norm(F.q || ''); if (q && !norm(p.nom + ' ' + (p.desc || '') + ' ' + (OBJ[p.obj] || '')).includes(q)) return false;
+  if (F.niv && p.niv !== +F.niv) return false; if (F.mat && p.mat !== F.mat) return false; if (F.obj && p.obj !== F.obj) return false;
+  if (F.dur) { const m = cDurOf(p); if (!m || (F.dur === 'c' ? m > 30 : F.dur === 'm' ? m <= 30 || m > 45 : m <= 45)) return false; } return true;
+}
+function cPickList() {
+  const G = cGroups().map(([k, t, L]) => [k, t, L.filter(cMatch)]), n = G.reduce((a, g) => a + g[2].length, 0);
+  return `<div class="mu tiny" style="margin:4px 0 6px">${n} programme${n > 1 ? 's' : ''} trouvé${n > 1 ? 's' : ''}</div>` + G.filter(g => g[2].length).map(([k, t, L]) => `<div class="mu tiny" style="font-weight:700;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.04em">${t.replace(/\(\d+\)/, `(${L.length}${L.length !== cGroups().find(g => g[0] === k)[2].length ? ' sur ' + cGroups().find(g => g[0] === k)[2].length : ''})`)}</div>` + L.map(p => `<button class="li${CPK.sel === p.id ? ' on' : ''}" style="${CPK.sel === p.id ? 'border-color:var(--ac)' : ''}" onclick="cPick('${p.id}')"><span class="em">${p.ic}</span><span class="t"><b>${esc(p.nom)}</b><small>${NIV[p.niv] || ''} · ${p.sem} sem. · ${p.freq}×/sem · ${CMATP[p.mat] || 'Matériel'}${cDurOf(p) ? ' · ~' + cDurOf(p) + ' min' : ''}</small></span>${CPK.sel === p.id ? '✓' : ''}</button>`).join('')).join('') || '<div class="mu small" style="padding:8px">Aucun programme avec ces filtres.</div>';
+}
+function cPreview() {
+  const p = PROGRAMS.find(x => x.id === CPK.sel); if (!p) return `<div class="mu small">Aucun programme : seul ton message sera envoyé.</div>`;
+  const s0 = cFirst(p), it = (s0 && s0.items) || [];
+  return `<div class="card" style="margin:0"><div class="row" style="justify-content:space-between;gap:8px"><b>${p.ic} ${esc(p.nom)}</b><a class="tiny" onclick="cPick('')">Retirer</a></div>
+    <div class="small" style="margin-top:4px">${p.sem} semaines · ${p.freq} séances par semaine · ${NIV[p.niv] || ''} · ${CMATP[p.mat] || 'Matériel'}${cDurOf(p) ? ' · environ ' + cDurOf(p) + ' min par séance' : ''}</div>
+    ${p.desc ? `<div class="mu small" style="margin-top:6px;line-height:1.5">${esc(p.desc)}</div>` : ''}
+    ${s0 ? `<div class="small" style="margin-top:8px"><b>1re séance : ${esc(s0.nom || 'Séance 1')}</b></div><div class="mu small" style="line-height:1.5">${it.slice(0, 8).map(x => esc(mvName(x))).join(' · ')}${it.length > 8 ? ' …' : ''}</div>` : ''}
+    <a class="tiny" onclick="openProg('${p.id}')">Voir la fiche complète</a></div>`;
+}
+function cPick(id) { CPK.sel = id; const a = $('#csList'), b = $('#csPrev'); if (a) a.innerHTML = cPickList(); if (b) b.innerHTML = cPreview(); }
+function cFilt(k, v) { CPK[k] = v; const a = $('#csList'); if (a) a.innerHTML = cPickList(); }
+function coachSendForm(id, pre) {
+  const d = CDATA[id] || {}; pre = pre || {}; Object.assign(CPK, { q: '', niv: '', mat: '', dur: '', obj: '', sel: pre.pid || '' });
+  const sel = (k, l, o) => `<select class="in" style="padding:8px" aria-label="${l}" onchange="cFilt('${k}',this.value)"><option value="">${l}</option>${o.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`;
+  sheet(`<h2>${pre.edit ? 'Modifier l’envoi à ' : 'Envoyer à '}${esc(d.name || 'ce client')}</h2>
+    <input class="in" type="search" placeholder="🔍 Chercher un programme (ex. débutant, course, dos)" aria-label="Chercher un programme" oninput="cFilt('q',this.value)">
+    <div class="grid2" style="gap:6px;margin-top:6px">${sel('niv', 'Niveau', [[1, NIV[1]], [2, NIV[2]], [3, NIV[3]]])}${sel('mat', 'Matériel', Object.entries(CMATP))}${sel('dur', 'Durée', [['c', '30 min ou moins'], ['m', '30 à 45 min'], ['l', 'plus de 45 min']])}${sel('obj', 'Objectif', Object.entries({ forme: OBJ.forme, muscle: OBJ.muscle, force: OBJ.force, poids: OBJ.poids, endurance: OBJ.endurance, mobilite: OBJ.mobilite, sport: 'Sport' }))}</div>
+    <div class="mu tiny" style="margin-top:6px;line-height:1.5">Le catalogue compte 54 programmes, plus les préparations à un sport et la rééducation : les trois sont rangés à part ci-dessous.</div>
+    <div id="csList" style="max-height:42vh;overflow:auto;margin-top:4px">${cPickList()}</div>
+    <h3 class="sec">Aperçu</h3><div id="csPrev">${cPreview()}</div>
+    <label class="f" style="margin-top:10px">Début du programme<input class="in" type="date" id="csS" value="${pre.start && pre.start > today() ? pre.start : today()}" min="${today()}"></label>
+    <label class="f">Difficulté<select class="in" id="csD"><option value="">Inchangée</option>${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${+pre.diff === n ? 'selected' : ''}>${n} ${['', '(très facile)', '(facile)', '(normale)', '(difficile)', '(très difficile)'][n]}</option>`).join('')}</select></label>
+    <label class="f">Message<textarea class="in" id="csM" rows="4" maxlength="1000" placeholder="Ex. Super semaine ! On passe au programme force, 3 séances. Préviens-moi si le genou tire.">${esc(pre.note || '')}</textarea></label>
+    <div id="csErr"></div><button class="btn pri w" id="csGo" onclick="coachSend('${id}'${pre.edit ? ',1' : ''})">${pre.edit ? 'Envoyer la version modifiée' : 'Envoyer (chiffré)'}</button>
+    <p class="mu tiny" style="margin-top:8px">${pre.edit ? 'Ton client verra la nouvelle version à la place de l’ancienne, marquée « modifié par ton coach ».' : 'Un nouvel envoi remplace le précédent chez ton client.'}</p>`);
 }
 // envoi vérifié : « Envoyé » seulement si le serveur renvoie bien ce dépôt, lisible avec la clé
-async function coachSend(id) {
-  const C = S.coach.space, o = { v: 1, pid: $('#csP').value || null, diff: +$('#csD').value || null, start: ($('#csS') || {}).value || today(), note: $('#csM').value.trim().slice(0, 1000), from: C.n };
+async function coachSend(id, edit) {
+  const C = S.coach.space, o = { v: 1, edit: edit ? 1 : 0, pid: CPK.sel || null, diff: +$('#csD').value || null, start: ($('#csS') || {}).value || today(), note: $('#csM').value.trim().slice(0, 1000), from: C.n };
   if (!o.pid && !o.note) return toast('Choisis un programme ou écris un message');
   const b = $('#csGo'); if (b) { b.disabled = true; b.textContent = 'Envoi…'; }
   try {
@@ -415,7 +467,7 @@ function coachHistHtml(id) {
   if (H.err) return `<div class="row" style="gap:8px"><span class="small" style="flex:1">⚠️ Envois illisibles (${esc(H.err)})</span><button class="btn sm" onclick="coachHist('${id}')">Réessayer</button></div>`;
   const m = H.m, p = m && m.pid && PROGRAMS.find(x => x.id === m.pid), cur = H.h.find(h => m && h.t === m._t) || (m ? { t: m._t, r: m._r, rc: m._rc, st: m._st } : null);
   return `${m ? `<div class="card" style="margin:6px 0"><b>${p ? '📋 ' + esc(p.nom) : '💬 Message'}</b>${m.start && p ? `<span class="mu tiny"> · début ${fmtDate(m.start, { day: 'numeric', month: 'short' })}</span>` : ''}${m.note ? `<div class="small mu" style="margin-top:4px;white-space:pre-wrap">${esc(m.note.slice(0, 200))}${m.note.length > 200 ? '…' : ''}</div>` : ''}<div class="small" style="margin-top:6px">${coachStatus(cur)}</div>
-    <div class="row" style="gap:12px;margin-top:6px"><a class="tiny" onclick="coachHist('${id}')">Actualiser</a><a class="tiny" onclick="coachWithdraw('${id}')">Retirer cet envoi</a></div></div>` : '<div class="mu small">Aucun envoi en cours.</div>'}
+    <div class="row" style="gap:12px;margin-top:6px"><a class="tiny" onclick="coachHist('${id}')">Actualiser</a><a class="tiny" onclick="coachSendForm('${id}',{...CHIST['${id}'].m,edit:1})">Modifier</a><a class="tiny" onclick="coachWithdraw('${id}')">Retirer cet envoi</a></div></div>` : '<div class="mu small">Aucun envoi en cours.</div>'}
     ${H.h.filter(h => !m || h.t !== m._t).reverse().slice(0, 10).map(h => `<div class="small mu" style="padding:4px 0;border-bottom:1px solid var(--line)">${cWhen(h.t)} · ${coachStatus(h)}</div>`).join('')}`;
 }
 async function coachWithdraw(id) {
