@@ -127,4 +127,15 @@ await t('v3.9 signalements : envoi sans compte, nettoyé, lu et classé seulemen
   assert.equal((await (await call('/bug/done?id=' + id, { h: A, m: 'POST', b: {} })).json()).done, true);
   await call('/bug/del?id=' + id, { h: A, m: 'POST', b: {} }); assert.ok(!env.DB.m.has('bg:' + id) && !env.DB.m.has('bs:' + id)); delete env.ADMIN_KEY;
 });
+await t('v4.1 analyse d’assiette : IA absente → 503, réponse nettoyée, rien enregistré', async () => {
+  const img = 'data:image/jpeg;base64,' + Buffer.from('fausse-image').toString('base64');
+  assert.equal((await call('/plate', { b: { img } })).status, 503, 'sans liaison AI');
+  const n0 = env.DB.m.size; let seen = null;
+  env.AI = { run: async (model, inp) => { seen = { model, inp }; return { response: 'Voici : ```json {"aliments":[{"nom":"riz","g":150,"kcal":195,"prot":4,"gluc":43,"lip":0},{"nom":"<b>poulet</b>","g":120,"kcal":198,"prot":37,"gluc":0,"lip":5}],"confiance":"moyenne","remarque":"ok"} ```' }; } };
+  const r = await call('/plate', { b: { img } }), o = await r.json();
+  assert.equal(r.status, 200); assert.equal(o.aliments.length, 2); assert.equal(o.total.kcal, 393); assert.equal(o.total.prot, 41); assert.ok(seen.inp.image.length > 0);
+  assert.equal(env.DB.m.size, n0, 'aucune donnée stockée');
+  assert.equal((await call('/plate', { b: { img: 'pas une image' } })).status, 400);
+  delete env.AI;
+});
 console.log(`\n${ok} tests serveur réussis`);

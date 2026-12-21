@@ -14,7 +14,7 @@ Appli web installable (PWA) de suivi sportif, en JavaScript sans framework. Prop
 - Thème **sombre** et vert (préféré par l’utilisateur).
 
 ## Décisions déjà prises (ne pas revenir dessus sans qu’il le demande)
-- **Coach IA retiré** (v18.1) : les conseils sont calculés dans l’appli, rien n’est envoyé à une IA.
+- **Coach IA retiré** (v18.1) : les conseils sont calculés dans l’appli. Seule exception, demandée par Nat (v21.6) : **analyse d’une photo d’assiette** (`fonctions/assiette.js` → `/api/plate`, Cloudflare Workers AI, liaison `AI` dans wrangler.jsonc), sur accord (`S.plateOk`), photo jamais enregistrée. Le lien « Mon Garde-Manger » a été retiré du plan nutrition.
 - **Vitesse de barre (VBT) rejetée** : le tempo freine volontairement la barre. L’analyse vidéo reste un bonus ponctuel, pas le cœur du premium.
 - **Premium** (offert pendant la bêta, badge ⭐) : programme réécrit chaque semaine, projections/stagnations, objectifs datés et concours, saison sportive, retour de blessure par étapes (`src/fonctions/premium.js`). Pas encore de paiement.
 - **Amis** : profil obligatoire, demandes d’ami acceptées librement, recherche par pseudo désactivée par défaut. Défis officiels du mois + défis entre amis.

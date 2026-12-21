@@ -16,7 +16,7 @@ function privCard() {
     <div class="grid2"><button class="btn" onclick="privacySheet()">Voir mes données</button><button class="btn pri" onclick="privAccept();render();toast('Merci !')">J’ai compris</button></div></div>`;
 }
 // v20.1 : versions des textes légaux (une seule source ; un test vérifie que chaque page affiche la même)
-const LEGAL_DOCS = [['cgu.html', 'Conditions d’utilisation', '2026-12-18'], ['confidentialite.html', 'Politique de confidentialité', '2026-12-20'], ['mentions-legales.html', 'Mentions légales', '2026-12-16']];
+const LEGAL_DOCS = [['cgu.html', 'Conditions d’utilisation', '2026-12-18'], ['confidentialite.html', 'Politique de confidentialité', '2026-12-21'], ['mentions-legales.html', 'Mentions légales', '2026-12-16']];
 function privacySheet() {
   const C = S.consent || {}, fmt = d => d && d.length >= 10 ? fmtDate(d, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   sheet(`<h2>🔒 Tes données</h2><p class="small" style="line-height:1.5">Pas de compte, pas de publicité, pas de mesure d’audience, pas de cookies. <b>Tout reste sur ce téléphone</b> (profil, santé, séances, mesures, photos, tracés). Rien ne part sans ton accord, et ce qui part vers le serveur Bogatyr est soit <b>chiffré</b> sur le téléphone, soit sans donnée de santé.</p>

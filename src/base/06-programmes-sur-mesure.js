@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '21.5', APP_DATE = '2026-12-20';
+const APP_VERSION = '21.6', APP_DATE = '2026-12-20';
 const CHANGELOG = [
+  ['21.6', '21/12/2026', 'Plan nutrition : le lien vers Mon Garde-Manger est remplacé par « 📸 Analyser une assiette » : l’IA estime les aliments, quantités, calories et macros d’une photo. Sur ton accord, rien n’est enregistré.'],
   ['21.5', '21/12/2026', 'Programme en cours : tu choisis entre « ⭐ Réécriture auto » (la semaine s’ajuste toute seule à tes séances de la semaine d’avant, rien à cocher) et « 📋 Semaine standard » (le programme tel qu’il est écrit).'],
   ['21.4', '21/12/2026', 'Plus aucun prix dans l’appli : Bogatyr est gratuit. Répétitions précisées partout : « par jambe » (fentes, fentes bulgares, step-up…), « par bras » ou « par côté », et pour les haltères « 2 haltères en même temps » ou « un bras après l’autre ».'],
   ['21.3', '21/12/2026', 'Aujourd’hui : le calendrier du mois (le même que dans Suivi › Historique) remplace « Ma semaine ». Glisse pour par sport, semaines, tendances, progrès, récupération.'],

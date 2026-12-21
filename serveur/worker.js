@@ -7,7 +7,7 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '4.0';
+const VERSION = '4.1';
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
@@ -28,6 +28,35 @@ function limited(req, kind, max, per = 60000) {
   if (now - r.t > per) { r.n = 0; r.t = now; } r.n++; RL.set(k, r); if (RL.size > 5000) RL.clear(); return r.n > max;
 }
 const ID = /^[a-z0-9]{16,64}$/;
+
+// ---------- analyse IA d’une photo d’assiette (v21.6) ----------
+// Sur demande explicite seulement. La photo est analysée par Cloudflare Workers AI (liaison « AI ») puis oubliée : rien n’est enregistré.
+const PLATE_MODELS = ['@cf/meta/llama-3.2-11b-vision-instruct', '@cf/llava-hf/llava-1.5-7b-hf'];
+const PLATE_PROMPT = 'Tu es nutritionniste. Regarde cette photo d’une assiette. Liste chaque aliment visible avec une estimation de la quantité en grammes, des calories (kcal), protéines, glucides et lipides en grammes. Réponds UNIQUEMENT par un objet JSON, sans texte autour, de la forme : {"aliments":[{"nom":"riz blanc cuit","g":150,"kcal":195,"prot":4,"gluc":43,"lip":0}],"confiance":"moyenne","remarque":"une phrase courte en français"}. Noms en français. Si ce n’est pas un repas, renvoie {"aliments":[],"confiance":"basse","remarque":"Pas de repas reconnu sur la photo."}.';
+function plateParse(txt) {
+  const m = String(txt || '').replace(/```(json)?/g, '').match(/\{[\s\S]*\}/); if (!m) return null; let o; try { o = JSON.parse(m[0]); } catch { return null; }
+  const n = (v, mx) => { const x = Math.round(+v); return isFinite(x) && x >= 0 ? Math.min(x, mx) : 0; };
+  const al = (Array.isArray(o.aliments) ? o.aliments : []).slice(0, 15).map(x => ({ nom: String(x.nom || x.name || 'aliment').slice(0, 60), g: n(x.g ?? x.grammes, 3000), kcal: n(x.kcal ?? x.calories, 5000), prot: n(x.prot ?? x.proteines, 400), gluc: n(x.gluc ?? x.glucides, 800), lip: n(x.lip ?? x.lipides, 400) }));
+  const tot = al.reduce((a, x) => ({ kcal: a.kcal + x.kcal, prot: a.prot + x.prot, gluc: a.gluc + x.gluc, lip: a.lip + x.lip }), { kcal: 0, prot: 0, gluc: 0, lip: 0 });
+  return { aliments: al, total: tot, confiance: ['basse', 'moyenne', 'haute'].includes(o.confiance) ? o.confiance : 'moyenne', remarque: String(o.remarque || '').slice(0, 200) };
+}
+async function plate(req, env) {
+  if (req.method !== 'POST') return json({ ok: false, err: 'méthode' }, 405);
+  if (!env.AI) return json({ ok: false, err: 'L’analyse IA n’est pas encore activée sur le serveur (liaison « AI » à ajouter dans Cloudflare).' }, 503);
+  if (limited(req, 'plate', 6)) return json({ ok: false, err: 'Trop d’analyses d’affilée : réessaie dans une minute.' }, 429);
+  const o = await req.json().catch(() => ({})), m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(o.img || ''));
+  if (!m || m[2].length > 1.6e6) return json({ ok: false, err: 'photo invalide ou trop lourde' }, 400);
+  const bin = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
+  for (const model of PLATE_MODELS) {
+    try {
+      const run = () => model.includes('llama') ? env.AI.run(model, { messages: [{ role: 'user', content: PLATE_PROMPT }], image: [...bin], max_tokens: 700 }) : env.AI.run(model, { prompt: PLATE_PROMPT, image: [...bin], max_tokens: 700 });
+      let r; try { r = await run(); } catch (e) { if (/agree/i.test(String(e && e.message))) { await env.AI.run(model, { prompt: 'agree' }); r = await run(); } else throw e; }
+      const res = plateParse(r && (r.response || r.description || r.result || r));
+      if (res) return json({ ok: true, ...res, modele: model.split('/').pop() });
+    } catch (e) { /* modèle suivant */ }
+  }
+  return json({ ok: false, err: 'L’IA n’a pas pu lire cette photo. Essaie avec une photo plus nette, prise du dessus.' }, 502);
+}
 
 // ---------- base64url ----------
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -577,7 +606,7 @@ export default {
     if (!env.DB) return json({ ok: false, err: 'Liaison KV « DB » manquante (voir LISEZMOI)' }, 500);
     const u0 = new URL(req.url);
     // appli hébergée sur le même projet : une adresse inconnue (ex. /sport-suivi-/, ancien lien) renvoie vers l’appli au lieu d’une page 404
-    if (env.ASSETS && !/^\/(api|vapid|sub|test|msg|sync|me|grp|top|coach|strava|fr|act|feed|react|ch|health|stats|bug)(\/|$)/.test(u0.pathname) && req.method === 'GET') return Response.redirect(u0.origin + '/' + u0.search, 302);
+    if (env.ASSETS && !/^\/(api|vapid|sub|test|msg|sync|me|grp|top|coach|strava|fr|act|feed|react|ch|health|stats|bug|plate)(\/|$)/.test(u0.pathname) && req.method === 'GET') return Response.redirect(u0.origin + '/' + u0.search, 302);
     const u = new URL(req.url), [, a, b] = u.pathname.replace(/^\/api(?=\/|$)/, '').split('/'); // accepte /api/… (appli et serveur sur le même projet)
     try {
       if (!a) return json({ ok: true, app: 'Bogatyr', v: VERSION });
@@ -621,6 +650,7 @@ export default {
       if (a === 'strava') return await strava(req, env, b);
       if (a === 'health') { const t0 = Date.now(); let kv = true; try { await env.DB.get('health'); } catch (e) { kv = false; } return json({ ok: kv, v: VERSION, kv, ms: Date.now() - t0, t: new Date().toISOString() }, kv ? 200 : 503); } // surveillance (ex. UptimeRobot)
       if (a === 'stats') return stats(req, env, b);
+      if (a === 'plate') return plate(req, env);
       if (a === 'bug') return bug(req, env, b);
       if (['me', 'grp', 'top', 'coach', 'report', 'fr', 'act', 'feed', 'react', 'ch'].includes(a)) { const r = await social(req, env, a, b, u.pathname.replace(/^\/api/, '').split('/')[3]); if (r) return r; }
       return json({ ok: false, err: 'inconnu' }, 404);
