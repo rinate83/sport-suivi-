@@ -107,7 +107,7 @@ function vProfil() {
   // v21.0 : « Moi » (par l’avatar en haut) : toutes les rubriques visibles, sans accordéon fermé ; la santé a son onglet
   const P = profilSegs(), inst = STANDALONE() ? '<div class="card small">✅ Bogatyr est installée sur ton écran d’accueil.</div>' : `<button class="li" onclick="installApp()"><span class="em">📲</span><span class="t"><b>Installer l’appli</b><small>Plein écran, hors ligne, icône sur ton écran d’accueil${IOS ? ' (iPhone)' : ANDROID ? ' (Android)' : ''}</small></span>${ic('right')}</button>`;
   const row = (e, t, d, a) => `<button class="li" onclick="${a}"><span class="em">${e}</span><span class="t"><b>${t}</b><small>${d}</small></span>${ic('right')}</button>`;
-  const SB = { prem: () => row('⭐', 'Bogatyr Premium', PAY_OPEN ? 'Ce qui est inclus, prix, essai, pause, résiliation' : 'Offert pendant la bêta · ce qui reste gratuit, prix prévus', 'premOffer()'),
+  const SB = { prem: () => row('⭐', 'Bogatyr Premium', 'Le suivi avancé, offert · ce qui est toujours gratuit', 'premOffer()'),
     profil: () => row('✏️', 'Modifier mon profil', 'Prénom, âge, objectif, séances par semaine', 'editProfile()') + matLine() + P.moi + P.entr, con: () => P.connex,
     inst: () => inst + row('📲', 'Raccourcis iPhone', 'Siri, écran d’accueil', 'shortcutsSheet()'), notif: () => P.rappels + serverSection() + P.duo, reg: () => (P.theme || '') + P.motiv,
     seance: () => P.affich + ffSetting() + perDaySetting() + `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="offlineSheet()">📶 Photos hors ligne</button><button class="btn" onclick="shareAppNow()">📣 Partager Bogatyr</button></div>`,

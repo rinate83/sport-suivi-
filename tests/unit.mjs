@@ -1048,7 +1048,9 @@ await t('v20.1 vague 2 : chiffres réconciliés, accords, recos blessure, offre,
     S().health = { done: true, asked: 1, items: [{ id: 'h', zone: 'jambe', type: 'tendinite', date: today(), status: 'reeduc' }], conds: [] };
     const IR = injRecs(); assert.ok(IR.length && /^reh_/.test(IR[0].p.id), JSON.stringify(IR.map(x => x.p.id))); assert.ok(/avant les programmes généraux/.test(IR[0].why));
     // 10–11. offre honnête, sécurité gratuite, paiements fermés tant que les textes ne sont pas prêts
-    assert.equal(PREM_PRIX.map(x => x[1]).join(' '), '8,99 € 6,99 € 4,99 € 49,99 €');
+    assert.ok(typeof PREM_PRIX === 'undefined', 'aucun prix dans l’appli');
+    assert.equal(repSide('fentes'), 'jambe'); assert.equal(repSide('bulgare'), 'jambe'); assert.equal(repSide('gainlat'), 'côté'); assert.equal(repSide('pompe'), null);
+    assert.ok(/par jambe/.test(itPlan({ mv: 'fentes', sets: [{ reps: 10 }, { reps: 10 }] })));
     const LG = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
     LEGAL_DOCS.forEach(([f, , v]) => assert.ok(LG(f).includes('Version ' + v), f + ' affiche sa version ' + v));
     if (PAY_OPEN) { assert.ok(fs.existsSync(new URL('../cgv.html', import.meta.url)), 'conditions de vente publiées'); ['mentions-legales.html', 'confidentialite.html', 'cgu.html'].forEach(f => assert.ok(!/non professionnel|projet personnel/i.test(LG(f)), f)); assert.ok(!/offert \(bêta\)/.test(PREM_TAG)); }

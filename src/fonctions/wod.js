@@ -159,7 +159,10 @@ async function wodChallenge(sid, wid) {
 }
 // ---------- lignes d'un niveau : toujours la fiche complète ----------
 // Quand un niveau n'est décrit que par ses adaptations (« Pompes genoux »), on affiche l'adaptation puis la liste complète à faire.
-function wodLines(w, lv) {
+function wodLines(w, lv) { return wodLines0(w, lv).map(perLegTxt); }
+// v21.4 : dans les WOD, les fentes et step-ups sont comptées au total (alterné) : on précise le nombre par jambe
+function perLegTxt(t) { return String(t).replace(/(\b(\d{1,3}(?:[  ]\d{3})*|\d+) ((?:pas de )?(?:fentes|step-ups?|montées sur box|pistols?)[^·,;()]*?))(?=\s*(?:$|[·,;(]))/gi, (m, all, n) => { const k = +n.replace(/\D/g, ''); return /par jambe/.test(m) || k < 2 ? m : `${all.trimEnd()} (${Math.ceil(k / 2).toLocaleString('fr-FR')} par jambe)`; }).replace(/\)\(/g, ') ('); }
+function wodLines0(w, lv) {
   const L = w[lv] || w.rx; if (lv === 'rx' || L.length > 1 || w.rx.length < 2 || /·/.test(L[0])) return L;
   return [`✏️ Version ${lv === 'sc' ? 'allégée' : fem('débutant')} : ${L[0]}`, 'À faire (en appliquant cette adaptation) :', ...w.rx];
 }

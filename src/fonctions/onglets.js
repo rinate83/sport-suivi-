@@ -61,6 +61,27 @@ function toolsTab() {
 }
 
 // ---------- Moi : une liste courte façon Réglages, chaque ligne ouvre sa page (v21.1) ----------
-const MOI_IDX = [['prem', '⭐', 'Premium', 'Offert pendant la bêta · prix prévus, ce qui reste gratuit'], ['profil', '👤', 'Profil, niveau et matériel', 'Âge, objectif, sports, semaine, matériel, nutrition'], ['con', '⌚', 'Strava, montre et intégrations', 'Garmin, Strava, import de fichiers, coach'], ['inst', '📲', 'Installation', 'Écran d’accueil, raccourcis iPhone'],
+const MOI_IDX = [['prem', '⭐', 'Premium', 'Le suivi avancé, offert · ce qui est toujours gratuit'], ['profil', '👤', 'Profil, niveau et matériel', 'Âge, objectif, sports, semaine, matériel, nutrition'], ['con', '⌚', 'Strava, montre et intégrations', 'Garmin, Strava, import de fichiers, coach'], ['inst', '📲', 'Installation', 'Écran d’accueil, raccourcis iPhone'],
   ['notif', '🔔', 'Notifications et rappels', 'Jours et heure, sauvegarde en ligne, partenaire'], ['reg', '🎨', 'Thème et couleur', 'Sombre, clair, verre, couleur, bannières'], ['seance', '⚙️', 'Réglages de séance', 'Voix, grand affichage, RIR, écran allumé, 2 séances/jour'], ['dat', '💾', 'Données', 'Sauvegarder, restaurer, transférer, effacer'], ['aide', '🧭', 'Aide', 'Où trouver quoi, nouveautés, signaler un problème']];
 function moiGo(k) { go('profil', { s: k }); }
+
+// ---------- v21.4 : répétitions par jambe / par bras / par côté, et haltères en même temps ou un bras après l’autre ----------
+// Les chiffres des programmes sont déjà par côté (ex. fentes « 3 × 10 par jambe ») : on l’écrit partout, sans changer les chiffres.
+function repSide(mv) {
+  const m = mvById(mv) || {}, t = norm(`${m.n || ''} ${m.id || mv || ''} ${m.dose || ''}`);
+  if (/par jambe|fente|lunge|bulgare|split squat|step.?up|montee sur (un )?(banc|marche|box|chaise)|pistol|une jambe|1 jambe|unipodal|single.?leg|cossack|patineur|skater/.test(t)) return 'jambe';
+  if (/par bras|1 bras|un bras|one.?arm|single.?arm|concentration|kickback|alterne/.test(t) && !/jambe|fente/.test(t)) return 'bras';
+  if (/par cote|gainage lateral|planche laterale|side plank|windmill|pallof|copenhag/.test(t)) return 'côté';
+  return null;
+}
+function dbMode(mv) {
+  const m = mvById(mv) || {}, t = norm(`${m.n || ''} ${m.mat || ''}`);
+  const sd = repSide(mv); if (!/haltere|dumbbell/.test(t) || !/pectoraux|dos|epaules|bras/.test(norm(m.g || '')) || sd === 'jambe' || sd === 'côté') return null;
+  if (/altern/.test(t)) return 'alt'; if (sd === 'bras') return 'uni'; if (/sur un haltere|pull.?over|un haltere|1 haltere/.test(t)) return null; return 'both';
+}
+function repHint(mv) {
+  const sd = repSide(mv), d = dbMode(mv), a = [];
+  if (sd) a.push('par ' + sd);
+  if (d === 'alt') a.push('un bras après l’autre'); else if (d === 'uni') a.push('un bras, puis l’autre'); else if (d === 'both') a.push('avec haltères : les 2 bras en même temps');
+  return a.join(', ');
+}

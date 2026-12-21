@@ -6,23 +6,15 @@
 // remboursement et support : un test unitaire bloque la mise en ligne si un texte dit encore « non professionnel » ou « offert (bêta) ».
 const PAY_OPEN = false;
 const PREM_TAG = `<span class="prem" role="button" tabindex="0" onclick="event.stopPropagation();premOffer()" title="Voir l’offre Premium">⭐ Premium${PAY_OPEN ? '' : ' · offert (bêta)'}</span>`;
-const PREM_PRIX = [['Mois 1 à 3', '8,99 €', '/mois'], ['Mois 4 à 12', '6,99 €', '/mois'], ['Dès le 13e mois', '4,99 €', '/mois'], ['À l’année', '49,99 €', '/an (≈ 4,17 €/mois)']];
 // page d’offre : comprise en moins d’une minute, sans compte, la sécurité toujours gratuite
 function premOffer() {
   const li = a => a.map(x => `<li>${x}</li>`).join('');
   sheet(`<h2>⭐ Bogatyr Premium</h2>
     ${PAY_OPEN ? '' : '<div class="tip" style="border-color:rgba(245,196,81,.55)">🎁 <b>Pendant la bêta, tout le Premium est offert.</b> Aucun paiement n’est possible ni demandé, et il n’y a pas de compte à créer.</div>'}
-    <p class="small" style="line-height:1.5;margin:10px 0"><b>En bref</b> : l’essentiel et toute la sécurité restent gratuits. Premium ajoute le suivi avancé. ${PAY_OPEN ? '' : 'À l’ouverture des paiements : '}essai 14 jours, pause sans perdre ton palier, résiliation en un geste.</p>
+    <p class="small" style="line-height:1.5;margin:10px 0"><b>En bref</b> : l’essentiel et toute la sécurité, et le suivi avancé ci-dessous en plus.</p>
     <div class="grid2 prem-cols"><div class="card"><b>✅ Toujours gratuit</b><ul class="small prem-ul">${li(['Séances, programmes, exercices, WOD, sorties GPS, tests', 'Suivi : historique, progrès, records, amis', '<b>Toute la sécurité</b> : exercices déconseillés remplacés, douleur du jour et en séance, signaux d’alerte, orientation médecin ou kiné', 'Programmes de rééducation', 'Export et suppression de tes données'])}</ul></div>
     <div class="card" style="border-color:rgba(245,196,81,.45)"><b>⭐ Premium</b><ul class="small prem-ul">${li(['Retour de blessure par étapes : contrôle avant chaque phase, rapport pour ton kiné', 'Programme réécrit chaque semaine selon ce que tu as vraiment fait', 'Projections et stagnations', 'Objectif daté, concours, saison sportive', 'Analyse vidéo (bêta)'])}</ul></div></div>
-    <h3 class="sec">Prix ${PAY_OPEN ? '' : 'prévus à l’ouverture des paiements'}</h3>
-    <div class="card prem-prix">${PREM_PRIX.map(([a, p, u]) => `<div class="row" style="justify-content:space-between;padding:5px 0"><span>${a}</span><span><b>${p}</b> <span class="mu small">${u}</span></span></div>`).join('')}<div class="mu tiny" style="margin-top:4px">Plus tu restes, moins tu paies : le palier baisse tout seul.</div></div>
-    <div class="card small" style="line-height:1.6">
-      <div>🆓 <b>Essai</b> : 14 jours gratuits.</div>
-      <div>⏸️ <b>Pause</b> : tu mets en pause quand tu veux, et tu retrouves ton palier à la reprise.</div>
-      <div>✋ <b>Résiliation</b> : en un geste, sans justification.</div>
-      <div>💶 <b>Remboursement</b> : les règles exactes (dont le droit de rétractation) seront écrites dans les conditions de vente, publiées et datées avant le premier paiement.</div>
-      <div>🛟 <b>Support</b> : « 🐞 Signaler un problème » dans Profil, sans compte.</div></div>
+    <div class="card small" style="line-height:1.6"><div>🆓 <b>Bogatyr est gratuit</b> : pas de compte, pas de publicité, aucun paiement.</div><div>🛟 <b>Support</b> : « 🐞 Signaler un problème » dans Moi › Aide, sans compte.</div></div>
     <button class="btn w" style="margin-top:12px" onclick="closeSheet()">Fermer</button>`);
 }
 const ymdAdd = (d, n) => ymd(new Date(Date.parse(d + 'T12:00:00') + n * 864e5));
