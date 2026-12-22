@@ -308,7 +308,6 @@ function nutritionSheet() {
     <h3 class="sec">Répartition sur la journée</h3>${meals.map(([n, k]) => `<div class="li" style="cursor:default"><span class="t"><b>${n}</b><small>${Math.round(N.kcal * k / 10) * 10} kcal · ${Math.round(N.prot * k)} g de protéines</small></span></div>`).join('')}
     <h3 class="sec">Repères protéines</h3><div class="mu small" style="line-height:1.7">100 g de poulet ≈ 30 g · 100 g de thon ≈ 25 g · 150 g de skyr ≈ 15 g · 2 œufs ≈ 12 g · 100 g de lentilles cuites ≈ 9 g · 30 g d’amandes ≈ 6 g</div>
     <h3 class="sec">Hydratation</h3><div class="mu small">Environ ${String(N.eau).replace('.', ',')} L par jour, + 0,5 L par heure de sport.</div>
-    ${PLATE_OPEN ? '<button class="btn pri w" style="margin-top:14px" onclick="plateStart()">📸 Analyser une assiette (IA) : aliments, calories, macros</button>' : ''}
     <p class="mu tiny" style="margin-top:10px;line-height:1.5">Calcul : formule de Mifflin-St Jeor × niveau d’activité, protéines selon l’ISSN (1,4 à 2 g/kg). Ce sont des repères : ajuste de ±150 kcal selon l’évolution de ton poids sur 2 à 3 semaines. Grossesse, maladie ou trouble alimentaire : parles-en à un professionnel de santé.</p>`);
 }
 function createSession() {

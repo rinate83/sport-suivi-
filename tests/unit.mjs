@@ -1119,11 +1119,11 @@ await t('v22.0 grossesse, césarienne et autres profils santé : Santé, Moi et 
     Object.keys(H_ZONES()).forEach(z => Object.keys(H_STATUS).forEach(st => Object.keys(H_TYPES).forEach(ty => { S().health = { done: true, asked: 1, items: [{ id: 'x', zone: z, type: ty, date: today().slice(0, 7), status: st }], conds: { enceinte: true } }; const h = painNote(); assert.ok(!/undefined/.test(h), z + ty); })));
   } finally { __ctx.S = s0; }
 });
-await t('v22.0 divers : score WOD reçu réduit à des nombres, Refaire une course, noms de zones, assiette coupée, rien de payant côté sécurité', () => {
+await t('v22.0 divers : score WOD reçu réduit à des nombres, Refaire une course, noms de zones, assiette retirée, rien de payant côté sécurité', () => {
   const w = WODS.find(x => x.type === 'time'), c = wodClean({ lv: '<b>x</b>', cap: 1, v: '<b>1</b>', sec: 'abc', extra: 1 }); assert.deepEqual({ ...c }, { lv: 'deb', cap: 1, sec: 0, v: 0, rounds: 0, reps: 0 });
   WODS.slice(0, 40).concat(w).forEach(x => assert.ok(!/</.test(wodRes(x, { cap: 1, v: '<b>1</b>', sec: '<b>', rounds: '<b>', reps: '<b>' })), x.id)); assert.ok(/12:05/.test(wodRes(w, { sec: 725, lv: 'rx' })));
   const T = toTemplate({ sport: 'course', nom: 'Footing', dur: 30, dist: 5 }, 'Footing'); assert.equal(T.items, null); assert.ok(T.blocks.length === 1 && /5,00 km/.test(T.blocks[0].d));
-  [...JB_Z, ...Object.keys(ZONES)].forEach(z => assert.ok(JB_NOM_MIN[z], 'nom de zone : ' + z)); assert.equal(PLATE_OPEN, false);
+  [...JB_Z, ...Object.keys(ZONES)].forEach(z => assert.ok(JB_NOM_MIN[z], 'nom de zone : ' + z)); assert.equal(typeof plateStart, 'undefined');
   const src = fs.readFileSync(new URL('../src/fonctions/premium.js', import.meta.url), 'utf8'); assert.ok(!/Contrôle de passage \$\{PREM_TAG\}/.test(src));
 });
 console.log(`\n${ok} tests réussis`);

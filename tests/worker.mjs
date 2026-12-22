@@ -127,16 +127,7 @@ await t('v3.9 signalements : envoi sans compte, nettoyé, lu et classé seulemen
   assert.equal((await (await call('/bug/done?id=' + id, { h: A, m: 'POST', b: {} })).json()).done, true);
   await call('/bug/del?id=' + id, { h: A, m: 'POST', b: {} }); assert.ok(!env.DB.m.has('bg:' + id) && !env.DB.m.has('bs:' + id)); delete env.ADMIN_KEY;
 });
-await t('v5.0 analyse d’assiette : coupée par défaut ; en essai, profil exigé, modèle autorisé, rien enregistré', async () => {
-  const img = 'data:image/jpeg;base64,' + Buffer.from('fausse-image').toString('base64'), P = U('plat');
-  assert.equal((await call('/plate', { b: { img } })).status, 503, 'coupée'); await call('/me', { b: { ...P, pseudo: 'Gustave' } });
-  const n0 = env.DB.m.size, seen = []; env.PLATE_TEST = 1;
-  env.AI = { run: async (model, inp) => { seen.push([model, inp]); return { response: 'Voici : ```json {"aliments":[{"nom":"riz","g":150,"kcal":195,"prot":4,"gluc":43,"lip":0},{"nom":"poulet","g":120,"kcal":198,"prot":37,"gluc":0,"lip":5}],"confiance":"moyenne","remarque":"ok"} ```' }; } };
-  assert.equal((await call('/plate', { b: { img } })).status, 403, 'sans profil');
-  const r = await call('/plate', { b: { ...P, img } }), o = await r.json(); assert.equal(r.status, 200); assert.equal(o.total.kcal, 393);
-  assert.ok(seen.every(([m, i]) => !/llama/i.test(m) && !/agree/i.test(JSON.stringify(i))), 'ni Llama ni licence acceptée toute seule');
-  assert.equal(env.DB.m.size, n0, 'aucune donnée stockée'); assert.equal((await call('/plate', { b: { ...P, img: 'pas une image' } })).status, 400); delete env.AI; delete env.PLATE_TEST;
-});
+await t('v5.1 analyse d’assiette retirée : plus de route', async () => { assert.equal((await call('/plate', { b: { img: 'x' } })).status, 404); });
 await t('v4.2 coach : envoi, reçu, lu, appliqué, historique, retrait, nouvel envoi = ancien « remplacé »', async () => {
   const co = U('coacha'), cl = U('clienta'); await call('/me', { b: { ...co, pseudo: 'Marcus' } }); await call('/me', { b: { ...cl, pseudo: 'Juliette' } });
   const cr = await (await call('/coach', { b: { ...co, name: 'Coach A' } })).json(), id = cr.id; assert.ok(id, JSON.stringify(cr));

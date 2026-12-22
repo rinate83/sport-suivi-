@@ -13,8 +13,6 @@
   "assets": { "directory": ".", "binding": "ASSETS" },
   // base de stockage : Cloudflare la crée automatiquement au premier déploiement
   "kv_namespaces": [{ "binding": "DB" }],
-  // IA de Cloudflare (Workers AI) : analyse d’une photo d’assiette, sur demande ; rien n’est enregistré
-  "ai": { "binding": "AI" },
   // rappels : toutes les 15 minutes
   "triggers": { "crons": ["*/15 * * * *"] }
 }
