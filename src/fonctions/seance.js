@@ -208,7 +208,7 @@ function rmApply(items) {
       const kg = Math.max(1, roundStep(it.mv, b / (1 + (reps + it.rir) / 30))); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; }); it.sug = { kg, why: `🎯 ${reps} répétitions en gardant ${it.rir} en réserve ≈ ${String(kg).replace('.', ',')} kg (1RM estimé ${Math.round(b)} kg)` }; return; }
     const b = bestE1(it.mv);
     if (!b) { const E = estE1(it.mv); if (E.e1) { const kg = Math.max(1, roundStep(it.mv, E.e1 * it.rm)); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; }); it.sug = { kg, why: `📊 ${Math.round(it.rm * 100)} % d’un 1RM estimé (${Math.round(E.e1)} kg, d’après ton poids et ton niveau) = ${kgTxt(kg)} kg. Pas encore de record : sois prudent, le test de force affinera.` }; return; }
-      it.sug = { why: `📊 ${Math.round(it.rm * 100)} % du 1RM : pas encore de record : fais le test de force (Progrès › Corps et tests) ou choisis une charge où il te reste 2 répétitions` }; return; }
+      it.sug = { why: `📊 ${Math.round(it.rm * 100)} % du 1RM : pas encore de record : fais le test de force (Suivi › Corps et tests) ou choisis une charge où il te reste 2 répétitions` }; return; }
     const kg = Math.max(loadEq(it.mv, 20) === 'bar' ? 20 : 1, roundStep(it.mv, b * it.rm)); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; });
     it.sug = { kg, why: `📊 ${Math.round(it.rm * 100)} % de ton 1RM estimé (${Math.round(b)} kg) = ${String(kg).replace('.', ',')} kg` };
   });
@@ -231,6 +231,7 @@ function progHealthWhy(p) {
   const impact = S0.filter(s => ['course', 'hiit'].includes(s.sport) && !s.items && (!s.blocks || IMPACT_RE.test(JSON.stringify(s.blocks))) || (s.sport === 'course')).length;
   if (low.length && impact / Math.max(1, S0.length) >= .3) return `course et sauts déconseillés pour l’instant (${low.map(z => H_ZONES()[z].toLowerCase()).join(', ')})`;
   const items = S0.flatMap(s => s.items || []); if (items.length) { const lost = items.filter(it => mvRisk(it.mv) && !safeAlt(it.mv)).length; if (lost / items.length > .25) return 'trop d’exercices à retirer pour te protéger'; }
+  if (((S.health || {}).conds || {}).enceinte && (p.niv >= 2 || ['force', 'poids'].includes(p.obj))) return 'grossesse : demande d’abord l’accord de ta sage-femme ou de ton médecin';
   if (typeof medHigh === 'function' && medHigh() && p.niv >= 3) return 'programme très intense : demande d’abord l’avis de ton médecin';
   return null;
 }
@@ -496,7 +497,7 @@ function tplView(k, tpl) {
 }
 function startTpl(id) { const t = S.templates.find(x => x.id === id); if (t) startLive(JSON.parse(JSON.stringify(t)), { src: { type: 'tpl', id } }); }
 function toTemplate(s, nom) {
-  return { id: uid(), sport: s.sport, nom, items: s.items ? s.items.map(it => ({ mv: it.mv, n: it.n, rest: it.rest || 90, ...(it.ss ? { ss: true } : {}), ...(it.rv ? { rv: 1 } : {}), ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.matNote ? { matNote: it.matNote } : {}), ...(it.iso ? { iso: 1 } : {}), sets: it.sets.map(z => ({ reps: z.reps, kg: z.kg, sec: z.sec, ...(it.rv && z.r != null ? { r: z.r } : {}) })) })) : null, blocks: s.blocks ? s.blocks.map(b => ({ t: b.t, d: b.d })) : null, dist: s.dist || null };
+  return { id: uid(), sport: s.sport, nom, items: s.items ? s.items.map(it => ({ mv: it.mv, n: it.n, rest: it.rest || 90, ...(it.ss ? { ss: true } : {}), ...(it.rv ? { rv: 1 } : {}), ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.matNote ? { matNote: it.matNote } : {}), ...(it.iso ? { iso: 1 } : {}), sets: it.sets.map(z => ({ reps: z.reps, kg: z.kg, sec: z.sec, ...(it.rv && z.r != null ? { r: z.r } : {}) })) })) : null, blocks: s.blocks ? s.blocks.map(b => ({ t: b.t, d: b.d })) : s.items ? null : [{ t: s.nom || SPORTS[s.sport].nom, d: [s.dist ? `${fr(+s.dist, 2)} ${(SPORTS[s.sport] || {}).dist || 'km'}` : '', s.dur ? hmin(s.dur) : ''].filter(Boolean).join(' · ') || 'à ton rythme' }], dist: s.dist || null };
 }
 function tplEdit(id) { const t = S.templates.find(x => x.id === id); if (!t) return; if (t.bike) return bkBuilder(id); startLive(t, { tplMode: true }); if (L) { L.editId = id; livePersist(); } }
 function replay(id) { const s = S.sessions.find(x => x.id === id); closeSheet(); startLive(toTemplate(s, s.nom || SPORTS[s.sport].nom)); }

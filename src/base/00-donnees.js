@@ -281,7 +281,7 @@ const PROGRAMS = [
       { nom: 'Tirage & chaîne arrière', sport: 'muscu', items: [T('jj', 2, 45, 30), T('worlds', 1, 40, 15), I('rowinv', 4, 10, 120, { tempo: 'pause' }), I('negtraction', 3, 4, 120), I('glutepont1', 3, 12, 60), I('superman', 3, 12, 45), T('gainlat', 3, 30, 30), T('diaphragme', 1, 120, 0)] },
       { nom: 'Puissance & souffle', sport: 'hiit', items: [T('jj', 2, 45, 30), I('squatjump', 4, 8, 90, { tempo: 'explosif' }), I('pompediam', 3, 10, 90), I('fentesaut', 3, 10, 90), T('mc', 3, 30, 45), T('diaphragme', 1, 120, 0)] }
     ] },
-  { id: 'pdc3', nom: 'Poids du corps — Avancé', obj: 'force', niv: 3, sem: 8, freq: 3, mat: 'aucun', ic: '🦾', pdc: 3,
+  { id: 'pdc3', nom: 'Poids du corps — Avancé', obj: 'force', niv: 3, sem: 8, freq: 3, mat: 'aucun', bar: 1, ic: '🦾', pdc: 3,
     desc: 'Variantes unilatérales et excentriques, repos longs pour la qualité. Barre de traction conseillée.',
     prog: 'Séries de 4 à 8 répétitions propres, repos 2–3 min. Quand toutes les séries sont au sommet, passe à la variante suivante.',
     seances: [
@@ -1272,7 +1272,7 @@ PROGRAMS.push(
         : { nom: `Sem. ${w} · Volume en échelle`, sport: 'muscu', week: w, key: `p${w}c`, items: [T('jj', 1, 60, 20),
           P('pompe', [.2, .3, .4, .2, .3, .4, .2, .3, .4].map(x => +(x * f).toFixed(3)), 30, base), PCT('pikepush', 3, .3, 75, { of: 'pompe', ifMax: [10, 999] }), T('pompeiso', 2, 20, 45), T('pecsetir', 1, 45, 0)] }
     ]; }) },
-  { id: 'objtractions', nom: 'Objectif tractions', obj: 'force', niv: 1, sem: 8, freq: 3, mat: 'aucun', ic: '🧗', base: 'tractions',
+  { id: 'objtractions', nom: 'Objectif tractions', obj: 'force', niv: 1, sem: 8, freq: 3, mat: 'aucun', bar: 1, ic: '🧗', base: 'tractions',
     desc: 'De zéro à tes premières tractions, ou de 5 à 15 et plus : tenues isométriques, négatives, pyramides, puis tractions lestées. Barre de traction nécessaire.',
     prog: 'Moins de 3 tractions : isométrie, négatives et tractions assistées. Dès 3 : pyramides et volume. À partir de 10 : lest. Tests en semaines 4 et 8.',
     weeks: wk(8, w => { const f = DELOAD(w), base = { of: 'tractions' }; return [

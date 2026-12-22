@@ -107,7 +107,7 @@ function vProfil() {
   // v21.0 : « Moi » (par l’avatar en haut) : toutes les rubriques visibles, sans accordéon fermé ; la santé a son onglet
   const P = profilSegs(), inst = STANDALONE() ? '<div class="card small">✅ Bogatyr est installée sur ton écran d’accueil.</div>' : `<button class="li" onclick="installApp()"><span class="em">📲</span><span class="t"><b>Installer l’appli</b><small>Plein écran, hors ligne, icône sur ton écran d’accueil${IOS ? ' (iPhone)' : ANDROID ? ' (Android)' : ''}</small></span>${ic('right')}</button>`;
   const row = (e, t, d, a) => `<button class="li" onclick="${a}"><span class="em">${e}</span><span class="t"><b>${t}</b><small>${d}</small></span>${ic('right')}</button>`;
-  const SB = { prem: () => row('⭐', 'Bogatyr Premium', 'Le suivi avancé, offert · ce qui est toujours gratuit', 'premOffer()'),
+  const SB = { prem: () => row('⭐', 'Bogatyr Premium', 'Le suivi avancé, inclus · ce qui restera toujours gratuit', 'premOffer()'),
     profil: () => row('✏️', 'Modifier mon profil', 'Prénom, âge, objectif, séances par semaine', 'editProfile()') + matLine() + P.moi + P.entr, con: () => P.connex,
     inst: () => inst + row('📲', 'Raccourcis iPhone', 'Siri, écran d’accueil', 'shortcutsSheet()'), notif: () => P.rappels + serverSection() + P.duo, reg: () => (P.theme || '') + P.motiv,
     seance: () => P.affich + ffSetting() + perDaySetting() + `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="offlineSheet()">📶 Photos hors ligne</button><button class="btn" onclick="shareAppNow()">📣 Partager Bogatyr</button></div>`,
@@ -270,6 +270,7 @@ function zonesCard() {
 }
 // ===================== NUTRITION : REPÈRES SIMPLES =====================
 function nutritionCard() {
+  if (['enceinte', 'mineur'].includes(nutGuard())) return `<div class="card"><b>🍽️ Repères nutrition</b><p class="mu small" style="margin:6px 0 0;line-height:1.5">${NUT_STOP[nutGuard()]}</p><button class="btn w" style="margin-top:10px" onclick="nutritionSheet()">Voir les conseils généraux</button></div>`;
   const p = +S.profile.poids; if (!p) return `<div class="card"><b>🍽️ Repères nutrition</b><p class="mu small" style="margin:6px 0 0">Indique ton poids dans le profil pour obtenir tes repères en protéines.</p></div>`;
   return `<div class="card"><b>🍽️ Repères nutrition</b><div class="grid2" style="margin-top:10px"><div class="kpi"><div class="l">Protéines par jour</div><div class="v" style="font-size:20px">${Math.round(p * 1.4)}–${Math.round(p * 2)} g</div></div><div class="kpi"><div class="l">Par repas</div><div class="v" style="font-size:20px">${clamp(Math.round(p * .25), 20, 40)} g</div></div></div>
     <p class="mu small" style="margin:10px 0 0;line-height:1.5">Pour les sportifs, 1,4 à 2 g de protéines par kg et par jour, réparties toutes les 3 à 4 heures, suffisent à construire et garder du muscle. Privilégie des aliments variés ; bois régulièrement, davantage les jours d’entraînement et quand il fait chaud.</p>

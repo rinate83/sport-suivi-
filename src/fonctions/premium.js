@@ -5,16 +5,16 @@
 // v20.1 : interrupteur unique de l’ouverture des paiements. À passer à true SEULEMENT quand Nat a validé statut, conditions de vente,
 // remboursement et support : un test unitaire bloque la mise en ligne si un texte dit encore « non professionnel » ou « offert (bêta) ».
 const PAY_OPEN = false;
-const PREM_TAG = `<span class="prem" role="button" tabindex="0" onclick="event.stopPropagation();premOffer()" title="Voir l’offre Premium">⭐ Premium${PAY_OPEN ? '' : ' · offert (bêta)'}</span>`;
+const PREM_TAG = `<span class="prem" role="button" tabindex="0" onclick="event.stopPropagation();premOffer()" title="Voir l’offre Premium">⭐ Premium${PAY_OPEN ? '' : ' · inclus'}</span>`;
 // page d’offre : comprise en moins d’une minute, sans compte, la sécurité toujours gratuite
 function premOffer() {
   const li = a => a.map(x => `<li>${x}</li>`).join('');
   sheet(`<h2>⭐ Bogatyr Premium</h2>
-    ${PAY_OPEN ? '' : '<div class="tip" style="border-color:rgba(245,196,81,.55)">🎁 <b>Pendant la bêta, tout le Premium est offert.</b> Aucun paiement n’est possible ni demandé, et il n’y a pas de compte à créer.</div>'}
+    ${PAY_OPEN ? '' : '<div class="tip" style="border-color:rgba(245,196,81,.55)">🎁 <b>Bogatyr est gratuit, Premium compris.</b> Aucun paiement n’est possible ni demandé, et il n’y a pas de compte à créer.</div>'}
     <p class="small" style="line-height:1.5;margin:10px 0"><b>En bref</b> : l’essentiel et toute la sécurité, et le suivi avancé ci-dessous en plus.</p>
-    <div class="grid2 prem-cols"><div class="card"><b>✅ Toujours gratuit</b><ul class="small prem-ul">${li(['Séances, programmes, exercices, WOD, sorties GPS, tests', 'Suivi : historique, progrès, records, amis', '<b>Toute la sécurité</b> : exercices déconseillés remplacés, douleur du jour et en séance, signaux d’alerte, orientation médecin ou kiné', 'Programmes de rééducation', 'Export et suppression de tes données'])}</ul></div>
-    <div class="card" style="border-color:rgba(245,196,81,.45)"><b>⭐ Premium</b><ul class="small prem-ul">${li(['Retour de blessure par étapes : contrôle avant chaque phase, rapport pour ton kiné', 'Programme réécrit chaque semaine selon ce que tu as vraiment fait', 'Projections et stagnations', 'Objectif daté, concours, saison sportive', 'Analyse vidéo (bêta)'])}</ul></div></div>
-    <div class="card small" style="line-height:1.6"><div>🆓 <b>Bogatyr est gratuit</b> : pas de compte, pas de publicité, aucun paiement.</div><div>🛟 <b>Support</b> : « 🐞 Signaler un problème » dans Moi › Aide, sans compte.</div></div>
+    <div class="grid2 prem-cols"><div class="card"><b>✅ Toujours gratuit</b><ul class="small prem-ul">${li(['Séances, programmes, exercices, WOD, sorties GPS, tests', 'Suivi : historique, progrès, records, amis', '<b>Toute la sécurité</b> : exercices déconseillés remplacés, douleur du jour et en séance, signaux d’alerte, orientation médecin ou kiné', 'Programmes de rééducation, avec contrôle avant chaque phase', 'Export et suppression de tes données'])}</ul></div>
+    <div class="card" style="border-color:rgba(245,196,81,.45)"><b>⭐ Premium</b><ul class="small prem-ul">${li(['Rapport de rééducation à montrer à ton kiné', 'Programme réécrit chaque semaine selon ce que tu as vraiment fait', 'Projections et stagnations', 'Objectif daté, concours, saison sportive', 'Analyse vidéo (bêta)'])}</ul></div></div>
+    <div class="card small" style="line-height:1.6"><div>🛟 <b>Support</b> : « 🐞 Signaler un problème » dans Moi › Aide, sans compte.</div></div>
     <button class="btn w" style="margin-top:12px" onclick="closeSheet()">Fermer</button>`);
 }
 const ymdAdd = (d, n) => ymd(new Date(Date.parse(d + 'T12:00:00') + n * 864e5));
@@ -43,7 +43,7 @@ function weekReview(P) {
   if (why.length >= 1 && (why.length >= 2 || fail >= .35 || (rpe || 0) >= 9.3)) mode = 'allege';
   else if (wSince >= 5 && (rpe || 0) >= 8) { mode = 'allege'; why.push(`${wSince} semaines sans semaine allégée`); }
   else if (P.wk > 0 && comp < .5) { mode = 'reprise'; why.push(`${doneN} séance${doneN > 1 ? 's' : ''} sur ${want} la semaine dernière`); }
-  else if (comp >= 1 && fail < .08 && rpe != null && rpe <= 7.2 && !hot.length) { mode = 'pousse'; why.push(`tout réussi, effort ${fr(rpe, 1)}/10`); }
+  else if (!P.p.reh && comp >= 1 && fail < .08 && rpe != null && rpe <= 7.2 && !hot.length) { mode = 'pousse'; why.push(`tout réussi, effort ${fr(rpe, 1)}/10`); }
   else why.push(P.wk ? `${doneN}/${want} séances, rien d’inquiétant` : 'début du programme');
   const adj = { wk: P.wk, mode, why, d: today() };
   S.prog.adj = adj; S.prog.adjLog = (S.prog.adjLog || []).concat({ wk: P.wk, mode, d: today() }).slice(-30); save();
@@ -65,7 +65,7 @@ function applyWeekAdj(items) {
   });
 }
 // en retard de plus d'une semaine sur le calendrier : proposer de passer à la semaine en cours plutôt que de tout rattraper
-function progBehind(P) { if (!P || !S.prog.start) return 0; const exp = Math.floor(daysSince(S.prog.start) / 7); return Math.max(0, Math.min(exp, P.nWk - 1) - P.wk); }
+function progBehind(P) { if (!P || !S.prog.start || P.p.reh) return 0; /* rééducation : on ne saute jamais de semaine */ const exp = Math.floor(daysSince(S.prog.start) / 7); return Math.max(0, Math.min(exp, P.nWk - 1) - P.wk); }
 async function progSkipTo() {
   const P = progPlan(); if (!P) return; const tgt = Math.min(P.nWk - 1, P.wk + progBehind(P)), skip = P.all.filter(s => s.wk < tgt && !S.prog.done.includes(s.key));
   if (!(await ask(`Passer directement à la semaine ${tgt + 1} ?\n\n${skip.length} séance${skip.length > 1 ? 's' : ''} non faite${skip.length > 1 ? 's' : ''} seront marquées « sautées » (pas de rattrapage).`, { ok: 'Passer' }))) return;
@@ -222,7 +222,7 @@ function rehPhaseInfo() {
 }
 function rehGateSheet() {
   const I = rehPhaseInfo(); if (!I) return; const pain = S.sessions.filter(s => s.prog === I.p.id && s.pain != null).slice(-3).map(s => s.pain);
-  sheet(`<h2>🚦 Contrôle de passage ${PREM_TAG}</h2><p class="mu small">Avant la phase <b>${esc(I.p.phases[I.ph][0])}</b>, on vérifie que ton corps est prêt. Réponds honnêtement : passer trop tôt est la première cause de rechute.</p>
+  sheet(`<h2>🚦 Contrôle de passage</h2><p class="mu small">Avant la phase <b>${esc(I.p.phases[I.ph][0])}</b>, on vérifie que ton corps est prêt. Réponds honnêtement : passer trop tôt est la première cause de rechute.</p>
     <div class="card small"><b>Critère du programme :</b> ${esc(I.crit)}</div>
     <label class="f">Douleur au repos, ce matin (0 à 10)<input class="in" id="rgR" type="number" min="0" max="10" inputmode="numeric" value="0"></label>
     <div class="mu tiny">Douleur pendant tes 3 dernières séances : ${pain.length ? pain.join(' · ') : 'non notée'}</div>

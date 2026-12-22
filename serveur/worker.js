@@ -7,7 +7,7 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '4.3';
+const VERSION = '5.0';
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
@@ -31,7 +31,9 @@ const ID = /^[a-z0-9]{16,64}$/;
 
 // ---------- analyse IA d’une photo d’assiette (v21.6) ----------
 // Sur demande explicite seulement. La photo est analysée par Cloudflare Workers AI (liaison « AI ») puis oubliée : rien n’est enregistré.
-const PLATE_MODELS = ['@cf/meta/llama-3.2-11b-vision-instruct', '@cf/llava-hf/llava-1.5-7b-hf'];
+// v5.0 : fonction coupée. Llama 3.2 Vision n’est pas autorisé aux développeurs établis dans l’UE. Remplaçant prêt : Mistral Small 3.1 (Apache 2.0),
+// à essayer avant de rouvrir (PLATE_OPEN ici et dans src/fonctions/assiette.js). Aucune licence n’est jamais acceptée automatiquement.
+const PLATE_OPEN = false, PLATE_MODELS = ['@cf/mistralai/mistral-small-3.1-24b-instruct'];
 const PLATE_PROMPT = 'Tu es nutritionniste. Regarde cette photo d’une assiette. Liste chaque aliment visible avec une estimation de la quantité en grammes, des calories (kcal), protéines, glucides et lipides en grammes. Réponds UNIQUEMENT par un objet JSON, sans texte autour, de la forme : {"aliments":[{"nom":"riz blanc cuit","g":150,"kcal":195,"prot":4,"gluc":43,"lip":0}],"confiance":"moyenne","remarque":"une phrase courte en français"}. Noms en français. Si ce n’est pas un repas, renvoie {"aliments":[],"confiance":"basse","remarque":"Pas de repas reconnu sur la photo."}.';
 function plateParse(txt) {
   const m = String(txt || '').replace(/```(json)?/g, '').match(/\{[\s\S]*\}/); if (!m) return null; let o; try { o = JSON.parse(m[0]); } catch { return null; }
@@ -42,17 +44,16 @@ function plateParse(txt) {
 }
 async function plate(req, env) {
   if (req.method !== 'POST') return json({ ok: false, err: 'méthode' }, 405);
+  if (!PLATE_OPEN && !env.PLATE_TEST) return json({ ok: false, err: 'L’analyse d’assiette est en pause.' }, 503);
   if (!env.AI) return json({ ok: false, err: 'L’analyse IA n’est pas encore activée sur le serveur (liaison « AI » à ajouter dans Cloudflare).' }, 503);
   if (limited(req, 'plate', 6)) return json({ ok: false, err: 'Trop d’analyses d’affilée : réessaie dans une minute.' }, 429);
   const o = await req.json().catch(() => ({})), m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(o.img || ''));
+  if (!(await auth(env, o.uid, o.key))) return json({ ok: false, err: 'Crée d’abord ton profil d’amis (Suivi › Amis).' }, 403); // sans profil, n’importe qui pourrait vider le quota
   if (!m || m[2].length > 1.6e6) return json({ ok: false, err: 'photo invalide ou trop lourde' }, 400);
-  const bin = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
   for (const model of PLATE_MODELS) {
     try {
-      const run = () => model.includes('llama') ? env.AI.run(model, { messages: [{ role: 'user', content: PLATE_PROMPT }], image: [...bin], max_tokens: 700 }) : env.AI.run(model, { prompt: PLATE_PROMPT, image: [...bin], max_tokens: 700 });
-      let r; try { r = await run(); } catch (e) { if (/agree/i.test(String(e && e.message))) { await env.AI.run(model, { prompt: 'agree' }); r = await run(); } else throw e; }
-      const res = plateParse(r && (r.response || r.description || r.result || r));
-      if (res) return json({ ok: true, ...res, modele: model.split('/').pop() });
+      const r = await env.AI.run(model, { messages: [{ role: 'user', content: [{ type: 'text', text: PLATE_PROMPT }, { type: 'image_url', image_url: { url: m[0] } }] }], max_tokens: 700 });
+      const res = plateParse(r && (r.response || r.result || r)); if (res) return json({ ok: true, ...res, modele: model.split('/').pop() });
     } catch (e) { /* modèle suivant */ }
   }
   return json({ ok: false, err: 'L’IA n’a pas pu lire cette photo. Essaie avec une photo plus nette, prise du dessus.' }, 502);
@@ -105,7 +106,7 @@ async function tick(env) {
     const L = await env.DB.list({ prefix: 'sub:', cursor }); cursor = L.list_complete ? null : L.cursor;
     for (const k of L.keys) {
       const m = k.metadata || {}, id = k.name.slice(4), now = local(m.tz), out = [];
-      if (m.md && now.day === m.md && inWin(now.min, hm(m.mt || '07:30'))) out.push(['⚖️ Pesée et mensurations du mois', 'À jeun, avant le petit-déjeuner : 2 minutes pour suivre votre évolution.', './?a=pesee']);
+      if (m.md && now.day === m.md && inWin(now.min, hm(m.mt || '07:30'))) out.push(['⚖️ Pesée et mensurations du mois', 'À jeun, avant le petit-déjeuner : 2 minutes pour suivre ton évolution.', './?a=pesee']);
       const seance = m.sd && m.sd.includes(now.wd) && inWin(now.min, hm(m.st));
       if (seance) out.push(['💪 Séance du jour', 'Ta séance Bogatyr t’attend : elle est déjà adaptée à ta forme et à tes articulations.', './?a=jour']);
       // v3.3 rappels intelligents (seulement des dates, jamais le contenu des séances)
@@ -328,10 +329,15 @@ async function challenges(req, env, b, body, u, me) {
 const SID = /^[a-f0-9]{16}$/, SMO = /^\d{4}-\d{2}$/;
 const adminNorm = k => String(k || '').normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D\u00AB\u00BB]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim().toLowerCase();
 // contrôle de la clé admin (partagé par les stats et les signalements)
+// v5.0 : 5 essais ratés par adresse et 30 au total par tranche de 10 minutes ; la réponse ne dit plus rien de la clé attendue
+const ADM = { n: 0, t: 0 };
 async function adminDeny(req, env) {
   if (!env.ADMIN_KEY) return json({ ok: false, err: 'ADMIN_KEY absente du serveur : ajoute-la dans Workers › sport-suivi › Settings › Variables and Secrets (type Secret), pas dans Build.', code: 'nokey', v: VERSION }, 403);
+  const ip = 'adm:' + (req.headers.get('CF-Connecting-IP') || '?'), now = Date.now(), W = 600000; if (now - ADM.t > W) { ADM.n = 0; ADM.t = now; }
+  const r = RL.get(ip), nb = r && now - r.t < W ? r.n : 0; if (nb >= 5 || ADM.n >= 30) return json({ ok: false, err: 'Trop d’essais : réessaie dans 10 minutes.', code: 'wait', v: VERSION }, 429);
   let h = req.headers.get('X-Admin') || ''; try { h = decodeURIComponent(h); } catch (e) { /* clé envoyée telle quelle */ }
-  return adminNorm(h) === adminNorm(env.ADMIN_KEY) ? null : json({ ok: false, err: 'clé admin refusée', code: 'bad', v: VERSION }, 403);
+  if ((await sha(adminNorm(h))) === (await sha(adminNorm(env.ADMIN_KEY)))) return null;
+  ADM.n++; RL.set(ip, { n: nb + 1, t: nb ? r.t : now }); return json({ ok: false, err: 'clé admin refusée', code: 'bad', left: 4 - nb, v: VERSION }, 403);
 }
 // =====================================================================
 // v3.9 : signalements de problèmes envoyés depuis l’appli (sans compte) — lus dans le tableau de bord admin, gardés 6 mois
@@ -344,9 +350,12 @@ async function bug(req, env, b) {
     let o; try { o = JSON.parse(t); } catch (e) { return json({ ok: false, err: 'invalide' }, 400); }
     const S2 = (x, n = 60) => String(x == null ? '' : x).replace(/[<>]/g, '').slice(0, n), txt = S2(o.t, 3000).trim(); if (txt.length < 5) return json({ ok: false, err: 'décris le problème' }, 400);
     const shot = typeof o.shot === 'string' && o.shot.length < 420000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(o.shot) ? o.shot : null;
+    // v5.0 : 60 signalements et 20 captures par jour au plus, tous téléphones confondus (envoi sans compte : évite de remplir le serveur)
+    const dk = 'bgn:' + new Date().toISOString().slice(0, 10), D = (await env.DB.get(dk, 'json')) || { n: 0, s: 0 }; if (D.n >= 60) return json({ ok: false, err: 'Beaucoup de signalements aujourd’hui : réessaie demain.' }, 429);
     const id = (9e12 - Date.now()).toString(36) + Math.random().toString(36).slice(2, 7); // les plus récents d’abord dans la liste
-    const rec = { id, at: new Date().toISOString(), t: txt, v: S2(o.v, 20), os: S2(o.os, 80), scr: S2(o.scr, 60), who: S2(o.who, 60), err: (Array.isArray(o.err) ? o.err : []).slice(0, 10).map(e => S2(e, 240)), shot: !!shot, done: false };
-    await env.DB.put('bg:' + id, JSON.stringify(rec), { expirationTtl: BTTL }); if (shot) await env.DB.put('bs:' + id, shot, { expirationTtl: BTTL });
+    const rec = { id, at: new Date().toISOString(), t: txt, v: S2(o.v, 20), os: S2(o.os, 80), scr: S2(o.scr, 60), who: S2(o.who, 60), err: (Array.isArray(o.err) ? o.err : []).slice(0, 10).map(e => S2(e, 240)), shot: !!shot && D.s < 20, done: false };
+    await env.DB.put('bg:' + id, JSON.stringify(rec), { expirationTtl: BTTL }); if (rec.shot) await env.DB.put('bs:' + id, shot, { expirationTtl: 30 * 86400 });
+    await env.DB.put(dk, JSON.stringify({ n: D.n + 1, s: D.s + (rec.shot ? 1 : 0) }), { expirationTtl: 2 * 86400 });
     return json({ ok: true, id });
   }
   const deny = await adminDeny(req, env); if (deny) return deny;
@@ -360,18 +369,14 @@ async function bug(req, env, b) {
 }
 async function stats(req, env, b) {
   if (b === 'admin' && req.method === 'GET') {
-    // 3.7 : clé comparée sans tenir compte des majuscules, espaces, guillemets ou tirets « intelligents » du clavier iPhone
-    if (!env.ADMIN_KEY) return json({ ok: false, err: 'ADMIN_KEY absente du serveur : ajoute-la dans Workers › sport-suivi › Settings › Variables and Secrets (type Secret), pas dans Build.', code: 'nokey', v: VERSION }, 403);
-    let h = req.headers.get('X-Admin') || ''; try { h = decodeURIComponent(h); } catch (e) { /* clé envoyée telle quelle */ }
-    // 3.8 : diagnostic — longueur et empreinte courte (4 caractères, inutilisable pour deviner la clé) pour repérer une faute de frappe
-    if (adminNorm(h) !== adminNorm(env.ADMIN_KEY)) { const K = adminNorm(env.ADMIN_KEY), d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(K))); return json({ ok: false, err: 'clé admin refusée', code: 'bad', v: VERSION, len: [...K].length, fp: [...d.slice(0, 2)].map(x => x.toString(16).padStart(2, '0')).join('') }, 403); }
+    const deny = await adminDeny(req, env); if (deny) return deny;
     const mo = new Date().toISOString().slice(0, 7), L = await env.DB.list({ prefix: 'sx:' + mo + ':' }), R = (await Promise.all(L.keys.slice(0, 500).map(k => env.DB.get(k.name, 'json')))).filter(Boolean);
     const avg = f => { const v = R.map(f).filter(x => typeof x === 'number' && isFinite(x)); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : null; }, pct = f => R.length ? Math.round(R.filter(f).length / R.length * 100) : null, sum = f => R.reduce((a, r) => a + (+f(r) || 0), 0);
     const fe = { f: sum(r => r.feel && r.feel.f), j: sum(r => r.feel && r.feel.j), d: sum(r => r.feel && r.feel.d) }, ft = fe.f + fe.j + fe.d, sp = {}, v = {}, F = {};
     R.forEach(r => { Object.entries(r.sp || {}).forEach(([k, n]) => { sp[k] = (sp[k] || 0) + (+n || 0); }); v[r.v] = (v[r.v] || 0) + 1; Object.entries(r.f || {}).forEach(([k, x]) => { if (k !== 'theme' && x) F[k] = (F[k] || 0) + 1; }); });
     Object.keys(F).forEach(k => { F[k] = Math.round(F[k] / R.length * 100); });
     const E = {}; R.forEach(r => (r.err || []).forEach(e => { const k = String(e.m).slice(0, 160); E[k] = E[k] || { m: k, c: 0, u: 0 }; E[k].c += +e.c || 1; E[k].u++; }));
-    return json({ ok: true, mo, cur: { users: R.length, n: avg(r => r.n), dur: avg(r => r.dur), livePct: R.length ? Math.round(sum(r => r.live) / Math.max(1, sum(r => r.n)) * 100) : null, failPct: avg(r => r.failPct), rpe: avg(r => r.rpe),
+    return json({ ok: true, mo, weak: adminNorm(env.ADMIN_KEY).length < 16, cur: { users: R.length, n: avg(r => r.n), dur: avg(r => r.dur), livePct: R.length ? Math.round(sum(r => r.live) / Math.max(1, sum(r => r.n)) * 100) : null, failPct: avg(r => r.failPct), rpe: avg(r => r.rpe),
       feel: ft ? { f: Math.round(fe.f / ft * 100), j: Math.round(fe.j / ft * 100), d: Math.round(fe.d / ft * 100) } : null,
       gps: sum(r => r.gps), gpsGap: sum(r => r.gpsGap), pwaPct: pct(r => r.pwa), sp, v, f: F }, err: Object.values(E).sort((a, b) => b.c - a.c).slice(0, 25) });
   }
@@ -393,6 +398,8 @@ async function stats(req, env, b) {
   return json({ ok: false, err: 'action inconnue' }, 400);
 }
 
+// espace coach : cd = données du client, cm = envoi du coach, cmh = historique (écrit par le coach seul), cms = statuts (écrits par le client seul)
+const CKEYS = ['cd:', 'cm:', 'cmh:', 'cms:'], coachWipe = (env, id, who) => Promise.all(CKEYS.map(p => env.DB.delete(`${p}${id}:${who}`)));
 async function social(req, env, a, b, c, c2) {
   const body = ['POST', 'PUT', 'DELETE'].includes(req.method) ? await req.clone().json().catch(() => ({})) : {};
   // ----- profil public (pseudo + chiffres) -----
@@ -402,13 +409,14 @@ async function social(req, env, a, b, c, c2) {
     let u = await env.DB.get('u:' + uid, 'json'); const th = await sha(key);
     if (u && u.th !== th) return json({ ok: false, err: 'clé incorrecte' }, 403);
     if (u && u.mod && Date.now() - u.mod < 30 * 864e5 && PSEUDO(body.pseudo) !== u.p) body.pseudo = u.p; // pseudo modéré : verrouillé 30 jours
-    const p = PSEUDO(body.pseudo); if (p.length < 2) return json({ ok: false, err: 'pseudo trop court' }, 400); if (pseudoBad(p)) return json({ ok: false, err: 'pseudo refusé : choisissez un pseudo respectueux' }, 400);
+    const p = PSEUDO(body.pseudo); if (p.length < 2) return json({ ok: false, err: 'pseudo trop court' }, 400); if (pseudoBad(p)) return json({ ok: false, err: 'pseudo refusé : choisis un pseudo respectueux' }, 400);
+    const wasPub = !u || u.pub;
     u = Object.assign(u || { g: [], c: [], c0: Date.now() }, { th, p, a: AVATARS.includes(body.av) ? body.av : '💪', pub: !!body.pub, st: cleanStats(body.st), t: Date.now() });
     if ('find' in body) u.find = !!body.find; if ('feed' in body) u.feed = !!body.feed;
     // v3.2 recherche : seulement les profils qui ont choisi d'être trouvables (clé d'index = pseudo normalisé)
-    const fk = u.find ? 'fd:' + norm(u.p) + ':' + uid : null; if (u.fk && u.fk !== fk) await env.DB.delete(u.fk); if (fk) await env.DB.put(fk, '1', { ...KEEP, metadata: { p: u.p, a: u.a } }); u.fk = fk;
+    const fk = u.find ? 'fd:' + norm(u.p) + ':' + uid : null; const fs = fk && fk + u.a; if (u.fk && u.fk !== fk) await env.DB.delete(u.fk); if (fk && (u.fs !== fs || Date.now() - (u.ft || 0) > 30 * 864e5)) { await env.DB.put(fk, '1', { ...KEEP, metadata: { p: u.p, a: u.a } }); u.ft = Date.now(); } u.fk = fk; u.fs = fs;
     await env.DB.put('u:' + uid, JSON.stringify(u), KEEP);
-    if (u.pub) await env.DB.put('pub:' + uid, '1', { ...KEEP, metadata: pubRow(u, uid) }); else await env.DB.delete('pub:' + uid);
+    if (u.pub) await env.DB.put('pub:' + uid, '1', { ...KEEP, metadata: pubRow(u, uid) }); else if (wasPub) await env.DB.delete('pub:' + uid);
     return json({ ok: true, groups: u.g, rq: (u.rq || []).length });
   }
   if (a === 'me' && req.method === 'DELETE') { // droit à l’effacement : profil, groupes, classement
@@ -417,18 +425,19 @@ async function social(req, env, a, b, c, c2) {
     for (const f of u.fr || []) await frUnlink(env, f, body.uid); for (const r of [...(u.rq || []), ...(u.sq || [])]) await frUnlink(env, r, body.uid);
     if (u.fk) await env.DB.delete(u.fk); const A = await env.DB.list({ prefix: 'a:' + body.uid + ':' }); await Promise.all(A.keys.map(k => env.DB.delete(k.name)));
     for (const id of u.chj || []) { await env.DB.delete('cs:' + id + ':' + body.uid); const C = CHID.test(id) && await env.DB.get('ch:' + id, 'json'); if (C) { C.m = (C.m || []).filter(x => x !== body.uid); C.m.length ? await env.DB.put('ch:' + id, JSON.stringify(C), chTtl(C)) : await env.DB.delete('ch:' + id); } }
-    for (const id of u.own || []) { const C = await env.DB.get('cs:' + id, 'json'); if (C && C.o === body.uid) { for (const pre of ['cd:', 'cm:']) { const K = await env.DB.list({ prefix: pre + id + ':' }); await Promise.all(K.keys.map(k => env.DB.delete(k.name))); } await env.DB.delete('cs:' + id); } } // espace coach possédé : effacé avec le profil
+    for (const id of u.own || []) { const C = await env.DB.get('cs:' + id, 'json'); if (C && C.o === body.uid) { for (const pre of CKEYS) { const K = await env.DB.list({ prefix: pre + id + ':' }); await Promise.all(K.keys.map(k => env.DB.delete(k.name))); } await env.DB.delete('cs:' + id); } } // espace coach possédé : effacé avec le profil
+    for (const id of new Set([...(u.cj || []), CID.test(body.coach || '') ? body.coach : ''].filter(Boolean))) { const C = await env.DB.get('cs:' + id, 'json'); if (C && C.m.includes(body.uid)) { C.m = C.m.filter(x => x !== body.uid); await env.DB.put('cs:' + id, JSON.stringify(C), KEEP); } await coachWipe(env, id, body.uid); } // v5.0 : données partagées avec un coach, effacées avec le profil
     await env.DB.delete('u:' + body.uid); await env.DB.delete('pub:' + body.uid); return json({ ok: true });
   }
   if (['fr', 'act', 'feed', 'react', 'ch'].includes(a)) { const r = await friends(req, env, a, b, body); if (r) return r; }
   // ----- groupes d’amis -----
   if (a === 'grp') {
-    const u = await auth(env, body.uid, body.key); if (!u) return json({ ok: false, err: 'profil inconnu : enregistrez d’abord votre pseudo' }, 403);
+    const u = await auth(env, body.uid, body.key); if (!u) return json({ ok: false, err: 'profil inconnu : enregistre d’abord ton pseudo' }, 403);
     if (!b && req.method === 'POST') { // créer
       if (limited(req, 'grp', 5)) return json({ ok: false, err: 'trop de demandes' }, 429);
       if ((u.g || []).length >= 10) return json({ ok: false, err: '10 groupes maximum' }, 400);
       let code; do { code = rcode(6); } while (await env.DB.get('g:' + code));
-      await env.DB.put('g:' + code, JSON.stringify({ n: (pseudoBad(body.name) ? '' : PSEUDO(body.name)) || 'Mes amis', o: body.uid, m: [body.uid], t: Date.now() }));
+      await env.DB.put('g:' + code, JSON.stringify({ n: (pseudoBad(body.name) ? '' : PSEUDO(body.name)) || 'Mes amis', o: body.uid, m: [body.uid], t: Date.now() }), KEEP);
       u.g = [...new Set([...(u.g || []), code])]; await env.DB.put('u:' + body.uid, JSON.stringify(u), KEEP); return json({ ok: true, code });
     }
     if (!GCODE.test(b || '')) return json({ ok: false, err: 'code de groupe invalide' }, 400);
@@ -439,7 +448,7 @@ async function social(req, env, a, b, c, c2) {
       if ((u.g || []).length >= 10 && !(u.g || []).includes(b)) return json({ ok: false, err: '10 groupes maximum : quitte un groupe d’abord' }, 400);
       u.g = [...new Set([...(u.g || []), b])]; await env.DB.put('u:' + body.uid, JSON.stringify(u), KEEP); return json({ ok: true, n: G.n });
     }
-    if (!G.m.includes(body.uid)) return json({ ok: false, err: 'vous ne faites pas partie de ce groupe' }, 403);
+    if (!G.m.includes(body.uid)) return json({ ok: false, err: 'tu ne fais pas partie de ce groupe' }, 403);
     if (c === 'leave') {
       G.m = G.m.filter(x => x !== body.uid); G.m.length ? await env.DB.put('g:' + b, JSON.stringify(G), KEEP) : await env.DB.delete('g:' + b);
       u.g = (u.g || []).filter(x => x !== b); await env.DB.put('u:' + body.uid, JSON.stringify(u), KEEP); return json({ ok: true });
@@ -473,7 +482,7 @@ async function social(req, env, a, b, c, c2) {
     // v4.3 : nom du coach montré au client AVANT son accord de partage (seulement le nom affiché)
     if (c === 'info' && req.method === 'GET') { if (limited(req, 'coachi', 30)) return json({ ok: false, err: 'trop de demandes' }, 429); const C = /^[A-Z0-9]{8}$/.test(b || '') && await env.DB.get('cs:' + b, 'json'); return C ? json({ ok: true, n: C.n }) : json({ ok: false, err: 'code coach inconnu ou changé' }, 404); }
     const uid = body.uid || req.headers.get('X-Uid'), key = body.key || req.headers.get('X-Key'), u = await auth(env, uid, key);
-    if (!u) return json({ ok: false, err: 'profil inconnu : enregistrez d’abord un pseudo' }, 403);
+    if (!u) return json({ ok: false, err: 'profil inconnu : enregistre d’abord un pseudo' }, 403);
     if (!b && req.method === 'POST') { // créer un espace coach
       if (limited(req, 'coachc', 3)) return json({ ok: false, err: 'trop de demandes' }, 429);
       let id; do { id = rcode(8); } while (await env.DB.get('cs:' + id));
@@ -482,13 +491,13 @@ async function social(req, env, a, b, c, c2) {
     if (!CID.test(b || '')) return json({ ok: false, err: 'code coach invalide' }, 400);
     const C = await env.DB.get('cs:' + b, 'json'); if (!C) return json({ ok: false, err: 'espace coach introuvable' }, 404);
     const owner = C.o === uid, member = C.m.includes(uid), d = req.headers.get('X-Member') || body.member;
-    if (c === 'join') { if (!member) { if (C.m.length >= 200) return json({ ok: false, err: 'espace complet' }, 400); C.m.push(uid); await env.DB.put('cs:' + b, JSON.stringify(C), KEEP); } return json({ ok: true, n: C.n }); }
+    if (c === 'join') { if (!member) { if (C.m.length >= 200) return json({ ok: false, err: 'espace complet' }, 400); C.m.push(uid); await env.DB.put('cs:' + b, JSON.stringify(C), KEEP); } if (!(u.cj || []).includes(b)) { u.cj = [...(u.cj || []), b].slice(-10); await env.DB.put('u:' + uid, JSON.stringify(u), KEEP); } return json({ ok: true, n: C.n }); }
     if (c === 'leave') {
       const who = owner && d ? d : uid; if (!owner && who !== uid) return json({ ok: false }, 403);
-      C.m = C.m.filter(x => x !== who); await env.DB.put('cs:' + b, JSON.stringify(C), KEEP); await env.DB.delete(`cd:${b}:${who}`); await env.DB.delete(`cm:${b}:${who}`); await env.DB.delete(`cmh:${b}:${who}`); return json({ ok: true });
+      C.m = C.m.filter(x => x !== who); await env.DB.put('cs:' + b, JSON.stringify(C), KEEP); await coachWipe(env, b, who); return json({ ok: true });
     }
-    if (c === 'del' && owner) { for (const m of C.m) { await env.DB.delete(`cd:${b}:${m}`); await env.DB.delete(`cm:${b}:${m}`); await env.DB.delete(`cmh:${b}:${m}`); } await env.DB.delete('cs:' + b); return json({ ok: true }); } // effacement de l’espace coach et de tout ce qu’il contient
-    if (c === 'list' && owner) { const L = await Promise.all(C.m.map(async id => { const r = await env.DB.getWithMetadata(`cd:${b}:${id}`, 'stream'); if (r.value) r.value.cancel && r.value.cancel(); const m = await env.DB.getWithMetadata(`cm:${b}:${id}`, 'stream'); if (m.value) m.value.cancel && m.value.cancel(); const mm = m.metadata || {}; return { id, t: (r.metadata || {}).t || 0, mt: mm.t || 0, mr: mm.r || 0, mrc: mm.rc || 0, mst: mm.st || '', msa: mm.sa || 0 }; })); return json({ ok: true, n: C.n, list: L }); }
+    if (c === 'del' && owner) { for (const m of C.m) await coachWipe(env, b, m); await env.DB.delete('cs:' + b); return json({ ok: true }); } // effacement de l’espace coach et de tout ce qu’il contient
+    if (c === 'list' && owner) { const L = await Promise.all(C.m.map(async id => { const r = await env.DB.getWithMetadata(`cd:${b}:${id}`, 'stream'); if (r.value) r.value.cancel && r.value.cancel(); const m = await env.DB.getWithMetadata(`cm:${b}:${id}`, 'stream'); if (m.value) m.value.cancel && m.value.cancel(); const m0 = m.metadata || {}, mm = m0.t ? { ...m0, ...(((await env.DB.get(`cms:${b}:${id}`, 'json')) || {})[m0.t] || {}) } : {}; return { id, t: (r.metadata || {}).t || 0, mt: mm.t || 0, mr: mm.r || 0, mrc: mm.rc || 0, mst: mm.st || '', msa: mm.sa || 0 }; })); return json({ ok: true, n: C.n, list: L }); }
     // données du client (chiffrées) : le client écrit les siennes, le coach les lit
     if (c === 'data') {
       const who = owner ? d : uid; if (!owner && !member) return json({ ok: false, err: 'non membre' }, 403); if (!UID.test(who || '')) return json({ ok: false }, 400);
@@ -499,17 +508,21 @@ async function social(req, env, a, b, c, c2) {
     if (c === 'msg') {
       const who = owner ? d : uid; if (!owner && !member) return json({ ok: false }, 403); if (!UID.test(who || '')) return json({ ok: false }, 400);
       if (req.method === 'PUT' && owner && !(C.m || []).includes(who)) return json({ ok: false, err: 'pas membre de cet espace' }, 403);
-      // v4.2 : statuts réels de chaque envoi (reçu, lu, appliqué, refusé, retiré) + historique (dates seulement, rien de lisible)
-      const H = async () => (await env.DB.get(`cmh:${b}:${who}`, 'json')) || [], HS = L => env.DB.put(`cmh:${b}:${who}`, JSON.stringify(L.slice(-20)), KEEP);
-      if (req.method === 'PUT' && owner) { const buf = await req.arrayBuffer(); if (buf.byteLength > 256 * 1024 || buf.byteLength < 29) return json({ ok: false, err: 'taille invalide' }, 413); const t = Date.now(); await env.DB.put(`cm:${b}:${who}`, buf, { ...KEEP, metadata: { t, r: 0, rc: 0, st: '', sa: 0 } }); const L = await H(); L.forEach(x => { if (!x.st) { x.st = 'remplace'; x.sa = t; } }); L.push({ t, rc: 0, r: 0, st: '', sa: 0 }); await HS(L); return json({ ok: true, t }); }
-      if (req.method === 'DELETE' && owner) { const r = await env.DB.getWithMetadata(`cm:${b}:${who}`, 'arrayBuffer'); await env.DB.delete(`cm:${b}:${who}`); const L = await H(), x = r.metadata && L.find(h => h.t === r.metadata.t); if (x) { x.st = 'retire'; x.sa = Date.now(); await HS(L); } return json({ ok: true }); }
-      if (req.method === 'GET' && c2 === 'hist') return owner ? json({ ok: true, hist: await H() }) : json({ ok: false }, 403);
-      if (req.method === 'GET') { const r = await env.DB.getWithMetadata(`cm:${b}:${who}`, 'arrayBuffer'); const md = r.metadata || {}; return r.value ? new Response(r.value, { headers: { ...CORS, ...SEC, 'Content-Type': 'application/octet-stream', 'X-Stamp': String(md.t || 0), 'X-Read': String(md.r || 0), 'X-Recv': String(md.rc || 0), 'X-State': String(md.st || '') } }) : json({ ok: false }, 404); }
+      // v5.0 : chaque donnée n’a qu’un seul auteur. Le coach écrit l’envoi (cm) et l’historique (cmh) ; le client écrit seulement ses statuts (cms).
+      // Avant, la réponse du client réécrivait l’envoi : avec le délai de lecture de Cloudflare KV (60 s), un nouvel envoi pouvait être écrasé.
+      const ST = async () => (await env.DB.get(`cms:${b}:${who}`, 'json')) || {}, H = async () => (await env.DB.get(`cmh:${b}:${who}`, 'json')) || [], HS = L => env.DB.put(`cmh:${b}:${who}`, JSON.stringify(L.slice(-20)), KEEP);
+      const merge = (h, s) => { const x = s[h.t] || {}, o = { ...h, rc: x.rc || h.rc || 0, r: x.r || h.r || 0 }; if (h.st === 'retire') return o; if (x.st) { o.st = x.st; o.sa = x.sa; } return o; };
+      if (req.method === 'PUT' && owner) { const buf = await req.arrayBuffer(); if (buf.byteLength > 256 * 1024 || buf.byteLength < 29) return json({ ok: false, err: 'taille invalide' }, 413); const L = await H(), t = Math.max(Date.now(), ...L.map(x => x.t + 1)); await env.DB.put(`cm:${b}:${who}`, buf, { ...KEEP, metadata: { t } }); L.forEach(x => { if (!x.st) { x.st = 'remplace'; x.sa = t; } }); L.push({ t, rc: 0, r: 0, st: '', sa: 0 }); await HS(L); return json({ ok: true, t }); }
+      if (req.method === 'DELETE' && owner) { const L = await H(), x = L.at(-1); await env.DB.delete(`cm:${b}:${who}`); if (x && x.st !== 'retire') { x.st = 'retire'; x.sa = Date.now(); await HS(L); } return json({ ok: true }); }
+      if (req.method === 'GET' && c2 === 'hist') { if (!owner) return json({ ok: false }, 403); const s = await ST(); return json({ ok: true, hist: (await H()).map(h => merge(h, s)) }); }
+      if (req.method === 'GET') { const r = await env.DB.getWithMetadata(`cm:${b}:${who}`, 'arrayBuffer'); if (!r.value) return json({ ok: false }, 404); const m0 = r.metadata || {}, md = { ...m0, ...((await ST())[m0.t] || {}) }; return new Response(r.value, { headers: { ...CORS, ...SEC, 'Content-Type': 'application/octet-stream', 'X-Stamp': String(md.t || 0), 'X-Read': String(md.r || 0), 'X-Recv': String(md.rc || 0), 'X-State': String(md.st || '') } }); }
       if (req.method === 'POST' && !owner) {
-        const st = ['recu', 'lu', 'applique', 'refuse', 'plus_tard'].includes(body.s) ? body.s : 'lu', r = await env.DB.getWithMetadata(`cm:${b}:${uid}`, 'arrayBuffer'); if (!r.value) return json({ ok: false, err: 'envoi retiré ou remplacé' }, 404);
-        const md = { ...r.metadata }, now = Date.now(); if (body.t && +body.t !== md.t) return json({ ok: false, err: 'envoi remplacé' }, 409);
-        if (!md.rc) md.rc = now; if (st !== 'recu' && !md.r) md.r = now; if (['applique', 'refuse', 'plus_tard'].includes(st)) { md.st = st; md.sa = now; }
-        await env.DB.put(`cm:${b}:${uid}`, r.value, { ...KEEP, metadata: md }); const L = await H(), x = L.find(h => h.t === md.t); if (x) { Object.assign(x, { rc: md.rc, r: md.r, st: md.st || '', sa: md.sa || 0 }); await HS(L); } return json({ ok: true, ...md });
+        const st = ['recu', 'lu', 'applique', 'refuse', 'plus_tard'].includes(body.s) ? body.s : 'lu', r = await env.DB.getWithMetadata(`cm:${b}:${uid}`, 'stream'); if (r.value && r.value.cancel) r.value.cancel(); if (!r.metadata) return json({ ok: false, err: 'envoi retiré ou remplacé' }, 404);
+        const t = r.metadata.t, now = Date.now(), s = await ST(); if (body.t && +body.t !== t) return json({ ok: false, err: 'envoi remplacé' }, 409);
+        const x = { rc: r.metadata.rc || 0, r: r.metadata.r || 0, st: r.metadata.st || '', sa: r.metadata.sa || 0, ...(s[t] || {}) }, was = JSON.stringify(x);
+        if (!x.rc) x.rc = now; if (st !== 'recu' && !x.r) x.r = now; if (['applique', 'refuse', 'plus_tard'].includes(st) && x.st !== st) { x.st = st; x.sa = now; }
+        if (JSON.stringify(x) !== was) { s[t] = x; await env.DB.put(`cms:${b}:${uid}`, JSON.stringify(Object.fromEntries(Object.entries(s).sort((p, q) => q[0] - p[0]).slice(0, 20))), KEEP); }
+        return json({ ok: true, t, ...x });
       }
     }
     return json({ ok: false, err: 'non autorisé' }, 403);
@@ -556,17 +569,17 @@ async function strava(req, env, b) {
     const res = json({ ok: true, s: st, url: `${u.origin}/api/strava/start?s=${st}` }); res.headers.append('Set-Cookie', `stv=${nc}; Max-Age=900; Path=/api/strava; HttpOnly; Secure; SameSite=Lax`); return res;
   }
   if (b === 'start') {
-    const st = u.searchParams.get('s') || ''; if (!/^[a-z0-9]{24}$/.test(st) || !(await env.DB.get('sn:' + st))) return html('Strava', '<h2>Lien expiré</h2><p>Revenez dans Bogatyr et touchez à nouveau « Connecter Strava ».</p>', 400);
+    const st = u.searchParams.get('s') || ''; if (!/^[a-z0-9]{24}$/.test(st) || !(await env.DB.get('sn:' + st))) return html('Strava', '<h2>Lien expiré</h2><p>Reviens dans Bogatyr et touche à nouveau « Connecter Strava ».</p>', 400);
     const q = new URLSearchParams({ client_id: env.STRAVA_ID, response_type: 'code', redirect_uri: `${u.origin}/api/strava/cb`, approval_prompt: 'auto', scope: 'read,activity:read_all', state: st });
     return Response.redirect('https://www.strava.com/oauth/authorize?' + q, 302);
   }
   if (b === 'cb') {
-    const st = u.searchParams.get('state') || '', P = /^[a-z0-9]{24}$/.test(st) && await env.DB.get('sn:' + st, 'json'); if (!P) return html('Strava', '<h2>Lien expiré</h2><p>Recommencez depuis Bogatyr.</p>', 400);
+    const st = u.searchParams.get('state') || '', P = /^[a-z0-9]{24}$/.test(st) && await env.DB.get('sn:' + st, 'json'); if (!P) return html('Strava', '<h2>Lien expiré</h2><p>Recommence depuis Bogatyr.</p>', 400);
     await env.DB.delete('sn:' + st); const back = `<p><a href="${hx(P.r)}?strava=ok" style="display:inline-block;margin-top:16px;padding:14px 22px;border-radius:14px;background:#22c55e;color:#04210f;font-weight:800;text-decoration:none">Revenir dans Bogatyr</a></p>`;
     if (u.searchParams.get('error') || !u.searchParams.get('code')) return html('Strava', '<h2>Connexion annulée</h2><p>Aucune donnée n’a été partagée.</p>' + back.replace('?strava=ok', ''));
-    if (!/activity:read/.test(u.searchParams.get('scope') || '')) return html('Strava', '<h2>Autorisation incomplète</h2><p>Cochez « Voir les données de vos activités » pour qu’Bogatyr puisse importer vos séances.</p>' + back.replace('?strava=ok', ''));
+    if (!/activity:read/.test(u.searchParams.get('scope') || '')) return html('Strava', '<h2>Autorisation incomplète</h2><p>Coche « Voir les données de vos activités » pour que Bogatyr puisse importer tes séances.</p>' + back.replace('?strava=ok', ''));
     const r = await fetch('https://www.strava.com/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: env.STRAVA_ID, client_secret: env.STRAVA_SECRET, code: u.searchParams.get('code'), grant_type: 'authorization_code' }) });
-    if (!r.ok) return html('Strava', '<h2>Strava a refusé la connexion</h2><p>Réessayez dans quelques minutes.</p>' + back.replace('?strava=ok', ''), 502);
+    if (!r.ok) return html('Strava', '<h2>Strava a refusé la connexion</h2><p>Réessaie dans quelques minutes.</p>' + back.replace('?strava=ok', ''), 502);
     const o = await r.json(), ath = o.athlete || {};
     const T = { at: o.access_token, rt: o.refresh_token, exp: o.expires_at, id: ath.id, n: String(ath.firstname || '').slice(0, 30), t: Date.now() }; /* RGPD : minimisation, seul le prénom est gardé */
     if (!P.nc || cookieOf(req, 'stv') !== P.nc) { // ouvert dans un autre navigateur que celui qui a demandé la connexion : on n'active qu'avec un code recopié dans l'appli
@@ -574,7 +587,7 @@ async function strava(req, env, b) {
       return html('Strava', `<div style="font-size:48px">🔐</div><h2>Dernière étape</h2><p>Pour terminer, retourne dans Bogatyr et saisis ce code :</p><p style="font-size:40px;font-weight:800;letter-spacing:6px;margin:10px 0">${code}</p><p style="color:#94a3b8;font-size:13px">Si tu n’as pas demandé à connecter Strava à Bogatyr, ferme cette page : rien ne sera partagé.</p>`);
     }
     await env.DB.put('st:' + P.h, JSON.stringify(T), KEEP);
-    return html('Strava connecté', `<div style="font-size:56px">✅</div><h2>Strava est connecté</h2><p>Vos activités arriveront automatiquement dans Bogatyr.</p>${back}<p style="color:#94a3b8;font-size:13px">Si Bogatyr est installé sur l’écran d’accueil, fermez cette page et rouvrez l’appli depuis son icône.</p>`);
+    return html('Strava connecté', `<div style="font-size:56px">✅</div><h2>Strava est connecté</h2><p>Tes activités arriveront automatiquement dans Bogatyr.</p>${back}<p style="color:#94a3b8;font-size:13px">Si Bogatyr est installé sur l’écran d’accueil, ferme cette page et rouvre l’appli depuis son icône.</p>`);
   }
   if (b === 'claim' && req.method === 'POST') {
     if (limited(req, 'sclaim', 10)) return json({ ok: false, err: 'trop d’essais, réessaie dans une minute' }, 429);
@@ -591,8 +604,8 @@ async function strava(req, env, b) {
     return json({ ok: true });
   }
   if (b === 'acts') {
-    if (limited(req, 'sacts', 8)) return json({ ok: false, err: 'patientez une minute' }, 429);
-    const T = await stravaToken(env, h); if (!T) return json({ ok: false, off: true, err: 'Strava déconnecté : reconnectez-le' }, 401);
+    if (limited(req, 'sacts', 8)) return json({ ok: false, err: 'patiente une minute' }, 429);
+    const T = await stravaToken(env, h); if (!T) return json({ ok: false, off: true, err: 'Strava déconnecté : reconnecte-le' }, 401);
     const H = { Authorization: 'Bearer ' + T.at }, after = Math.max(0, Math.floor(+o.after || 0)), max = Math.min(5, Math.max(0, +o.max || 3));
     const lr = await fetch(`https://www.strava.com/api/v3/athlete/activities?after=${after}&per_page=30`, { headers: H }); if (!lr.ok) return json({ ok: false, err: 'Strava indisponible (' + lr.status + ')' }, 502);
     const L = (await lr.json()).sort((a, b) => a.start_date.localeCompare(b.start_date)); const out = [];
@@ -635,12 +648,12 @@ export default {
       }
       if (a === 'sub' && req.method === 'DELETE' && ID.test(b || '')) { await env.DB.delete('sub:' + b); return json({ ok: true }); }
       if (a === 'test' && req.method === 'POST' && ID.test(b || '')) {
-        if (limited(req, 'test', 3)) return json({ ok: false, err: 'patientez une minute' }, 429);
+        if (limited(req, 'test', 3)) return json({ ok: false, err: 'patiente une minute' }, 429);
         const k = await env.DB.getWithMetadata('sub:' + b); if (!k.metadata) return json({ ok: false, err: 'pas abonné' }, 404);
         const st = await push(env, b, k.metadata.e, { title: '✅ Notifications Bogatyr actives', body: 'Tu recevras tes rappels de séance, de pesée et de bilan.', url: './' }, await vapid(env), {});
         return json({ ok: st < 300, status: st });
       }
-      if (a === 'msg' && ID.test(b || '')) return json((await env.DB.get('msg:' + b, 'json')) || { title: 'Bogatyr', body: 'Ouvrez l’appli', url: './' });
+      if (a === 'msg' && ID.test(b || '')) return json((await env.DB.get('msg:' + b, 'json')) || { title: 'Bogatyr', body: 'Ouvre l’appli', url: './' });
       // ----- sauvegarde chiffrée (le serveur ne voit que des données illisibles) -----
       if (a === 'sync' && ID.test(b || '')) {
         if (req.method === 'PUT') {
@@ -665,7 +678,7 @@ export default {
       if (a === 'bug') return bug(req, env, b);
       if (['me', 'grp', 'top', 'coach', 'report', 'fr', 'act', 'feed', 'react', 'ch'].includes(a)) { const r = await social(req, env, a, b, u.pathname.replace(/^\/api/, '').split('/')[3], u.pathname.replace(/^\/api/, '').split('/')[4]); if (r) return r; }
       return json({ ok: false, err: 'inconnu' }, 404);
-    } catch (e) { console.error(e); return json({ ok: false, err: 'erreur du serveur' }, 500); }
+    } catch (e) { console.error(e); if (/limit exceeded|quota|exceeded/i.test(String(e && e.message))) return json({ ok: false, err: 'Le serveur a atteint sa limite du jour. Tes données restent sur ton téléphone : réessaie demain.', code: 'quota' }, 503); return json({ ok: false, err: 'erreur du serveur' }, 500); }
   },
   async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([tick(env), topTick(env).catch(() => {})])); },
 };

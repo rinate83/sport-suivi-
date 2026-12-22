@@ -4,7 +4,7 @@
 
 Application web installable (iPhone : Safari › Partager › Sur l’écran d’accueil).
 
-**Vos données restent sur votre téléphone.** Rien n’est envoyé sans votre accord. Les options en ligne (sauvegarde chiffrée de bout en bout, groupes d’amis, coach, notifications) sont facultatives et demandent un consentement explicite ; voir [serveur/LISEZMOI.md](serveur/LISEZMOI.md).
+**Tes données restent sur ton téléphone.** Rien n’est envoyé sans ton accord. Les options en ligne (sauvegarde chiffrée de bout en bout, groupes d’amis, coach, notifications) sont facultatives et demandent un consentement explicite ; voir [serveur/LISEZMOI.md](serveur/LISEZMOI.md).
 
 - **Accueil** : prochaine séance, récap de la semaine, 2ᵉ séance du jour si souhaitée, recherche globale 🔍
 - **Séance en direct** : chrono, séries, charges de la dernière fois, RPE/RIR, minuteur de repos, séries chronométrées ; saisie à la voix
@@ -40,4 +40,4 @@ Le dossier `marque/` contient le logo en vectoriel (SVG, PDF) et en PNG : versio
 
 - **Tests automatiques** : `node tests/unit.mjs` (appli), `node tests/worker.mjs` (serveur), `python3 tests/e2e_smoke.py` (parcours dans un navigateur). GitHub les lance à chaque envoi (onglet *Actions*) et **Cloudflare refuse de publier si un test échoue** (`build` dans `wrangler.jsonc`).
 - **Santé du serveur** : `https://sport-suivi.bogatyr.workers.dev/api/health` répond `{"ok":true}`. Pour être prévenu d’une panne, créer une sonde gratuite (ex. UptimeRobot, toutes les 5 min) sur cette adresse.
-- **Signalement de bug** : Profil › Données › « Signaler un problème » (erreurs notées seulement sur le téléphone, envoyées seulement si l’utilisateur le choisit).
+- **Signalement de bug** : Moi › Aide › « Signaler un problème » (erreurs notées seulement sur le téléphone, envoyées seulement si l’utilisateur le choisit).

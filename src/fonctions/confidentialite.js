@@ -16,10 +16,10 @@ function privCard() {
     <div class="grid2"><button class="btn" onclick="privacySheet()">Voir mes données</button><button class="btn pri" onclick="privAccept();render();toast('Merci !')">J’ai compris</button></div></div>`;
 }
 // v20.1 : versions des textes légaux (une seule source ; un test vérifie que chaque page affiche la même)
-const LEGAL_DOCS = [['cgu.html', 'Conditions d’utilisation', '2026-12-18'], ['confidentialite.html', 'Politique de confidentialité', '2026-12-21'], ['mentions-legales.html', 'Mentions légales', '2026-12-16']];
+const LEGAL_DOCS = [['cgu.html', 'Conditions d’utilisation', '2026-12-22'], ['confidentialite.html', 'Politique de confidentialité', '2026-12-22'], ['mentions-legales.html', 'Mentions légales', '2026-12-22']];
 function privacySheet() {
   const C = S.consent || {}, fmt = d => d && d.length >= 10 ? fmtDate(d, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-  sheet(`<h2>🔒 Tes données</h2><p class="small" style="line-height:1.5">Pas de compte, pas de publicité, pas de mesure d’audience, pas de cookies. <b>Tout reste sur ce téléphone</b> (profil, santé, séances, mesures, photos, tracés). Rien ne part sans ton accord, et ce qui part vers le serveur Bogatyr est soit <b>chiffré</b> sur le téléphone, soit sans donnée de santé.</p>
+  sheet(`<h2>🔒 Tes données</h2><p class="small" style="line-height:1.5">Pas de compte, pas de publicité, pas de cookie publicitaire ni de pistage. <b>Tout reste sur ce téléphone</b> (profil, santé, séances, mesures, photos, tracés). Rien ne part sans ton accord, et ce qui part vers le serveur Bogatyr est soit <b>chiffré</b> sur le téléphone, soit sans donnée de santé.</p>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><a class="btn sm" href="confidentialite.html" target="_blank">📄 Politique de confidentialité</a><a class="btn sm ghost" href="cgu.html" target="_blank">Conditions d’utilisation</a><a class="btn sm ghost" href="mentions-legales.html" target="_blank">Mentions légales</a></div>
     <div class="mu tiny" style="margin:-2px 2px 8px;line-height:1.5">Versions en vigueur : ${LEGAL_DOCS.map(([, n, v]) => `${n.split(' ')[0] === 'Politique' ? 'Confidentialité' : n.split(' ')[0] === 'Conditions' ? 'Conditions' : 'Mentions'} du ${fmtDate(v, { day: 'numeric', month: 'short', year: 'numeric' })}`).join(' · ')}</div>
     <div class="card small" style="margin:8px 0">📜 ${C.cguAt ? `Conditions et confidentialité acceptées le <b>${fmt(C.cguAt)}</b> (version ${esc(String(C.cgu || ''))})${(C.log || []).length > 1 ? ` · ${C.log.length} acceptations enregistrées` : ''}.` : '<b>Conditions pas encore acceptées</b> sur ce téléphone.'}</div>
@@ -29,7 +29,7 @@ function privacySheet() {
     <h3 class="sec">Tes droits</h3>
     <button class="btn w" onclick="closeSheet();exportData()">💾 Récupérer toutes mes données (fichier)</button>
     <button class="btn dan w" style="margin-top:8px" onclick="wipeAll()">🗑 Supprimer toutes mes données (téléphone + serveur)</button>
-    <p class="mu tiny" style="margin-top:10px;line-height:1.5">Autre demande (accès, rectification, opposition) : <a href="https://github.com/rinate83/sport-suivi-/issues" target="_blank">contacter l’éditeur</a>. Réclamation possible auprès de la <a href="https://www.cnil.fr/fr/plaintes" target="_blank">CNIL</a>. Données en ligne effacées automatiquement après 13 mois sans utilisation. Bogatyr donne des conseils généraux et ne remplace pas l’avis d’un médecin.</p>`);
+    <p class="mu tiny" style="margin-top:10px;line-height:1.5">Autre demande (accès, rectification, opposition) : <a onclick="closeSheet();bugReport('Demande sur mes données : ')">écrire à l’éditeur</a>, sans compte (laisse un moyen de te répondre). Réclamation possible auprès de la <a href="https://www.cnil.fr/fr/plaintes" target="_blank">CNIL</a>. Données en ligne effacées automatiquement après 13 mois sans utilisation. Bogatyr donne des conseils généraux et ne remplace pas l’avis d’un médecin.</p>`);
 }
 /* retirer un accord = arrêter la fonction ET effacer ce qui est sur le serveur */
 async function privRevokeRaw(k) {
@@ -65,8 +65,8 @@ function bugReport(pre) {
     <label class="f">Que s’est-il passé ?<textarea class="in" id="bgT" rows="4" placeholder="ex. En lançant ma séance vélo, l’écran reste noir…">${esc(pre || '')}</textarea></label>
     <label class="f">Capture d’écran (facultatif)<input class="in" type="file" accept="image/*" id="bgS" onchange="bugShot(this)"></label><div id="bgSp"></div>
     ${L.length ? `<label class="row" style="gap:10px;margin:6px 0"><input type="checkbox" id="bgE" checked><span class="small">Joindre les ${L.length} erreur${L.length > 1 ? 's' : ''} technique${L.length > 1 ? 's' : ''} notée${L.length > 1 ? 's' : ''} sur ce téléphone</span></label>` : ''}
-    <label class="f">Pour te répondre (facultatif)<input class="in" id="bgW" maxlength="60" placeholder="prénom, pseudo…" value="${esc((S.soc && S.soc.pseudo) || '')}"></label>
-    <details class="small mu"><summary>Ce qui sera envoyé</summary><div style="margin-top:6px">Ton texte, la version de l’appli (${APP_VERSION}), le type de téléphone, l’écran où tu étais${L.length ? ', les erreurs techniques si la case est cochée' : ''}, la capture si tu en ajoutes une, et le prénom si tu le laisses. Rien d’autre : pas tes séances ni tes données de santé. Gardé 6 mois, lu seulement par l’éditeur.</div></details>
+    <label class="f">Pour te répondre (facultatif)<input class="in" id="bgW" maxlength="60" placeholder="e-mail ou pseudo" value="${esc((S.soc && S.soc.pseudo) || '')}"></label>
+    <details class="small mu"><summary>Ce qui sera envoyé</summary><div style="margin-top:6px">Ton texte, la version de l’appli (${APP_VERSION}), le type de téléphone, l’écran où tu étais${L.length ? ', les erreurs techniques si la case est cochée' : ''}, la capture si tu en ajoutes une, et ce que tu laisses pour te répondre. Rien d’autre : pas tes séances ni tes données de santé. Gardé 6 mois (la capture : 30 jours), lu seulement par l’éditeur.</div></details>
     <button class="btn pri w" style="margin-top:10px" id="bgGo" onclick="bugSend()">Envoyer le signalement</button>`);
 }
 function bugShot(inp) {

@@ -65,7 +65,7 @@ const RUSSO = `font-family="'Russo One',Impact,sans-serif"`, INTER = `font-famil
 const BOG_ALL = [...BOG_PROV.map(p => o => bogA(p, o)), ...BOG_MOTS.map(m => o => bogB(m, o)), ...BOG_LEG.map(g => o => bogC(g, o))];
 const BOG_ORDER = (() => { const a = [], n = Math.max(BOG_PROV.length, BOG_MOTS.length, BOG_LEG.length); for (let i = 0; i < n; i++) { if (BOG_PROV[i]) a.push(i); if (BOG_MOTS[i]) a.push(BOG_PROV.length + i); if (BOG_LEG[i]) a.push(BOG_PROV.length + BOG_MOTS.length + i); } return a; })();
 
-// ---------- Couleur de l’appli (thèmes prédéfinis, Profil › Réglages) ----------
+// ---------- Couleur de l’appli (thèmes prédéfinis, Moi › Réglages) ----------
 const THEMES = {
   vert:   { nom: 'Vert', ac: '#22c55e', ac2: '#4ade80', ac3: '#86efac', g2: '#14b8a6', on: '#04220f', bg: '#16a34a' },
   rouge:  { nom: 'Rouge', ac: '#dc3b32', ac2: '#f26b61', ac3: '#fca5a0', g2: '#b3201f', on: '#ffffff', bg: '#b3201f' },

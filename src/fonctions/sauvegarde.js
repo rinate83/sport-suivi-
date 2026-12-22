@@ -8,7 +8,7 @@ function saveNow() {
   catch (e) {
     // allège : courbes de pouls détaillées (recalculables depuis le fichier de la montre)
     try { S.sessions.forEach(s => { if (s.hrd && s.hrd.pts) delete s.hrd.pts; }); txt = JSON.stringify(S); localStorage.setItem(KEY, txt); SV.last = S._ts; SV.err = ''; }
-    catch (e2) { SV.err = 'plein'; toast('⚠️ Mémoire du navigateur pleine : la copie de secours garde tes données, mais fais une sauvegarde (Profil › Sauvegarde et données).', 6000); }
+    catch (e2) { SV.err = 'plein'; toast('⚠️ Mémoire du navigateur pleine : la copie de secours garde tes données, mais fais une sauvegarde (Moi › Données).', 6000); }
   }
   clearTimeout(SV.t); SV.t = setTimeout(svMirror, 800);
   if (typeof syncSoon === 'function') { syncSoon(); pushRefresh(); } // copie de secours un peu après (regroupe les enregistrements rapprochés)
@@ -257,7 +257,7 @@ function savePain() {
   S.pain = n; save(); closeSheet(); render();
   if (typeof L !== 'undefined' && L && !L.tplMode && typeof livePainAdapt === 'function') return livePainAdapt(); // v19.3 : la séance en cours s’adapte tout de suite
   const bad = Object.entries(n).filter(([, p]) => p.lvl >= 7 || daysSince(p.since) > 7);
-  toast(bad.length ? '⚠️ Douleur importante ou durable : demande l’avis d’un professionnel de santé' : activePain().length ? '🩹 Séances adaptées : exercices concernés retirés' : '✅ Aucune douleur active', 4000);
+  toast(bad.length ? '⚠️ Douleur importante ou durable : demande l’avis d’un professionnel de santé' : Object.values(n).some(p => p.lvl >= 4) ? '🩹 Séances adaptées : exercices concernés retirés' : Object.keys(n).length ? '🩹 Douleur légère notée (moins de 4/10) : tes séances restent les mêmes. Si elle monte, signale-la.' : '✅ Aucune douleur signalée', 4000);
 }
 async function pack(o) { return b64u(await new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); }
 async function unpack(s) { return JSON.parse(await new Response(new Blob([unb64u(s)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()); }

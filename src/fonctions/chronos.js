@@ -80,7 +80,7 @@ function guideEnd(done) {
 // courir / marcher guidé à la voix (programme débutant)
 function guideWalkRun(c, m, k) { const g = { id: 'wr', n: `${k} × ${c} min course${m ? ' / ' + m + ' min marche' : ''}`, ic: '🏃‍♀️', sp: 'course', w: c * 60, r: m * 60, k, wu: 300, cd: 300 }; GUIDES.push(g); guideStart('wr'); GUIDES.pop(); }
 // cardio guidé : prévenir si les genoux / chevilles sont à ménager
-function guideRisk(g) { const pz = lowerRisk(); if (!pz.length && (!S.health || !S.health.done)) return ''; return (g.sp === 'course' || g.sp === 'hiit') && pz.length ? `${pz.map(z => ZONES[z]).join(', ')} à ménager : préfère le vélo ou le rameur, sans sauts.` : medHigh() ? 'Effort intense : uniquement avec l’accord de ton médecin.' : ''; }
+function guideRisk(g) { const pz = lowerRisk(); if (!pz.length && (!S.health || !S.health.done)) return ''; return (g.sp === 'course' || g.sp === 'hiit') && pz.length ? `${pz.map(z => zNom(z)).join(', ')} à ménager : préfère le vélo ou le rameur, sans sauts.` : medHigh() ? 'Effort intense : uniquement avec l’accord de ton médecin.' : ''; }
 function tempoParse(t) { const c = tempoCode(t); if (!c) return null; return c.split('-').map(x => x === 'X' ? .6 : +x); }
 function tempoLabel(t, long) {
   const p = tempoParse(t), c = tempoCode(t); if (!p) return '';

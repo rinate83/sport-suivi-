@@ -3,8 +3,9 @@
 
 function rehProg(id, ic, nom, zone, sem, freq, desc, start, phases) {
   // phases : [nom, semaines, critère pour passer à la suivante, séances (fonction de la semaine dans la phase)]
+  // v22.0 : chaque semaine répète ses séances jusqu’au nombre annoncé (`freq`) ; avant, une seule séance faite comptait pour la semaine entière
   const weeks = []; let w = 0;
-  phases.forEach(([pn, n, crit, mk], pi) => { for (let k = 0; k < n; k++, w++) weeks.push(mk(k, n).map((s, i) => ({ ...s, nom: `Sem. ${w + 1} · ${pn} · ${s.nom}`, key: `${w}-${i}`, week: w + 1, phase: pi }))); });
+  phases.forEach(([pn, n, crit, mk], pi) => { for (let k = 0; k < n; k++, w++) { const B = mk(k, n); weeks.push(Array.from({ length: Math.max(freq, B.length) }, (_, i) => { const s = B[i % B.length], r = Math.floor(i / B.length) + 1; return { ...JSON.parse(JSON.stringify(s)), nom: `Sem. ${w + 1} · ${pn} · ${s.nom}${r > 1 ? ` (${r})` : ''}`, key: `${w}-${i}`, week: w + 1, phase: pi }; })); } });
   return { id, ic, nom, obj: 'forme', niv: 1, sem, freq, mat: 'aucun', reh: zone, desc, start, phases: phases.map(([pn, n, crit]) => [pn, n, crit]), prog: REH_INFO.feux, weeks };
 }
 // ---------- interface : choix, accord, douleur ----------
@@ -144,9 +145,9 @@ const LOW_Z = ['genou', 'cheville', 'jambe', 'hanche'];
 function runBlock() {
   const Z = S.health && S.health.done ? healthZones() : {}, P = S.pain || {}, strict = ['genou', 'cheville', 'jambe', 'hanche'].filter(z => (Z[z] || 0) >= 3), pain = ['genou', 'cheville', 'jambe'].filter(z => P[z] && P[z].lvl >= 4);
   const nr = typeof injNoRun === 'function' ? injNoRun() : null;
-  if (pain.length) return `douleur du jour : ${pain.map(z => ZONES[z].toLowerCase()).join(', ')}`;
+  if (pain.length) return `douleur du jour : ${pain.map(z => zNom(z).toLowerCase()).join(', ')}`;
   if (nr) return `${nr.n || 'blessure en cours'} : pas de course pour l’instant`;
-  if (strict.length) return `${strict.map(z => ZONES[z].toLowerCase()).join(', ')} en rééducation`;
+  if (strict.length) return `${strict.map(z => zNom(z).toLowerCase()).join(', ')} en rééducation`;
   return '';
 }
 // zones des jambes à ménager : antécédent en prudence/protégé ou douleur du jour ≥ 4/10
@@ -167,7 +168,7 @@ function guardSession(s, opt = {}) {
   s = levelGuard(matPass(s));
   // course ou marche rapide avec une jambe douloureuse aujourd’hui → vélo, même durée et même intensité
   const P = S.pain || {}, pz = ['genou', 'cheville', 'jambe'].filter(z => P[z] && P[z].lvl >= 4);
-  if (pz.length && s.sport === 'course') { s = { ...s, sport: 'velo', nom: `${s.nom} · 🚴 vélo à la place`, blocks: (s.blocks || []).map(b => ({ ...b, d: String(b.d || '').replace(/course|courir|footing|foulée/gi, 'pédalage').replace(/(\d+ min) de marche/g, '$1 de pédalage très facile') })) }; s.healthSwap = [...(s.healthSwap || []), `Course → vélo : douleur ${pz.map(z => ZONES[z].toLowerCase()).join(', ')}`]; }
+  if (pz.length && s.sport === 'course') { s = { ...s, sport: 'velo', nom: `${s.nom} · 🚴 vélo à la place`, blocks: (s.blocks || []).map(b => ({ ...b, d: String(b.d || '').replace(/course|courir|footing|foulée/gi, 'pédalage').replace(/(\d+ min) de marche/g, '$1 de pédalage très facile') })) }; s.healthSwap = [...(s.healthSwap || []), `Course → vélo : douleur ${pz.map(z => zNom(z).toLowerCase()).join(', ')}`]; }
   return s;
 }
 // fiche « ce que l’appli adapte » pour une blessure
@@ -220,8 +221,10 @@ function painForm() {
     <button class="btn pri w" style="margin-top:14px" onclick="savePain()">Enregistrer</button>
     <p class="mu tiny" style="margin-top:10px">Ceci n’est pas un diagnostic. Douleur forte (7/10 ou plus), qui dure plus d’une semaine, gonflement, fourmillements ou douleur la nuit : consulte un médecin ou un kinésithérapeute.</p>`);
 }
+// nom d’une zone, y compris le ventre (grossesse, césarienne), qui n’est pas dans la liste des douleurs
+function zNom(z) { return ZONES[z] || { ventre: 'Ventre' }[z] || String(z || ''); }
 function painNote() {
-  const z = activePain(); if (!z.length) return '';
+  const z = activePain(); if (!z.length) return ''; const ill = z.filter(k => ((S.pain || {})[k] || {}).lvl >= 4), care = z.filter(k => !ill.includes(k)), nm = L => L.map(k => zNom(k).toLowerCase()).join(', ');
   const old = Object.entries(S.pain || {}).some(([, p]) => p.lvl >= 7 || daysSince(p.since) > 7);
-  return `<div class="tip" style="margin-top:10px;border-color:rgba(244,63,94,.4);background:rgba(244,63,94,.08);color:#fecdd3" onclick="painForm()">🩹 Douleur : ${z.map(k => ZONES[k].toLowerCase()).join(', ')}. Exercices concernés retirés.${old ? ' <b>Consulte si ça persiste.</b>' : ''}</div>`;
+  return `<div class="tip" style="margin-top:10px;border-color:rgba(244,63,94,.4);background:rgba(244,63,94,.08);color:#fecdd3" onclick="painForm()">🩹 ${[ill.length ? 'Douleur : ' + nm(ill) : '', care.length ? 'À ménager : ' + nm(care) : ''].filter(Boolean).join(' · ')}. Exercices concernés adaptés.${old ? ' <b>Consulte si ça persiste.</b>' : ''}</div>`;
 }

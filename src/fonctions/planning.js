@@ -44,7 +44,8 @@ function weekDates(off) { const a = monday(new Date()); a.setDate(a.getDate() + 
 function weekPlan(off = 0) {
   const days = weekDates(off), t = today(), hasSess = d => S.sessions.some(x => x.date === d);
   const done = off === 0 ? S.sessions.filter(x => days.includes(x.date)).length : 0, want = Math.max(0, wantPerWeek() - done);
-  const cand = days.filter(d => d >= t && S.avail[d] !== 'off' && !hasSess(d) && (!isHoliday(d) || S.avail[d] === 'court')), P = pref(), chosen = [];
+  const from = S.prog && S.prog.start > t && !(S.prog.done || []).length ? S.prog.start : t; /* début différé (choisi par le coach) */
+  const cand = days.filter(d => d >= from && S.avail[d] !== 'off' && !hasSess(d) && (!isHoliday(d) || S.avail[d] === 'court')), P = pref(), chosen = [];
   cand.filter(d => P.includes((parseD(d).getDay() + 6) % 7)).forEach(d => { if (chosen.length < want) chosen.push(d); });
   while (chosen.length < want) { // compléter en espaçant au maximum les séances
     const rest = cand.filter(d => !chosen.includes(d)); if (!rest.length) break;
@@ -54,7 +55,7 @@ function weekPlan(off = 0) {
   chosen.sort();
   // séances du programme dans l'ordre (la semaine suivante reprend après celles de cette semaine)
   let queue = [];
-  if (S.prog) { const p = PROGRAMS.find(x => x.id === S.prog.id); if (p) queue = progSessions(p).filter(x => !S.prog.done.includes(x.key)); }
+  if (S.prog) { progFix(); const p = PROGRAMS.find(x => x.id === S.prog.id); if (p) queue = progSessions(p).filter(x => !S.prog.done.includes(x.key)); }
   const skip = off === 1 ? weekPlan(0).items.length : 0;
   const items = chosen.map((d, i) => { const base = queue[skip + i]; let s = base ? personalize(JSON.parse(JSON.stringify(base))) : null; const ex = S.avail[d] === 'court'; if (s && ex) s = express(s); return { date: d, s, express: ex }; });
   return { days, items, want, missing: Math.max(0, want - chosen.length), done };

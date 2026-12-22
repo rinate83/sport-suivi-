@@ -446,7 +446,7 @@ function records(k, L) {
   const sp = SPORTS[k]; if (!L.length) return '';
   const R = [];
   if (sp.dist) {
-    const lg = L.reduce((a, x) => distKm(x) > distKm(a) ? x : a, L[0]); R.push(['Plus longue', sp.dist === 'm' ? lg.dist + ' m' : fr(distKm(lg), 2) + ' km', lg.date]);
+    const lg = L.reduce((a, x) => distKm(x) > distKm(a) ? x : a, L[0]); if (lg && +lg.dist) R.push(['Plus longue', sp.dist === 'm' ? lg.dist + ' m' : fr(distKm(lg), 2) + ' km', lg.date]);
     if (k === 'course') { const r = L.filter(x => x.dist >= 3 && x.dur); if (r.length) { const b = r.reduce((a, x) => x.dur / x.dist < a.dur / a.dist ? x : a); R.push(['Meilleure allure (≥ 3 km)', pace(b.dur / b.dist) + '/km', b.date]); } }
     const dp = L.reduce((a, x) => (+x.deniv || 0) > (+a.deniv || 0) ? x : a, L[0]); if (dp.deniv) R.push(['Plus gros D+', dp.deniv + ' m', dp.date]);
     if (k === 'ergo') ergoRecords(L).forEach(r => R.push(r));
@@ -542,7 +542,25 @@ function weekMuscles0(s) {
   S.sessions.concat(S.sessions.includes(s) ? [] : [s]).forEach(x => { if (!x.items || parseD(x.date || today()) < a) return; x.items.forEach(it => it.sets.forEach(z => { const k = setCount(z); if (k) musclesOf(it.mv).forEach(([g, w]) => out[g] = (out[g] || 0) + w * k); })); });
   return out;
 }
-function progSessions(p) { return p.weeks ? p.weeks.flat() : Array.from({ length: p.sem }, (_, w) => p.seances.map((s, i) => ({ ...s, nom: `Sem. ${w + 1} · ${s.nom}`, key: `${w}-${i}`, week: w + 1 }))).flat().map((s, i) => ({ ...s, key: s.key || String(i) })); }
+// v22.0 : autant de séances par semaine que le programme en annonce ; les séances types tournent (A B A, puis B A B…)
+function progSessions(p) {
+  if (p.weeks) return p.weeks.flat();
+  const T = p.seances, n = Math.max(T.length, Math.round(+p.freq) || T.length);
+  return Array.from({ length: p.sem }, (_, w) => Array.from({ length: n }, (_, i) => { const s = T[(n === T.length ? i : w * n + i) % T.length], r = Math.floor(i / T.length) + 1; return { ...s, nom: `Sem. ${w + 1} · ${s.nom}${r > 1 ? ` (${r})` : ''}`, key: `${w}-${i}`, week: w + 1 }; })).flat();
+}
+// programmes commencés avant la v22 : la progression est remise au bon endroit, une seule fois
+function progFix() {
+  const G = S.prog; if (!G || G.v22) return; const p = PROGRAMS.find(x => x.id === G.id); if (!p) return; G.done = G.done || [];
+  const old = p.reh ? null : p.seances, all = progSessions(p).map((s, i) => ({ ...s, key: s.key || String(i) })); G.v22 = 1;
+  if (p.reh && G.done.length) { // rééducation : on compte les séances vraiment faites (l’ancienne version avançait trop vite)
+    const n = G.done.length, was = Math.max(...G.done.map(k => +String(k).split('-')[0] || 0)) + 1; G.done = all.slice(0, n).map(s => s.key);
+    const now = (all[n] || all.at(-1)).week; if (now < was) { G.note22 = { was, now }; G.gates = []; }
+  } else if (old && G.done.length && Math.round(+p.freq) > old.length) { // les semaines déjà passées sont closes, pas à refaire
+    const wk = Math.max(...G.done.map(k => +String(k).split('-')[0] || 0)), miss = all.filter(s => s.week - 1 < wk && !G.done.includes(s.key)).map(s => s.key);
+    G.done.push(...miss); G.skip = (G.skip || []).concat(miss);
+  }
+  save();
+}
 function bodyChart() { const c = $('#bodyChart'); if (!c) return; const B = [...S.body].filter(b => b[bodyM] != null && b[bodyM] !== '').sort((a, b) => a.date.localeCompare(b.date)); drawLine(c, B.map(b => [b.date, +b[bodyM]]), '#22c55e', false, true); }
 
 // ---- calculs mémorisés : recalculés seulement quand les données changent (nouvel enregistrement, autre jour) ----

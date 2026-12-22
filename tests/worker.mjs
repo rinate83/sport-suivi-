@@ -111,7 +111,7 @@ await t('v3.6 statistiques anonymes : dépôt nettoyé, tableau admin protégé,
   env.ADMIN_KEY = 'cle-test'; const A = await W.fetch(new Request('https://x.workers.dev/api/stats/admin', { headers: { 'X-Admin': 'cle-test' } }), env, { waitUntil() {} }).then(x => x.json());
   const H = k => W.fetch(new Request('https://x.workers.dev/api/stats/admin', { headers: { 'X-Admin': k } }), env, { waitUntil() {} }).then(x => x.status);
   assert.equal(await H(' Cle-Test '), 200, 'majuscule iPhone et espaces tolérés'); assert.equal(await H(encodeURIComponent('cle\u2014test')), 200, 'tiret long du clavier'); assert.equal(await H('autre'), 403, 'mauvaise clé refusée');
-  const D = await W.fetch(new Request('https://x.workers.dev/api/stats/admin', { headers: { 'X-Admin': 'autre' } }), env, { waitUntil() {} }).then(x => x.json()); assert.equal(D.len, 8); assert.equal(D.fp.length, 4); assert.ok(!JSON.stringify(D).includes('cle-test'), 'la clé ne fuit pas');
+  const D = await W.fetch(new Request('https://x.workers.dev/api/stats/admin', { headers: { 'X-Admin': 'autre' } }), env, { waitUntil() {} }).then(x => x.json()); assert.equal(D.code, 'bad'); assert.ok(!('len' in D) && !('fp' in D), 'ni longueur ni empreinte'); assert.ok(!JSON.stringify(D).includes('cle-test'), 'la clé ne fuit pas');
   assert.equal(A.cur.users, 1); assert.equal(A.cur.sp.muscu, 4); assert.equal(A.err[0].c, 2); delete env.ADMIN_KEY;
   await call('/stats', { b: { ids: [{ m: mo, id }] }, m: 'DELETE' }); assert.ok(!env.DB.m.has(`sx:${mo}:${id}`), 'effacé au retrait de l’accord');
 });
@@ -127,16 +127,15 @@ await t('v3.9 signalements : envoi sans compte, nettoyé, lu et classé seulemen
   assert.equal((await (await call('/bug/done?id=' + id, { h: A, m: 'POST', b: {} })).json()).done, true);
   await call('/bug/del?id=' + id, { h: A, m: 'POST', b: {} }); assert.ok(!env.DB.m.has('bg:' + id) && !env.DB.m.has('bs:' + id)); delete env.ADMIN_KEY;
 });
-await t('v4.1 analyse d’assiette : IA absente → 503, réponse nettoyée, rien enregistré', async () => {
-  const img = 'data:image/jpeg;base64,' + Buffer.from('fausse-image').toString('base64');
-  assert.equal((await call('/plate', { b: { img } })).status, 503, 'sans liaison AI');
-  const n0 = env.DB.m.size; let seen = null;
-  env.AI = { run: async (model, inp) => { seen = { model, inp }; return { response: 'Voici : ```json {"aliments":[{"nom":"riz","g":150,"kcal":195,"prot":4,"gluc":43,"lip":0},{"nom":"<b>poulet</b>","g":120,"kcal":198,"prot":37,"gluc":0,"lip":5}],"confiance":"moyenne","remarque":"ok"} ```' }; } };
-  const r = await call('/plate', { b: { img } }), o = await r.json();
-  assert.equal(r.status, 200); assert.equal(o.aliments.length, 2); assert.equal(o.total.kcal, 393); assert.equal(o.total.prot, 41); assert.ok(seen.inp.image.length > 0);
-  assert.equal(env.DB.m.size, n0, 'aucune donnée stockée');
-  assert.equal((await call('/plate', { b: { img: 'pas une image' } })).status, 400);
-  delete env.AI;
+await t('v5.0 analyse d’assiette : coupée par défaut ; en essai, profil exigé, modèle autorisé, rien enregistré', async () => {
+  const img = 'data:image/jpeg;base64,' + Buffer.from('fausse-image').toString('base64'), P = U('plat');
+  assert.equal((await call('/plate', { b: { img } })).status, 503, 'coupée'); await call('/me', { b: { ...P, pseudo: 'Gustave' } });
+  const n0 = env.DB.m.size, seen = []; env.PLATE_TEST = 1;
+  env.AI = { run: async (model, inp) => { seen.push([model, inp]); return { response: 'Voici : ```json {"aliments":[{"nom":"riz","g":150,"kcal":195,"prot":4,"gluc":43,"lip":0},{"nom":"poulet","g":120,"kcal":198,"prot":37,"gluc":0,"lip":5}],"confiance":"moyenne","remarque":"ok"} ```' }; } };
+  assert.equal((await call('/plate', { b: { img } })).status, 403, 'sans profil');
+  const r = await call('/plate', { b: { ...P, img } }), o = await r.json(); assert.equal(r.status, 200); assert.equal(o.total.kcal, 393);
+  assert.ok(seen.every(([m, i]) => !/llama/i.test(m) && !/agree/i.test(JSON.stringify(i))), 'ni Llama ni licence acceptée toute seule');
+  assert.equal(env.DB.m.size, n0, 'aucune donnée stockée'); assert.equal((await call('/plate', { b: { ...P, img: 'pas une image' } })).status, 400); delete env.AI; delete env.PLATE_TEST;
 });
 await t('v4.2 coach : envoi, reçu, lu, appliqué, historique, retrait, nouvel envoi = ancien « remplacé »', async () => {
   const co = U('coacha'), cl = U('clienta'); await call('/me', { b: { ...co, pseudo: 'Marcus' } }); await call('/me', { b: { ...cl, pseudo: 'Juliette' } });
@@ -161,5 +160,29 @@ await t('v4.3 coach : nom visible avant l’accord, code inconnu → 404', async
   const co = U('coachb'); await call('/me', { b: { ...co, pseudo: 'Martine' } }); const { id } = await (await call('/coach', { b: { ...co, name: 'Coach Martine' } })).json();
   const r = await (await call(`/coach/${id}/info`)).json(); assert.equal(r.n, 'Coach Martine'); assert.equal(Object.keys(r).sort().join(), 'n,ok');
   assert.equal((await call('/coach/ZZZZZZZZ/info')).status, 404); assert.equal((await call(`/coach/${id}/del`, { b: co })).status, 200); assert.equal((await call(`/coach/${id}/info`)).status, 404);
+});
+await t('v5.0 clé admin : bloquée après 5 essais ratés, même avec la bonne clé ensuite', async () => {
+  env.ADMIN_KEY = 'cle-test'; const go = k => W.fetch(new Request('https://x.workers.dev/api/stats/admin', { headers: { 'X-Admin': k, 'CF-Connecting-IP': '7.7.7.7' } }), env, { waitUntil() {} });
+  for (let i = 0; i < 5; i++) assert.equal((await go('faux' + i)).status, 403); assert.equal((await go('faux')).status, 429); assert.equal((await go('cle-test')).status, 429); delete env.ADMIN_KEY;
+});
+await t('v5.0 signalements : 60 par jour et 20 captures au plus', async () => {
+  let ok = 0, last; for (let i = 0; i < 70; i++) { last = await W.fetch(new Request('https://x.workers.dev/api/bug', { method: 'POST', headers: { 'CF-Connecting-IP': '8.8.1.' + i }, body: JSON.stringify({ t: 'essai de plafond', shot: 'data:image/png;base64,AAAA' }) }), env, { waitUntil() {} }); if (last.status === 200) ok++; }
+  assert.ok(ok <= 60 && last.status === 429); assert.ok([...env.DB.m.keys()].filter(k => k.startsWith('bs:')).length <= 20);
+});
+await t('v5.0 coach : une réponse sur un envoi lu en retard n’écrase jamais le nouvel envoi', async () => {
+  // deux régions Cloudflare : la seconde garde ses lectures 60 s en mémoire
+  const m = env.DB.m, seen = new Map(), late = { ...env, DB: { ...env.DB, async get(k, ty) { if (!seen.has(k)) seen.set(k, m.get(k)); const x = seen.get(k); return !x ? null : ty === 'json' ? JSON.parse(x.v) : x.v; }, async getWithMetadata(k) { if (!seen.has(k)) seen.set(k, m.get(k)); const x = seen.get(k); return x ? { value: x.v, metadata: x.md || x.metadata || null } : { value: null, metadata: null }; }, async put(k, v, o) { await env.DB.put(k, v, o); seen.set(k, m.get(k)); }, async delete(k) { await env.DB.delete(k); seen.delete(k); }, list: a => env.DB.list(a) } };
+  const co = U('coachz'), cl = U('clientz'), H = (o, x = {}) => ({ 'X-Uid': o.uid, 'X-Key': o.key, ...x }); await call('/me', { b: { ...co, pseudo: 'Armand' } }); await call('/me', { b: { ...cl, pseudo: 'Louise' } });
+  const { id } = await (await call('/coach', { b: { ...co, name: 'Armand' } })).json(); await call(`/coach/${id}/join`, { b: cl });
+  const send = n => call(`/coach/${id}/msg`, { m: 'PUT', raw: new Uint8Array(64).fill(n), h: H(co, { 'X-Member': cl.uid, 'Content-Type': 'application/octet-stream' }) }).then(r => r.json());
+  const loin = (p, o) => W.fetch(new Request('https://x.workers.dev/api' + p, o), late, { waitUntil() {} });
+  const p1 = await send(1); await loin(`/coach/${id}/msg`, { headers: H(cl) }); const p2 = await send(2); assert.ok(p2.t > p1.t);
+  await loin(`/coach/${id}/msg`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...cl, s: 'applique', t: p1.t }) });
+  const g = await call(`/coach/${id}/msg`, { h: H(cl) }); assert.equal(+g.headers.get('X-Stamp'), p2.t, 'le nouvel envoi est toujours là'); assert.equal(new Uint8Array(await g.arrayBuffer())[0], 2);
+  const hist = (await (await call(`/coach/${id}/msg/hist`, { h: H(co, { 'X-Member': cl.uid }) })).json()).hist; assert.equal(hist[0].st, 'applique', 'la réponse à l’envoi 1 est gardée dans l’historique');
+  // effacer le profil du client efface aussi ce qu'il partageait
+  await call(`/coach/${id}/data`, { m: 'PUT', raw: new Uint8Array(64).fill(9), h: H(cl, { 'Content-Type': 'application/octet-stream' }) }); await call('/me', { m: 'DELETE', b: cl });
+  assert.deepEqual([...m.keys()].filter(k => k.includes(cl.uid)), [], 'plus aucune trace du client'); assert.ok(!JSON.parse(m.get('cs:' + id).v).m.includes(cl.uid));
+  await call('/me', { m: 'DELETE', b: co }); assert.deepEqual([...m.keys()].filter(k => k.includes(id)), [], 'plus aucune trace de l’espace coach');
 });
 console.log(`\n${ok} tests serveur réussis`);

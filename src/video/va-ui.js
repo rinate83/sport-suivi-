@@ -131,7 +131,7 @@ function vaLoop() {
   if (++VA.n % VA.every) return; // appareil lent : on analyse une image sur deux, l'affichage reste fluide
   const t = performance.now(); let r; try { r = VA_PL.detectForVideo(v, t); } catch (e) { return; }
   const ms = performance.now() - t; VA.dms = VA.dms * .9 + ms * .1; VA.every = VA.dms > 55 ? 3 : VA.dms > 34 ? 2 : 1;
-  if (VA.dms > (S.vaModel === 'rapide' ? 180 : 90) && !VA.slowWarn && VA.n > 60) { VA.slowWarn = 1; toast(S.vaModel === 'rapide' ? 'Ton téléphone analyse lentement : fais tes répétitions calmement, le comptage sera plus fiable' : 'Ton téléphone analyse lentement : passe en mode « rapide » dans Profil › Analyse vidéo', 5000); }
+  if (VA.dms > (S.vaModel === 'rapide' ? 180 : 90) && !VA.slowWarn && VA.n > 60) { VA.slowWarn = 1; toast(S.vaModel === 'rapide' ? 'Ton téléphone analyse lentement : fais tes répétitions calmement, le comptage sera plus fiable' : 'Ton téléphone analyse lentement : passe en mode « rapide » dans les réglages de l’analyse', 5000); }
   vaOnPose(r, t, v.videoWidth, v.videoHeight);
 }
 function vaPick1(r, W, H) { // plusieurs personnes : on suit la plus grande, et on prévient

@@ -63,7 +63,10 @@ const WMAT = { barre: 'barre', traction: 'barre de traction', kb: 'kettlebell', 
 const wodMatOk = w => { const M = S.profile.mat || [], sal = M.includes('salle'); return w.mat.every(m => m === 'aucun' || sal || /* gilet ou sac lesté : seulement si on a du matériel de charge */ ((m === 'gilet' || m === 'sac') && M.some(k => ['halteres', 'kb'].includes(k))) || (m === 'kb' && (M.includes('kb') || M.includes('halteres'))) || (m === 'halteres' && M.includes('halteres')) || (m === 'piscine' && M.includes('piscine')) || (m === 'traction' && M.includes('barre'))); };
 const wodBest = id => { const L = (S.wods || {})[id] || []; if (!L.length) return null; const w = WODS.find(x => x.id === id); const sc = r => r.lv === 'rx' ? 2 : r.lv === 'sc' ? 1 : 0;
   return L.slice().sort((a, b) => sc(b) - sc(a) || (w.type === 'time' ? (a.sec || 1e9) - (b.sec || 1e9) : (b.v || 0) - (a.v || 0)))[0]; };
-const wodRes = (w, r) => !r ? '' : (w.type === 'time' ? (r.cap ? `limite atteinte (${r.v || 0} rép.)` : fmtClock(r.sec)) : w.type === 'amrap' ? `${r.rounds || 0} tours${r.reps ? ' + ' + r.reps : ''}` : w.type === 'emom' ? `${r.v || 0} min` : `${r.v || 0} ${w.score || 'rép.'}`) + ` · ${r.lv === 'rx' ? 'Rx' : r.lv === 'sc' ? 'allégée' : 'débutant'}`;
+// v22.0 sécurité : un score peut venir d’un lien reçu ; seuls des nombres sont affichés, jamais du texte brut
+const wNum = (v, max = 100000) => { v = +v; return isFinite(v) ? Math.max(0, Math.min(max, Math.round(v * 100) / 100)) : 0; };
+const wodClean = r => (!r || typeof r !== 'object' ? null : { lv: ['rx', 'sc', 'deb'].includes(r.lv) ? r.lv : 'deb', cap: r.cap ? 1 : 0, sec: wNum(r.sec, 86400), v: wNum(r.v), rounds: wNum(r.rounds, 9999), reps: wNum(r.reps, 9999) });
+const wodRes = (w, r) => !r ? '' : (w.type === 'time' ? (r.cap ? `limite atteinte (${wNum(r.v)} rép.)` : fmtClock(wNum(r.sec, 86400))) : w.type === 'amrap' ? `${wNum(r.rounds)} tours${wNum(r.reps) ? ' + ' + wNum(r.reps) : ''}` : w.type === 'emom' ? `${wNum(r.v)} min` : `${wNum(r.v)} ${w.score || 'rép.'}`) + ` · ${r.lv === 'rx' ? 'Rx' : r.lv === 'sc' ? 'allégée' : 'débutant'}`;
 
 let WF = 'all', WQ = '', WN = 0;
 let WLVL = {};

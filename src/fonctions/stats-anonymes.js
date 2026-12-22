@@ -39,7 +39,7 @@ function statsAskCard() {
   return `<div class="card notice"><div class="row" style="gap:10px"><span class="em">📊</span><div style="flex:1"><b>Aider à améliorer Bogatyr ?</b><div class="mu small">Envoie chaque jour des totaux anonymes (nombre de séances, séries ratées, bugs) pour régler l’appli. Jamais tes dates, parcours, notes, poids, douleurs ni blessures.</div></div></div>
     <div class="grid2" style="margin-top:8px"><button class="btn sm" onclick="S.statsAsked=today();save();render()">Non merci</button><button class="btn pri sm" onclick="statsEnable()">Oui, j’aide</button></div></div>`;
 }
-async function statsEnable() { S.statsAsked = today(); if (!(await consentOk('stats'))) { save(); return render(); } save(); render(); toast('📊 Merci ! Tu peux arrêter à tout moment dans Profil › Confidentialité', 4000); statsSend(true); }
+async function statsEnable() { S.statsAsked = today(); if (!(await consentOk('stats'))) { save(); return render(); } save(); render(); toast('📊 Merci ! Tu peux arrêter à tout moment dans Moi › Données › Confidentialité et accords', 4000); statsSend(true); }
 function statsDetail() { sheet(`<h2>📊 Ce qui est envoyé</h2><p class="mu small">Exactement ce que le serveur reçoit aujourd’hui (anonyme, identifiant changé chaque mois) :</p><pre class="small" style="white-space:pre-wrap;background:rgba(255,255,255,.04);padding:10px;border-radius:12px;max-height:55vh;overflow:auto">${esc(JSON.stringify(statsReport(), null, 1))}</pre>`); }
 // ---------- tableau de bord (propriétaire de l'appli) : clé saisie sur son téléphone, jamais dans une discussion ----------
 // v19.0.1 : vrai champ mot de passe (pas de majuscule ni de correction automatique, remplissage par le trousseau)
@@ -52,13 +52,12 @@ function adminKeySheet() {
 }
 // v19.0.3 : diagnostic quand la clé est refusée (sans jamais afficher la clé ni celle du serveur)
 const admNorm = k => String(k || '').normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D\u00AB\u00BB]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim().toLowerCase();
-async function admFp(k) { const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(admNorm(k)))); return [...d.slice(0, 2)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 async function adminDiag(st, A) {
-  const k = S.adminKey || '', mine = { len: [...admNorm(k)].length, fp: await admFp(k) }; delete S.adminKey; save();
+  const n = [...admNorm(S.adminKey || '')].length; if (A.code !== 'wait') { delete S.adminKey; save(); }
   const old = st === 403 && !A.code, L = [];
   if (st === 404 || old) L.push(`⚠️ Le serveur (${esc(SRV().replace(/^https?:\/\//, ''))}) n’a pas la dernière version${A.v ? ' (v' + esc(A.v) + ')' : ''}. Le déploiement Cloudflare a peut-être échoué : regarde l’onglet <b>Deployments</b> du worker.`);
   else if (A.code === 'nokey') L.push('🔑 Le serveur ne trouve pas <b>ADMIN_KEY</b>. Vérifie : Workers › sport-suivi › Settings › <b>Variables and Secrets</b> (pas « Build »), nom exact <b>ADMIN_KEY</b>, puis « Deploy ».');
-  else if (A.code === 'bad') L.push(`La clé tapée ne correspond pas à celle du serveur.<br>Ta clé : <b>${mine.len}</b> caractères · empreinte <b>${mine.fp}</b><br>Serveur : <b>${A.len}</b> caractères · empreinte <b>${esc(A.fp)}</b><br><span class="mu">${mine.len !== A.len ? 'Longueurs différentes : un caractère en trop ou en moins (guillemets copiés autour, espace…).' : 'Même longueur : une lettre ou un chiffre diffère.'}</span>`);
+  else if (A.code === 'bad') L.push(`La clé tapée (${n} caractères) ne correspond pas à celle du serveur. Vérifie qu’il n’y a ni guillemets ni espace copiés autour, et compare-la avec celle notée quand tu l’as créée.${A.left != null ? `<br>Encore <b>${A.left}</b> essai${A.left > 1 ? 's' : ''} avant une pause de 10 minutes.` : ''}`);
   else L.push('⚠️ ' + esc(A.err || 'Erreur ' + st));
   sheet(`<h2>📊 Tableau de bord</h2><div class="card small" style="line-height:1.6">${L.join('')}</div><p class="mu tiny">Appli v${APP_VERSION}${A.v ? ' · serveur v' + esc(A.v) : ''}. Envoie une capture de cet écran si besoin : la clé n’y apparaît pas.</p><button class="btn pri w" style="margin-top:10px" onclick="adminKeySheet()">Retaper la clé</button>`);
 }
@@ -70,6 +69,7 @@ async function statsAdmin() {
   if (!r.ok || !A.ok) return adminDiag(r.status, A);
   const row = (l, v) => `<div class="row" style="justify-content:space-between;margin:5px 0"><span class="small">${l}</span><b class="small">${v}</b></div>`, M = A.cur || {};
   sheet(`<h2>📊 Tableau de bord</h2><p class="mu small">${esc(A.mo)} · ${M.users || 0} personne${(M.users || 0) > 1 ? 's partagent leurs' : ' partage ses'} stats</p>
+    ${A.weak ? '<div class="tip" style="border-color:rgba(245,158,11,.55);margin-bottom:10px">🔑 <b>Ta clé admin est courte.</b> Dans Cloudflare, remplace ADMIN_KEY par une clé d’au moins 16 caractères au hasard.</div>' : ''}
     <div class="card">${row('Séances (30 j, moy./pers.)', M.n ?? '—')}${row('Durée moyenne', (M.dur ?? '—') + ' min')}${row('Séances détaillées (séries)', (M.livePct ?? '—') + ' %')}${row('Séries ratées', (M.failPct ?? '—') + ' %')}${row('Ressenti des séries', M.feel ? `😌 ${M.feel.f} % · 💪 ${M.feel.j} % · 🥵 ${M.feel.d} %` : '—')}${row('Effort moyen noté', M.rpe ?? '—')}</div>
     <h3 class="sec">Santé de l’appli</h3><div class="card">${row('Sorties GPS coupées', `${M.gpsGap ?? 0} / ${M.gps ?? 0}`)}${row('Installée sur l’écran d’accueil', (M.pwaPct ?? '—') + ' %')}${row('Versions', esc(Object.entries(M.v || {}).map(([k, v]) => k + ' (' + v + ')').join(', ') || '—'))}</div>
     <h3 class="sec">Fonctions utilisées</h3><div class="card">${Object.entries(M.f || {}).map(([k, v]) => row(esc({ amis: '👥 Profil d’amis', defis: '🏁 Défis rejoints', obj: '🎯 Objectif daté', saison: '⚽ Saison sportive', strava: '🟧 Strava connecté', rappels: '🔔 Rappels' }[k] || k), v + ' %')).join('') || '—'}${row('Sports', esc(Object.entries(M.sp || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => (SPORTS[k] ? SPORTS[k].ic : '') + ' ' + v).join(' · ') || '—'))}</div>

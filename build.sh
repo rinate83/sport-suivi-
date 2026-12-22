@@ -29,7 +29,7 @@ if [ -n "$ESB" ] && [ -z "$NOMIN" ]; then python3 - "$ESB" <<'PY'
 import re, subprocess, sys, hashlib, json, os
 esb = sys.argv[1]; s = open('index.html').read(); n0 = len(s)
 def mini(code, loader):
-    r = subprocess.run([esb, '--loader=' + loader, '--charset=utf8', '--target=es2020,safari14', '--minify-whitespace', '--minify-syntax'], input=code.encode(), capture_output=True)
+    r = subprocess.run([esb, '--loader=' + loader, '--charset=utf8', '--target=es2020', '--minify-whitespace', '--minify-syntax'], input=code.encode(), capture_output=True)
     if r.returncode: sys.exit('minification impossible : ' + r.stderr.decode()[:400])
     return r.stdout.decode().strip()
 s = re.sub(r'<script>(.*?)</script>', lambda m: '<script>' + mini(m.group(1), 'js') + '</script>', s, flags=re.S)

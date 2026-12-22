@@ -1,7 +1,11 @@
 // ===================== v21.6 : analyse IA d’une photo d’assiette (demandée par Nat) =====================
 // Sur demande seulement, après accord : la photo (réduite) part au serveur Bogatyr, est lue par l’IA de Cloudflare (Workers AI),
 // puis oubliée. Rien n’est enregistré, ni sur le serveur ni dans l’appli. Les chiffres sont des estimations.
+// v22.0 : fonction coupée. L’ancien modèle (Llama 3.2 Vision) n’est pas autorisé aux développeurs établis dans l’Union européenne.
+// Remplaçant prévu : Mistral Small 3.1 (licence Apache 2.0). Pour rouvrir : PLATE_OPEN ici et dans serveur/worker.js, plus confidentialite.html.
+const PLATE_OPEN = false;
 function plateStart() {
+  if (!PLATE_OPEN) return toast('📸 L’analyse d’assiette est en pause');
   if (!SRV()) return toast('Serveur non configuré');
   if (S.plateOk) return platePick();
   sheet(`<h2>📸 Analyser une assiette</h2><p class="small" style="line-height:1.55">Prends ton assiette en photo, <b>vue du dessus</b> : l’IA estime ce qu’il y a dedans, les quantités, les calories et les macros.</p>

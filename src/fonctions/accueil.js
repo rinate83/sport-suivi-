@@ -216,7 +216,7 @@ function streak() {
   const days = new Set(S.sessions.filter(countable).map(x => x.date)); let d = new Date(); if (!days.has(ymd(d))) d.setDate(d.getDate() - 1);
   let n = 0; while (days.has(ymd(d))) { n++; d.setDate(d.getDate() - 1); } return n;
 }
-function mgHide() { S.manga = false; save(); render(); toast('Bannières masquées · réactivables dans Profil › Réglages'); }
+function mgHide() { S.manga = false; save(); render(); toast('Bannières masquées · réactivables dans Moi › Thème et couleur'); }
 function homeBanner() {
   if (S.manga === false) return '';
   const done = S.sessions.some(x => x.date === today()), planned = plannedMap().has(today());
@@ -252,7 +252,7 @@ function vHome() {
   const nx = nextProgSession(), r = readyToday(), tp = plannedMap().get(today()), doneToday = S.sessions.filter(x => x.date === today()), ph = phase(), PPH = nx ? progPlan(nx) : null;
   let h = liveResumeCard() + homeStrip() + coachMsgCard();
   // ---- la séance du jour
-  const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'}` : tp && tp.express ? 'Aujourd’hui · journée chargée' : tp ? 'Prévue aujourd’hui' : nx ? 'Prochaine séance' : 'Aujourd’hui';
+  const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'}` : tp && tp.express ? 'Aujourd’hui · journée chargée' : PPH && PPH.wait ? `Début du programme : ${ppJour(PPH.wait, today())}` : tp ? 'Prévue aujourd’hui' : nx ? 'Prochaine séance' : 'Aujourd’hui';
   const sub = doneToday.length ? todayDone(doneToday) : nx ? `${esc(nx.s.nom)}` : 'Une séance adaptée à ton temps et ton matériel';
   const meta = !doneToday.length && nx ? `${SPORTS[nx.s.sport].ic} ${esc(sessDesc(nx.s))}` : '';
   const art = decoArt(doneToday.length ? null : nx ? nx.s : null);
@@ -331,7 +331,7 @@ function homeNotices() {
   return L;
 }
 function noticesSheet() { sheet(`<h2>🔔 Rappels</h2><div class="notices">${homeNotices().join('')}</div>`); }
-// bande du jour (remplace la grande affiche, toujours activable dans Profil › Affichage)
+// bande du jour (remplace la grande affiche, toujours activable dans Moi › Réglages de séance)
 function homeStrip() {
   if (S.manga === false) return '';
   if (S.posterBig) return homeBanner();

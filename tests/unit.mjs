@@ -1082,4 +1082,48 @@ await t('v21.5 semaine standard : aucune réécriture appliquée', () => {
   try { S().prog = { id: PROGRAMS.find(p => p.seances || p.weeks).id, start: today(), done: [], adj: { wk: 0, mode: 'allege', why: ['test'] }, wkStd: 1 }; const it = [{ mv: 'squat', sets: [{ reps: 5, kg: 100 }, { reps: 5, kg: 100 }, { reps: 5, kg: 100 }] }]; applyWeekAdj(it); assert.equal(it[0].sets.length, 3); assert.equal(it[0].sets[0].kg, 100); assert.ok(/Semaine standard/.test(wkModeHtml())); }
   finally { __ctx.S = s0; }
 });
+await t('v22.0 rythme des programmes : autant de séances que le programme en annonce, progression reprise au bon endroit', () => {
+  const s0 = JSON.parse(JSON.stringify(S()));
+  try {
+    PROGRAMS.filter(p => (p.seances && !p.weeks) || p.reh).forEach(p => { const all = progSessions(p), n = Math.max(p.freq, (p.seances || []).length); for (let w = 1; w <= p.sem; w++) { const k = all.filter(s => s.week === w).length; assert.ok(p.reh ? k >= p.freq : k === n, `${p.id} semaine ${w} : ${k} au lieu de ${p.freq}`); } assert.equal(new Set(all.map(s => s.key)).size, all.length, 'clés uniques ' + p.id); });
+    assert.equal(progSessions(PROGRAMS.find(p => p.id === 'reh_cheville')).length, 32);
+    const F = progSessions(PROGRAMS.find(p => p.id === 'force')).slice(0, 6).map(s => /5 A/.test(s.nom) ? 'A' : 'B').join(''); assert.equal(F, 'ABABAB', 'les deux séances alternent');
+    // reprise : 5 séances faites avec l’ancienne version (« semaine 6 ») = semaine 2 réelle, prévenue une fois
+    S().sessions = []; S().prog = { id: 'reh_cheville', start: today(), done: ['0-0', '1-0', '2-0', '3-0', '4-0'] }; let nx = nextProgSession(); assert.equal(nx.s.week, 2); assert.equal(nx.done, 5); assert.deepEqual({ ...S().prog.note22 }, { was: 5, now: 2 });
+    // force : semaines déjà passées closes, on ne revient pas en arrière
+    S().prog = { id: 'force', start: today(), done: ['0-0', '0-1', '1-0', '1-1', '2-0'] }; nx = nextProgSession(); assert.equal(nx.s.key, '2-1'); assert.ok(S().prog.done.includes('0-2'));
+    // rééducation : jamais de saut de semaine ; début différé respecté
+    S().prog = { id: 'reh_cheville', start: '2025-01-01', done: [], v22: 1 }; assert.equal(progBehind(progPlan()), 0);
+    const f = ymd(new Date(Date.now() + 5 * 864e5)); S().prog = { id: 'premiers', start: f, done: [], v22: 1 }; const P = progPlan(); assert.equal(P.wait, f); assert.equal(P.next, f); assert.ok(weekPlan(0).items.every(i => i.date >= f));
+  } finally { __ctx.S = s0; }
+});
+await t('v22.0 nutrition : ni calories pendant la grossesse ou avant 18 ans, ni déficit si le poids est bas', () => {
+  const s0 = JSON.parse(JSON.stringify(S())), P = () => S().profile;
+  try {
+    Object.assign(P(), { sexe: 'f', naissance: '1994-03-01', age: 32, taille: 168, poids: 70, obj: 'poids', jours: 3 }); S().health = { done: true, conds: {}, items: [] }; let N = nutPlan(); assert.ok(N.kcal < N.tdee * .9, 'cas normal inchangé');
+    S().health.conds = { enceinte: true }; assert.equal(nutGuard(), 'enceinte'); assert.equal(nutPlan(), null); S().health.conds = {};
+    P().naissance = ymd(new Date(Date.now() - 14 * 365.25 * 864e5)); assert.equal(nutGuard(), 'mineur'); assert.equal(nutPlan(), null); P().naissance = '1994-03-01';
+    P().poids = 47; assert.equal(nutGuard(), 'maigre'); N = nutPlan(); assert.ok(N.kcal >= N.tdee - 10, 'maintien'); assert.ok(!/éficit/.test(N.tip));
+  } finally { __ctx.S = s0; }
+});
+await t('v22.0 boutons : aucun retour à la ligne brut dans un onclick (le bouton ne ferait rien)', () => {
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(new URL(e.name + '/', d)) : /\.js$/.test(e.name) ? [new URL(e.name, d)] : []);
+  walk(new URL('../src/', import.meta.url)).forEach(f => (fs.readFileSync(f, 'utf8').match(/on(?:click|change|input)="[^"]*"/g) || []).forEach(x => assert.ok(!/(?<!\\)\\n/.test(x), f.pathname + ' : ' + x.slice(0, 90))));
+});
+await t('v22.0 accueil : la tuile articulations ouvre la bonne zone', () => {
+  const s0 = JSON.parse(JSON.stringify(S())); try { S().health = { done: true, asked: 1, items: [], conds: {} }; assert.ok(!/jbSheet\(\)/.test(homeKpis())); } finally { __ctx.S = s0; }
+});
+await t('v22.0 grossesse, césarienne et autres profils santé : Santé, Moi et Suivi s’affichent', () => {
+  const s0 = JSON.parse(JSON.stringify(S())); try {
+    Object.keys(H_CONDS).forEach(c => { S().health = { done: true, asked: 1, items: [], conds: { [c]: true } }; S().pain = {}; assert.equal(typeof painNote(), 'string', c); });
+    Object.keys(H_ZONES()).forEach(z => Object.keys(H_STATUS).forEach(st => Object.keys(H_TYPES).forEach(ty => { S().health = { done: true, asked: 1, items: [{ id: 'x', zone: z, type: ty, date: today().slice(0, 7), status: st }], conds: { enceinte: true } }; const h = painNote(); assert.ok(!/undefined/.test(h), z + ty); })));
+  } finally { __ctx.S = s0; }
+});
+await t('v22.0 divers : score WOD reçu réduit à des nombres, Refaire une course, noms de zones, assiette coupée, rien de payant côté sécurité', () => {
+  const w = WODS.find(x => x.type === 'time'), c = wodClean({ lv: '<b>x</b>', cap: 1, v: '<b>1</b>', sec: 'abc', extra: 1 }); assert.deepEqual({ ...c }, { lv: 'deb', cap: 1, sec: 0, v: 0, rounds: 0, reps: 0 });
+  WODS.slice(0, 40).concat(w).forEach(x => assert.ok(!/</.test(wodRes(x, { cap: 1, v: '<b>1</b>', sec: '<b>', rounds: '<b>', reps: '<b>' })), x.id)); assert.ok(/12:05/.test(wodRes(w, { sec: 725, lv: 'rx' })));
+  const T = toTemplate({ sport: 'course', nom: 'Footing', dur: 30, dist: 5 }, 'Footing'); assert.equal(T.items, null); assert.ok(T.blocks.length === 1 && /5,00 km/.test(T.blocks[0].d));
+  [...JB_Z, ...Object.keys(ZONES)].forEach(z => assert.ok(JB_NOM_MIN[z], 'nom de zone : ' + z)); assert.equal(PLATE_OPEN, false);
+  const src = fs.readFileSync(new URL('../src/fonctions/premium.js', import.meta.url), 'utf8'); assert.ok(!/Contrôle de passage \$\{PREM_TAG\}/.test(src));
+});
 console.log(`\n${ok} tests réussis`);

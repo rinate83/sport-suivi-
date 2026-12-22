@@ -31,7 +31,7 @@ PROGRAMS.push(
       { nom: 'Haut du corps · hypertrophie', sport: 'muscu', items: [I('dm', 4, 6, 150, { rm: .75, rir: 2 }), I('dcincl', 4, 8, 90, { rir: 2 }), I('rowh', 4, 10, 75, { rir: 2 }), I('elev', 4, 15, 45, { rir: 1 }), I('curlbarre', 3, 10, 60, { rir: 1 }), I('dipstri', 3, 10, 60, { rir: 1 })] },
       { nom: 'Bas du corps · hypertrophie', sport: 'muscu', items: [I('sdt', 4, 3, 210, { rm: .85, rir: 1 }), I('squatfront', 3, 8, 120, { rir: 2 }), I('hipthrust', 3, 10, 90, { rir: 2 }), I('legext', 3, 15, 60, { rir: 1 }), I('mollets', 4, 12, 45, { rir: 1 })] }
     ] },
-  { id: 'calav', nom: 'Calisthénie avancée', obj: 'force', niv: 3, sem: 10, freq: 4, mat: 'aucun', ic: '🤸',
+  { id: 'calav', nom: 'Calisthénie avancée', obj: 'force', niv: 3, sem: 10, freq: 4, mat: 'aucun', bar: 1, ic: '🤸',
     desc: 'Muscle-up, pompes en équilibre, tractions lestées, pistol, L-sit : pour ceux qui font déjà 12 tractions et 20 dips propres. Il faut une barre fixe et des barres parallèles (ou un parc de street workout).',
     prog: '+1 répétition par série chaque semaine ; quand 3 × 8 sont propres, passe à la variante plus dure ou ajoute 2,5 kg de lest.',
     seances: [
@@ -51,7 +51,7 @@ PROGRAMS.push(
     ] },
   { id: 'runav', nom: 'Course — 10 km / semi confirmé', obj: 'endurance', niv: 3, sem: 10, freq: 5, mat: 'aucun', ic: '🏃‍♂️',
     desc: 'Pour coureurs qui tiennent déjà 1 h 15 et veulent battre leur record. Deux séances de qualité par semaine, guidées au GPS.',
-    prog: 'Allures calculées sur ta VMA (Progrès › Sports › Course). +1 répétition de fractionné toutes les 2 semaines, sortie longue +10 min par semaine jusqu’à 1 h 45. Semaine 5 et 10 : allégement.',
+    prog: 'Allures calculées sur ta VMA (S’entraîner › Sports › Course). +1 répétition de fractionné toutes les 2 semaines, sortie longue +10 min par semaine jusqu’à 1 h 45. Semaine 5 et 10 : allégement.',
     seances: [
       { nom: 'VMA courte', sport: 'course', iv: 'r400', blocks: [B('Échauffement', '20 min de footing + gammes + 3 accélérations'), B('Corps', '10 × 400 m à 100 % VMA, 1 min 15 de récupération en trottinant — « Fractionné GPS guidé »'), B('Retour au calme', '10 min de footing lent')] },
       { nom: 'Seuil', sport: 'course', iv: 'k2000', blocks: [B('Échauffement', '20 min de footing'), B('Corps', '3 × 2 km à allure seuil (85-88 % VMA), 2 min de récupération'), B('Retour au calme', '10 min de footing')] },

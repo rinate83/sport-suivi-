@@ -277,25 +277,38 @@ async function offlineAll() {
   }
   toast(fail ? `⚠️ ${fail} photos non téléchargées (réseau ?) : réessaie` : '✅ Toutes les photos sont disponibles hors ligne', 3500); if ($('#offSt')) offlineSheet();
 }
+// v22.0 : garde-fous. Grossesse et moins de 18 ans : aucun chiffre de calories. IMC sous 18,5 : jamais de déficit.
+const NUT_STOP = {
+  enceinte: 'Pendant la grossesse, les besoins changent chaque trimestre : l’appli ne calcule ni calories ni régime. Parles-en à ta sage-femme, à ton médecin ou à une personne diététicienne.',
+  mineur: 'Avant 18 ans, le corps grandit : l’appli ne calcule ni calories ni régime. Pour toute question sur ton poids ou ton alimentation, parles-en à un parent et à ton médecin.',
+  maigre: 'Ton poids est bas pour ta taille : l’appli ne propose pas de perte de poids. Les repères ci-dessous servent à maintenir ton poids. Parles-en à ton médecin ou à une personne diététicienne.' };
+function nutGuard() {
+  const P = S.profile || {}, C = (S.health || {}).conds || {}, a = P.naissance ? ageFrom(P.naissance) : +P.age, w = bodyKg(), h = +P.taille / 100;
+  if (C.enceinte) return 'enceinte'; if (a && a < 18) return 'mineur'; if (w && h && w / (h * h) < 18.5) return 'maigre'; return '';
+}
 function nutPlan() {
+  const stop = nutGuard(); if (stop === 'enceinte' || stop === 'mineur') return null;
   const P = S.profile, w = bodyKg(), h = +P.taille, a = +P.age; if (!w || !h || !a) return null;
   const bmr = 10 * w + 6.25 * h - 5 * a + (P.sexe === 'f' ? -161 : 5);
   const d0 = new Date(); d0.setDate(d0.getDate() - 28); const per = S.sessions.filter(s => s.date >= ymd(d0)).length / 4, eff = Math.max(per, +P.jours || 0);
-  const pal = eff >= 6 ? 1.725 : eff >= 4 ? 1.6 : eff >= 2.5 ? 1.5 : eff >= 1 ? 1.4 : 1.3, [adj, pk, tip] = NUT_OBJ[P.obj] || NUT_OBJ.forme;
+  const pal = eff >= 6 ? 1.725 : eff >= 4 ? 1.6 : eff >= 2.5 ? 1.5 : eff >= 1 ? 1.4 : 1.3, [adj, pk, tip] = NUT_OBJ[stop && P.obj === 'poids' ? 'forme' : P.obj] || NUT_OBJ.forme;
   const tdee = bmr * pal, kcal = Math.round(tdee * (1 + adj) / 10) * 10, prot = Math.round(w * pk), fat = Math.round(Math.max(w * .8, kcal * .25 / 9)), carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4));
   return { bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, prot, fat, carb, pal, per, eff, tip, eau: Math.round(w * 35 / 100) / 10 };
 }
 function nutritionSheet() {
+  const stop = nutGuard(); if (stop === 'enceinte' || stop === 'mineur') return sheet(`<h2>🍽️ Bien manger</h2><div class="tip" style="border-color:rgba(245,158,11,.55);line-height:1.5">🩺 ${NUT_STOP[stop]}</div>
+    <h3 class="sec">Conseils généraux</h3><div class="mu small" style="line-height:1.7">• Des repas réguliers, sans en sauter.<br>• À chaque repas : légumes ou fruits, un féculent, une source de protéines.<br>• De l’eau tout au long de la journée, davantage quand tu bouges ou qu’il fait chaud.<br>• Mange à ta faim avant et après le sport.</div>
+    <button class="btn pri w" style="margin-top:14px" onclick="closeSheet()">Fermer</button>`);
   const N = nutPlan(); if (!N) return sheet(`<h2>🍽️ Plan nutrition</h2><p class="mu small">Renseigne ton âge, taille et poids dans le Profil pour calculer ton plan.</p><button class="btn pri w" onclick="closeSheet();go('profil')">Aller au profil</button>`);
   const pc = (g, k) => Math.round(g * k / N.kcal * 100), meals = [['Petit-déjeuner', .25], ['Déjeuner', .35], ['Collation', .1], ['Dîner', .3]];
-  sheet(`<h2>🍽️ Mon plan nutrition</h2><p class="mu small">Objectif : <b>${OBJ[S.profile.obj] || 'Remise en forme'}</b> · activité retenue : ${String(Math.round(N.eff * 10) / 10).replace('.', ',')} séance(s) par semaine (la plus haute entre ton objectif et tes 4 dernières semaines)</p>
+  sheet(`<h2>🍽️ Mon plan nutrition</h2>${stop ? `<div class="tip" style="border-color:rgba(245,158,11,.55);line-height:1.5;margin-bottom:10px">🩺 ${NUT_STOP[stop]}</div>` : ''}<p class="mu small">Objectif : <b>${stop && S.profile.obj === 'poids' ? 'maintien du poids' : OBJ[S.profile.obj] || 'Remise en forme'}</b> · activité retenue : ${String(Math.round(N.eff * 10) / 10).replace('.', ',')} séance(s) par semaine (la plus haute entre ton objectif et tes 4 dernières semaines)</p>
     <div class="kpi" style="text-align:center;margin:10px 0"><div class="l">Calories par jour</div><div class="v">${N.kcal} <small>kcal</small></div><div class="mu tiny">Métabolisme de base ${N.bmr} · dépense estimée ${N.tdee} kcal</div></div>
     <div class="macros"><div style="--c:#f472b6"><b>${N.prot} g</b><small>Protéines · ${pc(N.prot, 4)} %</small></div><div style="--c:#f59e0b"><b>${N.carb} g</b><small>Glucides · ${pc(N.carb, 4)} %</small></div><div style="--c:#38bdf8"><b>${N.fat} g</b><small>Lipides · ${pc(N.fat, 9)} %</small></div></div>
     <div class="tip" style="margin-top:12px">🎯 ${N.tip}</div>
     <h3 class="sec">Répartition sur la journée</h3>${meals.map(([n, k]) => `<div class="li" style="cursor:default"><span class="t"><b>${n}</b><small>${Math.round(N.kcal * k / 10) * 10} kcal · ${Math.round(N.prot * k)} g de protéines</small></span></div>`).join('')}
     <h3 class="sec">Repères protéines</h3><div class="mu small" style="line-height:1.7">100 g de poulet ≈ 30 g · 100 g de thon ≈ 25 g · 150 g de skyr ≈ 15 g · 2 œufs ≈ 12 g · 100 g de lentilles cuites ≈ 9 g · 30 g d’amandes ≈ 6 g</div>
     <h3 class="sec">Hydratation</h3><div class="mu small">Environ ${String(N.eau).replace('.', ',')} L par jour, + 0,5 L par heure de sport.</div>
-    <button class="btn pri w" style="margin-top:14px" onclick="plateStart()">📸 Analyser une assiette (IA) : aliments, calories, macros</button>
+    ${PLATE_OPEN ? '<button class="btn pri w" style="margin-top:14px" onclick="plateStart()">📸 Analyser une assiette (IA) : aliments, calories, macros</button>' : ''}
     <p class="mu tiny" style="margin-top:10px;line-height:1.5">Calcul : formule de Mifflin-St Jeor × niveau d’activité, protéines selon l’ISSN (1,4 à 2 g/kg). Ce sont des repères : ajuste de ±150 kcal selon l’évolution de ton poids sur 2 à 3 semaines. Grossesse, maladie ou trouble alimentaire : parles-en à un professionnel de santé.</p>`);
 }
 function createSession() {

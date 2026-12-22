@@ -6,7 +6,7 @@
 
 const JB_Z = ['genou', 'hanche', 'cheville', 'dos', 'epaule', 'coude', 'poignet', 'cou'];
 const JB_NOM = { genou: 'Genoux', hanche: 'Hanches', cheville: 'Chevilles', dos: 'Dos (lombaires)', epaule: 'Épaules', coude: 'Coudes', poignet: 'Poignets', cou: 'Cou' };
-const JB_NOM_MIN = { genou: 'les genoux', hanche: 'les hanches', cheville: 'les chevilles', dos: 'le dos', epaule: 'les épaules', coude: 'les coudes', poignet: 'les poignets', cou: 'le cou' };
+const JB_NOM_MIN = { genou: 'les genoux', hanche: 'les hanches', cheville: 'les chevilles', dos: 'le dos', epaule: 'les épaules', coude: 'les coudes', poignet: 'les poignets', cou: 'le cou', jambe: 'les jambes', ventre: 'le ventre' };
 const JB_IMPACT = { aucun: 1, faible: 1.2, modere: 1.5, eleve: 2 };
 const JB_PTS = 1.5; // échelle : squat 4 × 10 au poids du corps ≈ genoux +18
 

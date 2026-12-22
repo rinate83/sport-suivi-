@@ -61,7 +61,7 @@ function toolsTab() {
 }
 
 // ---------- Moi : une liste courte façon Réglages, chaque ligne ouvre sa page (v21.1) ----------
-const MOI_IDX = [['prem', '⭐', 'Premium', 'Le suivi avancé, offert · ce qui est toujours gratuit'], ['profil', '👤', 'Profil, niveau et matériel', 'Âge, objectif, sports, semaine, matériel, nutrition'], ['con', '⌚', 'Strava, montre et intégrations', 'Garmin, Strava, import de fichiers, coach'], ['inst', '📲', 'Installation', 'Écran d’accueil, raccourcis iPhone'],
+const MOI_IDX = [['prem', '⭐', 'Premium', 'Le suivi avancé, inclus · ce qui restera toujours gratuit'], ['profil', '👤', 'Profil, niveau et matériel', 'Âge, objectif, sports, semaine, matériel, nutrition'], ['con', '⌚', 'Strava, montre et intégrations', 'Garmin, Strava, import de fichiers, coach'], ['inst', '📲', 'Installation', 'Écran d’accueil, raccourcis iPhone'],
   ['notif', '🔔', 'Notifications et rappels', 'Jours et heure, sauvegarde en ligne, partenaire'], ['reg', '🎨', 'Thème et couleur', 'Sombre, clair, verre, couleur, bannières'], ['seance', '⚙️', 'Réglages de séance', 'Voix, grand affichage, RIR, écran allumé, 2 séances/jour'], ['dat', '💾', 'Données', 'Sauvegarder, restaurer, transférer, effacer'], ['aide', '🧭', 'Aide', 'Où trouver quoi, nouveautés, signaler un problème']];
 function moiGo(k) { go('profil', { s: k }); }
 
