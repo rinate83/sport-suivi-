@@ -451,7 +451,7 @@ const cMatOf = p => p.bar ? 'barre' : p.mat;
 const CMATP = { aucun: 'Sans matériel', barre: 'Barre de traction', salle: 'Salle', piscine: 'Piscine', velo: 'Vélo', kb: 'Kettlebell' };
 function cGroups() { const fam = progFamRows().flatMap(r => r[2]), all = PROGRAMS.filter(p => p.seances || p.weeks); return [['prog', `Programmes (${fam.length})`, fam], ['spec', `Préparations sportives (${all.filter(p => p.spec && !p.reh).length})`, all.filter(p => p.spec && !p.reh)], ['reh', `🩹 Rééducation (${all.filter(p => p.reh).length})`, all.filter(p => p.reh)]]; }
 const cFirst = p => ((p.weeks ? p.weeks[0] : p.seances) || [])[0];
-function cDurOf(p) { if (p.id in CDUR) return CDUR[p.id]; let m = 0; try { const s0 = cFirst(p); m = s0 && s0.items ? estDur(JSON.parse(JSON.stringify(s0.items))) + 8 : 0; } catch (e) { m = 0; } return (CDUR[p.id] = m); }
+function cDurOf(p) { if (p.id in CDUR) return CDUR[p.id]; let m = 0; try { const s0 = cFirst(p); m = s0 && s0.items ? realDur(JSON.parse(JSON.stringify(s0.items)), s0) : 0; } catch (e) { m = 0; } return (CDUR[p.id] = m); }
 function cMatch(p) {
   const F = CPK, q = norm(F.q || ''); if (q && !norm(p.nom + ' ' + (p.desc || '') + ' ' + (OBJ[p.obj] || '')).includes(q)) return false;
   if (F.niv && p.niv !== +F.niv) return false; if (F.mat && cMatOf(p) !== F.mat) return false; if (F.obj && p.obj !== F.obj) return false;
@@ -812,7 +812,7 @@ function openCoach() {
   const r = readyToday(), L = loadStats(), c = aiCfg(), tips = coachTips();
   const g = L.ratio == null ? 0 : clamp(L.ratio / 2, 0, 1);
   let h = `<h2>🧭 Coach</h2><p class="mu small">Adapte tes séances à ta forme, ta charge et ton test.</p>
-    <div class="card" style="margin-top:10px"><div class="row"><div style="font-size:30px">${r ? MODE[r.mode][0] : '📝'}</div><div style="flex:1"><b>Forme du jour</b><div class="mu small">${r ? `${MODE[r.mode][1]} · ${fr(r.avg, 1)}/5` : 'Pas encore renseignée'}</div></div><button class="btn sm" onclick="readyForm()">${r ? 'Modifier' : 'Renseigner'}</button></div>
+    <div class="card" style="margin-top:10px"><div class="row"><div style="font-size:30px">${r ? MODE[r.mode][0] : '📝'}</div><div style="flex:1"><b>Forme du jour : ${readiness().score}/100</b><div class="mu small">${r ? `${MODE[r.mode][1]} · ressenti ${fr(r.avg, 1)}/5` : 'Ressenti pas encore renseigné'}</div></div><button class="btn sm" onclick="readyForm()">${r ? 'Modifier' : 'Renseigner'}</button></div>
     <button class="btn pri w" style="margin-top:12px" onclick="closeSheet();startAdapted()">${ic('play')}Séance adaptée à ma forme</button></div>
     <div class="card"><b>Charge d’entraînement</b><div class="mu tiny" style="margin-top:2px">Effort ressenti × durée · 7 jours comparés à la moyenne de 4 semaines</div>
       ${L.hist ? `<div class="gauge"><i style="left:${g * 100}%"></i></div><div class="row mu tiny" style="justify-content:space-between"><span>Sous-charge</span><span>Équilibrée</span><span>Risque</span></div>` : `<div class="tip" style="margin-top:10px">Pas encore assez d’historique pour juger (${L.span || 0} jour${(L.span || 0) > 1 ? 's' : ''} sur 21 nécessaires) : la jauge s’affichera ensuite. En attendant, fie-toi à tes sensations.</div>`}

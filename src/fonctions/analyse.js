@@ -30,13 +30,13 @@ function sessAnalyze(sess) {
   const P = S.profile || {}, items = (sess.items || []).filter(it => it && it.mv && mvById(it.mv)), pts = [], Z = {};
   if (!items.length) return null;
   const add = (lvl, t, d, fix) => pts.push({ lvl, t, d, fix });
-  let sets = 0, sec = 5 * 60; // 5 min d'échauffement général
-  items.forEach((it, i) => {
-    const m = mvById(it.mv), n = anaSets(it), reps = anaReps(it), s1 = anaSec(it) || (reps ? reps * 3.5 : 40);
-    sets += n; sec += n * s1 + Math.max(0, n - 1) * (it.ss ? 15 : anaRest(it)) + (i ? 75 : 0); // 75 s pour changer d'exercice
+  let sets = 0;
+  items.forEach(it => {
+    const m = mvById(it.mv), n = anaSets(it);
+    sets += n;
     (m.pk || []).forEach(k => Z[k] = (Z[k] || 0) + n); (m.sk || []).forEach(k => Z[k] = (Z[k] || 0) + n / 2);
   });
-  const min = Math.round(sec / 60), O = RX_OBJ[P.obj] || RX_OBJ.forme, debut = ['peu', 'jamais', 'debut', 'reprise'].includes(P.start) || ((S.tests.at(-1) || {}).level || 2) <= 1;
+  const min = realDur(items, sess), O = RX_OBJ[P.obj] || RX_OBJ.forme, debut = ['peu', 'jamais', 'debut', 'reprise'].includes(P.start) || ((S.tests.at(-1) || {}).level || 2) <= 1;
 
   // 1) volume par muscle
   const hi = Object.entries(Z).filter(([, v]) => v > (debut ? 8 : 10)).sort((a, b) => b[1] - a[1]);

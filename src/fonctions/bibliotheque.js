@@ -159,8 +159,10 @@ function readiness() {
   const hard = last && rpeOf(last) >= 8, rec = ds === 0 ? (hard ? 45 : 70) : ds === 1 ? (hard ? 65 : 85) : 100; parts.push(['Récupération depuis la dernière séance', rec]);
   const sl = sleepToday(); if (sl) parts.push([`Sommeil (${String(sl).replace('.', ',')} h)`, sleepScore(sl)]);
   let score = Math.round(q != null ? q * .55 + ld * .25 + rec * .2 : ld * .55 + rec * .45); if (sl) score = Math.round(score * .8 + sleepScore(sl) * .2);
-  const adv = score >= 80 ? 'Feu vert : bonne journée pour viser un record ou une séance intense.' : score >= 60 ? 'Séance normale, sans forcer les records.' : score >= 45 ? 'Séance allégée conseillée : moins de séries, effort modéré.' : 'Priorité à la récupération : mobilité, marche, sommeil.';
-  let adv2 = adv; if (typeof jbOn === 'function' && jbOn()) { const hot = JB_Z.map(z => jbState(z)).filter(st => st.k === 'depasse' || st.k === 'douleur' || st.k === 'presque').sort((a, b) => b.pct - a.pct)[0]; if (hot) adv2 += ` ${JB_NOM[hot.z]} : ${hot.txt}, privilégie ce qui ne les charge pas.`; }
+  // v22.2 : une douleur ou une reprise empêche tout « feu vert » ; même valeur sur tous les écrans
+  const mx = Math.max(0, ...painZs(4).map(painLvl)), cap = mx >= 7 ? 40 : mx ? 59 : repOn() ? 79 : 100; if (cap < 100) { parts.push([mx ? `Douleur du jour (${zNom(painZs(4)[0]).toLowerCase()} ${mx}/10) : forme limitée à` : 'Mode reprise : forme limitée à', cap]); score = Math.min(score, cap); }
+  const adv = mx >= 7 ? 'Douleur forte : repos relatif et avis médical avant de reprendre.' : mx ? 'Pas de feu vert aujourd’hui : séance adaptée, sans choc ni charge sur la zone douloureuse.' : repOn() && score >= 60 ? 'Reprise en cours : séance modérée, sans choc ni record.' : score >= 80 ? 'Feu vert : bonne journée pour viser un record ou une séance intense.' : score >= 60 ? 'Séance normale, sans forcer les records.' : score >= 45 ? 'Séance allégée conseillée : moins de séries, effort modéré.' : 'Priorité à la récupération : mobilité, marche, sommeil.';
+  let adv2 = adv; if (typeof jbOn === 'function' && jbOn()) { const hot = JB_Z.map(z => jbState(z)).filter(st => st.k === 'depasse' || (st.k === 'douleur' && !mx) || st.k === 'presque').sort((a, b) => b.pct - a.pct)[0]; if (hot) adv2 += ` ${JB_NOM[hot.z]} : ${hot.txt}, privilégie ce qui ne les charge pas.`; }
   return { score, parts, adv: adv2, known: !!r };
 }
 function readinessHtml() {
@@ -171,7 +173,7 @@ function readinessSheet() {
   const R = readiness();
   sheet(`<h2>Forme du jour</h2><div style="display:grid;place-items:center;margin:8px 0">${ring(R.score)}</div><p class="small" style="text-align:center">${R.adv}</p>
     ${R.parts.map(([l, v]) => `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span class="small">${l}</span><b>${v}</b></div><div class="pbar"><i style="width:${v}%"></i></div></div>`).join('')}
-    ${sleepRow()}${cycleHtml()}<p class="mu tiny" style="line-height:1.5;margin-top:10px">Inspiré des scores de récupération des montres : ressenti du jour (55 %), ta semaine comparée à tes 4 précédentes (25 %, simple repère de variation : la méthode est discutée par les chercheurs, ce n’est pas une prédiction de blessure), délai depuis la dernière séance (20 %), puis le sommeil compte pour 20 % du total s’il est renseigné. C’est un repère, pas un avis médical.</p>
+    ${sleepRow()}${cycleHtml()}<p class="mu tiny" style="line-height:1.5;margin-top:10px">Inspiré des scores de récupération des montres : ressenti du jour (55 %), ta semaine comparée à tes 4 précédentes (25 %, simple repère de variation : la méthode est discutée par les chercheurs, ce n’est pas une prédiction de blessure), délai depuis la dernière séance (20 %), puis le sommeil compte pour 20 % du total s’il est renseigné. Avec une douleur de 4/10 ou plus, le score est plafonné à 59 (40 à partir de 7/10), et à 79 en mode reprise. C’est un repère, pas un avis médical.</p>
     <button class="btn pri w" onclick="readyForm()">📝 Mettre à jour mon ressenti</button>`);
 }
 function platesFor(total, bar, avail) {

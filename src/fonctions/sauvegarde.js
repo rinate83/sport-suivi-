@@ -256,6 +256,7 @@ function savePain() {
   $$('.painrow input').forEach(i => { const v = +i.value, z = i.dataset.z; if (v > 0) n[z] = { lvl: v, since: P[z] && P[z].lvl > 0 ? P[z].since : today() }; });
   S.pain = n; save(); closeSheet(); render();
   if (typeof L !== 'undefined' && L && !L.tplMode && typeof livePainAdapt === 'function') return livePainAdapt(); // v19.3 : la séance en cours s’adapte tout de suite
+  if (Object.values(n).some(p => p.lvl >= 4) && !repOn()) return repOffer(); // v22.2 : proposé dès la déclaration
   const bad = Object.entries(n).filter(([, p]) => p.lvl >= 7 || daysSince(p.since) > 7);
   toast(bad.length ? '⚠️ Douleur importante ou durable : demande l’avis d’un professionnel de santé' : Object.values(n).some(p => p.lvl >= 4) ? '🩹 Séances adaptées : exercices concernés retirés' : Object.keys(n).length ? '🩹 Douleur légère notée (moins de 4/10) : tes séances restent les mêmes. Si elle monte, signale-la.' : '✅ Aucune douleur signalée', 4000);
 }

@@ -47,15 +47,16 @@ function healthZones() {
 // un exercice est-il sûr ? renvoie la raison sinon
 function mvRisk(mv) {
   const m = mvById(mv); if (!m) return null; const txt = (m.n + ' ' + m.mu + ' ' + (m.en || '')).toLowerCase(), zs = mvZones(mv);
-  const st = strictZones().find(z => zs.includes(z) || (z === 'ventre' && PRUD_RE.ventre.test(txt))); if (st) return { lvl: 3, z: st, why: `${H_ZONES()[st]} à protéger (antécédent récent ou en rééducation)` };
+  const st = strictZones().find(z => zs.includes(z) || (z === 'ventre' && PRUD_RE.ventre.test(txt))); if (st) return { lvl: 3, z: st, src: painLvl(st) >= 4 ? 'douleur' : '', why: painLvl(st) >= 4 ? `${H_ZONES()[st]} : douleur du jour ${painLvl(st)}/10` : `${H_ZONES()[st]} à protéger (antécédent récent ou en rééducation)` };
   const pr = [...prudZones(), ...strictZones()].find(z => PRUD_RE[z] && PRUD_RE[z].test(txt)); if (pr) return { lvl: 2, z: pr, why: `déconseillé pour l’instant : ${H_ZONES()[pr].toLowerCase()} (impact ou charge élevée)` };
   const ir = typeof injRisk === 'function' && injRisk(txt); if (ir) return ir;
+  if (repOn() && IMPACT_RE.test(m.n)) return { lvl: 2, z: repZones()[0] || 'jambe', why: 'chocs déconseillés pendant ta reprise' };
   if (medHigh() && /burpee|sprint|saut|jump|tabata|arraché|épaulé|soulevé de terre|squat barre/.test(txt)) return { lvl: 2, z: 'coeur', why: 'effort très intense : demande l’avis de ton médecin' };
   return null;
 }
 function healthFilter(s) {
-  if (H_SKIP || !s || !S.health || !S.health.done) return s; if (!s.items) return injAdapt(s); const out = [];
-  const seen = new Set(s.items.flatMap(it => [it.mv, (mvById(it.mv) || {}).n])); s.items = s.items.map(it => { const r = !(mvById(it.mv) || {}).reh && !it.soin && mvRisk(it.mv); if (!r) return it; const alt = safeAlt(it.mv, null, 1); out.push(mvName(it) + (alt ? ' → ' + alt.n : ''));
+  if (H_SKIP || !s || ((!S.health || !S.health.done) && !careOn())) return s; if (!s.items) return injAdapt(s); if (!s.items.length) return s; const out = [];
+  const seen = new Set(s.items.flatMap(it => [it.mv, (mvById(it.mv) || {}).n])); s.items = s.items.map(it => { const r = !(mvById(it.mv) || {}).reh && !it.soin && mvRisk(it.mv); if (!r || (r.src === 'douleur' && isSoin(it))) return it; const alt = safeAlt(it.mv, null, 1); out.push(mvName(it) + (alt ? ' → ' + alt.n : ''));
     if (alt && (seen.has(alt.id) || seen.has(alt.n))) return null; if (alt) { seen.add(alt.id); seen.add(alt.n); } return alt ? { ...it, mv: alt.id, n: undefined } : null; }).filter(Boolean);
   if (out.length) s.healthSwap = out; if (!s.items.length) s.items = [T('worlds', 2, 45, 10), T('chatvache', 1, 60, 10)];
   return injAdapt(s);
@@ -94,24 +95,19 @@ function healthRehCard() {
 function injRisk(txt) { const x = injActive().find(x => x.l >= 2 && x.i.av.test(txt)); return x ? { lvl: 2, z: x.i.z, why: `déconseillé (${x.i.n.toLowerCase()})` } : null; }
 // course : remplacée par un cardio sans impact quand la blessure l’exige
 function injNoRun() { const x = injActive().find(x => x.i.run && x.l >= 2); return x ? { sp: x.i.run, n: x.i.n } : null; }
+// consignes de course réécrites pour le vélo ou la natation : plus de « en trottinant », de lignes droites ni de GPS de course
+function sansCourse(d) { return String(d || '').replace(/en trottinant/gi, 'très tranquillement').replace(/lignes droites de \d+ m en accélérant|lignes droites de \d+ m/gi, 'accélérations de 20 s').replace(/ Utilise « Fractionné GPS guidé »[^.]*\.?/g, '').replace(/,? terrain vallonné si possible/gi, '').replace(/ à ton allure 10 km/gi, ' à un effort soutenu'); }
 function injAdapt(s) {
-  if (!s || !S.health || !S.health.done) return s; const A = injActive(); if (!A.length) return s;
+  if (!s) return s; if (!S.health || !S.health.done || !injActive().length) return soinAdd(s);
   const notes = s.healthSwap || [];
   // cardio à impact → vélo ou natation, même durée, même intensité
   const nr = injNoRun();
   if (nr && ['course', 'marche'].includes(s.sport) && (s.sport === 'course' || nr.sp === 'natation')) {
     const to = SPORTS[nr.sp] ? nr.sp : 'velo'; notes.push(`${SPORTS[s.sport].nom} → ${SPORTS[to].nom.toLowerCase()} (même durée, même intensité) : ${nr.n.toLowerCase()}`);
-    s = { ...s, sport: to, nom: `${s.nom} · ${SPORTS[to].ic} ${SPORTS[to].nom.toLowerCase()} à la place`, blocks: (s.blocks || []).map(b => ({ ...b, d: String(b.d || '').replace(/course|courir|footing|foulée/gi, to === 'natation' ? 'nage' : 'pédalage').replace(/pédalage lente/g, 'pédalage tranquille').replace(/marche rapide/g, to === 'natation' ? 'nage facile' : 'pédalage facile').replace(/(\d+ min) de marche/g, `$1 ${to === 'natation' ? 'de nage très facile' : 'de pédalage très facile'}`) })) };
-  }
-  // soins : 1 à 2 exercices de rééducation légers après l’échauffement des séances de renforcement
-  if (Array.isArray(s.items) && s.items.length && (s.gen || !s.items.some(it => Array.isArray(it.sets))) && !s.items.some(it => it.soin) && ['muscu', 'hiit', 'mobilite'].includes(s.sport || 'muscu')) {
-    const have = new Set(s.items.map(it => it.mv)), add = [];
-    // v19.1 : dose de soin selon la blessure. Tendon : isométrie 4 × 45 s (calme la douleur, Rio 2015) et charge lente 3 × 15 en 3 s / 3 s (Kongsgaard 2009) — un tendon guérit en travaillant, pas immobilisé
-    A.sort((a, b) => b.l - a.l).forEach(x => x.i.pre.forEach(mv0 => { const mv = matSwap(mv0), td = x.i.t === 'tendinite'; if (add.length < 2 && mv && !have.has(mv) && !add.some(a => a.mv === mv)) add.push({ ...soinItem(mv, td, x.i.n), ...(OPT_NOTE[mv] ? { matNote: OPT_NOTE[mv] } : {}) }); }));
-    if (add.length) { let at = 0; while (at < s.items.length && isWarm(s.items[at])) at++; s.items = [...s.items.slice(0, at), ...add.map(a => soinFit(s, a)), ...s.items.slice(at)]; notes.push(`🩹 Soins ajoutés : ${add.map(a => mvName(a)).join(', ')}`); }
+    s = { ...s, sport: to, nom: `${s.nom} · ${SPORTS[to].ic} ${SPORTS[to].nom.toLowerCase()} à la place`, blocks: (s.blocks || []).map(b => ({ ...b, d: sansCourse(b.d).replace(/course|courir|footing|foulée/gi, to === 'natation' ? 'nage' : 'pédalage').replace(/pédalage lente/g, 'pédalage tranquille').replace(/marche rapide/g, to === 'natation' ? 'nage facile' : 'pédalage facile').replace(/(\d+ min) de marche/g, `$1 ${to === 'natation' ? 'de nage très facile' : 'de pédalage très facile'}`) })) };
   }
   if (notes.length) s.healthSwap = notes;
-  return s;
+  return soinAdd(s); // v22.2 : soins communs à tous les écrans (blessure.js)
 }
 // v20.0 : FILTRE MATÉRIEL COMMUN (séance, soins, rééducation, échauffement) — jamais un exercice impossible sans son alternative au même endroit
 const MAT_ALT = { molletisoL: 'molletiso', squatesp: 'chaise', ponthold: 'pont', isomtp: 'pont', ankleband: 'heelwalk', copenhague: 'gainlat', isorotext: 'isoepaule', rotext: 'isoepaule', rotint: 'isoepaule', facepull: 'superman', ytw: 'superman', bandpa: 'superman', tke: 'quadset', monster: 'clam', stepup: 'stepdown', goblet: 'xbodyweightsquat', sdtrh: 'xbuttliftbridge', rowh: 'superman', pallof: 'deadbug', elev: 'isoepaule' };
@@ -132,7 +128,7 @@ function matPass(s, keep) {
 // séance construite série par série (séance du jour générée) : le soin prend le même format
 function soinFit(s, it) { if (!(s.items || []).some(x => Array.isArray(x.sets)) || Array.isArray(it.sets)) return it; return { ...it, sets: Array.from({ length: it.sets }, () => it.sec ? { sec: it.sec } : { reps: it.reps, kg: '' }) }; }
 function soinItem(mv, tendon, why) {
-  if (mv === 'alphabet') return { ...I(mv, 2, 1, 30), soin: why }; // une fois l’alphabet = une série
+  if (mv === 'alphabet') return { ...I(mv, 2, 1, 15), soin: why }; // une fois l’alphabet = une série
   const m = mvById(mv) || {}, iso = m.t || /isométri|tenue|chaise|espagnol/i.test(m.n || '');
   return iso ? { ...T(mv, tendon ? 4 : 3, tendon ? 45 : 30, 60), soin: why } : { ...I(mv, 3, tendon ? 15 : 12, 60), ...(tendon ? { tempo: '3-0-3-0' } : {}), soin: why };
 }
@@ -143,15 +139,15 @@ function isSoin(it) { if (!SOIN_SET) SOIN_SET = new Set([...INJ_RAW.flatMap(r =>
 const LOW_Z = ['genou', 'cheville', 'jambe', 'hanche'];
 // v20.0 : la course est-elle déconseillée aujourd’hui ? (jambe protégée en rééducation, blessure « pas de course », douleur ≥ 4/10 aux jambes) → raison en clair, sinon ''
 function runBlock() {
-  const Z = S.health && S.health.done ? healthZones() : {}, P = S.pain || {}, strict = ['genou', 'cheville', 'jambe', 'hanche'].filter(z => (Z[z] || 0) >= 3), pain = ['genou', 'cheville', 'jambe'].filter(z => P[z] && P[z].lvl >= 4);
-  const nr = typeof injNoRun === 'function' ? injNoRun() : null;
-  if (pain.length) return `douleur du jour : ${pain.map(z => zNom(z).toLowerCase()).join(', ')}`;
+  const Z = careZones(), pain = ['genou', 'cheville', 'jambe', 'hanche'].filter(z => painLvl(z) >= 4), nr = typeof injNoRun === 'function' ? injNoRun() : null, strict = LOWB.filter(z => (Z[z] || 0) >= 3 && !pain.includes(z));
+  if (pain.length) return `douleur du jour : ${pain.map(z => `${zNom(z).toLowerCase()} ${painLvl(z)}/10`).join(', ')}`;
   if (nr) return `${nr.n || 'blessure en cours'} : pas de course pour l’instant`;
   if (strict.length) return `${strict.map(z => zNom(z).toLowerCase()).join(', ')} en rééducation`;
+  if (repOn()) return 'mode reprise activé : pas de course pour l’instant';
   return '';
 }
-// zones des jambes à ménager : antécédent en prudence/protégé ou douleur du jour ≥ 4/10
-function lowerRisk() { const Z = S.health && S.health.done ? healthZones() : {}, P = S.pain || {}; return LOW_Z.filter(z => (Z[z] || 0) >= 2 || (P[z] && P[z].lvl >= 4)); }
+// zones des jambes à ménager : douleur du jour, antécédent en prudence ou protégé, reprise
+function lowerRisk() { return careLow(); }
 function zoneHit(mv, zs) { if (mvZones(mv).some(z => zs.includes(z))) return true; if (zs.some(z => LOW_Z.includes(z))) { const m = mvById(mv); if (m && IMPACT_RE.test(m.n)) return true; } // sauts et course : jamais avec une jambe douloureuse
  const f = typeof jbFiche === 'function' ? jbFiche(mv) : null; return !!(f && zs.some(z => (f.z[z] || 0) >= 2)); } // ≥ 2 : la zone travaille vraiment (pas juste stabilisatrice)
 // soins doux par zone (douleur du jour sans blessure déclarée)
@@ -159,16 +155,20 @@ const ZSOIN = { jambe: ['molletiso', 'heelwalk', 'ankleband'], epaule: ['isorote
 // v19.3 : GARDE-FOU UNIQUE — toute séance proposée par l’appli (programme, séance du jour, séance prête, express, mobilité…) passe ici avant de démarrer.
 // Séance construite par l’utilisateur (modèle, « refaire ») : rien n’est changé en douce, mais les exercices déconseillés sont signalés.
 function guardSession(s, opt = {}) {
-  if (!s || opt.tplMode || (opt.src && opt.src.type === 'tpl')) return s;
+  if (!s || opt.tplMode || (opt.src && opt.src.type === 'tpl') || (s.items && !s.items.length)) return s;
   s = JSON.parse(JSON.stringify(s));
   if (!s.gen && s.items && s.items.some(it => Array.isArray(it.sets))) { const zs = activePain(), w = s.items.filter(it => !isSoin(it) && (mvRisk(it.mv) || (zs.length && zoneHit(it.mv, zs)))).map(it => mvName(it)); if (w.length) s.healthWarn = w; return s; }
   const reh = !!(opt.src && opt.src.type === 'prog' && S.prog && /^reh_/.test(S.prog.id));
-  H_SKIP = reh; try { s = healthFilter(filterPain(s)); } finally { H_SKIP = false; }
+  H_SKIP = reh; if (!reh) s = prevDrop(s); try { s = healthFilter(filterPain(s)); } finally { H_SKIP = false; }
   if (reh) return matPass(s, true);
-  s = levelGuard(matPass(s));
+  s = repCap(levelGuard(matPass(s)));
   // course ou marche rapide avec une jambe douloureuse aujourd’hui → vélo, même durée et même intensité
-  const P = S.pain || {}, pz = ['genou', 'cheville', 'jambe'].filter(z => P[z] && P[z].lvl >= 4);
-  if (pz.length && s.sport === 'course') { s = { ...s, sport: 'velo', nom: `${s.nom} · 🚴 vélo à la place`, blocks: (s.blocks || []).map(b => ({ ...b, d: String(b.d || '').replace(/course|courir|footing|foulée/gi, 'pédalage').replace(/(\d+ min) de marche/g, '$1 de pédalage très facile') })) }; s.healthSwap = [...(s.healthSwap || []), `Course → vélo : douleur ${pz.map(z => zNom(z).toLowerCase()).join(', ')}`]; }
+  const rb = s.sport === 'course' ? runBlock() : '';
+  if (rb) { s = { ...s, sport: 'velo', nom: `${s.nom} · 🚴 vélo à la place`, blocks: (s.blocks || []).map(b => ({ ...b, d: sansCourse(b.d).replace(/course|courir|footing|foulée/gi, 'pédalage').replace(/(\d+ min) de marche/g, '$1 de pédalage très facile') })) }; s.healthSwap = [...(s.healthSwap || []), `Course → vélo : ${rb}`]; }
+  // circuit décrit en texte (HIIT, Hyrox) : impossible à filtrer exercice par exercice, on prévient avant de lancer
+  else if (!s.items && s.sport === 'hiit' && impactWhy() && IMPACT_RE.test(JSON.stringify(s.blocks || ''))) s.careWarn = impactWhy();
+  if (s.tgt) { fitDur(s, s.tgt, { prog: 1 }); const cp = s.items.filter(it => it.comp).map(it => mvName(it)); if (cp.length) s.healthSwap = [...(s.healthSwap || []), `complété pour tenir ${s.tgt} min : ${cp.join(', ')}`]; } // « Express 20 min » : 20 min réelles, soins compris
+  if (s.healthSwap) s.healthSwap = [...new Set(s.healthSwap)];
   return s;
 }
 // fiche « ce que l’appli adapte » pour une blessure
@@ -186,14 +186,12 @@ function injSelect() {
 function injPick(id) { const i = INJ[id]; if (i) { if ($('#hZ')) $('#hZ').value = i.z; if ($('#hT')) $('#hT').value = i.t; } obHD(); if (OB && OB.hd) OB.hd.i = id; }
 function filterPain(s) {
   // rééducation (H_SKIP) : le programme EST le soin → seule une douleur du jour ≥ 7/10 retire des exercices
-  const zs = H_SKIP ? Object.entries(S.pain || {}).filter(([, p]) => p.lvl >= 7).map(([z]) => z) : activePain(); if (!zs.length || !s.items) return s;
+  const zs = H_SKIP ? painZs(7) : activePain(); if (!zs.length || !s.items || !s.items.length) return s;
   const out = [], keep = [];
   s.items.forEach(it => { if (isSoin(it) || !zoneHit(it.mv, zs)) return keep.push(it); const a = safeAlt(it.mv, zs, 1); out.push(mvName(it) + (a ? ' → ' + a.n : ' (retiré)')); if (a && !keep.some(k => k.mv === a.id)) keep.push({ ...it, mv: a.id, n: undefined }); });
-  // v19.1 : douleur du jour 4 à 6/10 → on garde la zone en mouvement avec des soins doux (≤ 3/10 pendant) ; 7/10 et plus → rien d’ajouté, avis médical
-  const P = S.pain || {}, add = [];
-  if (Array.isArray(s.items) && (s.gen || !s.items.some(it => Array.isArray(it.sets)))) zs.filter(z => P[z] && P[z].lvl >= 4 && P[z].lvl <= 6).forEach(z => (ZSOIN[z] || []).forEach(mv0 => { const mv = matSwap(mv0); if (add.length < 2 && mv && !keep.some(k => k.mv === mv) && !add.some(a => a.mv === mv)) add.push(soinItem(mv, true, 'douleur ' + (ZONES[z] || z).toLowerCase())); }));
-  if (out.length || add.length) { let at = 0; while (at < keep.length && isWarm(keep[at])) at++; keep.splice(at, 0, ...add.map(a => soinFit(s, a))); s.items = keep.length ? keep : [T('worlds', 2, 45, 10), T('chatvache', 1, 60, 10)]; s.painRemoved = out.concat(add.length ? ['🩹 Soins doux ajoutés : ' + add.map(a => mvName(a)).join(', ')] : []); s.painZones = zs; }
-  return s;
+  // les soins doux (4 à 6/10) viennent de la liste commune : voir careSoins()
+  if (out.length) { s.items = keep.length ? keep : [T('worlds', 2, 45, 10), T('chatvache', 1, 60, 10)]; s.painRemoved = out; s.painZones = zs; }
+  return H_SKIP ? s : soinAdd(s);
 }
 // v19.3 : douleur signalée PENDANT la séance → ce qui reste à faire s’adapte immédiatement
 // 4-6/10 : exercices qui chargent la zone remplacés (ou arrêtés), séries déjà faites gardées, soins doux ajoutés ; ≥ 7/10 : on propose d’arrêter
@@ -208,7 +206,7 @@ function livePainAdapt() {
     if (a) { ch.push(`${mvName(it)} → ${a.n}`); return [...(done.length ? [{ ...it, sets: done }] : []), { ...it, mv: a.id, n: undefined, sug: null, sets: left.map(z => ({ ...z, kg: '', done: false })) }]; }
     ch.push(`${mvName(it)} arrêté`); return done.length ? [{ ...it, sets: done }] : [];
   });
-  if (max <= 6) { const add = []; zs.filter(z => P[z] && P[z].lvl >= 4).forEach(z => (ZSOIN[z] || []).forEach(mv0 => { const mv = matSwap(mv0); if (add.length < 2 && mv && !L.items.some(k => k.mv === mv) && !add.some(a => a.mv === mv)) add.push(soinItem(mv, true, 'douleur ' + (ZONES[z] || z).toLowerCase())); }));
+  if (max <= 6) { const add = L.items.some(k => k.soin) ? [] : careSoins().filter(a => !L.items.some(k => k.mv === a.mv));
     if (add.length) { L.items.push(...liveItems({ items: add }, {})); ch.push('soins doux ajoutés à la fin : ' + add.map(a => mvName(a)).join(', ')); } }
   renderLive();
   if (max >= 7) return ask('Douleur forte (' + max + '/10)\n\nArrête la séance ici : ce que tu as fait est enregistré. Glace, repos relatif, et si ça dure ou gonfle, consulte.', { ok: 'Terminer ici', no: 'Continuer sans la zone', danger: false }).then(o => { if (o) finishLive(); else toast(ch.length ? '🛡️ ' + ch.slice(0, 3).join(' · ') : '🛡️ Évite tout ce qui réveille la douleur', 5000); });
@@ -224,7 +222,7 @@ function painForm() {
 // nom d’une zone, y compris le ventre (grossesse, césarienne), qui n’est pas dans la liste des douleurs
 function zNom(z) { return ZONES[z] || { ventre: 'Ventre' }[z] || String(z || ''); }
 function painNote() {
-  const z = activePain(); if (!z.length) return ''; const ill = z.filter(k => ((S.pain || {})[k] || {}).lvl >= 4), care = z.filter(k => !ill.includes(k)), nm = L => L.map(k => zNom(k).toLowerCase()).join(', ');
+  const z = [...new Set([...activePain(), ...repZones()])]; if (!z.length) return ''; const ill = z.filter(k => ((S.pain || {})[k] || {}).lvl >= 4), care = z.filter(k => !ill.includes(k)), nm = L => L.map(k => zNom(k).toLowerCase()).join(', ');
   const old = Object.entries(S.pain || {}).some(([, p]) => p.lvl >= 7 || daysSince(p.since) > 7);
-  return `<div class="tip" style="margin-top:10px;border-color:rgba(244,63,94,.4);background:rgba(244,63,94,.08);color:#fecdd3" onclick="painForm()">🩹 ${[ill.length ? 'Douleur : ' + nm(ill) : '', care.length ? 'À ménager : ' + nm(care) : ''].filter(Boolean).join(' · ')}. Exercices concernés adaptés.${old ? ' <b>Consulte si ça persiste.</b>' : ''}</div>`;
+  return `<div class="tip" style="margin-top:10px;border-color:rgba(244,63,94,.4);background:rgba(244,63,94,.08);color:#fecdd3" onclick="painForm()">🩹 ${[ill.length ? 'Douleur : ' + nm(ill).replace('achille', 'Achille') : '', care.length ? 'À ménager : ' + nm(care).replace('achille', 'Achille') : ''].filter(Boolean).join(' · ')}. Exercices concernés adaptés.${repOn() ? ' 🔄 Mode reprise activé.' : ''}${old ? ' <b>Consulte si ça persiste.</b>' : ''}</div>`;
 }

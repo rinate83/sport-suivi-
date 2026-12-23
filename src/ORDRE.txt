@@ -68,6 +68,8 @@ fonctions/programmes.js
 fonctions/progres.js
 fonctions/saisie.js
 fonctions/sante.js
+fonctions/blessure.js
+fonctions/durees.js
 fonctions/sauvegarde.js
 fonctions/seance.js
 fonctions/serveur.js

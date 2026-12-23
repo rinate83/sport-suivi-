@@ -34,7 +34,7 @@ function vaRender() {
     return;
   }
   if (s === 'choix') {
-    const Z = typeof healthZones === 'function' ? healthZones() : {}, deb = (S.profile || {}).start === 'debut', recoSq = Z.genou >= 2 || deb ? 'squatchaise' : 'squat', recoPo = Z.poignet >= 2 || Z.epaule >= 2 || deb ? 'pompegenoux' : 'pompe';
+    const Z = careZones(), deb = (S.profile || {}).start === 'debut', recoSq = Z.genou >= 2 || deb ? 'squatchaise' : 'squat', recoPo = Z.poignet >= 2 || Z.epaule >= 2 || deb ? 'pompegenoux' : 'pompe';
     const card = k => { const F = VA_FICHES[k], cal = (S.vaCal || {})[k], strict = Object.keys(F.zones || {}).some(z => Z[z] >= 3 && F.zones[z].variante);
       return `<button class="li vid-ex" onclick="vaPick('${k}')" ${strict ? 'aria-describedby="vz"' : ''}><span class="t"><b>${F.nom}${k === recoSq || k === recoPo ? ' <span class="pill">Conseillé pour toi</span>' : ''}</b><small>${F.place}${cal ? ' · calibré' : ''}${strict ? ' · ⚠️ zone à protéger' : ''}</small></span>${ic('right')}</button>`; };
     const cats = ['Jambes', 'Haut du corps', 'Abdos', 'Cardio'];
@@ -77,7 +77,7 @@ function vaBar() {
 // ---------- choix de l'exercice → chargement → caméra ----------
 async function vaPick(fk) {
   VA.fk = fk; VA.F = VA_FICHES[fk]; VA.cal = (S.vaCal || {})[fk] || null;
-  const F = VA.F, Z = typeof healthZones === 'function' ? healthZones() : {}, z = Object.keys(F.zones).find(k => Z[k] >= 2);
+  const F = VA.F, Z = careZones(), z = Object.keys(F.zones).find(k => Z[k] >= 2);
   if (z && F.zones[z].variante && F.zones[z].variante !== fk && Z[z] >= 3 && !(await ask(`${ZONES[z] || z} : zone à protéger\n\nLa variante « ${VA_FICHES[F.zones[z].variante].nom} » est plus douce. Continuer quand même avec « ${F.nom} » ?`, { ok: 'Continuer', no: 'Choisir la variante' }))) return vaPick(F.zones[z].variante);
   if (!VA) return; VA.step = 'charge'; VA.prog = 0; vaRender();
   try { await vaLoad(p => { if (!VA) return; VA.prog = p; const e = $('#vaProg'), t = $('#vaProgT'); if (e) e.style.width = Math.round(p * 100) + '%'; if (t) t.textContent = Math.round(p * 100) + ' %'; }); }

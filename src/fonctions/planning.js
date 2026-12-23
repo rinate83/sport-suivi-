@@ -42,13 +42,15 @@ function easterOf(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d
 function isHoliday(d) { const md = d.slice(5); if (['01-01', '05-01', '05-08', '07-14', '08-15', '11-01', '11-11', '12-25'].includes(md)) return true; const y = +d.slice(0, 4), e = easterOf(y), add = n => { const x = new Date(e); x.setDate(x.getDate() + n); return ymd(x); }; return [add(1), add(39), add(50)].includes(d); }
 function weekDates(off) { const a = monday(new Date()); a.setDate(a.getDate() + 7 * off); return [...Array(7)].map((_, i) => { const d = new Date(a); d.setDate(d.getDate() + i); return ymd(d); }); }
 function weekPlan(off = 0) {
-  const days = weekDates(off), t = today(), hasSess = d => S.sessions.some(x => x.date === d);
-  const done = off === 0 ? S.sessions.filter(x => days.includes(x.date)).length : 0, want = Math.max(0, wantPerWeek() - done);
+  const days = weekDates(off), t = today(), hasSess = d => S.sessions.some(x => x.date === d && countable(x));
+  const done = off === 0 ? S.sessions.filter(x => days.includes(x.date) && countable(x)).length : 0, want = Math.max(0, wantPerWeek() - done);
   const from = S.prog && S.prog.start > t && !(S.prog.done || []).length ? S.prog.start : t; /* début différé (choisi par le coach) */
-  const cand = days.filter(d => d >= from && S.avail[d] !== 'off' && !hasSess(d) && (!isHoliday(d) || S.avail[d] === 'court')), P = pref(), chosen = [];
-  cand.filter(d => P.includes((parseD(d).getDay() + 6) % 7)).forEach(d => { if (chosen.length < want) chosen.push(d); });
+  const cand = days.filter(d => d >= from && S.avail[d] !== 'off' && !hasSess(d) && (!isHoliday(d) || S.avail[d] === 'court')), P = pref(), chosen = [], care = careGap() && !(S.prog && /^reh_/.test(S.prog.id));
+  // v22.2 : douleur ou reprise → jamais deux jours de suite proposés d’office
+  const near = d => care && chosen.concat(S.sessions.map(x => x.date)).some(c => Math.abs(parseD(d) - parseD(c)) < 1.5 * 864e5);
+  cand.filter(d => P.includes((parseD(d).getDay() + 6) % 7)).forEach(d => { if (chosen.length < want && !near(d)) chosen.push(d); });
   while (chosen.length < want) { // compléter en espaçant au maximum les séances
-    const rest = cand.filter(d => !chosen.includes(d)); if (!rest.length) break;
+    const rest = cand.filter(d => !chosen.includes(d) && !near(d)); if (!rest.length) break;
     const gap = d => Math.min(9, ...chosen.concat(days.filter(hasSess)).map(c => Math.abs(parseD(d) - parseD(c)) / 864e5));
     chosen.push(rest.sort((x, y) => gap(y) - gap(x) || (S.avail[x] === 'court') - (S.avail[y] === 'court'))[0]);
   }
@@ -58,7 +60,7 @@ function weekPlan(off = 0) {
   if (S.prog) { progFix(); const p = PROGRAMS.find(x => x.id === S.prog.id); if (p) queue = progSessions(p).filter(x => !S.prog.done.includes(x.key)); }
   const skip = off === 1 ? weekPlan(0).items.length : 0;
   const items = chosen.map((d, i) => { const base = queue[skip + i]; let s = base ? personalize(JSON.parse(JSON.stringify(base))) : null; const ex = S.avail[d] === 'court'; if (s && ex) s = express(s); return { date: d, s, express: ex }; });
-  return { days, items, want, missing: Math.max(0, want - chosen.length), done };
+  return { days, items, want, missing: Math.max(0, want - chosen.length), done, care };
 }
 function plannedMap() {
   const m = new Map(); [0, 1].forEach(o => weekPlan(o).items.forEach(it => m.set(it.date, it)));
@@ -66,13 +68,15 @@ function plannedMap() {
   return m;
 }
 function plannedDays() { return new Set(plannedMap().keys()); }
-// version courte d'une séance : 4 exercices maximum, une série de moins, cardio raccourci
+// version courte d'une séance : 4 exercices et 20 min au maximum (soins compris), une série de moins, cardio raccourci
 function express(s) {
   const x = JSON.parse(JSON.stringify(s)); x.express = true; x.nom = x.nom + ' · express';
-  if (x.items) x.items = x.items.slice(0, 4).map(it => typeof it.sets === 'number' ? { ...it, sets: Math.max(2, it.sets - 1) } : it);
+  if (x.items) { const so = x.items.filter(it => it.soin); x.items = x.items.filter(it => it.soin || x.items.filter(y => !y.soin).indexOf(it) < 4).map(it => typeof it.sets === 'number' ? { ...it, sets: Math.max(2, it.sets - 1) } : it); if (x.items.length > so.length) fitDur(x, 20, { prog: 1, nofill: 1 }); }
   if (x.blocks) x.blocks = x.blocks.map(b => /corps/i.test(b.t) ? { ...b, d: b.d + ' — version courte : environ la moitié' } : b);
   return x;
 }
+// écart d’un jour entre deux séances : douleur du jour (4/10 et plus) ou mode reprise
+function careGap() { return repOn() || painZs(4).length > 0; }
 function setAvail(d, v) { if (v === 'ok') delete S.avail[d]; else S.avail[d] = v; save(); }
 function openPlanner(off) {
   if (off != null) planOff = off; const P = weekPlan(planOff), ws = P.days[0], t = today();
@@ -80,10 +84,13 @@ function openPlanner(off) {
   const plan = new Map(P.items.map(i => [i.date, i]));
   let h = `<h2>📅 Planifier ${planOff ? 'la semaine prochaine' : 'cette semaine'}</h2><p class="mu small">Indique les jours où tu as quelque chose de prévu : tes ${P.want + P.done} séances sont réparties sur les autres jours, en version express les jours chargés.</p>
     <div class="seg"><button class="${planOff === 0 ? 'on' : ''}" onclick="openPlanner(0)">Cette semaine</button><button class="${planOff === 1 ? 'on' : ''}" onclick="openPlanner(1)">Semaine prochaine</button></div>`;
-  h += P.days.map(d => { const past = d < t, v = S.avail[d] || 'ok', it = plan.get(d), did = S.sessions.filter(x => x.date === d);
+  if (P.care) h += careTip('Un jour de repos est gardé entre deux séances. Si tu en ajoutes une la veille ou le lendemain d’une autre, garde-la très légère.');
+  const gone = P.days.filter(d => d < t && !S.sessions.some(x => x.date === d)).length; if (gone) h += `<p class="mu tiny" style="margin:4px 2px 8px">${gone} jour${gone > 1 ? 's' : ''} déjà passé${gone > 1 ? 's' : ''}, masqué${gone > 1 ? 's' : ''}.</p>`;
+  h += P.days.filter(d => d >= t || S.sessions.some(x => x.date === d)).map(d => { const past = d < t, v = S.avail[d] || 'ok', it = plan.get(d), did = S.sessions.filter(x => x.date === d);
     return `<div class="dayrow ${past ? 'past' : ''} ${v}"><div class="dl"><b class="cap1">${lab(d)}</b><small>${did.length ? '✓ ' + did.map(x => esc(x.nom || SPORTS[x.sport].nom)).join(', ') : it ? `${it.express ? '⏱ ' : '💪 '}${it.s ? esc(it.s.nom) : 'Séance prévue'}` : past ? '' : v === 'off' ? 'Pas d’entraînement' : 'Repos'}</small></div>
       ${past ? '' : `<div class="avb">${Object.entries(AV).map(([k, [e, l]]) => `<button class="${v === k ? 'on ' + k : ''}" title="${l}" onclick="setAvail('${d}','${k}');openPlanner()">${e}</button>`).join('')}</div>`}</div>`; }).join('');
-  if (P.missing) h += `<div class="tip" style="border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.08);color:#fde68a">⚠️ ${P.missing} séance${P.missing > 1 ? 's' : ''} ne rentre${P.missing > 1 ? 'nt' : ''} pas cette semaine : ${S.prog ? 'le programme reprendra là où tu en es, sans rien sauter.' : 'pas de souci, garde le rythme la semaine suivante.'} Astuce : marque un jour chargé « ⏱ Peu de temps » plutôt que « ❌ » pour faire une séance express.</div>`;
+  if (P.missing && P.care) h += `<div class="tip">🔄 ${P.items.length} séance${P.items.length > 1 ? 's' : ''} au lieu de ${P.want} : avec ${repOn() ? 'ta reprise' : 'ta douleur'}, on ne met pas deux séances de suite.${S.prog ? ' Le programme continue la semaine prochaine, sans rien sauter.' : ''}</div>`;
+  else if (P.missing) h += `<div class="tip" style="border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.08);color:#fde68a">⚠️ ${P.missing} séance${P.missing > 1 ? 's' : ''} ne rentre${P.missing > 1 ? 'nt' : ''} pas cette semaine : ${S.prog ? 'le programme reprendra là où tu en es, sans rien sauter.' : 'pas de souci, garde le rythme la semaine suivante.'} Astuce : marque un jour chargé « ⏱ Peu de temps » plutôt que « ❌ » pour faire une séance express.</div>`;
   else h += `<div class="tip">✅ Semaine prête : ${P.items.length} séance${P.items.length > 1 ? 's' : ''} prévue${P.items.length > 1 ? 's' : ''}${P.items.some(i => i.express) ? ', dont des versions express les jours chargés' : ''}.</div>`;
   h += `<p class="mu tiny" style="margin-top:10px">✅ disponible · ⏱ peu de temps (séance express) · ❌ indisponible</p>
     <button class="btn pri w" style="margin-top:8px" onclick="S.weekOk['${ws}']=1;save();closeSheet();render();toast('Semaine planifiée 📅')">Valider ma semaine</button>`;

@@ -262,7 +262,7 @@ function jbPrepHtml(sess) {
 // remplace les exercices qui chargent beaucoup la zone par une variante qui la décharge
 function jbUnload(sess, z) {
   const ch = [], s2 = JSON.parse(JSON.stringify(sess)), before = jbSessLoad({ ...sess, id: 'p0' }, true).tot[z] || 0, used = new Set(s2.items.map(it => it.mv));
-  s2.items = s2.items.map(it => { const f = jbFiche(it.mv); if (!f || (f.z[z] || 0) < 2) return it;
+  s2.items = s2.items.map(it => { const f = jbFiche(it.mv); if (it.soin || !f || (f.z[z] || 0) < 2) return it;
     const alt = jbAltFor(it.mv, z, used); if (!alt) return it; used.add(alt.id); ch.push(`${mvName(it)} → ${alt.n}`); return { ...it, mv: alt.id, n: undefined }; });
   const after = jbSessLoad({ ...s2, id: 'p1' }, true).tot[z] || 0;
   return { s: s2, ch, gain: ch.length ? `${JB_NOM[z]} : ${before} → ${after} points, même durée environ.` : '' };

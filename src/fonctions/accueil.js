@@ -154,7 +154,7 @@ function monthGoalInfo(y, m) {
   const t = monthTrack(y, m), j = +S.profile.jours || 3, part = t.d1 > 1 && !t.before;
   sheet(`<h2>🎯 Objectif du mois</h2><p class="small" style="line-height:1.5">Il découle de ton rythme : <b>${j} séance${j > 1 ? 's' : ''} par semaine</b>.</p>
     <div class="card small" style="line-height:1.6">${t.before ? 'Ton profil a été créé après ce mois : pas d’objectif pour lui.' : `${j} × ${t.nd} jour${t.nd > 1 ? 's' : ''} ÷ 7 = <b>${t.goal} séance${t.goal > 1 ? 's' : ''}</b> ${part ? `(à partir du ${t.d1}, jour de création de ton profil)` : 'sur le mois'}.<br>${t.cur ? `À ce jour, être « dans les temps » = au moins <b>${t.soFar}</b> séance${t.soFar > 1 ? 's' : ''}. Tu en as fait <b>${t.n}</b>.` : `Tu en as fait <b>${t.n}</b>.`}`}</div>
-    <p class="mu tiny" style="line-height:1.5">Seules les séances comptées font avancer la jauge (les séances éclair de moins de 2 min, sans série validée, ne comptent pas).</p>
+    <p class="mu tiny" style="line-height:1.5">Seules les séances comptées font avancer la jauge (une séance de moins de 2 min ne compte pas).</p>
     <h3 class="sec">Changer mon rythme</h3><div class="chips">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button class="chip ${n === j ? 'on' : ''}" aria-pressed="${n === j}" onclick="S.profile.jours=${n};save();render();monthGoalInfo(${y},${m})">${n}/sem.</button>`).join('')}</div>`);
 }
 function hcarInit() { const c = $('#hcar'); if (!c) return; if (HC_I) { c.style.scrollBehavior = 'auto'; c.scrollLeft = HC_I * c.clientWidth; c.style.scrollBehavior = ''; } hcarFit(); }
@@ -201,6 +201,8 @@ function hcTrends(y, m) {
 
 // ---------- Accueil : une ligne d’alerte utile, au plus ----------
 function todayAlert(nx) {
+  // v22.2 : douleur ou reprise d’abord : la séance proposée en tient compte
+  if (careOn()) return `<div class="today-al" onclick="go('sante')" style="cursor:pointer">🩹 ${esc(careWhy()[0].toUpperCase() + careWhy().slice(1))}. Séance adaptée ›</div>`;
   const R = muscleRecov();
   if (nx && nx.s && nx.s.items) {
     const Z = [...new Set(nx.s.items.filter(it => { const m = mvById(it.mv); return m && m.cat === 'force' && !(typeof isWarm === 'function' && isWarm(it)); }).flatMap(it => (mvById(it.mv) || {}).pk || []))].filter(k => R[k] < 50).sort((a, b) => R[a] - R[b]);

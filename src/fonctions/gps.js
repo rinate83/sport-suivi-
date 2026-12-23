@@ -2,12 +2,14 @@
 // (fonctions rangées par thème — voir src/ORDRE.txt)
 
 function heatZone(k) { const v = Math.round(weekZones()[k] * 10) / 10; toast(`${ZN[k]} : ${v} série${v > 1 ? 's' : ''} cette semaine`); }
+// v22.2 : la durée affichée est la somme des étapes (30 s par muscle, le reste en cardio léger)
+function warmPlan() { const min = warmMin(L), Z = sessZones().filter(k => WARM[k]).slice(0, min <= 3 ? 3 : 4); return { min, Z, card: min * 60 - Z.length * 30, ap: approachMin(L.items) }; }
 function warmCard() {
   if (!L || L.tplMode || !L.items || !L.items.length || L.warmDone || L.sport === 'mobilite') return '';
-  const Z = sessZones().filter(k => WARM[k]).slice(0, 4);
-  return `<div class="card warm"><div class="row" style="justify-content:space-between"><b>🔥 Échauffement ciblé · 5 min</b><button class="btn sm ghost" onclick="L.warmDone=1;renderLive()">Passer</button></div>
-    <ol class="how" style="margin:6px 0"><li>${typeof warmCardioTxt === 'function' ? warmCardioTxt() : '1 min 30 de cardio léger'}</li>${Z.map(k => `<li>${warmTxt(k)} <span class="mu tiny">(${ZN[k]})</span></li>`).join('')}<li>Puis les séries d’approche indiquées sur le 1er gros exercice</li></ol>
-    <div class="grid2"><button class="btn sm" onclick="countdown(300,'Échauffement',()=>{L.warmDone=1;renderLive()})">${ic('play')}Minuteur 5 min</button><button class="btn sm pri" onclick="L.warmDone=1;renderLive();toast('🔥 Échauffé, c’est parti !')">${ic('check')}C’est fait</button></div></div>`;
+  const W = warmPlan(); if (!W.min) return '';
+  return `<div class="card warm"><div class="row" style="justify-content:space-between"><b>🔥 Échauffement ciblé · ${W.min} min</b><button class="btn sm ghost" onclick="L.warmDone=1;renderLive()">Passer</button></div>
+    <ol class="how" style="margin:6px 0"><li>${warmCardioTxt(W.card)}</li>${W.Z.map(k => `<li>${warmTxt(k)} <span class="mu tiny">(${ZN[k]} · 30 s)</span></li>`).join('')}${W.ap ? `<li>Puis les séries d’approche du 1er gros exercice <span class="mu tiny">(≈ ${W.ap} min en plus)</span></li>` : ''}</ol>
+    <div class="grid2"><button class="btn sm" onclick="countdown(${W.min * 60},'Échauffement',()=>{L.warmDone=1;renderLive()})">${ic('play')}Minuteur ${W.min} min</button><button class="btn sm pri" onclick="L.warmDone=1;renderLive();toast('🔥 Échauffé, c’est parti !')">${ic('check')}C’est fait</button></div></div>`;
 }
 async function loadMap() {
   if (window.maplibregl) return window.maplibregl;
@@ -102,6 +104,7 @@ function trkSvg(P) {
 async function gsPick(b, k) {
   const rb = typeof runBlock === 'function' ? runBlock() : '';
   if (k === 'course' && rb && !(await ask(`Course déconseillée\n\n${rb}. Courir maintenant risque d’aggraver la blessure. Préfère la marche ou le vélo, ou demande l’avis de ton kiné.`, { ok: 'Courir quand même', no: 'Garder la marche', danger: true }))) return;
+  if (k === 'ski' && sportRisk('ski') && !(await careAsk('Ski', sportRisk('ski'), 'Annuler'))) return;
   $$('[data-gs]').forEach(x => x.classList.remove('pri')); b.classList.add('pri');
 }
 function gpsSheet() {
@@ -109,7 +112,7 @@ function gpsSheet() {
   if (!('geolocation' in navigator)) return ask('GPS indisponible sur cet appareil\n\nTu peux quand même découvrir l’écran avec une simulation (rien n’est enregistré).', { ok: '🧪 Simulation', no: 'Fermer' }).then(o => { if (o) simSheet(); });
   const gr = typeof guideRisk === 'function' ? guideRisk({ sp: 'course' }) : '';
   sheet(`<h2>🛰️ Sortie GPS</h2>${IOS ? `<div class="tip" style="border-color:rgba(245,158,11,.6);margin-bottom:8px">📱 <b>Sur iPhone, ne verrouille pas l’écran</b> pendant la sortie : le GPS d’une appli web s’arrête dès que l’écran s’éteint, et la distance devient fausse. L’appli garde l’écran allumé. Tu cours avec une montre ? Mieux vaut l’importer par Strava.</div>` : ''}<p class="mu small" style="line-height:1.5">Tracé sur carte avec relief, chrono, vitesse, allure, pente et dénivelé en direct. <b>Garde l’écran allumé et l’appli ouverte</b> : sur iPhone, le GPS s’arrête si l’écran se verrouille (l’appli empêche la mise en veille).</p>
-    ${gr ? `<div class="tip" style="border-color:rgba(244,63,94,.5)">⚠️ ${esc(gr)}</div>` : ''}
+    ${gr && !rb ? `<div class="tip" style="border-color:rgba(244,63,94,.5)">⚠️ ${esc(gr)}</div>` : ''}
     ${rb ? `<div class="tip" style="margin-top:10px;border-color:rgba(251,191,36,.6)">🛡️ <b>Course déconseillée</b> (${esc(rb)}). Marche ou vélo présélectionnés.</div>` : ''}
     <div class="grid3" style="margin:12px 0">${Object.entries(GSP).map(([k, v]) => `<button class="btn ${k === sp0 ? 'pri' : ''}" data-gs="${k}" onclick="gsPick(this,'${k}')">${v.ic} ${v.n}</button>`).join('')}</div>
     <label class="row tgl"><span style="flex:1">Pause automatique à l’arrêt</span><input type="checkbox" id="gAP" checked></label>
@@ -339,7 +342,7 @@ function ivSheet(k) {
   if (!('geolocation' in navigator)) return toast('GPS indisponible sur cet appareil');
   if (k) IVSEL = k; const p = IVP[IVSEL], tg = ivTarget(IVSEL), vma = typeof perf === 'function' ? perf().vma : 0;
   const rep = p.list ? p.list.join('-') + ' m' : `${p.reps} × ${p.on.m ? p.on.m + ' m' : hmin2(p.on.s)}`;
-  sheet(`<h2>⚡ Fractionné GPS guidé</h2><p class="mu small" style="line-height:1.5">L’appli enchaîne échauffement, répétitions et récupérations, et <b>t’annonce à voix haute</b> l’allure à tenir, le temps de chaque répétition et quand accélérer ou ralentir.</p>
+  sheet(`<h2>⚡ Fractionné GPS guidé</h2>${p.sp === 'course' && runBlock() ? careTip('Fractionné en course déconseillé : choisis le vélo ci-dessous.') : ''}<p class="mu small" style="line-height:1.5">L’appli enchaîne échauffement, répétitions et récupérations, et <b>t’annonce à voix haute</b> l’allure à tenir, le temps de chaque répétition et quand accélérer ou ralentir.</p>
     <div class="chips" style="margin:10px 0">${Object.entries(IVP).map(([id, x]) => `<button class="chip ${id === IVSEL ? 'on' : ''}" onclick="ivSheet('${id}')">${x.sp === 'velo' ? '🚴' : '🏃'} ${esc(x.n)}</button>`).join('')}</div>
     <div class="card" style="padding:12px"><b>${esc(p.n)}</b><div class="mu small" style="margin-top:4px;line-height:1.6">Échauffement ${Math.round(p.wu / 60)} min · ${rep} · récupération ${hmin2(p.off)} · retour au calme ${Math.round(p.cd / 60)} min</div></div>
     <label class="f">${p.sp === 'velo' ? 'Vitesse cible (km/h, facultatif)' : 'Allure cible par km (min:s)'}<input class="in" id="ivT" inputmode="decimal" placeholder="${p.sp === 'velo' ? 'ex. 32' : 'ex. 4:00'}" value="${tg ? (p.sp === 'velo' ? '' : pace(tg / 60)) : ''}"></label>
@@ -356,7 +359,7 @@ function ivBuild(k, tgt) {
   list.forEach((m, i) => { ph.push(m ? { k: 'on', m, tgt, n: i + 1, of: list.length } : { k: 'on', s: p.on.s, tgt, n: i + 1, of: list.length }); if (i < list.length - 1) ph.push({ k: 'off', s: p.off }); });
   ph.push({ k: 'cd', s: p.cd }); return { id: k, n: p.n, ph, i: -1, res: [], cue: 0 };
 }
-function ivGo() { const p = IVP[IVSEL], tgt = ivParse($('#ivT').value, p.sp); gpsStart(p.sp, false, true, ivBuild(IVSEL, tgt)); }
+async function ivGo() { const p = IVP[IVSEL]; if (p.sp === 'course' && runBlock() && !(await careAsk('Fractionné en course', runBlock()))) return; const tgt = ivParse($('#ivT').value, p.sp); gpsStart(p.sp, false, true, ivBuild(IVSEL, tgt)); }
 function ivNext() {
   const iv = G.iv; iv.i++; const p = iv.ph[iv.i];
   if (!p) { iv.done = true; say('Fractionné terminé, bravo ! Appuie sur Terminer pour enregistrer.'); haptic([60, 80, 60]); return ivUi(); }
@@ -863,9 +866,9 @@ function warmTxt(k) {
   if (!band && k === 'milieudos') return '10 Y-T-W allongé sur le ventre, sans charge';
   return WARM[k];
 }
-function warmCardioTxt() {
+function warmCardioTxt(sec = 90) {
   const low = lowerRisk().length > 0; // antécédent ou douleur du jour aux jambes : pas de sauts à l’échauffement
-  return low ? '1 min 30 de cardio léger sans sauter (marche rapide, vélo ou rameur)' : '1 min 30 de cardio léger (jumping jacks, corde, rameur)';
+  const d = secTxt(sec); return low ? `${d} de cardio léger sans sauter (marche sur place, vélo ou rameur)` : `${d} de cardio léger (jumping jacks, corde, rameur)`;
 }
 function heatSheet() {
   const has = S.sessions.filter(s => s.trk).length;

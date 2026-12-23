@@ -16,8 +16,8 @@ const PRUD_RE = { jambe: /saut|jump|bond|corde|skipping|sprint|box|burpee|course
   poignet: /pompes sur les poings|planche commando|burpee|équilibre sur les mains|handstand|ours|mountain|arraché|épaulé|front squat|clean/, cou: /pont de lutte|nuque|shrug|tirage menton/, ventre: /crunch|sit-up|relevé|roue|v-up|jackknife|portefeuille|dragon|hollow|saut|jump|burpee|soulevé/ };
 const MS = 30.44 * 864e5, monthsSince = ym => ym ? Math.max(0, (Date.now() - new Date(ym + '-15').getTime()) / MS) : 999;
 const H_ZONES = () => Object.assign({}, ZONES, { ventre: 'Ventre / abdominaux' });
-const strictZones = () => Object.entries(healthZones()).filter(([, l]) => l >= 3).map(([z]) => z);
-const prudZones = () => Object.entries(healthZones()).filter(([, l]) => l === 2).map(([z]) => z);
+const strictZones = () => Object.entries(careZones()).filter(([, l]) => l >= 3).map(([z]) => z);
+const prudZones = () => Object.entries(careZones()).filter(([, l]) => l === 2).map(([z]) => z);
 const medHigh = () => { const C = (S.health || {}).conds || {}; return !!(C.cardiaque || C.hypertension || C.vertiges || C.enceinte); };
 // filtre des séances : retire les exercices à risque et les remplace par une alternative sûre de la même zone musculaire
 let H_SKIP = false;

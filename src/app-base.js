@@ -107,7 +107,7 @@ var ZRE = { cou: /\bcou\b|nuque|pont de lutte/, epaule: /épaule|deltoïde|coiff
   genou: /squat|fente|genou|quadri|saut|jump|pistol|thruster|wall ?ball|pop-up|descente de marche|chaise|cavalier|départ|burpee|bond|presse|leg|box|sprint|skipping/, cheville: /mollet|cheville|saut|corde|bond|départ|skipping|jump|sprint|tuck|fente/,
   jambe: /mollet|tibia|achille|saut|jump|corde|bond|skipping|sprint|pogo|box|burpee|course|footing|step|montée de genoux|fente|climber|grimpeur/ };
 const mvZoneCache = {};
-const activePain = () => [...new Set([...Object.entries(S.pain || {}).filter(([, p]) => p.lvl >= 4).map(([z]) => z), ...(S.health && S.health.done ? strictZones() : [])])]; // douleurs du jour + antécédents récents
+const activePain = () => strictZones(); // v22.2 : douleurs du jour + zones protégées, lues dans careZones() (blessure.js)
 
 var HRZ = [['Z1', 'Récupération', .5, .6, '#60a5fa'], ['Z2', 'Endurance fondamentale', .6, .7, '#22c55e'], ['Z3', 'Tempo', .7, .8, '#eab308'], ['Z4', 'Seuil', .8, .9, '#f97316'], ['Z5', 'VO2max', .9, 1, '#ef4444']];
 

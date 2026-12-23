@@ -1209,3 +1209,7 @@ body.light .hw-d.ok em{color:#166534}
 @media(max-width:360px){.tpb-a{flex-wrap:wrap}.tpb-a .seg{flex:1 1 100%}.tpb-a .btn{flex:1;min-height:44px}}
 #live.bigmode .set{grid-template-columns:32px 1fr 1fr 60px}#live.bigmode .set.t3{grid-template-columns:32px 1fr 60px}
 body:has(#live):has(#restbar):not(:has(#sheetBg)) #toasts{bottom:calc(env(safe-area-inset-bottom) + 100px) !important} /* le message ne cache plus le chrono de repos */
+
+/* v22.2 : zone à ménager */
+.sp.risk{border-style:dashed;opacity:.82}.sp small{color:var(--mu);font-size:12px}.care-tip{line-height:1.5}.rep-card input[type=checkbox]{flex:none}
+.sheet h2+.care-tip,.sheet h2+div>.care-tip{margin-top:20px}

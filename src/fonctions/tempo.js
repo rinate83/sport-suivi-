@@ -39,7 +39,7 @@ function tempoPhases(it) {
   return `<div class="tpb-p">${o.filter(k => p[k] > 0).map(k => `<span style="--c:${TPH[k][2]}"><b>${p[k] === .6 ? 'vite' : p[k] + ' s'}</b><small>${w[k]}</small></span>`).join('<i aria-hidden="true">›</i>')}</div>`;
 }
 function tempoRow(i) {
-  const it = L.items[i]; if (!it || !it.sets || it.sets.every(z => z.sec != null)) return '';
+  const it = L.items[i]; if (!it || !it.sets || it.mv === 'alphabet' || it.sets.every(z => z.sec != null)) return '';
   if (!it.tempo || !tempoParse(it.tempo)) return `<div class="tempo-row"><span class="mu tiny">Rythme libre, sans tempo</span><button class="btn sm ghost" onclick="tempoSet(${i})">🎵 Ajouter un tempo</button></div>`;
   const on = tpOn(it), c = tempoCode(it.tempo), left = it.sets.some(z => !z.done);
   if (L.tplMode) return `<div class="tpb on"><div class="tpb-h"><b>🎵 À faire en tempo</b><button class="btn sm ghost" onclick="tempoSet(${i})">${c} · changer</button></div>${tempoPhases(it)}</div>`;

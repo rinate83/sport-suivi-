@@ -124,7 +124,7 @@ function bilansSheet() {
 function sessTot(L) { const C = L.filter(countable); return { n: C.length, nMini: L.length - C.length, min: L.reduce((a, s) => a + (+s.dur || 0), 0), km: L.reduce((a, s) => a + distKm(s), 0), kcal: L.reduce((a, s) => a + kc(s), 0), days: new Set(C.map(s => s.date)).size }; }
 function monthStats(mo = moKey()) {
   const L = S.sessions.filter(s => (s.date || '').startsWith(mo) && !(s.ext && s.ext.src === 'strava'));
-  return { mo, ms: L.length, mm: Math.round(L.reduce((a, s) => a + Math.min(+s.dur || 0, 180), 0)), mk: Math.round(L.reduce((a, s) => a + distKm(s), 0)), md: Math.round(L.reduce((a, s) => a + (+s.deniv || 0), 0)), mj: new Set(L.map(s => s.date)).size };
+  return { mo, ms: L.filter(countable).length, mm: Math.round(L.reduce((a, s) => a + Math.min(+s.dur || 0, 180), 0)), mk: Math.round(L.reduce((a, s) => a + distKm(s), 0)), md: Math.round(L.reduce((a, s) => a + (+s.deniv || 0), 0)), mj: new Set(L.map(s => s.date)).size };
 }
 // ---------- accueil : calendrier du mois + suivi (séances, jours actifs, temps, km, objectif) ----------
 // date de départ du suivi : création du profil (ou, pour un ancien profil, la 1re séance / le 1er questionnaire)
@@ -221,9 +221,9 @@ function recovHtml(mini) {
   const R = muscleRecov(), main = ['pecs', 'dorsaux', 'epaules', 'quadris', 'ischios', 'fessiers', 'abdos', 'biceps', 'triceps', 'mollets'];
   const tired = main.filter(k => R[k] < 75).sort((a, b) => R[a] - R[b]), ready = main.filter(k => R[k] >= 95);
   const leg = `<div class="legend" style="justify-content:center"><span><i style="background:rgba(244,63,94,.85)"></i>&lt; 50 %</span><span><i style="background:rgba(245,158,11,.85)"></i>50–75 %</span><span><i style="background:rgba(34,197,94,.8)"></i>75–95 %</span><span><i class="recov-sw" style="background:#2b3447"></i>prêt</span></div>`;
-  const txt = tired.length ? `À ménager : ${tired.slice(0, mini ? 3 : 6).map(k => `<b>${ZN[k]}</b> ${R[k]} %`).join(' · ')}` : '✅ Tous tes muscles sont récupérés : feu vert pour une grosse séance.';
+  const txt = careOn() ? `🩹 ${esc(careWhy()[0].toUpperCase() + careWhy().slice(1))}. Muscles ${tired.length ? 'encore fatigués : ' + tired.slice(0, 3).map(k => ZN[k]).join(', ') : 'reposés'}, mais <b>pas de feu vert</b> pour une grosse séance.` : tired.length ? `À ménager : ${tired.slice(0, mini ? 3 : 6).map(k => `<b>${ZN[k]}</b> ${R[k]} %`).join(' · ')}` : '✅ Tous tes muscles sont récupérés : feu vert pour une grosse séance.';
   return `${mini ? '' : leg}<div class="${mini ? 'bodyp recov-mini' : 'bodyp'}">${bodySvg('f', k => recovCol(R[k]), 'recovZone')}${bodySvg('b', k => recovCol(R[k]), 'recovZone')}</div>
-    <div class="mu small ${mini ? 'hc-1l' : ''}" style="margin-top:6px;text-align:center">${txt}</div>
+    <div class="mu small ${mini && !careOn() ? 'hc-1l' : ''}" style="margin-top:6px;text-align:center">${txt}</div>
     ${mini ? '' : `<div class="mu tiny" style="margin-top:8px;line-height:1.5">Estimation à partir de tes séances des 5 derniers jours (séries, ressenti, sports d’endurance). Prêts : ${ready.length ? ready.map(k => ZN[k]).join(', ') : '—'}. Touche un muscle pour le détail.</div>`}`;
 }
 // ---------- 3. Comparateur de séances ----------
@@ -420,14 +420,14 @@ function swipeClose(sh) {
 // ===================== PAGE SPORTS =====================
 function vSports() {
   const P = practiced(), others = Object.keys(SPORTS).filter(k => !P.includes(k));
-  return `${P.length ? `<div class="sports">${P.map(spCard).join('')}</div>` : '<div class="card empty"><div class="e">🏁</div>Aucun sport encore. Choisis-en un ci-dessous.</div>'}
-    <h3 class="sec">${P.length ? 'Autres sports' : 'Tous les sports'}</h3><div class="sports">${others.map(k => `<button class="sp off" style="--c:${SPORTS[k].c}" onclick="addSport('${k}')"><span class="e">${SPORTS[k].ic}</span><span><b>${SPORTS[k].nom}</b><br><small>+ Ajouter</small></span></button>`).join('')}</div>`;
+  return `${careTip('Course, sauts et sports à chocs sont déconseillés pour l’instant.')}${P.length ? `<div class="sports">${P.map(spCard).join('')}</div>` : '<div class="card empty"><div class="e">🏁</div>Aucun sport encore. Choisis-en un ci-dessous.</div>'}
+    <h3 class="sec">${P.length ? 'Autres sports' : 'Tous les sports'}</h3><div class="sports">${others.map(k => `<button class="sp off" style="--c:${SPORTS[k].c}" onclick="addSport('${k}')"><span class="e">${SPORTS[k].ic}</span><span><b>${SPORTS[k].nom}</b><br><small>${sportRisk(k) ? '⚠️ déconseillé' : '+ Ajouter'}</small></span></button>`).join('')}</div>`;
 }
 function addSport(k) { if (!S.profile.sports.includes(k)) S.profile.sports.push(k); save(); go('sport', { sp: k }); }
 function vSport() {
   const k = route.sp, sp = SPORTS[k], L = sessionsOf(k).sort((a, b) => b.date.localeCompare(a.date)), tpl = S.templates.filter(t => t.sport === k);
   const nLib = LIB.length;
-  let h = `<div class="grid2"><button class="btn pri" onclick="startPicker('${k}')">${ic('play')}Démarrer</button><button class="btn" onclick="logForm('${k}')">${ic('plus')}Enregistrer</button></div>
+  let h = (sportRisk(k) ? careTip(`${esc(sp.nom)} : déconseillé pour l’instant. Tes chiffres restent ici, et la reprise se fait par étapes.`, carePlanBtn()) : '') + `<div class="grid2"><button class="btn pri" onclick="startPicker('${k}')">${ic('play')}Démarrer</button><button class="btn" onclick="logForm('${k}')">${ic('plus')}Enregistrer</button></div>
     <div class="seg">${[['suivi', 'Suivi'], ...(['course', 'velo'].includes(k) ? [['perf', '⚡ Entraînement']] : []), ['lib', `Mouvements (${nLib})`], ['tpl', `Séances types (${tpl.length})`]].map(([t, l]) => `<button class="${spTab === t ? 'on' : ''}" onclick="spTab='${t}';render()">${l}</button>`).join('')}</div>`;
   if (spTab === 'suivi') {
     const tot = L.reduce((a, x) => a + (+x.dur || 0), 0), km = L.reduce((a, x) => a + distKm(x), 0);

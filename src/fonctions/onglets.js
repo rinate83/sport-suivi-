@@ -18,8 +18,8 @@ function vSante() {
   let h = `<h1 class="vt">Santé</h1>`;
   // garde-fou médical écrit, en tête
   h += `<div class="tip" style="border-color:rgba(244,63,94,.45);margin-bottom:12px">🛡️ <b>Garde-fou médical</b> : ce n’est pas un diagnostic et ça ne remplace pas ton médecin ni ton kiné. Douleur 7/10 ou plus, qui dure plus d’une semaine, gonflement, fourmillements ou douleur la nuit : arrête et consulte.</div>`;
-  h += row('🩹', 'Signaler une douleur', 'De 0 à 10 par zone : la séance s’adapte tout de suite', 'painForm()', 'border-color:rgba(244,63,94,.45)') + painNote();
-  if (IR[0]) h += row(IR[0].p.ic, '⭐ ' + esc(IR[0].p.nom), 'Conseillé pour ton antécédent, avant les programmes généraux', `openProg('${IR[0].p.id}')`, 'border-color:rgba(56,189,248,.55)');
+  h += row('🩹', 'Signaler une douleur', 'De 0 à 10 par zone : la séance s’adapte tout de suite', 'painForm()', 'border-color:rgba(244,63,94,.45)') + painNote() + repCard();
+  if (IR[0] && !repPlans().length) h += row(IR[0].p.ic, '⭐ ' + esc(IR[0].p.nom), 'Conseillé pour ton antécédent, avant les programmes généraux', `openProg('${IR[0].p.id}')`, 'border-color:rgba(56,189,248,.55)');
   h += `<h3 class="sec">Tout voir</h3>` + subRow('sante', 'ant', '🩺', 'Blessures et antécédents', H.done ? (nA ? nA + ' antécédent' + (nA > 1 ? 's' : '') + ' pris en compte' : 'Aucun antécédent déclaré') : 'À remplir pour des séances sans risque')
     + subRow('sante', 'zones', '🦴', 'Zones sensibles et articulations', typeof jbOn === 'function' && jbOn() ? 'Budget articulaire activé' : 'Budget articulaire, zones surveillées')
     + subRow('sante', 'reh', '🩹', 'Rééducation', R.length + ' programmes : périostite, tendinite d’Achille, genou, dos, épaule…')
@@ -47,9 +47,9 @@ function plusMenu() {
 // ---------- S’entraîner › Sports : les préparations, toutes nommées ----------
 function sportsTab() {
   const pr = S.profile.pratique || [], K = Object.keys(SPEC).sort((a, b) => pr.includes(b) - pr.includes(a));
-  return `<p class="mu small" style="margin:2px 2px 10px">${catCount().sp} préparations physiques, en 3 niveaux, avec les risques de blessure et la prévention de chaque sport.</p>
+  return `<p class="mu small" style="margin:2px 2px 10px">${catCount().sp} préparations physiques, en 3 niveaux, avec les risques de blessure et la prévention de chaque sport.</p>${careTip('Les sports marqués ⚠️ sollicitent ta zone : la pratique est déconseillée pour l’instant, la préparation est adaptée.', carePlanBtn())}
     <button class="btn w" style="margin-bottom:10px" onclick="sportsPicker()">🏅 Mes sports pratiqués${pr.length ? ` (${pr.length})` : ''}</button>`
-    + K.map(k => `<button class="li" onclick="openSpec('${k}')"><span class="em" style="font-size:24px">${SPEC[k].ic}</span><span class="t"><b>Préparation ${esc(SPEC[k].nom)}${pr.includes(k) ? ' <span class="mu tiny">· mon sport</span>' : ''}</b><small>${pr.includes(k) ? `Niveau ${LV[specLevel(k)]} · ` : ''}${esc(SPEC[k].qual)}</small></span>${ic('right')}</button>`).join('');
+    + K.map(k => `<button class="li" onclick="openSpec('${k}')"><span class="em" style="font-size:24px">${SPEC[k].ic}</span><span class="t"><b>Préparation ${esc(SPEC[k].nom)}${pr.includes(k) ? ' <span class="mu tiny">· mon sport</span>' : ''}${specRisk(k) ? ' ⚠️' : ''}</b><small>${specRisk(k) ? 'Déconseillé pour l’instant · ' : ''}${pr.includes(k) ? `Niveau ${LV[specLevel(k)]} · ` : ''}${esc(SPEC[k].qual)}</small></span>${ic('right')}</button>`).join('');
 }
 // ---------- S’entraîner › Outils : séance libre, outils et calculateurs regroupés et nommés ----------
 function toolsTab() {

@@ -3,12 +3,21 @@
 
 // alerte santé : on cherche dans le texte de la version choisie les mouvements à risque pour les zones protégées
 function wodRisk(w, lv) {
-  const P = S.pain || {}, hasP = Object.values(P).some(p => p.lvl >= 4); if ((!S.health || !S.health.done) && !hasP) return null; const txt = (w[lv] || []).join(' ').toLowerCase(), Z = Object.assign({}, S.health && S.health.done ? healthZones() : {});
-  Object.entries(P).forEach(([z, p]) => { if (p.lvl >= 4) Z[z] = Math.max(Z[z] || 0, 3); }); // douleur du jour = zone protégée
+  if (!careOn() && !medHigh()) return null; const txt = wodLines0(w, lv).join(' ').toLowerCase(), Z = careZones();
   const ij = S.health && S.health.done ? injActive().find(x => x.l >= 2 && x.i.av.test(txt)) : null; if (ij) return { lvl: ij.l, z: [ij.i.z] };
   const rx = { jambe: /saut|jump|box|course|run|burpee|corde|double|step|pogo|skipping/, genou: /saut|jump|box|course|burpee|pistol|fente|squat|thruster|wall ball|double/, cheville: /saut|jump|box|course|burpee|corde|double/, dos: /soulevé|deadlift|épaulé|clean|arraché|snatch|swing|extension|abdos|sit-up|thruster/, epaule: /équilibre|hspu|jeté|jerk|push press|arraché|snatch|ohs|dips|muscle|traction|développé|wall ball|thruster/, coude: /dips|traction|muscle|pompe/, poignet: /pompe|burpee|épaulé|clean|front|hspu/, hanche: /squat|fente|pistol|saut|swing/, ventre: /abdos|sit-up|crunch|genoux aux coudes|burpee/ };
   const hit = Object.keys(rx).filter(z => (Z[z] || 0) >= 2 && rx[z].test(txt)); if (hit.length) return { lvl: Math.max(...hit.map(z => Z[z])), z: hit };
+  if (repOn() && IMPACT_RE.test(txt)) return { lvl: 2, z: repZones().length ? repZones() : ['jambe'] };
   if (medHigh() && w.niv >= 2 && lv !== 'deb') return { lvl: 2, z: ['coeur'] }; return null;
+}
+const wodLvl = id => WLVL[id] || (S.easy ? 'deb' : 'sc'); // version ouverte par défaut : la carte et la fiche montrent la même
+// mention de la blessure, identique sur la carte et dans la fiche
+const wodFlex = (w, lv) => careLow().length && /squat|fente|pistol|thruster|wall ball/i.test(wodLines0(w, lv).join(' '));
+// douleur à la jambe aujourd’hui et WOD à risque ou tout en flexions : on propose la séance adaptée à la place
+const wodNo = w => !!wodRisk(w, wodLvl(w.id)) || (painZs(4).some(z => LOWB.includes(z)) && wodFlex(w, wodLvl(w.id)));
+function wodCare(w, lv) {
+  const r = wodRisk(w, lv); if (!r && !careOn()) return ''; const why = careWhy(), W = why ? why[0].toUpperCase() + why.slice(1) + '. ' : '';
+  return `<div class="tip" style="margin-top:8px;border-color:${r ? 'rgba(244,63,94,.55)' : 'rgba(56,189,248,.45)'}">🛡️ ${r ? (r.z.includes('coeur') ? 'Effort très intense : uniquement avec l’accord de ton médecin.' : `${esc(W)}${r.lvl >= 3 ? 'Cette version sollicite la zone : déconseillée. Prends un autre WOD ou une séance adaptée.' : 'Sans saut ni course, amplitude confortable, et arrête à la moindre douleur.'}`) : `${esc(W)}${wodFlex(w, lv) ? 'Ni saut ni course ici, mais des flexions : amplitude confortable, talons au sol. ' : 'Aucun mouvement à risque pour cette zone. '}Reste à 3/10 de douleur au maximum.`}</div>`;
 }
 function vWods() {
   const F = [['all', 'Tous'], ['ok', '✅ Mon matériel'], ...Object.entries(WOD_CAT).map(([k, v]) => [k, v[0] + ' ' + v[1]])];
@@ -20,22 +29,23 @@ function vWods() {
     <div class="chips" style="flex-wrap:nowrap;overflow-x:auto;margin:-2px 0 10px">${[[0, 'Tous niveaux'], [1, '● ' + fem('Débutant')], [2, '●● Intermédiaire'], [3, '●●● ' + fem('Confirmé')], [4, '●●●● Élite']].map(([k, l]) => `<button class="chip ${WN === k ? 'on' : ''}" onclick="WN=${k};render()">${l}</button>`).join('')}</div>`;
   const today_ = typeof wodOfDay === 'function' ? wodOfDay() : WODS[Math.floor(Date.now() / 864e5) % WODS.length];
   if (WQ || WF !== 'all' || WN) h += `<div class="mu small" id="wodN" style="margin:4px 2px 8px" aria-live="polite">${L.length} résultat${L.length > 1 ? 's' : ''}${WQ ? ` pour « ${esc(WQ)} »` : ''}</div>`;
-  if (WF === 'all' && !WQ) h += `<div class="card" style="border-color:rgba(249,115,22,.55);cursor:pointer" onclick="wodSheet('${today_.id}')"><div class="mu tiny">WOD DU JOUR</div><b style="font-size:20px">${WOD_TYPE[today_.type][0]} ${today_.n}</b><div class="mu small" style="line-height:1.5">${today_.rx.map(x => esc(x)).join('<br>')}</div></div>`;
+  if (WF === 'all' && !WQ) h += `<div class="card" style="border-color:rgba(249,115,22,.55);cursor:pointer" onclick="wodSheet('${today_.id}')"><div class="mu tiny">WOD DU JOUR${wodNo(today_) ? ' · déconseillé aujourd’hui' : ''}</div><b style="font-size:20px">${WOD_TYPE[today_.type][0]} ${today_.n}</b><div class="mu small" style="line-height:1.5"><b>Version ${esc(WLV[wodLvl(today_.id)])}</b><br>${wodLines(today_, wodLvl(today_.id)).map(x => esc(x)).join('<br>')}</div>${wodCare(today_, wodLvl(today_.id))}${wodNo(today_) ? `<button class="btn pri w" style="margin-top:10px" onclick="event.stopPropagation();dayPlanSheet()">⚡ Plutôt ma séance adaptée</button>` : ''}</div>`;
+  if (careOn()) h += '<p class="mu small" style="margin:10px 2px 0">⚠️ = sollicite ta zone à ménager. L’appli te demande confirmation avant de le lancer.</p>';
   const cats = WF === 'all' || WF === 'ok' ? Object.keys(WOD_CAT) : [WF];
-  cats.forEach(c => { const G = L.filter(w => w.cat === c); if (!G.length) return; h += `<h3 class="sec">${WOD_CAT[c][0]} ${WOD_CAT[c][1]} <span class="mu tiny">· ${G.length}</span></h3>` + G.map(w => { const b = wodBest(w.id), r = wodRisk(w, 'rx');
+  cats.forEach(c => { const G = L.filter(w => w.cat === c); if (!G.length) return; h += `<h3 class="sec">${WOD_CAT[c][0]} ${WOD_CAT[c][1]} <span class="mu tiny">· ${G.length}</span></h3>` + G.map(w => { const b = wodBest(w.id), r = wodRisk(w, wodLvl(w.id));
     return `<button class="li" onclick="wodSheet('${w.id}')"><span class="em" style="font-size:22px">${WOD_TYPE[w.type][0]}</span><span class="t"><b>${w.n}${r ? ' ⚠️' : ''}</b><small>${WOD_TYPE[w.type][1]}${w.dur ? ' ' + w.dur + ' min' : w.cap ? ' · limite ' + w.cap + ' min' : ''} · ${'●'.repeat(w.niv)}${'○'.repeat(4 - w.niv)} · ${w.mat.map(m => WMAT[m]).join(', ')}${b ? ` · 🏅 ${wodRes(w, b)}` : ''}</small></span>${ic('right')}</button>`; }).join(''); });
   if (!L.length) h += '<div class="mu small" style="padding:20px;text-align:center">Aucun WOD ne correspond.</div>';
   h += `<p class="mu tiny" style="margin-top:14px;line-height:1.5">« Rx » = version officielle avec les charges de référence (homme / femme). Choisis la version qui te permet de garder une technique propre du début à la fin.</p>`;
   $('#view').innerHTML = h;
 }
 function wodSheet(id, lv) {
-  const w = WODS.find(x => x.id === id); if (!w) return; lv = lv || WLVL[id] || (S.easy ? 'deb' : 'sc'); WLVL[id] = lv;
-  const r = wodRisk(w, lv), H = ((S.wods || {})[id] || []).slice().reverse(), b = wodBest(id);
+  const w = WODS.find(x => x.id === id); if (!w) return; lv = lv || wodLvl(id); WLVL[id] = lv;
+  const H = ((S.wods || {})[id] || []).slice().reverse(), b = wodBest(id);
   sheet(`<div class="mu tiny">${WOD_CAT[w.cat][0]} ${WOD_CAT[w.cat][1].toUpperCase()}</div><h2 style="margin-top:2px" class="fav-h">${w.n}${favBtn('wod', w.id)}</h2>
     <div class="mu small">${WOD_TYPE[w.type][0]} ${WOD_TYPE[w.type][1]}${w.dur ? ' · prévu ' + wodDurOf(w, lv) + ' min' : ''}${w.cap ? ' · limite ' + w.cap + ' min' : ''} · difficulté ${'●'.repeat(w.niv)}${'○'.repeat(4 - w.niv)}</div>
     <div class="seg" style="margin:12px 0">${Object.entries(WLV).map(([k, l]) => `<button class="${lv === k ? 'on' : ''}" onclick="wodSheet('${id}','${k}')">${l}</button>`).join('')}</div>
     <div class="card" style="font-size:16px;line-height:1.7">${wodLines(w, lv).map((x, i) => /:$/.test(x) || /^✏️/.test(x) ? `<b style="display:block">${esc(x)}</b>` : `<div>• ${esc(x)}</div>`).join('')}</div>
-    ${r ? `<div class="tip" style="border-color:rgba(244,63,94,.55)">🛡️ ${r.z.includes('coeur') ? 'Effort très intense : uniquement avec l’accord de ton médecin.' : `Zone sensible (${r.z.map(z => (H_ZONES()[z] || z).toLowerCase()).join(', ')}) : ${r.lvl >= 3 ? 'cette version sollicite une zone protégée, choisis la version Débutant ou un autre WOD.' : 'prends la version Débutant et arrête à la moindre douleur.'}`}</div>` : ''}
+    ${wodCare(w, lv)}
     ${(S.wodDefis || {})[id] ? `<div class="card" style="border-color:rgba(249,115,22,.6)"><b>🔥 Défi de ${esc(S.wodDefis[id].f)}</b><div class="small">Son score : <b>${wodRes(w, S.wodDefis[id].r)}</b>. À toi de le battre !</div></div>` : ''}
     ${w.tip ? `<p class="small mu" style="line-height:1.5">💡 ${esc(w.tip)}</p>` : ''}
     <div class="card small"><b>Repères (version Rx)</b><div class="grid3" style="margin-top:6px;text-align:center"><div>🥇<br>${w.bench[0]}</div><div>🥈<br>${w.bench[1]}</div><div>🥉<br>${w.bench[2]}</div></div></div>
@@ -44,8 +54,8 @@ function wodSheet(id, lv) {
     <div class="grid2" style="margin-top:8px"><button class="btn" onclick="wodLog('${id}','${lv}')">✍️ Noter un score</button><button class="btn" onclick="wodChallenge(null,'${id}')">🔥 Défier un ami</button></div>
     ${H.length ? `<h3 class="sec">Mes résultats</h3>${H.slice(0, 8).map(x => `<div class="row small" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><span>${fmtDate(x.date, { day: 'numeric', month: 'short', year: '2-digit' })}</span><b>${wodRes(w, x)}${x === b ? ' 🏅' : ''}</b></div>`).join('')}` : ''}`);
 }
-function wodStart(id, lv, go) {
-  const w = WODS.find(x => x.id === id); closeSheet();
+async function wodStart(id, lv, go) {
+  const w = WODS.find(x => x.id === id), rk = !go && wodRisk(w, lv); if (rk && !(await careAsk(w.n, careWhy() || 'effort très intense'))) return; closeSheet();
   if (!go && !(S.wodSkip || {})[w.ladder ? 'ladder' : w.type]) return wodRules(w, lv);
   awakeOn();
   const tot = w.type === 'amrap' ? wodDurOf(w, lv) * 60 : w.type === 'emom' ? wodDurOf(w, lv) * 60 : w.type === 'tabata' ? wodRoundsOf(w, lv) * 30 : w.type === 'time' ? (w.cap || 30) * 60 : 0;
@@ -170,8 +180,8 @@ const wodDurOf = (w, lv) => (w.dl && w.dl[lv]) || w.dur, wodRoundsOf = (w, lv) =
 // ---------- WOD du jour compatible avec le profil ----------
 function wodOfDay() {
   // v19.2 : sûr pour ta santé et ton matériel d’abord, puis à ton niveau (débutant : difficulté 1) si possible
-  const d = Math.floor(Date.now() / 864e5), lv = userLvl(), safe = WODS.filter(w => !wodRisk(w, 'deb') && !wodRisk(w, 'sc') && wodMatOk(w)), L = safe.filter(w => (w.niv || 1) <= Math.max(1, lv));
-  const pool = L.length ? L : safe.length ? safe : WODS; return pool[d % pool.length];
+  const d = Math.floor(Date.now() / 864e5), lv = userLvl(), safe = WODS.filter(w => !wodRisk(w, 'deb') && !wodRisk(w, 'sc') && !(careOn() && wodRisk(w, wodLvl(w.id))) && wodMatOk(w)), L = safe.filter(w => (w.niv || 1) <= Math.max(1, lv));
+  const calm = L.filter(w => !wodFlex(w, wodLvl(w.id))), pool = calm.length ? calm : L.length ? L : safe.length ? safe : WODS; return pool[d % pool.length];
 }
 // ---------- Badges des héros (bogatyrs) ----------
 function heroGap() { const D = [...new Set(S.sessions.map(s => s.date))].sort(); for (let i = 1; i < D.length; i++) if ((parseD(D[i]) - parseD(D[i - 1])) / 864e5 >= 30) return 1; return 0; }

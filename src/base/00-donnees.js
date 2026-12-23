@@ -292,8 +292,8 @@ const PROGRAMS = [
     desc: 'Pas le temps ? Deux mini-séances de 20 min (haut / bas) en alternance, 4 fois par semaine : chaque séance revient 2 fois.',
     prog: 'Même logique de progression ; deux courtes séances valent une longue si la régularité est là.',
     seances: [
-      { nom: 'Express 20 min · haut du corps', sport: 'muscu', items: [T('jj', 1, 60, 20), I('pompe', 3, 10, 75), I('rowinv', 3, 10, 75), I('pikepush', 2, 8, 75), T('gainage', 2, 30, 30), T('diaphragme', 1, 90, 0)] },
-      { nom: 'Express 20 min · bas du corps', sport: 'muscu', items: [T('jj', 1, 60, 20), I('squatchaise', 3, 15, 60), I('fentes', 3, 10, 60), I('pont', 3, 15, 45), I('molletexc', 2, 12, 45), T('diaphragme', 1, 90, 0)] }
+      { nom: 'Express 20 min · haut du corps', sport: 'muscu', tgt: 20, items: [T('jj', 1, 60, 20), I('pompe', 3, 10, 75), I('rowinv', 3, 10, 75), I('pikepush', 2, 8, 75), T('gainage', 2, 30, 30), T('diaphragme', 1, 90, 0)] },
+      { nom: 'Express 20 min · bas du corps', sport: 'muscu', tgt: 20, items: [T('jj', 1, 60, 20), I('squatchaise', 3, 15, 60), I('fentes', 3, 10, 60), I('pont', 3, 15, 45), I('molletexc', 2, 12, 45), T('diaphragme', 1, 90, 0)] }
     ] },
   { id: 'mob', nom: 'Mobilité & souplesse', obj: 'mobilite', niv: 1, sem: 4, freq: 4, mat: 'aucun', ic: '🧘',
     desc: '15 à 20 minutes pour bouger mieux, moins de raideurs et un dos plus libre.',

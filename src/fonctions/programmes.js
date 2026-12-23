@@ -363,7 +363,7 @@ function tendonize() {
         let add = [];
         if (sp) { if (spDone < 2) { add = zones.slice(spDone ? 1 : 0, spDone ? 3 : 2).map(z => isoItem(z, pr, deb)); spDone++; } }
         else { if (low && !lowDone) { add = ['genou', 'achille'].map(z => isoItem(z, pr, deb)); lowDone = true; } else if (up && !upDone) { add = [isoItem('epaule', pr, deb)]; upDone = true; } }
-        add = add.filter(a => a.mv && !s.items.some(it => it.mv === a.mv)); if (!add.length) return;
+        add = add.filter(a => a.mv && !s.items.some(it => it.mv === a.mv)).map(a => ({ ...a, prev: a.mv })); if (!add.length) return;
         let at = 0; while (at < s.items.length && isWarm(s.items[at])) at++;
         s.items.splice(at, 0, ...add);
       });
@@ -404,13 +404,11 @@ function tendonSpec(list, k, L) {
     if (!s || !s.items || s.sport === 'mobilite') return;
     s.items.forEach(it => { if (!it.tempo && !it.sec && !it.test && TEMPO_MV.has(it.mv)) it.tempo = phaseTempo(pr, it.reps && it.reps <= 5); });
     if (n >= 2 || !s.items.some(it => it.reps)) return;
-    const add = zones.slice(n ? 1 : 0, n ? 3 : 2).map(z => isoItem(z, pr, L <= 1)).filter(a => a.mv && !s.items.some(it => it.mv === a.mv)); if (!add.length) return;
+    const add = zones.slice(n ? 1 : 0, n ? 3 : 2).map(z => isoItem(z, pr, L <= 1)).filter(a => a.mv && !s.items.some(it => it.mv === a.mv)).map(a => ({ ...a, prev: a.mv })); if (!add.length) return;
     let at = 0; while (at < s.items.length && isWarm(s.items[at])) at++; s.items.splice(at, 0, ...add); n++;
   });
   return list;
 }
-// ---------- durée réaliste : séries + repos + échauffement (≈ 8 min) + changement d’exercice (≈ 1 min) ----------
-function realDur(items) { const it = (items || []).filter(Boolean); return it.length ? estDur(it) + 8 + it.length : 0; }
 // ---------- choix d’un exercice pour un emplacement ----------
 function pbPick(slotK, A, used, alt) {
   const avoid = new Set([...(A.avoid || []), ...(A.inj || []).flatMap(z => (PB_INJ[z] || [0, []])[1])]);
@@ -595,7 +593,7 @@ function pbCreate() {
 }
 function pbPreview() {
   const P = PB_DRAFT, prog = pbProg(P), W = prog.weeks, wk = W[PB_WK] || W[0], A = P.A;
-  const dur = s => realDur(s.items);
+  const dur = s => realDur(s.items, s);
   sheet(`<h2 style="margin:4px 0">🛠️ ${esc(prog.nom)}</h2><p class="mu small" style="margin:0 0 8px">${esc(prog.desc)}</p>
     <div class="phases">${W.map((w, i) => `<span class="ph" style="background:${PB_PH[w[0].ph][1]};${i === PB_WK ? 'outline:2px solid var(--tx);' : ''}cursor:pointer" onclick="PB_WK=${i};pbPreview()" title="Semaine ${i + 1}">${i + 1}</span>`).join('')}</div>
     <div class="legend" style="justify-content:flex-start;flex-wrap:wrap">${[...new Set(W.map(w => w[0].ph))].map(p => `<span><i style="background:${PB_PH[p][1]}"></i>${PB_PH[p][0]}</span>`).join('')}</div>
@@ -630,7 +628,7 @@ function pbAdd(ti) {
 async function pbLaunch() {
   if (S.prog && S.prog.id !== 'pb' && S.prog.done.length && !await ask('Remplacer le programme en cours ? Tes séances déjà faites restent dans l’historique.')) return;
   S.pb = PB_DRAFT; S.profile.jours = S.pb.A.days.length; S.remind = { time: '18:30', alert: 0, ...(S.remind || {}), days: S.pb.A.days.slice() }; pbInstall(); S.prog = { id: 'pb', start: today(), done: [] }; save(); go('home'); confetti(80);
-  const nx = nextProgSession(); sheet(`<h2>🛠️ Programme prêt !</h2><p class="mu small">Première séance : <b>${esc(nx ? nx.s.nom : '')}</b>${nx ? ` · ≈ ${realDur(nx.s.items)} min` : ''}. Elle t’attend aussi sur l’accueil.</p><button class="btn pri w" style="min-height:54px;font-size:17px;margin-top:10px" onclick="closeSheet();startProgSession()">${ic('play')}Démarrer la séance maintenant</button><button class="btn ghost w" style="margin-top:8px" onclick="closeSheet()">Plus tard</button>`);
+  const nx = nextProgSession(); sheet(`<h2>🛠️ Programme prêt !</h2><p class="mu small">Première séance : <b>${esc(nx ? nx.s.nom : '')}</b>${nx ? ` · ${durLab(nx.s, { src: { type: 'prog' } })}` : ''}. Elle t’attend aussi sur l’accueil.</p><button class="btn pri w" style="min-height:54px;font-size:17px;margin-top:10px" onclick="closeSheet();startProgSession()">${ic('play')}Démarrer la séance maintenant</button><button class="btn ghost w" style="margin-top:8px" onclick="closeSheet()">Plus tard</button>`);
 }
 // ---------- programmes existants : remplacements permanents, temps par séance et volume selon le niveau ----------
 function progAdapt(s, p) {
@@ -642,13 +640,13 @@ function progAdapt(s, p) {
   // confirmé / avancé : une série de plus sur les mouvements de base (sans dépasser 5)
   if (lvl >= 3) its.forEach(it => { if (typeof it.sets === 'number' && !it.sec && poly(it) && it.sets < 5) { it.sets++; notes.push('+1 série (niveau)'); } });
   if (target) {
-    let d = realDur(its);
+    let d = realDur(its, s);
     // trop long : on enlève des séries d’isolation, puis les derniers exercices d’isolation
     for (let g = 0; d > target + 5 && g < 30; g++) { const a = [...its].reverse().find(it => typeof it.sets === 'number' && it.sets > 2 && !poly(it)) || [...its].reverse().find(it => typeof it.sets === 'number' && it.sets > 2);
-      if (a) a.sets--; else if (its.length > 3) its.splice(its.findLastIndex(it => !poly(it)) >= 0 ? its.findLastIndex(it => !poly(it)) : its.length - 1, 1); else break; d = realDur(its); }
+      if (a) a.sets--; else if (its.length > 3) its.splice(its.findLastIndex(it => !poly(it)) >= 0 ? its.findLastIndex(it => !poly(it)) : its.length - 1, 1); else break; d = realDur(its, s); }
     // trop court : +1 série sur les exercices de base puis les autres (jusqu’à 5 / 4)
-    for (let g = 0; d < target - 10 && g < 30; g++) { const a = its.find(it => typeof it.sets === 'number' && !it.sec && it.sets < (poly(it) ? 5 : 4) && (poly(it) || its.every(x => !poly(x) || x.sets >= 5))); if (!a) break; a.sets++; d = realDur(its); }
-    s.fit = `⏱ Ajustée à tes ${target} min : ≈ ${realDur(its)} min`;
+    for (let g = 0; d < target - 10 && g < 30; g++) { const a = its.find(it => typeof it.sets === 'number' && !it.sec && it.sets < (poly(it) ? 5 : 4) && (poly(it) || its.every(x => !poly(x) || x.sets >= 5))); if (!a) break; a.sets++; d = realDur(its, s); }
+    s.fit = `⏱ Ajustée à tes ${target} min : ≈ ${realDur(its, s)} min`;
   }
   return s;
 }
@@ -665,7 +663,7 @@ const LG_BEG = { burpee: ['squatchaise', 'mc', 'jj', 'shadow', 'fentes', 'pont',
 // débutant : jamais un exercice de niveau 2-3 sans version simplifiée ; gainage et tenues limités à 30 s
 function begRegress(it, m, used, notes) {
   const L = LG_BEG[it.mv] || ((m.niv || 1) >= 2 ? altsFor(it.mv, 40).filter(x => (x.niv || 1) <= 1).map(x => x.id) : []);
-  const a = L.map(mvById).find(x => x && !used.has(x.id) && matOk(x)) || L.map(mvById).find(x => x && matOk(x)); if (!a) return it;
+  const zs = activePain(), C = L.map(mvById).filter(x => x && matOk(x) && !mvRisk(x.id) && !(zs.length && zoneHit(x.id, zs))), a = C.find(x => !used.has(x.id)) || C[0]; if (!a) return it; // v22.2 : jamais une version simplifiée qui charge la zone blessée
   used.add(a.id); notes.push(fem(`${m.n} → ${a.n} (version débutant)`)); return { ...it, mv: a.id, n: undefined };
 }
 function levelGuard(s) {
@@ -695,7 +693,7 @@ function nextProgSession() {
   if (!S.prog) return null; progFix(); const p = PROGRAMS.find(x => x.id === S.prog.id); if (!p) return null;
   const all = progSessions(p).map((s, i) => ({ ...s, key: s.key || String(i) })), s = all.find(x => !S.prog.done.includes(x.key));
   H_SKIP = !!p.reh; const ps = s ? applyDiff(personalize(JSON.parse(JSON.stringify(s))), diffOf(p.id)) : null; H_SKIP = false; // rééducation : exercices choisis pour la zone, validés par le kiné
-  return s ? { p, s: p.reh ? ps : levelGuard(progAdapt(healthFilter(ps), p)), done: S.prog.done.length, total: all.length } : null;
+  return s ? { p, s: guardSession(p.reh ? ps : levelGuard(progAdapt(healthFilter(ps), p)), { src: { type: 'prog' } }), /* v22.2 : l’aperçu, l’accueil et le lancement montrent exactement la même séance */ done: S.prog.done.length, total: all.length } : null;
 }
 
 // ===================== v18.1 : où j'en suis dans mon programme, et quand faire la prochaine séance =====================
@@ -720,7 +718,7 @@ function progPlan(nx) {
   // écart conseillé : 48 h pour les mêmes muscles, enchaînement possible si muscles différents ; et pas plus de `perWk` séances sur 7 jours
   // séances courtes ou douces prévues 4 fois ou plus par semaine (rééducation, mobilité, express) : un jour suffit
   const soft = perWk >= 4 && !!(p.reh || (p.seances && p.seances.length < perWk)), wait = !last && S.prog.start > t ? S.prog.start : '';
-  let gap = !last ? 0 : same && !soft ? 2 : 1; if (perWk <= 2) gap = Math.max(gap, 2);
+  let gap = !last ? 0 : same && !soft ? 2 : 1; if (perWk <= 2 || (careGap() && !p.reh)) gap = Math.max(gap, 2);
   let next = last ? ppAdd(last.date, gap) : wait || t; const wk7 = hist.filter(s => ppDays(s.date, t) < 7); if (wk7.length >= perWk) { const n7 = ppAdd(wk7[0].date, 7); if (n7 > next) next = n7; }
   if (perWk < 5) { for (let k = 0; k < 3; k++) { if (hist.some(s => s.date === ppAdd(next, -1)) && hist.some(s => s.date === ppAdd(next, -2))) next = ppAdd(next, 1); else break; } }
   if (next < t) next = t; const R = S.remind || {}, pat = R.days && R.days.length ? R.days.slice().sort() : PP_PAT[Math.min(7, perWk)] || PP_PAT[3];
@@ -728,7 +726,7 @@ function progPlan(nx) {
   // saison : pas de séance du programme le jour du match, la veille ni le lendemain
   const MC = typeof matchCtx === 'function' ? matchCtx : () => null; for (let k = 0; k < 6 && ['match', 'veille', 'lendemain'].includes(MC(next)); k++) next = ppAdd(next, 1);
   const st = doneToday ? 'fait' : next > t ? 'repos' : late >= 4 ? 'retard' : 'go';
-  const why = wait ? `Ton programme commence le ${fmtDate(wait, { weekday: 'long', day: 'numeric', month: 'long' })}. Tu peux aussi commencer plus tôt.` : !last ? 'Première séance du programme : lance-la quand tu veux.' : soft ? 'Séances courtes ou douces : un jour d’écart suffit, sans dépasser 2 jours d’affilée.' : same ? `Ta dernière séance (${esc(last.nom.replace(/^Sem\. \d+ · /, ''))}) a travaillé les mêmes muscles : laisse-leur 48 h.` : `Ta dernière séance (${esc(last.nom.replace(/^Sem\. \d+ · /, ''))}) a travaillé d’autres muscles : tu peux enchaîner dès le lendemain.`;
+  const why = wait ? `Ton programme commence le ${fmtDate(wait, { weekday: 'long', day: 'numeric', month: 'long' })}. Tu peux aussi commencer plus tôt.` : !last ? 'Première séance du programme : lance-la quand tu veux.' : careGap() && !p.reh ? `${repOn() ? 'Mode reprise' : 'Douleur signalée'} : un jour de repos entre deux séances, le temps que la zone récupère.` : soft ? 'Séances courtes ou douces : un jour d’écart suffit, sans dépasser 2 jours d’affilée.' : same ? `Ta dernière séance (${esc(last.nom.replace(/^Sem\. \d+ · /, ''))}) a travaillé les mêmes muscles : laisse-leur 48 h.` : `Ta dernière séance (${esc(last.nom.replace(/^Sem\. \d+ · /, ''))}) a travaillé d’autres muscles : tu peux enchaîner dès le lendemain.`;
   const mct = MC(t); return { p, all, perWk, nWk, wk, inWk, doneWk, last, next, wait, soft, st, why: ['match', 'veille', 'lendemain'].includes(mct) && st === 'repos' ? MC_TXT[mct][0] + ' ' + MC_TXT[mct][1] + ' : ' + MC_TXT[mct][2] : why, same, pat, late, G };
 }
 const PP_ST = { go: ['🟢', 'C’est le bon jour'], repos: ['🛌', 'Repos conseillé aujourd’hui'], fait: ['✅', 'Séance du programme faite aujourd’hui'], retard: ['🔁', 'On reprend où tu en étais'] };
@@ -761,7 +759,7 @@ function ppSchedule(P) {
   const rest = P.inWk.filter(s => !S.prog.done.includes(s.key)), sched = []; let d = P.next, prevG = P.last ? (P.last.items ? ppGroups(P.last) : ['corps']) : [];
   const H = S.sessions.filter(s => s.prog === P.p.id).map(s => s.date);
   rest.concat(P.all.filter(s => s.wk === P.wk + 1)).slice(0, Math.max(rest.length, 2)).forEach((s, i) => {
-    if (i) { const g = ppGroups(s), sm = g.some(x => prevG.includes(x)) || g.includes('corps'); d = ppAdd(d, (sm && !P.soft) || P.perWk <= 2 ? 2 : 1);
+    if (i) { const g = ppGroups(s), sm = g.some(x => prevG.includes(x)) || g.includes('corps'); d = ppAdd(d, (sm && !P.soft) || P.perWk <= 2 || (careGap() && !P.p.reh) ? 2 : 1);
       // pas plus de `perWk` séances sur 7 jours, et pas plus de 2 jours d'affilée (sauf 5 séances ou plus par semaine)
       for (let k = 0; k < 7; k++) { if (typeof matchCtx === 'function' && ['match', 'veille', 'lendemain'].includes(matchCtx(d))) { d = ppAdd(d, 1); continue; } const in7 = H.filter(x => ppDays(x, d) < 7 && ppDays(x, d) > 0).length, run = H.includes(ppAdd(d, -1)) && H.includes(ppAdd(d, -2)); if (in7 < P.perWk && (P.perWk >= 5 || !run)) break; d = ppAdd(d, 1); } }
     sched.push([d, s]); H.push(d); prevG = ppGroups(s);
@@ -809,17 +807,17 @@ function progRaw() {
   h += PROGRAMS.filter(p => !p.reh).filter(p => (progF === 'tous' && !p.spec) || (progF === 'pdc' && p.mat === 'aucun' && !p.bar && !p.spec && !p.gen && (p.seances || p.weeks.flat()).some(x => x.items)) || (progF === 'kb' && p.mat === 'kb') || p.obj === progF).map(p => progRow(p)).join('');
   return h;
 }
-function progRow(p, star) { return `<button class="li" onclick="openProg('${p.id}')"><span class="em" style="font-size:24px">${p.ic}</span><span class="t"><b>${star ? '⭐ ' : ''}${esc(p.nom)}</b><small>${NIV[p.niv]} · ${p.sem} sem. · ${p.freq}×/sem · ${OBJ[p.obj]}</small></span>${ic('right')}</button>`; }
+function progRow(p, star) { const no = careOn() && progHealthWhy(p); return `<button class="li" onclick="openProg('${p.id}')"><span class="em" style="font-size:24px">${p.ic}</span><span class="t"><b>${star ? '⭐ ' : ''}${esc(p.nom)}${no ? ' ⚠️' : ''}</b><small>${no ? 'Déconseillé pour l’instant · ' : ''}${NIV[p.niv]} · ${p.sem} sem. · ${p.freq}×/sem · ${OBJ[p.obj]}</small></span>${ic('right')}</button>`; }
 // v20.0 : dans la fiche d’un programme, un exercice impossible avec ton matériel affiche son alternative sans matériel
 function progItemName(it) { const m = mvById(it.mv); if (!m || matOk(m)) return mvName(it); const a = typeof matSwap === 'function' ? matSwap(it.mv) : null; if (a && a !== it.mv) return `${mvById(a).n} (au lieu de ${m.n})`; return `${m.n} (matériel optionnel : ${m.mat.toLowerCase()})`; }
 function openProg(id) {
   const p = PROGRAMS.find(x => x.id === id); if (!p) return toast('Programme introuvable');
-  const S0 = (p.weeks ? p.weeks[0] : p.seances).map(s => personalize(JSON.parse(JSON.stringify(s))));
+  const S0 = (p.weeks ? p.weeks[0] : p.seances).map(s => { const q = JSON.parse(JSON.stringify(s)); if (p.reh) { H_SKIP = true; try { return personalize(q); } finally { H_SKIP = false; } } return guardSession(personalize(q)); });
   sheet(`<div style="font-size:40px">${p.ic}</div><h2 class="fav-h">${esc(p.nom)}${favBtn('prog', p.id)}</h2><div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0"><span class="pill">${NIV[p.niv]}</span><span class="pill">${p.sem} semaines</span><span class="pill">${p.freq} séances / sem.</span><span class="pill">${{ aucun: 'Sans matériel', salle: 'Salle', piscine: 'Piscine', velo: 'Vélo', kb: 'Kettlebell', barre: 'Barre de traction' }[p.bar ? 'barre' : p.mat] || 'Matériel'}</span></div>
     ${typeof progHealthWhy === 'function' && progHealthWhy(p) ? `<div class="tip" style="border-color:rgba(244,63,94,.55)">🛡️ <b>Déconseillé pour toi en ce moment</b> : ${esc(progHealthWhy(p))}. Vois plutôt les programmes « Recommandés pour toi ».</div>` : ''}
     <p>${esc(p.desc)}</p><div class="tip">📈 Progression : ${esc(p.prog)}</div>${typeof planCfgHtml === 'function' ? planCfgHtml(p) : ''}
     ${S.tests.length ? '<p class="mu small" style="margin-top:10px">✅ Séries, durées et allures adaptées à ton test.</p>' : ''}
-    <h3 class="sec">${p.weeks ? 'Semaine 1' : 'Les séances'}</h3>${S0.map(s => `<div class="kpi" style="margin-top:8px"><b>${SPORTS[s.sport].ic} ${esc(s.nom)}</b><div class="mu small" style="margin-top:4px">${s.items ? s.items.map(it => `${esc(progItemName(it))} ${esc(itPlan(it))}`).join(' · ') : s.blocks.map(b => `<b>${esc(b.t)}</b> : ${esc(b.d)}`).join('<br>')}</div></div>`).join('')}
+    <h3 class="sec">${p.weeks ? 'Semaine 1' : 'Les séances'}</h3>${S0.map(s => `<div class="kpi" style="margin-top:8px"><div class="row" style="justify-content:space-between;gap:8px"><b>${SPORTS[s.sport].ic} ${esc(s.nom)}</b>${s.items && s.items.length ? `<span class="pill" style="white-space:nowrap">${durLab(s, { src: { type: 'prog' } })}</span>` : ''}</div><div class="mu small" style="margin-top:4px">${s.items ? s.items.map(it => `${esc(progItemName(it))} ${esc(itPlan(it))}`).join(' · ') : s.blocks.map(b => `<b>${esc(b.t)}</b> : ${esc(b.d)}`).join('<br>')}</div>${!p.reh && soinTxt(s) ? `<div class="mu tiny" style="color:#38bdf8;margin-top:4px">${esc(soinTxt(s))}</div>` : ''}</div>`).join('')}
     ${p.reh ? rehProgHtml(p) + `<button class="btn pri w" style="margin-top:14px" onclick="rehStart('${p.id}')" data-reh-go disabled aria-disabled="true" title="Coche d’abord l’accord médical">🩹 Commencer la rééducation</button>` : `<button class="btn pri w" style="margin-top:14px" onclick="S.prog={id:'${p.id}',start:today(),done:[]};S.profile.jours=Math.max(S.profile.jours,${p.freq});save();closeSheet();go('home');toast('Programme lancé : bonne séance ! 💪')">${S.prog && S.prog.id === p.id ? 'Recommencer ce programme' : 'Suivre ce programme'}</button>`}`);
 }
 // ---- sports pratiqués : choix groupé par catégorie
@@ -843,10 +841,11 @@ function specSeances(k) { const L = specLevel(k); return tendonSpec(SPEC[k].sean
 function setSpecLvl(k, l) { S.specLvl = S.specLvl || {}; if (l === recLevel()) delete S.specLvl[k]; else S.specLvl[k] = l; save(); haptic(8); openSpec(k, true); }
 function openSpec(k, re) {
   const s = SPEC[k], L = specLevel(k), rec = recLevel(), t = S.tests.at(-1), wq = weakKey(k);
-  const S0 = specSeances(k).map(x => personalize(x));
+  const S0 = specSeances(k).map(x => guardSession(personalize(x)));
   READY = S0.map(x => ({ s: x }));
   const sc = q => t && (t.scores || {})[q] != null ? ` (${(t.scores || {})[q]}/5)` : '';
   let h = `<div class="row" style="gap:12px"><div style="font-size:40px">${s.ic}</div><div style="flex:1"><h2 style="margin:0">Préparation ${esc(s.nom)}</h2><div class="mu small">${esc(SPCAT[s.cat])}</div></div></div>
+    ${specRisk(k) ? `<div style="margin-top:12px">${careTip('Ce sport sollicite ta zone. Sauts, course et exercices à risque sont remplacés dans les séances ci-dessous ; la pratique elle-même (matchs, sorties, descentes) est déconseillée pour l’instant.', carePlanBtn())}</div>` : ''}
     <button class="btn w" style="margin-top:12px" onclick="closeSheet();S.__se=null;S.season=S.season||{sport:'${k}',phase:'saison',wd:[],dates:[]};seasonSheet()">📅 Mes matchs et ma saison${typeof seasonOn === 'function' && seasonOn() ? ' ✓' : ''}</button>
     <label class="f" style="margin-top:14px">Niveau de la préparation</label>
     <div class="seg lv3">${[1, 2, 3].map(l => `<button class="${L === l ? 'on' : ''}" onclick="setSpecLvl('${k}',${l})">${LV[l]}${l === rec && t ? '<i>conseillé</i>' : ''}</button>`).join('')}</div>

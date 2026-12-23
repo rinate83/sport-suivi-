@@ -36,7 +36,7 @@ function cycleSheet() {
 function comeback() { const D = [...new Set(S.sessions.map(s => s.date))].sort(); for (let i = 1; i < D.length; i++) if ((parseD(D[i]) - parseD(D[i - 1])) / 864e5 >= 14) return 1; return 0; }
 function addBadges() { if (BADGES.some(b => b[0] === 'b_3')) return; BADGES2.forEach(b => { BADGES.push(b.slice(0, 5)); BADGE_OF[b[0]] = b[5]; }); }
 function badgesSectionV2() {
-  S.badges = S.badges || []; const open = window.__bcat || 'premiers';
+  checkBadges(1); const open = window.__bcat || 'premiers'; // v22.2 : un badge atteint est débloqué, donc compté
   const counts = Object.keys(BADGE_CAT).map(k => [k, BADGES.filter(b => BADGE_OF[b[0]] === k)]);
   return `<h3 class="sec">Succès <span class="mu tiny" style="font-weight:600">${S.badges.length}/${BADGES.length}</span></h3><div class="card">${challengeLine()}
     <div class="chips hs" style="margin-top:10px">${counts.map(([k, L0]) => `<button class="chip ${open === k ? 'on' : ''}" onclick="window.__bcat='${k}';render()">${BADGE_CAT[k]} ${L0.filter(b => S.badges.includes(b[0])).length}/${L0.length}</button>`).join('')}</div>
@@ -66,7 +66,7 @@ function checkRank() {
 }
 function checkBadges(quiet) {
   S.badges = S.badges || []; const got = [], all = S.sessions;
-  S.sessions = all.filter(countable); // badges : les séances éclair (moins de 2 min, rien de validé) ne comptent pas
+  S.sessions = all.filter(countable); // badges : les séances éclair (moins de 2 min) ne comptent pas
   try { BADGES.forEach(([id, e, n, , f]) => { const [c, t] = f(); if (c >= t && !S.badges.includes(id)) { S.badges.push(id); got.push(e + ' ' + n); } }); } finally { S.sessions = all; }
   if (got.length) { save(); if (!quiet) { setTimeout(() => { toast(got.length > 1 ? `🏅 ${got.length} badges débloqués : ${got.slice(0, 2).join(', ')}${got.length > 2 ? '…' : ''}` : '🏅 Badge débloqué : ' + got[0], 3500); confetti(80); }, 900); } }
 }
