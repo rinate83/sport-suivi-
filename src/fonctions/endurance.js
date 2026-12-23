@@ -240,7 +240,7 @@ function bkTick() {
   if (BKL.el >= BKL.T) { beep(990, 600); return bkEnd(true); }
   bkLUpd();
 }
-function bkSay(g) { if (!S.bkVoice || !window.speechSynthesis) return; try { const u = new SpeechSynthesisUtterance(`${g.lab}, ${bkW(segP(g, 0) + BKL.adj, BKL.f)} watts, ${Math.round(g.s / 60) || g.s + ' secondes'}${g.s >= 60 ? ' minutes' : ''}`); u.lang = 'fr-FR'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+function bkSay(g) { if (S.bkVoice) voix(`${g.lab}, ${bkW(segP(g, 0) + BKL.adj, BKL.f)} watts, ${g.s >= 60 ? Math.round(g.s / 60) + ' minutes' : g.s + ' secondes'}`, { now: 1 }); }
 function bkSkip(d) { const i = bkIdx(), g = BKL.G[clamp(i + d, 0, BKL.G.length - 1)]; BKL.el = d < 0 && BKL.el - BKL.G[i].t0 > 5 ? BKL.G[i].t0 : g.t0 + (d > 0 && i === BKL.G.length - 1 ? g.s : 0); bkLRender(); }
 function bkAdjI(d) { BKL.adj = clamp(BKL.adj + d, -30, 30); bkLUpd(); haptic(4); }
 function bkLRender() {
@@ -266,7 +266,7 @@ function bkLUpd() {
 async function bkEnd(done) {
   if (!BKL) return; if (!done && BKL.el < 60 && !await ask('Quitter sans enregistrer ?')) return;
   if (!done && BKL.el >= 60 && !await ask('Terminer la séance maintenant ?')) return;
-  clearInterval(BKL.iv); BKL.run = false; awakeOff(); try { speechSynthesis.cancel(); } catch (e) {}
+  clearInterval(BKL.iv); BKL.run = false; awakeOff(); voixStop();
   const d = $('#bkL'); if (d) d.remove(); if (BKL.el < 60) { BKL = null; return; }
   /* puissance prévue sur la partie réellement roulée = valeur proposée, modifiable */
   let e = 0, q = 0, T = 0; for (const g of BKL.G) { for (let k = 0; k < g.s && g.t0 + k < BKL.el; k += 5) { const dt = Math.min(5, g.s - k, BKL.el - g.t0 - k), w = BKL.f * (segP(g, k / g.s) + BKL.adj) / 100; e += w * dt; q += w ** 4 * dt; T += dt; } }

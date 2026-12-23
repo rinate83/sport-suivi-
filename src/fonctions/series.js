@@ -26,7 +26,7 @@ function setTypeSheet(i, j) {
   const it = L.items[i], z = it.sets[j], cur = z.w || '';
   sheet(`<h2>Type de cette série</h2><p class="mu small" style="margin-top:-4px">${esc(mvName(it))} · ${z.reps != null ? (z.reps || '—') + ' répétitions' : ''}${+z.kg ? ' à ' + kgFmt(+z.kg) + ' kg' : ''}</p>
     <div class="st-list">${Object.entries(ST_INFO).map(([k, [ic0, t, d, c]]) => `<button class="st-opt st-${k || 'N'}${k === cur ? ' on' : ''}" onclick="setTypeSet(${i},${j},'${k}')" aria-pressed="${k === cur}">
-      <span class="st-ic">${k ? ic0 : (z.w === 'E' || z.w === 'D' ? '1' : setNum(it, j))}</span><span class="st-t"><b>${t}</b><small>${d}</small><em>${c}</em></span>${k === cur ? '<span class="st-ok">✓</span>' : ''}</button>`).join('')}</div>`);
+      <span class="st-ic">${k ? ic0 : (z.w === 'E' || z.w === 'D' ? '1' : setNum(it, j))}</span><span class="st-t"><b>${t}</b><small>${d}</small><em>${c}</em></span>${k === cur ? '<span class="st-ok">✓</span>' : ''}</button>`).join('')}</div><button class="btn w ghost" style="margin-top:12px;color:var(--dan)" onclick="setDel(${i},${j})">${ic('trash')}Retirer cette série</button>`);
 }
 function setTypeSet(i, j, k) {
   const it = L.items[i], z = it.sets[j]; z.w = k; haptic(10); liveSaved(); closeSheet(); renderLive();

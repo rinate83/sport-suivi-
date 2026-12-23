@@ -86,7 +86,7 @@ function weekAdjHtml(P) {
 // ---------- 2. PROJECTIONS ET STAGNATIONS ----------
 // meilleure force estimée (1RM) par séance, sur 12 semaines, puis tendance linéaire
 function projOf(mv) {
-  const pts = []; S.sessions.filter(s => daysSince(s.date) <= 84).forEach(s => (s.items || []).forEach(it => { if (it.mv !== mv) return; const v = Math.max(0, ...(it.sets || []).filter(z => z.done && z.w !== 'E' && +z.kg && +z.reps).map(z => e1rm(+z.kg, +z.reps))); if (v) pts.push([-daysSince(s.date), v]); }));
+  const slow = mvSlow(mv), pts = []; S.sessions.filter(s => daysSince(s.date) <= 84).forEach(s => (s.items || []).forEach(it => { if (it.mv !== mv) return; const v = Math.max(0, ...tpKeep(it, slow).filter(z => z.done && z.w !== 'E' && +z.kg && +z.reps).map(z => e1rm(+z.kg, +z.reps))); if (v) pts.push([-daysSince(s.date), v]); }));
   if (pts.length < 4 || pts.at(-1)[0] - pts[0][0] < 14) return null; pts.sort((a, b) => a[0] - b[0]);
   const n = pts.length, mx = pts.reduce((a, p) => a + p[0], 0) / n, my = pts.reduce((a, p) => a + p[1], 0) / n, sxx = pts.reduce((a, p) => a + (p[0] - mx) ** 2, 0), slope = sxx ? pts.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / sxx : 0;
   const lx = pts.at(-1)[0], now = my + slope * (lx - mx), tdy = my - slope * mx, best = Math.max(...pts.map(p => p[1])), G0 = kgGoal(mv), G = G0 && { kg: +G0.target, date: G0.date }, goal = G && G.kg > Math.max(best, tdy) ? +G.kg : Math.ceil((Math.max(best, tdy) + .5) / 5) * 5, wk = slope * 7;
@@ -116,7 +116,7 @@ function stagFix(mv, k) {
 }
 // changement de répétitions demandé : appliqué aux séances lancées
 function applyRepShift(items) {
-  const R = S.repShift || {}; (items || []).forEach(it => { const x = R[it.mv]; if (!x || x.until < today()) return; const e = estE1(it.mv).e1;
+  const R = S.repShift || {}; (items || []).forEach(it => { const x = R[it.mv]; if (!x || x.until < today()) return; const e = planSlow(it) ? bestE1m(it) || estE1(it.mv).e1 : estE1(it.mv).e1;
     it.target = x.r; it.sets.filter(z => z.w !== 'E').forEach(z => { z.reps = x.r; if (e) z.kg = kgFor(it.mv, e, x.r, 2); }); it.sug = { ...(it.sug || {}), why: `🔄 Nouveau stimulus : séries de ${x.r} jusqu’au ${fmtDate(x.until, { day: 'numeric', month: 'short' })}` }; });
   // fin de la variante temporaire : on remet l'exercice d'origine dans le programme
   Object.entries(S.altUntil || {}).forEach(([mv, x]) => { if (x.until < today()) { if (S.prog && S.swaps && S.swaps[S.prog.id] && S.swaps[S.prog.id][mv] === x.id) delete S.swaps[S.prog.id][mv]; delete S.altUntil[mv]; } });

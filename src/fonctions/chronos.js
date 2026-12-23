@@ -59,7 +59,7 @@ function guideNext() {
 function guideTick() {
   if (!GD || GD.pause) return; const r = (GD.end - Date.now()) / 1000, d = GD.ph[GD.i][1];
   if (!GD.half && d >= 40 && r <= d / 2) { GD.half = true; say('Moitié'); }
-  if (r <= 3 && r > 0 && Math.ceil(r) < GD.c3) { GD.c3 = Math.ceil(r); beep(700, 90); if (GD.c3 === 3) say('3, 2, 1'); }
+  if (r <= 3 && r > 0 && Math.ceil(r) < GD.c3) { GD.c3 = Math.ceil(r); beep(700, 90); if (GD.c3 === 3) say('3, 2, 1', { now: 1 }); }
   if (r <= 0) return guideNext(); guideDraw();
 }
 function guideDraw() {
@@ -87,12 +87,6 @@ function tempoLabel(t, long) {
   const d = v => v === .6 ? 'explosive' : v + ' s';
   return long ? `Tempo ${c} : descente ${d(p[0])}${p[1] ? ` · pause en bas ${p[1]} s` : ''} · montée ${d(p[2])}${p[3] ? ` · pause en haut ${p[3]} s` : ''}` : `🎵 ${c}`;
 }
-function tempoRow(i) {
-  const it = L.items[i]; if (!it || !it.sets || it.sets.every(z => z.sec != null)) return '';
-  if (!it.tempo) return `<div class="tempo-row"><button class="btn sm ghost" onclick="tempoSet(${i})">🎵 Ajouter un tempo</button></div>`;
-  const c = tempoCycle(it.tempo), r = +(it.sets.find(z => !z.done) || it.sets[0] || {}).reps || it.target || 0;
-  return `<div class="tempo-row"><span class="pill ok" onclick="tempoSet(${i})" style="cursor:pointer" title="Changer le tempo">${tempoLabel(it.tempo)}</span><span class="mu tiny">${tempoLabel(it.tempo, 1).replace(/^Tempo [^:]+: /, '')}${r ? ` · ⏱ ${Math.round(r * c)} s sous tension` : ''}</span><button class="btn sm ghost" onclick="tempoHelp('${it.tempo}')" aria-label="Comprendre le tempo">❓</button><button class="btn sm" onclick="tempoGo(${i})">▶ Métronome</button></div>`;
-}
 function tempoSet(i) {
   const it = L.items[i];
   sheet(`<h2>🎵 Tempo · ${esc(mvName(it))}</h2><p class="mu small">4 chiffres : <b>descente</b> · <b>pause en bas</b> · <b>montée</b> · <b>pause en haut</b> (X = explosive). Ex. 3-1-1-0 : 3 s pour descendre, 1 s arrêté en bas, 1 s pour remonter.</p>
@@ -101,7 +95,7 @@ function tempoSet(i) {
     <label class="f">Ou le tien<input class="in" id="tpC" placeholder="3-1-2-0" value="${esc(tempoCode(it.tempo))}"></label><button class="btn pri w" onclick="tempoPick(${i},$('#tpC').value.trim())">Valider</button>
     <p class="mu tiny" style="margin-top:8px">💡 Descente lente (3-4 s) et pauses : contrôle, tendons, technique. Montée explosive (X) : force et vitesse. Au-delà de 10 s par répétition, le muscle progresse moins.</p>`);
 }
-function tempoPick(i, t) { const it = L.items[i]; if (t && !tempoCode(t)) return toast('Format : 4 chiffres séparés par des tirets, ex. 3-1-1-0'); if (t) it.tempo = tempoCode(t); else delete it.tempo; closeSheet(); renderLive(); livePersist(); }
+function tempoPick(i, t) { const it = L.items[i]; if (t && !tempoCode(t)) return toast('Format : 4 chiffres séparés par des tirets, ex. 3-1-1-0'); if (t) it.tempo = tempoCode(t); else delete it.tempo; delete it.tpo; closeSheet(); renderLive(); livePersist(); }
 function cardUnit() {
   if (!L) return null; if (L.sport !== 'ergo') return SPORT_CU[L.sport] || null;
   return /ski/i.test(L.nom || '') ? CARD_U.skierg : /bike/i.test(L.nom || '') ? CARD_U.bikeerg : CARD_U.rameur;
@@ -397,7 +391,7 @@ function tempoGo(i, seen) {
     <div class="m2-now"><div class="m2-ph" id="metPh">PRÊT</div><div class="m2-sec" id="metSec">3</div></div><div class="m2-sub" id="metN">Mets-toi en place</div>
     <div class="m2-tot"><div class="pbar"><i id="metP" style="width:0%"></i></div><span id="metTut">0:00 / ${mmss(MET.tut)}</span></div>
     <div class="m2-btns"><button class="btn" onclick="metPause()" id="metPz">⏸ Pause</button><button class="btn" onclick="metMute()" id="metM">${S.metVoice === false ? '🔇 Voix' : '🔊 Voix'}</button><button class="btn" onclick="const k=MET.i;metStop();tempoHelp('${code}',k)" aria-label="Comprendre le tempo">❓</button></div>`;
-  document.body.appendChild(d); if (S.metVoice !== false && S.voice !== false) say('Place-toi. Trois, deux, un.');
+  document.body.appendChild(d); if (S.metVoice !== false && S.voice !== false) say('Place-toi', { now: 1 });
   MET.iv = setInterval(metTick, 40);
 }
 // mots d'ordre lisibles de loin, comme sur les écrans de salle
@@ -412,13 +406,13 @@ function metTick() {
   if (!MET || MET.pz) return; const now = performance.now(), voice = S.metVoice !== false && S.voice !== false;
   if (now < MET.t0) { const n = Math.ceil((MET.t0 - now) / 1000); if (MET.cd !== n) { MET.cd = n; beep(660, 80); const e = $('#metSec'); if (e) e.textContent = n; } return; }
   const el = (now - MET.t0) / 1000, rep = Math.floor(el / MET.cyc) + 1;
-  if (rep > MET.reps) { const it = L.items[MET.i], z = it.sets[MET.j]; beep(990, 500); if (voice) say('Série terminée, bravo'); z.tut = Math.round(MET.tut); const { i, j } = MET; metStop(); if (!z.done) toggleSet(i, j); return; }
+  if (rep > MET.reps) { const it = L.items[MET.i], z = it.sets[MET.j]; beep(990, 500); if (voice) say('Série terminée', { now: 1 }); delete it.tpo; z.tut = Math.round(MET.tut); const { i, j } = MET; metStop(); if (!z.done) toggleSet(i, j); return; }
   let t = el % MET.cyc, k = 0; while (k < MET.ph.length - 1 && t >= MET.ph[k][1]) { t -= MET.ph[k][1]; k++; }
   const [pk, d] = MET.ph[k], P = tph(pk);
   if (rep !== MET.rep || k !== MET.k) {
     const newRep = rep !== MET.rep; MET.rep = rep; MET.k = k; MET.lastS = -1;
     beep(pk === 0 ? 440 : pk === 2 ? 880 : 620, pk === 1 || pk === 3 ? 70 : 180); if (pk === 2 && d === .6) setTimeout(() => beep(1100, 60), 90); haptic(pk === 2 ? 25 : 12);
-    if (voice) { if (newRep) say(rep === MET.reps ? 'Dernière' : String(rep)); else if (rep <= 2 && d >= 1.5) say(pk === 2 ? TK.say[2] : pk === 0 ? TK.say[0] : TK.say[1]); }
+    if (voice) { if (newRep) say(rep === MET.reps ? 'Dernière' : String(rep), { now: 1 }); else if (rep <= 2 && d >= 1) say(pk === 2 ? TK.say[2] : pk === 0 ? TK.say[0] : TK.say[1], { now: 1 }); }
     const bar = $('#metBar'); if (bar) bar.style.setProperty('--mc', P[2]);
     const ph = $('#metPh'); if (ph) ph.textContent = pk === 2 && d === .6 ? 'EXPLOSE !' : TK.v[pk];
     const n = $('#metN'); if (n) n.textContent = P[1]; const r = $('#metRep'); if (r) r.textContent = String(rep).padStart(2, '0');
@@ -493,7 +487,11 @@ function ffSetting() {
 // v19.4 : bips et voix joués PAR-DESSUS la musique d’une autre appli au lieu de la couper (session audio « ambient », iPhone iOS 16.4+)
 function audioMix() { try { if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient'; } catch (e) { /* navigateur sans cette fonction */ } }
 audioMix();
-function beep(f = 880, ms = 180) { audioMix(); try { const a = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)()), o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.25, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + ms / 1000); o.start(); o.stop(a.currentTime + ms / 1000); } catch (e) {} try { navigator.vibrate && navigator.vibrate(200); } catch (e) {} }
+function beep(f = 880, ms = 180) {
+  if (S.beepOff) return;
+  try { const a = audioCtx(); if (a) { const o = a.createOscillator(), g = a.createGain(), t = a.currentTime, v = Math.min(.9, .38 * sndVol()); o.frequency.value = f; o.connect(g); g.connect(beep.out || a.destination); g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, t + ms / 1000 * .6); g.gain.exponentialRampToValueAtTime(.001, t + ms / 1000); o.start(t); o.stop(t + ms / 1000); } } catch (e) { /* son indisponible */ }
+  try { navigator.vibrate && navigator.vibrate(Math.min(200, ms)); } catch (e) { /* pas de vibreur */ }
+}
 function metOf(s) {
   const r = rpeOf(s), h = (+s.dur || 0) / 60, km = distKm(s), kmh = h ? km / h : 0, mph = kmh / 1.609;
   switch (s.sport) {
@@ -510,11 +508,8 @@ function metOf(s) {
 }
 function setRest(it, j) { const z = (it.sets || [])[j] || {}; return it.rv && z.r != null ? +z.r || 0 : it.rest != null ? +it.rest || 0 : 60; }
 // ===================== MODE SALLE : VOIX ET GRAND AFFICHAGE =====================
-function say(t) {
-  if (!S.voice || !window.speechSynthesis) return; audioMix();
-  try { if (speechSynthesis.speaking) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = 1.05; const v = speechSynthesis.getVoices().find(x => /^fr/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {}
-}
-function toggleVoice() { S.voice = !S.voice; save(); if (S.voice) say('Voix activée'); toast(S.voice ? '🔊 Annonces vocales activées' : '🔇 Annonces vocales coupées'); const b = $('#vBtn'); if (b) b.textContent = S.voice ? '🔊' : '🔇'; }
+function say(t, o) { if (S.voice) voix(t, o); }
+function toggleVoice() { sndSheet(); }
 function setRestAdj(i, j, d) { const it = L.items[i], z = it.sets[j]; z.r = clamp(setRest(it, j) + d, 0, 600); const e = $('#sr' + i + '_' + j); if (e) e.textContent = restTxt(z.r); livePersist(); }
 function restStart(sec, i, j) {
   if (!sec) return; restStop(); const end = Date.now() + sec * 1000, tot = sec;
@@ -522,7 +517,7 @@ function restStart(sec, i, j) {
   b.innerHTML = `<span class="big" id="restT">${mmss(sec)}</span><div style="flex:1;min-width:0"><b>Repos</b><div class="mu tiny" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ensuite : ${esc(nextLabel(i, j))}</div></div>
     <button class="btn sm" onclick="rest.end+=15000">+15</button><button class="btn sm pri" onclick="restSkip()">Passer</button><span class="prog" id="restP"></span>`;
   document.body.appendChild(b); rest = { end, t: null, s10: false, start: Date.now(), i, j, tot: sec }; say('Repos ' + sayDur(sec));
-  rest.t = setInterval(() => { const r = Math.max(0, (rest.end - Date.now()) / 1000); $('#restT').textContent = mmss(Math.ceil(r)); $('#restP').style.width = (100 - r / tot * 100) + '%'; const rb = $('#restbar'); rb && rb.classList.toggle('last', r <= 3); if (r <= 3 && r > 2.8) beep(660, 120); if (r <= 10 && !rest.s10 && tot > 15) { rest.s10 = true; say('Dix secondes'); } if (r <= 0) { beep(990, 400); const ns = nextSet(i, j); restStop(); if (ns) { announce(ns[0], ns[1], 'C’est reparti. '); focusSet(ns[0], ns[1]); } else say('Toutes les séries sont faites, bravo !'); } }, 200);
+  rest.t = setInterval(() => { const r = Math.max(0, (rest.end - Date.now()) / 1000); $('#restT').textContent = mmss(Math.ceil(r)); $('#restP').style.width = (100 - r / tot * 100) + '%'; const rb = $('#restbar'); rb && rb.classList.toggle('last', r <= 3); if (r <= 3 && r > 2.8) beep(660, 120); if (r <= 10 && !rest.s10 && tot > 15) { rest.s10 = true; say('Dix secondes'); } if (r <= 0) { beep(990, 400); const ns = nextSet(i, j); restStop(); if (ns) { announce(ns[0], ns[1], 'C’est reparti. '); if (!(liveGo.touch > Date.now() - 4000)) liveGo(ns[0], ns[1]); } else say('Toutes les séries sont faites, bravo !'); } }, 200);
 }
 function restDone() { const d = rest && rest.done; restStop(); if (d) d(); }
 function restStop() { if (rest) clearInterval(rest.t); rest = null; const b = $('#restbar'); if (b) b.remove(); }

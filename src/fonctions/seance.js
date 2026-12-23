@@ -40,12 +40,12 @@ function feelSet(i, j, k) {
   if (k === 'f') { if (kg) { const inc = +(roundStep(it.mv, kg + Math.max(loadStep(it.mv, kg), big && kg >= 60 ? 5 : 0)) - kg).toFixed(2); rest.forEach(q => q.kg = kg + inc); msg = `😌 Facile : +${String(inc).replace('.', ',')} kg pour les séries suivantes (${kg + inc} kg).`; } else { rest.forEach(q => q.reps = tg + 2); msg = `😌 Facile : +2 répétitions (${tg + 2}).`; } }
   else if (k === 'd') { const miss = it.target && tg < it.target; if (kg && (miss || rest.length > 1)) { const nk = Math.min(kg - loadStep(it.mv, kg) / 2, roundStep(it.mv, kg * .92)) > 0 ? roundStep(it.mv, Math.min(kg * .92, kg - loadStep(it.mv, kg))) : 0; rest.forEach(q => q.kg = nk); msg = `🥵 À fond : charge baissée à ${nk} kg (-8 %) pour finir les séries proprement.`; } else if (!kg) { rest.forEach(q => q.reps = Math.max(1, tg - 2)); msg = `🥵 À fond : ${Math.max(1, tg - 2)} répétitions pour les séries suivantes.`; } else msg = '🥵 Dernière série : on garde la charge, donne tout !'; it.rest = Math.min(600, (it.rest || 90) + 30); }
   else msg = '💪 Parfait : on garde la même charge.';
-  renderLive(); toast(msg, 3500);
+  renderLive(); const c = liveCur(); if (c) liveGo(c[0], c[1]); toast(msg, 3500);
 }
 // ---------- 5. stagnation ----------
 function stagnation(mv) {
-  const H = []; [...S.sessions].sort((a, b) => a.date.localeCompare(b.date)).forEach(s => { const it = (s.items || []).find(i => i.mv === mv && i.sets.some(z => z.done)); if (!it) return;
-    const d = it.sets.filter(z => z.done && z.w !== 'E'), v = Math.max(0, ...d.map(z => +z.kg && +z.reps ? e1rm(+z.kg, +z.reps) : (+z.reps || 0) + (+z.sec || 0))); if (v) H.push([s.date, v]); });
+  const slow = mvSlow(mv), H = []; [...S.sessions].sort((a, b) => a.date.localeCompare(b.date)).forEach(s => { const it = (s.items || []).find(i => i.mv === mv && i.sets.some(z => z.done)); if (!it) return;
+    const d = tpKeep(it, slow).filter(tpW), v = Math.max(0, ...d.map(z => +z.kg && +z.reps ? e1rm(+z.kg, +z.reps) : (+z.reps || 0) + (+z.sec || 0))); if (v) H.push([s.date, v]); });
   if (H.length < 5) return null;
   if (stuckOf(mv)) return null; // tout réussi à la même charge : ce n’est pas un plateau, il faut juste augmenter
   const before = Math.max(...H.slice(0, -3).map(x => x[1])), last3 = Math.max(...H.slice(-3).map(x => x[1]));
@@ -151,7 +151,7 @@ function duoRow(i, j, timed, hasKg) {
   if (!L || !L.duo) return ''; const it = L.items[i]; duoInit(it); const q = it.sets2[j] || (it.sets2[j] = { ...(it.sets2.at(-1) || {}) });
   return `<div class="set duo ${timed || !hasKg ? 't3' : ''} ${q.done ? 'done' : ''}"><span class="n" title="${esc(L.duo.name)}">${esc(L.duo.name[0].toUpperCase())}</span>
     ${timed ? `<input type="number" inputmode="numeric" value="${q.sec ?? ''}" onchange="L.items[${i}].sets2[${j}].sec=+this.value">` : `<input type="number" inputmode="numeric" value="${q.reps ?? ''}" onchange="L.items[${i}].sets2[${j}].reps=+this.value">${hasKg ? `<input type="number" inputmode="decimal" step="0.5" value="${q.kg ?? ''}" placeholder="—" onchange="L.items[${i}].sets2[${j}].kg=this.value===''?'':+this.value">` : ''}`}
-    <button class="ok" onclick="L.items[${i}].sets2[${j}].done=!L.items[${i}].sets2[${j}].done;renderLive();haptic(10)">${ic('check')}</button></div>`;
+    <button class="ok" onclick="duoOk(${i},${j})" aria-label="Valider la série de ${esc(L.duo.name)}">${ic('check')}</button></div>`;
 }
 function duoSave() {
   if (!L || !L.duo || !L.items) return; const name = L.duo.name, items = L.items.filter(it => it.sets2 && it.sets2.some(z => z.done)).map(it => ({ mv: it.mv, n: it.n || mvName(it), sets: it.sets2.filter(z => z.done).map(z => ({ reps: z.reps, kg: z.kg, sec: z.sec, done: true })) }));
@@ -204,9 +204,9 @@ function liveResume(finish) {
 function rmApply(items) {
   (items || []).forEach(it => {
     if (!it.rm) { // séries au RIR sans historique : charge calculée sur le 1RM connu
-      if (it.rir == null || it.sug || it.sets.some(z => z.sec != null)) return; const b = bestE1(it.mv), reps = it.target || +it.sets[0].reps || 0; if (!b || !reps) return;
+      if (it.rir == null || it.sug || it.sets.some(z => z.sec != null)) return; const b = bestE1m(it), reps = it.target || +it.sets[0].reps || 0; if (!b || !reps) return;
       const kg = Math.max(1, roundStep(it.mv, b / (1 + (reps + it.rir) / 30))); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; }); it.sug = { kg, why: `🎯 ${reps} répétitions en gardant ${it.rir} en réserve ≈ ${String(kg).replace('.', ',')} kg (1RM estimé ${Math.round(b)} kg)` }; return; }
-    const b = bestE1(it.mv);
+    const b = bestE1m(it);
     if (!b) { const E = estE1(it.mv); if (E.e1) { const kg = Math.max(1, roundStep(it.mv, E.e1 * it.rm)); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; }); it.sug = { kg, why: `📊 ${Math.round(it.rm * 100)} % d’un 1RM estimé (${Math.round(E.e1)} kg, d’après ton poids et ton niveau) = ${kgTxt(kg)} kg. Pas encore de record : sois prudent, le test de force affinera.` }; return; }
       it.sug = { why: `📊 ${Math.round(it.rm * 100)} % du 1RM : pas encore de record : fais le test de force (Suivi › Corps et tests) ou choisis une charge où il te reste 2 répétitions` }; return; }
     const kg = Math.max(loadEq(it.mv, 20) === 'bar' ? 20 : 1, roundStep(it.mv, b * it.rm)); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; });
@@ -550,12 +550,16 @@ function roundStep(mv, v) {
   return r25(v);
 }
 // meilleure charge tenue sur au moins tg répétitions ces 6 derniers mois (sert à remonter vite après une baisse ou une pause)
-function bestKgAt(mv, tg) {
-  let b = 0; S.sessions.forEach(s => { if (daysSince(s.date) > 180) return; (s.items || []).forEach(it => { if (it.mv === mv) it.sets.forEach(z => { if (z.done && z.w !== 'E' && +z.kg && (+z.reps || 0) >= tg) b = Math.max(b, +z.kg); }); }); });
+function bestKgAt(mv, tg, slow) {
+  let b = 0; S.sessions.forEach(s => { if (daysSince(s.date) > 180) return; (s.items || []).forEach(it => { if (it.mv === mv) it.sets.forEach(z => { if (z.done && z.w !== 'E' && +z.kg && (+z.reps || 0) >= tg && (slow == null || setSlow(it, z) === slow)) b = Math.max(b, +z.kg); }); }); });
   return b;
 }
-function suggest(mv, targetReps, isTimed) {
-  const H = mvHistory(mv); if (!H.length) return null;
+function suggest(mv, targetReps, isTimed, tempo) {
+  let H = mvHistory(mv, 40); if (!H.length) return null;
+  // v22.1 : en tempo et sans tempo ne se comparent pas ; on progresse dans le mode du jour (absent : celui de la dernière séance)
+  const slow = !isTimed && (tempo == null ? itSlow(H[0].it) : tempoCycle(tempo) >= TP_SLOW);
+  if (!isTimed) { const A = H.map(h => tpHist(h, slow)).filter(Boolean); if (!A.length || (A[0].s !== H[0].s && daysSince(A[0].s.date) - daysSince(H[0].s.date) > 28)) return tpSwitch(mv, H[0], +targetReps || 0, slow, tempo); H = A; }
+  H = H.slice(0, 3);
   const last = H[0].it, done = workSets(last.sets), kg = Math.max(0, ...done.map(z => +z.kg || 0)), gap = daysSince(H[0].s.date);
   // reprise après une pause : on repart plus bas pour les muscles et les tendons, puis on remonte vite
   if (gap >= 21 && done.length) {
@@ -588,7 +592,7 @@ function suggest(mv, targetReps, isTimed) {
   }
   if (ok) {
     // retour vers le niveau d’avant (après une pause, une baisse ou une semaine allégée) : on remonte plus vite
-    const ref = tg ? bestKgAt(mv, tg) : 0;
+    const ref = tg ? bestKgAt(mv, tg, slow) : 0;
     if (ref && kg < ref * .97) { const nk = Math.min(ref, Math.max(roundStep(mv, kg + step), roundStep(mv, kg * 1.05))); return { kg: nk, reps: tg || undefined, why: `↗ Retour vers ton niveau d’avant (${kgTxt(ref)} kg) : +${kgTxt(+(nk - kg).toFixed(2))} kg`, up: 1 }; }
     // double progression quand le saut de charge est gros (petits exercices) ou en séries longues
     const dbl = tg >= 6 && (step / kg > .05 || tg >= 12), top = repTop(tg);
@@ -610,10 +614,10 @@ function applySuggestions(items) {
   items.forEach(it => {
     if (it.pyr || it.test) return;
     const timed = it.sets.some(z => z.sec != null), tg = it.target || (timed ? 0 : Math.max(...it.sets.map(z => +z.reps || 0)));
-    it.target = tg || it.target; let sg = suggest(it.mv, tg, timed);
+    it.target = tg || it.target; let sg = suggest(it.mv, tg, timed, tpOn(it) ? it.tempo : '');
     // v17.7 : jamais fait cet exercice → charge de départ estimée (1RM de l'historique ou d'après ton test, ton poids et ton niveau)
     if (!sg && !timed && tg && !it.soin && !noKgOf(mvById(it.mv)) && it.rir == null && !it.rm && it.sets.every(z => z.kg === '' || z.kg == null)) {
-      const E = estE1(it.mv), rir = (RX_OBJ[S.profile.obj] || RX_OBJ.forme).rir, kg = kgFor(it.mv, E.e1, tg, rir);
+      const E = estE1(it.mv), rir = (RX_OBJ[S.profile.obj] || RX_OBJ.forme).rir, kg = kgFor(it.mv, E.e1 * (planSlow(it) ? tpFac(it.tempo) : 1), tg, rir);
       if (kg) sg = { kg, why: E.src === 'hist' ? `🎯 ${tg} répétitions en gardant ${rir} en réserve, d’après ton 1RM estimé (${Math.round(E.e1)} kg) : ${kgTxt(kg)} kg` : `🎯 1re fois : ${kgTxt(kg)} kg estimés d’après ton poids, ton niveau (${NIV[userLvl()].toLowerCase()}) et ton objectif. Fais la 1re série prudemment et ajuste : la suite progressera toute seule.`, first: 1 };
     }
     if (!sg) return; it.sug = sg;
@@ -664,8 +668,8 @@ function rvToggle(i) { const it = L.items[i]; it.rv = it.rv ? 0 : 1; if (it.rv) 
 function liveRest(i, d) { const it = L.items[i]; it.rest = clamp((it.rest || 0) + d, 0, 600); const e = $('#lr' + i); if (e) e.textContent = restTxt(it.rest); }
 function cycleSetType(i, j) { setTypeSheet(i, j); }
 function workSec(z) { return z.sec != null ? +z.sec || 0 : 6 + (+z.reps || 0) * (+z.kg ? 3.5 : 2.8); }
-function prevItems(mv, s) { const before = S.sessions.filter(x => x !== s && x.id !== s.id && (x.date < s.date || (x.date === s.date && (x.ts || 0) < (s.ts || Date.now())))).sort((a, b) => b.date.localeCompare(a.date)); for (const x of before) { const it = (x.items || []).find(i => i.mv === mv && i.sets.some(z => z.done)); if (it) return it.sets.filter(z => z.done && z.w !== 'E'); } return null; }
-function allBefore(mv, s) { const out = []; S.sessions.forEach(x => { if (x === s || x.id === s.id || !(x.date < s.date || (x.date === s.date && (x.ts || 0) < (s.ts || Date.now())))) return; (x.items || []).forEach(it => { if (it.mv === mv) it.sets.forEach(z => { if (z.done && z.w !== 'E') out.push(z); }); }); }); return out; }
+function prevItems(mv, s, slow) { const before = S.sessions.filter(x => x !== s && x.id !== s.id && (x.date < s.date || (x.date === s.date && (x.ts || 0) < (s.ts || Date.now())))).sort((a, b) => b.date.localeCompare(a.date)); for (const x of before) { const it = (x.items || []).find(i => i.mv === mv && i.sets.some(z => z.done)); if (it) { const k = it.sets.filter(z => tpW(z) && (slow == null || setSlow(it, z) === slow)); if (k.length) return k; } } return null; }
+function allBefore(mv, s, slow) { const out = []; S.sessions.forEach(x => { if (x === s || x.id === s.id || !(x.date < s.date || (x.date === s.date && (x.ts || 0) < (s.ts || Date.now())))) return; (x.items || []).forEach(it => { if (it.mv === mv) it.sets.forEach(z => { if (tpW(z) && (slow == null || setSlow(it, z) === slow)) out.push(z); }); }); }); return out; }
 function sessTips(s, st) {
   const T = [], obj = S.profile.obj, wm = weekMuscles(s);
   if (st.restRatio != null && st.restRatio > 1.4) T.push(`⏱ Tes repos réels ont duré ${Math.round((st.restRatio - 1) * 100)} % de plus que prévu. Le minuteur sonne à la fin : reprendre à l’heure garde la séance dense et plus courte.`);
@@ -716,11 +720,12 @@ function statsHtml(s, st) {
 // v19.0 : exercices de la séance tels qu’ils seront proposés (charges, séries, allègements) — sert au lancement ET à l’aperçu
 function liveItems(sess, opt = {}) {
   const progItems = sess.items && sess.items.some(it => typeof it.sets === 'number');
-  let items = sess.items && !progItems ? sess.items.map(it => ({ mv: it.mv, n: it.n, rest: it.rest ?? 90, ...(it.ss ? { ss: true } : {}), ...(it.rv ? { rv: 1 } : {}), ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.matNote ? { matNote: it.matNote } : {}), ...(it.iso ? { iso: 1 } : {}), sets: (it.sets || []).map(z => ({ ...z, done: false })) })) : null;
+  let items = sess.items && !progItems ? sess.items.map(it => ({ mv: it.mv, n: it.n, rest: it.rest ?? 90, ...(it.ss ? { ss: true } : {}), ...(it.rv ? { rv: 1 } : {}), ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.matNote ? { matNote: it.matNote } : {}), ...(it.iso ? { iso: 1 } : {}), sets: (it.sets || []).map(z => { const q = { ...z, done: false }; delete q.tp; return q; }) })) : null;
   if (progItems) items = sess.items.map(it => ({ mv: it.mv, rest: it.rest ?? 90, target: it.test ? 0 : it.reps || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.matNote ? { matNote: it.matNote } : {}), ...(it.pyrReps ? { pyr: 1 } : {}), ...(it.test ? { test: 1 } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.rm ? { rm: it.rm } : {}), ...(it.rx ? { rx: it.rx } : {}), ...(it.amrap ? { amrap: 1 } : {}), sets: Array.from({ length: it.sets }, (_, k) => it.sec ? { sec: it.sec, done: false } : { reps: it.pyrReps ? it.pyrReps[k] ?? it.reps : it.reps, kg: '', done: false }) }));
-  if (items && !opt.tplMode) { applySuggestions(items); rmApply(items); applyDeload(items); if (typeof applyRepShift === 'function') { applyRepShift(items); if (opt.src && opt.src.type === 'prog') applyWeekAdj(items); applySeason(items); } }
+  if (items && !opt.tplMode) liveTune(items, opt.src);
   return items;
 }
+function liveTune(items, src) { applySuggestions(items); rmApply(items); applyDeload(items); if (typeof applyRepShift === 'function') { applyRepShift(items); if (src && src.type === 'prog') applyWeekAdj(items); applySeason(items); } return items; }
 function startLive(sess, opt = {}) {
   if (sess && sess.bike && !(opt || {}).tplMode) return bkGo({ ...sess, src: opt.src || null });
   if (!opt.guarded && !opt.tplMode && typeof guardSession === 'function') { sess = guardSession(sess, opt); opt = { ...opt, guarded: 1 }; }
@@ -728,7 +733,7 @@ function startLive(sess, opt = {}) {
   closeSheet();
   L = { sport: sess.sport, nom: sess.nom, items: liveItems(sess, opt),
     blocks: sess.blocks ? sess.blocks.map(b => ({ ...b, done: false })) : null, start: Date.now(), src: opt.src || null, tplMode: !!opt.tplMode, dist: sess.dist || '', gw: sess.gw || null };
-  document.body.style.overflow = 'hidden'; renderLive(); if (!L.tplMode) { bogSplash('AU COMBAT !', (L.nom || SPORTS[L.sport].nom) + ' · c’est parti', 1300); say('C’est parti : ' + (L.nom || SPORTS[L.sport].nom)); } if (sess.painRemoved && sess.painRemoved.length) setTimeout(() => toast(`🛡️ Adapté pour protéger : ${(sess.painZones || []).map(z => (typeof H_ZONES === 'function' && H_ZONES()[z] || z).toLowerCase()).join(', ')} — ` + sess.painRemoved.slice(0, 3).join(' · '), 5000), 1500); if (sess.healthSwap && sess.healthSwap.length) setTimeout(() => toast(`🛡️ ${sess.healthSwap.length} adaptation${sess.healthSwap.length > 1 ? 's' : ''} pour toi : ${fem(sess.healthSwap[0])}${sess.healthSwap.length > 1 ? '…' : ''}`, 4500), 2300); if (sess.healthWarn && sess.healthWarn.length) setTimeout(() => toast(`⚠️ Déconseillé avec ta blessure ou ta douleur : ${sess.healthWarn.slice(0, 3).join(', ')}. Touche ⇄ pour remplacer.`, 6000), 1500); if (sess.phase && PH[sess.phase]) setTimeout(() => toast(PH[sess.phase][0] + ' Phase ' + PH[sess.phase][1] + ' : séance ajustée', 3000), 3200); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss(liveMs() / 1000); }, 1000);
+  document.body.style.overflow = 'hidden'; renderLive(); if (!L.tplMode) { bogSplash('AU COMBAT !', (L.nom || SPORTS[L.sport].nom) + ' · c’est parti', 1300); if (S.voice) { vxLoad('base'); vxLoad('noms'); } say('C’est parti : ' + (L.nom || SPORTS[L.sport].nom)); } if (sess.painRemoved && sess.painRemoved.length) setTimeout(() => toast(`🛡️ Adapté pour protéger : ${(sess.painZones || []).map(z => (typeof H_ZONES === 'function' && H_ZONES()[z] || z).toLowerCase()).join(', ')} — ` + sess.painRemoved.slice(0, 3).join(' · '), 5000), 1500); if (sess.healthSwap && sess.healthSwap.length) setTimeout(() => toast(`🛡️ ${sess.healthSwap.length} adaptation${sess.healthSwap.length > 1 ? 's' : ''} pour toi : ${fem(sess.healthSwap[0])}${sess.healthSwap.length > 1 ? '…' : ''}`, 4500), 2300); if (sess.healthWarn && sess.healthWarn.length) setTimeout(() => toast(`⚠️ Déconseillé avec ta blessure ou ta douleur : ${sess.healthWarn.slice(0, 3).join(', ')}. Touche ⇄ pour remplacer.`, 6000), 1500); if (sess.phase && PH[sess.phase]) setTimeout(() => toast(PH[sess.phase][0] + ' Phase ' + PH[sess.phase][1] + ' : séance ajustée', 3000), 3200); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss(liveMs() / 1000); }, 1000);
   awakeOn(); // l’écran ne se verrouille pas pendant la séance
 }
 // v19.3 : pause en séance guidée — chrono figé, repos arrêté ; la durée enregistrée exclut la pause
@@ -739,7 +744,7 @@ function renderLive() {
   let el = $('#live'); if (!el) { el = document.createElement('div'); el.id = 'live'; el.className = 'live'; document.body.appendChild(el); } el.classList.toggle('bigmode', !!S.big);
   const sp = SPORTS[L.sport], force = !!L.items, hasKg0 = L.sport === 'muscu';
   let h = `<div class="lh lh2"><div class="lh-row"><button class="back btn sm ghost" onclick="quitLive()" aria-label="Quitter">${ic('x')}</button><span class="lh-sp">${sp.ic} ${sp.nom}${L.tplMode ? ' · séance type' : ''}</span><span style="flex:1"></span>
-    ${S.easy && !L.tplMode ? `<button class="icob" onclick="lexiqueSheet()" aria-label="Lexique">❓</button>` : ''}${L.tplMode || !L.items || S.easy ? '' : `<button class="icob" onclick="duoToggle()" aria-label="Mode partenaire" style="${L.duo ? 'background:rgba(167,139,250,.25)' : ''}">👥</button>`}${L.tplMode ? '' : `<button class="icob" id="vBtn" onclick="toggleVoice()" aria-label="Annonces vocales">${S.voice ? '🔊' : '🔇'}</button>${L.tplMode ? '' : '<button class="icob" onclick="painForm()" aria-label="Signaler une douleur" title="Signaler une douleur">🩹</button>'}`}${L.tplMode ? '' : `<span class="svpill" id="svPill" title="Chaque série est sauvegardée automatiquement">💾 ✓</span><button class="icob" onclick="livePause()" aria-label="${L.pause ? 'Reprendre' : 'Mettre en pause'}">${L.pause ? '▶️' : '⏸'}</button><span class="clock" id="liveClock">${mmss(liveMs() / 1000)}</span>`}<button class="btn sm pri lh-fin" onclick="finishLive()" aria-label="${L.tplMode ? 'Enregistrer' : 'Terminer la séance'}"><span class="lh-fin-i">✓</span><span class="lh-fin-t">${L.tplMode ? 'Enregistrer' : 'Terminer'}</span></button></div>
+    ${S.easy && !L.tplMode ? `<button class="icob" onclick="lexiqueSheet()" aria-label="Lexique">❓</button>` : ''}${L.tplMode || !L.items || S.easy ? '' : `<button class="icob" onclick="duoToggle()" aria-label="Mode partenaire" style="${L.duo ? 'background:rgba(167,139,250,.25)' : ''}">👥</button>`}${L.tplMode ? '' : `<button class="icob" id="vBtn" onclick="sndSheet()" aria-label="Son de la séance">${sndIcon()}</button>${L.tplMode ? '' : '<button class="icob" onclick="painForm()" aria-label="Signaler une douleur" title="Signaler une douleur">🩹</button>'}`}${L.tplMode ? '' : `<span class="svpill" id="svPill" title="Chaque série est sauvegardée automatiquement">💾 ✓</span><button class="icob" onclick="livePause()" aria-label="${L.pause ? 'Reprendre' : 'Mettre en pause'}">${L.pause ? '▶️' : '⏸'}</button><span class="clock" id="liveClock">${mmss(liveMs() / 1000)}</span>`}<button class="btn sm pri lh-fin" onclick="finishLive()" aria-label="${L.tplMode ? 'Enregistrer' : 'Terminer la séance'}"><span class="lh-fin-i">✓</span><span class="lh-fin-t">${L.tplMode ? 'Enregistrer' : 'Terminer'}</span></button></div>
     <input class="in lh-name" value="${esc(L.nom)}" onchange="L.nom=this.value" aria-label="Nom de la séance" placeholder="Nom de la séance">${liveProg()}</div>`;
   if (L.pause) h += `<div class="card" style="margin:10px 16px;border-color:rgba(34,197,94,.6);text-align:center"><b>⏸ Séance en pause</b><div class="mu small">Le chrono est arrêté. Reprends quand tu veux.</div><button class="btn pri w" style="margin-top:8px" onclick="livePause()">▶️ Reprendre</button></div>`;
   if (force) {
@@ -749,13 +754,13 @@ function renderLive() {
       return `${i === 0 ? warmCard() : ''}<div class="ex ${tag ? 'ss' : ''} ${tag && !it.ss ? 'ssend' : ''}">${tag ? `<span class="sstag">🔗 ${tag}</span>` : ''}<div class="eh">${m ? `<span onclick="openMv('${it.mv}',1)" style="cursor:pointer">${mvImg(it.mv, 'thumb')}</span>` : ''}<b onclick="openMv('${it.mv}',1)" style="cursor:pointer">${esc(mvName(it))} <span class="mu">${m ? ic('info', 'i small') : ''}</span></b>
         ${S.easy && !(typeof vaFkOf === 'function' && vaFkOf(it.mv)) ? '' : `<button class="btn sm ghost" onclick="camPick(${i})" aria-label="Caméra : analyser ou filmer la série">🎥</button>`}<button class="btn sm ghost" onclick="swapSheet(${i})" aria-label="Remplacer">⇄</button><button class="btn sm ghost" onclick="L.items.splice(${i},1);renderLive()">${ic('trash')}</button></div>
         <div class="row" style="justify-content:space-between;margin:-2px 0 8px;flex-wrap:wrap;gap:6px">${rirPill(it)}${L.tplMode || typeof jbLivePill !== 'function' ? '' : jbLivePill(it)}${it.pyr ? '<span class="pill ok">🔺 Pyramide : monte puis redescends</span>' : it.test ? '<span class="pill warn">🏁 Test : le maximum de répétitions propres</span>' : '<span></span>'}<span class="row" style="gap:6px"><button class="btn sm ghost rv-tg" onclick="rvToggle(${i})" title="Repos identique entre chaque série, ou réglé série par série">${it.rv ? '⏱ Repos : par série' : '⏱ Repos : identique'}</button>${it.rv ? '' : `<span class="stepper sm"><button onclick="liveRest(${i},-15)">−</button><span id="lr${i}">${restTxt(it.rest || 0)}</span><button onclick="liveRest(${i},15)">+</button></span>`}</span></div>
-        ${tempoRow(i)}${it.matNote && !L.tplMode ? `<div class="mu tiny" style="margin:-4px 0 6px;color:#fbbf24">🧰 ${esc(it.matNote)}</div>` : ''}${it.soin && !L.tplMode ? `<div class="mu tiny" style="margin:-4px 0 6px;color:#38bdf8">🩹 Soin (${esc(String(it.soin).toLowerCase())}) : charge légère, sans douleur (≤ 3/10).</div>` : ''}${it.iso && !L.tplMode ? '<div class="mu tiny" style="margin:-4px 0 6px">🧱 Isométrie lourde : pousse fort (7-8/10) et tiens immobile ; douleur au tendon ≤ 3/10.</div>' : ''}${it.rx && !it.sug ? `<div class="last" style="color:#a5b4fc">${esc(it.rx)}</div>` : ''}${!L.tplMode && stagnation(it.mv) ? `<div class="sug down" onclick="stagnationSheet('${it.mv}')" style="cursor:pointer">📉 Stagne depuis 3 séances : touche pour les solutions</div>` : ''}${it.sug && !L.tplMode ? `<div class="sug ${it.sug.up ? 'up' : it.sug.down ? 'down' : ''}">${esc(it.sug.why)}${it.sug.next ? ` <button class="btn sm pri" style="margin-left:6px;padding:4px 10px" onclick="switchMv(${i},'${it.sug.next}')">Passer</button>` : ''}</div>` : ''}${it.tempo && TEMPO[it.tempo] ? `<div class="last">${TEMPO[it.tempo][0]} Tempo : ${TEMPO[it.tempo][1]}</div>` : ''}${!L.tplMode && hasKg && it.sets[0] && warmup(it.mv, +it.sets[0].kg) ? `<div class="last">🔥 ${warmup(it.mv, +it.sets[0].kg)}</div>` : ''}
-        ${last && !L.tplMode ? `<div class="last">Dernière fois (${fmtDate(last.date, { day: 'numeric', month: 'short' })}) : ${last.sets.map(z => z.sec ? secTxt(z.sec) : z.reps + (z.kg ? '×' + z.kg : '')).join(' · ')}</div>` : ''}
+        ${tempoRow(i)}${it.matNote && !L.tplMode ? `<div class="mu tiny" style="margin:-4px 0 6px;color:#fbbf24">🧰 ${esc(it.matNote)}</div>` : ''}${it.soin && !L.tplMode ? `<div class="mu tiny" style="margin:-4px 0 6px;color:#38bdf8">🩹 Soin (${esc(String(it.soin).toLowerCase())}) : charge légère, sans douleur (≤ 3/10).</div>` : ''}${it.iso && !L.tplMode ? '<div class="mu tiny" style="margin:-4px 0 6px">🧱 Isométrie lourde : pousse fort (7-8/10) et tiens immobile ; douleur au tendon ≤ 3/10.</div>' : ''}${it.rx && !it.sug ? `<div class="last" style="color:#a5b4fc">${esc(it.rx)}</div>` : ''}${!L.tplMode && stagnation(it.mv) ? `<div class="sug down" onclick="stagnationSheet('${it.mv}')" style="cursor:pointer">📉 Stagne depuis 3 séances : touche pour les solutions</div>` : ''}${it.sug && !L.tplMode ? `<div class="sug ${it.sug.up ? 'up' : it.sug.down ? 'down' : ''}">${esc(it.sug.why)}${it.sug.next ? ` <button class="btn sm pri" style="margin-left:6px;padding:4px 10px" onclick="switchMv(${i},'${it.sug.next}')">Passer</button>` : ''}</div>` : ''}${!L.tplMode && hasKg && it.sets[0] && warmup(it.mv, +it.sets[0].kg) ? `<div class="last">🔥 ${warmup(it.mv, +it.sets[0].kg)}</div>` : ''}
+        ${last && !L.tplMode ? `<div class="last">${esc(lastTxt(it))}</div>` : ''}
         ${repHint(it.mv) ? `<div class="mu tiny" style="margin:-2px 0 6px">↔️ Répétitions ${esc(repHint(it.mv))}</div>` : ''}<div class="set ${timed ? 't3' : hasKg ? '' : 't3'}"><span class="lab tp-l" onclick="setTypeHelp()" title="Type de série">Type</span>${timed ? `<span class="lab">Durée (s)${repSide(it.mv) ? ' / ' + repSide(it.mv) : ''}</span>` : `<span class="lab">Reps${repSide(it.mv) ? ' / ' + repSide(it.mv) : ''}</span>` + (hasKg ? `<span class="lab" onclick="plateCalc(+L.items[${i}].sets[0].kg||60)" style="cursor:pointer">${kgLab(m)}</span>` : '')}<span></span></div>
         ${it.sets.map((z, j) => `<div class="set ${timed || !hasKg ? 't3' : ''} ${z.done ? 'done' : ''} ${z.w ? 'sw' + z.w : ''}"><button class="n tp ${z.w ? 'w' + z.w : ''}" onclick="setTypeSheet(${i},${j})" aria-label="Série ${j + 1} : ${esc(SET_TYPES[z.w || ''][1])}. Changer le type">${setNum(it, j)}<i aria-hidden="true">▾</i></button>
           ${timed ? (durBig(it, z) ? `<button class="dur-b" onclick="durSet(${i},${j})" aria-label="Régler la durée">${mmss(+z.sec || 0)}</button>` : `<input type="text" inputmode="numeric" value="${z.sec ?? ''}" onchange="setIn(${i},${j},'sec',this)" aria-label="Série ${j + 1} : durée en secondes">`) : `<input type="text" inputmode="numeric" value="${z.reps ?? ''}" onchange="setIn(${i},${j},'reps',this)" aria-label="Série ${j + 1} : répétitions${repSide(it.mv) ? ' par ' + repSide(it.mv) : ''}">${hasKg ? `<input type="text" inputmode="decimal" data-kg="${i},${j}" class="kgi" value="${z.kg === '' || z.kg == null ? '' : String(z.kg).replace('.', ',')}" placeholder="—" onchange="setIn(${i},${j},'kg',this)" aria-label="Charge en kg : glisse à gauche ou à droite pour régler, appui long pour la molette">` : ''}`}
-          ${L.tplMode ? `<button class="ok" onclick="L.items[${i}].sets.splice(${j},1);renderLive()">${ic('x')}</button>` : `<button class="ok" onclick="toggleSet(${i},${j})" aria-label="${z.done ? 'Annuler la validation de la série' : 'Valider la série'} ${j + 1}" aria-pressed="${z.done ? 'true' : 'false'}">${timed && !z.done ? ic('play') : ic('check')}</button>`}</div>${feelRow(i, j)}${cardRow(i, j)}${L.tplMode ? '' : duoRow(i, j, timed, hasKg)}${it.rv ? `<div class="srest"><span class="mu tiny">⏱ Repos après la série ${j + 1}</span><span class="stepper sm"><button onclick="setRestAdj(${i},${j},-15)">−</button><span id="sr${i}_${j}">${restTxt(setRest(it, j))}</span><button onclick="setRestAdj(${i},${j},15)">+</button></span></div>` : ''}`).join('')}
-        <div class="row" style="margin-top:10px;justify-content:space-between"><button class="btn sm" onclick="addSet(${i})">${ic('plus')}Série</button>${bw ? `<button class="btn sm ghost" onclick="L.items[${i}].lest=1;renderLive()">＋ Lest</button>` : ''}${!hasKg || !it.sets.some(z => +z.kg) ? (() => { const d = it.sets.filter(z => z.done); return d.length ? `<span class="mu tiny">Total ${itTotal(d)}${timed ? ' s' : ''}${last ? ' / ' + itTotal(last.sets) : ''}</span>` : ''; })() : ''}
+          ${L.tplMode ? `<button class="ok" onclick="L.items[${i}].sets.splice(${j},1);renderLive()">${ic('x')}</button>` : `<button class="ok" onclick="toggleSet(${i},${j})" aria-label="${z.done ? 'Annuler la validation de la série' : 'Valider la série'} ${j + 1}" aria-pressed="${z.done ? 'true' : 'false'}">${timed && !z.done ? ic('play') : ic('check')}</button>`}</div>${tempoTag(i, j)}${feelRow(i, j)}${cardRow(i, j)}${L.tplMode ? '' : duoRow(i, j, timed, hasKg)}${it.rv ? `<div class="srest"><span class="mu tiny">⏱ Repos après la série ${j + 1}</span><span class="stepper sm"><button onclick="setRestAdj(${i},${j},-15)">−</button><span id="sr${i}_${j}">${restTxt(setRest(it, j))}</span><button onclick="setRestAdj(${i},${j},15)">+</button></span></div>` : ''}`).join('')}
+        <div class="row" style="margin-top:10px;justify-content:space-between"><button class="btn sm" onclick="addSet(${i})">${ic('plus')}Série</button>${it.sets.length > 1 ? `<button class="btn sm ghost" onclick="setDelLast(${i})" aria-label="Retirer une série">− Série</button>` : ''}${bw ? `<button class="btn sm ghost" onclick="L.items[${i}].lest=1;renderLive()">＋ Lest</button>` : ''}${!hasKg || !it.sets.some(z => +z.kg) ? (() => { const d = it.sets.filter(z => z.done); return d.length ? `<span class="mu tiny">Total ${itTotal(d)}${timed ? ' s' : ''}${last ? ' / ' + itTotal(last.sets) : ''}</span>` : ''; })() : ''}
         ${S.easy ? `<button class="btn sm ghost" onclick="tooHard(${i})">😮‍💨 Trop dur ?</button>` : ''}</div>${L.tplMode || S.easy ? '' : typeQuick(i, timed, hasKg)}</div>${i < L.items.length - 1 ? `<div class="between"><button class="sslink addhere" onclick="pickExo(${i + 1})">＋ Ajouter ici</button>${S.easy ? '' : `<button class="sslink ${it.ss ? 'on' : ''}" onclick="toggleSS(${i})">${it.ss ? '🔗 Enchaîné (superset) — délier' : '🔗 Enchaîner avec le suivant'}</button>`}</div>` : ''}`;
     }).join('');
     h += `<div style="padding:12px 16px"><button class="btn w" onclick="pickExo()">${ic('plus')}Ajouter un exercice</button>${L.items.length ? `<button class="btn w ${L.tplMode ? 'pri' : 'ghost'}" style="margin-top:8px" onclick="anaSheet('live')">🔍 Vérifier ma séance</button>` : ''}</div>`;
@@ -766,7 +771,7 @@ function renderLive() {
         ${L.tplMode ? `<button class="btn sm ghost" onclick="L.blocks.splice(${i},1);renderLive()">${ic('trash')}</button>` : ''}</div>`).join('')}
       <button class="btn w" style="margin-top:10px" onclick="L.blocks.push({t:'Étape',d:''});${L.tplMode ? '' : 'L.blocks.at(-1).t=prompt(\'Étape (ex. 6 × 400 m)\')||\'Étape\';'}renderLive()">${ic('plus')}Ajouter une étape</button></div>`;
   }
-  $('#live').innerHTML = h; plFixIn($('#live')); a11yFix($('#live')); livePersist();
+  $('#live').innerHTML = h; plFixIn($('#live')); a11yFix($('#live')); if (force) liveMark(); livePersist();
   if (!force && !L.tplMode) { clearInterval(L.t2); L.t2 = setInterval(() => { const c = $('#liveClock2'); if (c) c.textContent = mmss(liveMs() / 1000); else clearInterval(L.t2); }, 1000); }
 }
 function addSet(i) { const s = L.items[i].sets, p = s.at(-1) || { reps: 10, kg: '' }; s.push(p.sec != null ? { sec: p.sec } : { reps: p.reps, kg: p.kg }); if (L.items[i].rv) s.at(-1).r = p.r ?? L.items[i].rest ?? 90; renderLive(); }
@@ -788,11 +793,12 @@ async function setIn(i, j, f, el) {
   liveSaved();
 }
 function toggleSet(i, j) {
+  const ae = document.activeElement; if (ae && ae.tagName === 'INPUT' && ae.blur) ae.blur(); // une saisie en cours est prise en compte et le clavier se ferme
   if (L && L.pause) livePause(); // valider une série relance la séance
   const it = L.items[i], z = it.sets[j];
   if (z.sec != null && !z.done) { const go = () => { countdown(z.sec, mvName(it), () => { cadOff(); cardAfter(it, z); z.done = true; z.t = Date.now(); renderLive(); setDoneFx(i, j); restCheckLong(i, j); afterSet(i, j); }); cadOn(cardSpm(it, z)); }; const pr = S.prepSec ?? 5; return pr ? countdown(pr, 'Mets-toi en place', go) : go(); }
   if (!z.done && z.sec == null && !(+z.reps >= 1)) { toast('Indique d’abord le nombre de répétitions'); return; }
-  z.done = !z.done; if (z.done) z.t = Date.now(); else delete z.t; renderLive(); if (z.done) { setDoneFx(i, j); restCheckLong(i, j); afterSet(i, j); toast(`✓ ${mvName(it)} · série ${j + 1}${+z.reps ? ' · ' + z.reps + ' rép.' : ''}`, 1500); }
+  z.done = !z.done; if (z.done) { z.t = Date.now(); if (it.tempo) z.tp = tpOn(it) ? 1 : 0; } else { delete z.t; delete z.tp; L.cur = [i, j]; } renderLive(); if (z.done) { setDoneFx(i, j); restCheckLong(i, j); afterSet(i, j); toast(`✓ ${mvName(it)} · série ${j + 1}${+z.reps ? ' · ' + z.reps + ' rép.' : ''}`, 1500); }
 }
 function setDoneFx(i, j) {
   haptic(15); liveSaved();
@@ -802,20 +808,19 @@ function setDoneFx(i, j) {
   if (it.sets.every(s => s.done)) { const card = $$('#live .ex')[i]; card && card.classList.add('allDone'); }
   // record : meilleur 1RM estimé jamais fait sur ce mouvement
   if (z.kg && z.reps) {
-    const v = e1rm(+z.kg, +z.reps); let best = 0;
-    S.sessions.forEach(s => (s.items || []).forEach(x => { if (x.mv === it.mv) x.sets.forEach(q => { if (q.done && q.kg && q.reps) best = Math.max(best, e1rm(+q.kg, +q.reps)); }); }));
+    const v = e1rm(+z.kg, +z.reps), slow = setSlow(it, z); let best = 0;
+    S.sessions.forEach(s => (s.items || []).forEach(x => { if (x.mv === it.mv) x.sets.forEach(q => { if (q.done && q.kg && q.reps && setSlow(x, q) === slow) best = Math.max(best, e1rm(+q.kg, +q.reps)); }); }));
     // v18.7 : les séries déjà validées de CETTE séance comptent aussi (sinon chaque série à la même charge refaisait « nouveau record »)
-    let cur = 0, celebrated = false; L.items.forEach(x => { if (x.mv === it.mv) x.sets.forEach(q => { if (q !== z && q.done && q.kg && q.reps) { cur = Math.max(cur, e1rm(+q.kg, +q.reps)); if (q.pr) celebrated = true; } }); });
+    let cur = 0, celebrated = false; L.items.forEach(x => { if (x.mv === it.mv) x.sets.forEach(q => { if (q !== z && q.done && q.kg && q.reps && setSlow(x, q) === slow) { cur = Math.max(cur, e1rm(+q.kg, +q.reps)); if (q.pr) celebrated = true; } }); });
     if (best && v > Math.max(best, cur) + 0.01 && v <= best * 1.6 + 20 && !z.pr) {
       z.pr = true; L.items.forEach(x => { if (x.mv === it.mv) x.sets.forEach(q => { if (q !== z) q.pr = false; }); }); // un seul record par exercice et par séance : le meilleur
       if (celebrated) toast(`🏅 Record encore amélioré : 1RM ≈ ${Math.round(v)} kg`, 2500);
-      else { confetti(70); toast(`🏅 Nouveau record sur ${mvName(it)} ! 1RM ≈ ${Math.round(v)} kg`, 3500); bogSplash('NOUVEAU RECORD', `${mvName(it)} · ${z.kg} kg × ${z.reps}`, 1800); haptic([30, 40, 30]); }
+      else { confetti(70); toast(`🏅 Nouveau record${slow ? ' en tempo' : ''} sur ${mvName(it)} ! 1RM ≈ ${Math.round(v)} kg`, 3500); bogSplash('NOUVEAU RECORD', `${mvName(it)} · ${z.kg} kg × ${z.reps}`, 1800); haptic([30, 40, 30]); }
     }
   }
-  // fait défiler jusqu'à la prochaine série à faire
-  setTimeout(() => { const nx = $('#live .set:not(.done) .ok'); if (nx) nx.closest('.set').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 350);
+  liveNext(i, j); // l’écran passe tout seul à la suite
 }
-function nextLabel(i, j) { const ns = nextSet(i, j); return ns ? `${mvName(L.items[ns[0]])} — série ${ns[1] + 1}${ssTag(ns[0]) ? ' (' + ssTag(ns[0]) + ')' : ''}` : 'Dernière série faite 💪'; }
+function nextLabel(i, j) { const ns = nextSet(i, j); return ns ? `${mvName(L.items[ns[0]])} — série ${ns[1] + 1}${ssTag(ns[0]) ? ' (' + ssTag(ns[0]) + ')' : ''}${tpOn(L.items[ns[0]]) ? ' · 🎵 en tempo' : ''}` : 'Dernière série faite 💪'; }
 // at : position où insérer (bouton « Ajouter ici » entre deux exercices) ; sinon à la fin
 // v19.5 : insère à la position choisie ; au milieu d’un superset, le nouvel exercice rejoint l’enchaînement
 function liveInsert(it) {

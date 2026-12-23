@@ -1194,3 +1194,18 @@ body.light .hw-d.ok em{color:#166534}
 .nav button.dot{position:relative}.nav button.dot::after{content:'';position:absolute;top:4px;right:calc(50% - 16px);width:9px;height:9px;border-radius:50%;background:#818cf8;box-shadow:0 0 0 2px var(--bg)}
 /* v22.0 : onglets à la largeur de leur texte, jamais collés au bord */
 @media(max-width:430px){.seg button{flex:1 1 auto;font-size:12.5px !important;padding-left:5px !important;padding-right:5px !important}}
+
+/* v22.1 : tempo lisible, série à faire, son */
+.tpb{margin:2px 0 10px;padding:10px 12px;border-radius:14px;border:1px dashed var(--line2);background:var(--card2)}
+.tpb.on{border:1.5px solid rgba(var(--acR),.6);background:rgba(var(--acR),.09)}
+.tpb-h{display:flex;align-items:center;gap:6px}.tpb-h>b{flex:1;font-size:16px}.tpb.on .tpb-h>b{color:var(--acT)}
+.tpb-p{display:flex;align-items:stretch;gap:4px;margin:8px 0 0}.tpb-p span{flex:1;min-width:0;text-align:center;padding:7px 2px 6px;border-radius:11px;background:var(--card);border-bottom:3px solid var(--c)}
+.tpb-p b{display:block;font-size:20px;line-height:1.1;font-weight:800;color:var(--tx)}.tpb-p small{display:block;margin-top:2px;font-size:12.5px;color:var(--mu)}.tpb-p i{align-self:center;font-style:normal;color:var(--dim)}
+.tpb-a{display:flex;gap:8px;margin-top:10px;align-items:stretch}.tpb-a .seg{flex:1;margin:0}.tpb-a .seg button{padding:9px 4px}.tpb-a .btn{flex:none;padding:0 14px}
+.tpz{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;gap:8px;align-items:center;margin:3px 0 4px 40px;min-height:28px;font-size:12.5px;color:var(--mu)}.tpz.on{color:var(--acT)}.tpz u{color:var(--mu);text-underline-offset:2px}.tpz:focus-visible{outline:2px solid var(--ac);border-radius:8px}
+.set.now{border-radius:14px;box-shadow:0 0 0 2px var(--ac);background:rgba(var(--acR),.08);padding:5px;margin-left:-5px;margin-right:-5px}.set.now .ok{background:rgba(var(--acR),.22);color:var(--acT);border-color:var(--ac)}
+.snd .li.on{border-color:var(--ac);background:rgba(var(--acR),.1)}
+.tpn{display:none}.set.now+.tpn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;margin:4px 0 8px;padding:9px 12px;border-radius:12px;background:rgba(var(--acR),.14);color:var(--tx);font-size:14px;min-height:40px}.set.now+.tpn b{color:var(--acT);white-space:nowrap}.set.now+.tpn span{flex:1;min-width:0}.set.now+.tpn svg{color:var(--acT);flex:none}.set.now+.tpn.off{background:var(--card2);color:var(--mu);cursor:default;min-height:0;padding:6px 12px;font-size:12.5px}
+@media(max-width:360px){.tpb-a{flex-wrap:wrap}.tpb-a .seg{flex:1 1 100%}.tpb-a .btn{flex:1;min-height:44px}}
+#live.bigmode .set{grid-template-columns:32px 1fr 1fr 60px}#live.bigmode .set.t3{grid-template-columns:32px 1fr 60px}
+body:has(#live):has(#restbar):not(:has(#sheetBg)) #toasts{bottom:calc(env(safe-area-inset-bottom) + 100px) !important} /* le message ne cache plus le chrono de repos */

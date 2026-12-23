@@ -23,7 +23,7 @@ const ZEN_TXT = {
 };
 const ZEN_PH = { in: ['Inspire', 'par le nez', 1], in2: ['Encore un peu', 'remplis le haut des poumons', 1], hold: ['Bloque', 'poumons pleins, sans forcer', 1], out: ['Expire', 'lentement, par la bouche', 0], hold0: ['Bloque', 'poumons vides', 0] };
 let ZS = null;
-function zenSay(t, rate = .92) { if (S.zenVoice === false || !window.speechSynthesis || !t) return; if (typeof audioMix === 'function') audioMix(); try { if (speechSynthesis.speaking) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = rate; u.pitch = .95; const v = speechSynthesis.getVoices().find(x => /^fr/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) { /* voix indisponible */ } }
+function zenSay(t, rate = .92) { if (S.zenVoice !== false && t) voix(t, { now: 1, packs: ['zen'], rate }); }
 function zenWeek() { const d0 = ymd(new Date(Date.now() - 6 * 864e5)); return (S.zen || []).filter(z => z.date >= d0).reduce((a, z) => a + (+z.min || 0), 0); }
 function zenSheet() {
   const w = zenWeek();
@@ -53,7 +53,7 @@ function zenGo(id, min) {
   zenSay(z.g ? 'Installe-toi confortablement. On commence.' : `${z.n}. Suis le cercle : il grandit quand tu inspires, il rétrécit quand tu expires.`);
   ZS.iv = setInterval(zenTick, 100);
 }
-function zenPause() { if (!ZS) return; const b = $('#znPz'); if (ZS.pz) { ZS.t0 += Date.now() - ZS.pz; ZS.pz = 0; if (b) b.textContent = '⏸ Pause'; } else { ZS.pz = Date.now(); try { speechSynthesis.cancel(); } catch (e) { /* rien */ } if (b) b.textContent = '▶ Reprendre'; const p = $('#znP'); if (p) p.textContent = 'Pause'; } }
+function zenPause() { if (!ZS) return; const b = $('#znPz'); if (ZS.pz) { ZS.t0 += Date.now() - ZS.pz; ZS.pz = 0; if (b) b.textContent = '⏸ Pause'; } else { ZS.pz = Date.now(); voixStop(); if (b) b.textContent = '▶ Reprendre'; const p = $('#znP'); if (p) p.textContent = 'Pause'; } }
 function zenTick() {
   if (!ZS || ZS.pz) return; const now = Date.now();
   if (now < ZS.t0) { const s = $('#znS'); if (s) s.textContent = `Début dans ${Math.ceil((ZS.t0 - now) / 1000)} s`; return; }
@@ -86,7 +86,7 @@ function zenEnd() {
 }
 function zenStop(silent) {
   if (!ZS && !$('#zen')) return; if (ZS) clearInterval(ZS.iv); const el = ZS ? (Date.now() - ZS.t0) / 1000 : 0, part = ZS && !silent && el > 60 ? ZS : null; ZS = null;
-  const d = $('#zen'); if (d) d.remove(); document.body.style.overflow = ''; try { speechSynthesis.cancel(); } catch (e) { /* rien */ }
+  const d = $('#zen'); if (d) d.remove(); document.body.style.overflow = ''; voixStop();
   if (typeof awakeOff === 'function') awakeOff();
   if (part) { S.zen = (S.zen || []).concat({ date: today(), id: part.z.id, min: Math.max(1, Math.round(el / 60)) }).slice(-400); save(); toast(`🧘 ${Math.round(el / 60)} min notées`); }
 }

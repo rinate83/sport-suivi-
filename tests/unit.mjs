@@ -1126,4 +1126,35 @@ await t('v22.0 divers : score WOD reçu réduit à des nombres, Refaire une cour
   [...JB_Z, ...Object.keys(ZONES)].forEach(z => assert.ok(JB_NOM_MIN[z], 'nom de zone : ' + z)); assert.equal(typeof plateStart, 'undefined');
   const src = fs.readFileSync(new URL('../src/fonctions/premium.js', import.meta.url), 'utf8'); assert.ok(!/Contrôle de passage \$\{PREM_TAG\}/.test(src));
 });
+await t('v22.1 : en tempo et sans tempo ne se mélangent pas (charge conseillée, records, courbes)', () => {
+  const d = n => ymd(new Date(Date.now() - n * 864e5)), seq = (id, n, kg, tempo, tp) => ({ id, date: d(n), ts: 100 - n, sport: 'muscu', nom: 'x', dur: 40, items: [{ mv: 'squat', target: 8, rest: 90, ...(tempo ? { tempo } : {}), sets: [1, 2, 3].map(() => ({ reps: 8, kg, done: true, ...(tp != null ? { tp } : {}) })) }] });
+  const S0 = S().sessions; S().sessions = [seq('a', 10, 80)];
+  const a = suggest('squat', 8, false, '3-1-1-0'); assert.ok(a.kg < 80 && a.kg >= 70 && /sans tempo/.test(a.why), JSON.stringify(a));
+  assert.ok(suggest('squat', 8, false, '').kg >= 80); assert.ok(suggest('squat', 8, false, '2-0-X-0').kg >= 80, 'un tempo rapide reste comparable');
+  // la fois d’après, sans tempo à 90 kg : la charge en tempo ne bouge pas
+  S().sessions = [seq('a', 10, 80), seq('b', 7, 75, '3-1-1-0', 1), seq('c', 3, 90, '3-1-1-0', 0)];
+  const b = suggest('squat', 8, false, '3-1-1-0'); assert.ok(b.kg >= 75 && b.kg <= 80, JSON.stringify(b)); assert.ok(suggest('squat', 8, false, '').kg >= 90);
+  assert.equal(itSlow(S().sessions[2].items[0]), false); assert.equal(mvMixed('squat'), true); assert.equal(mvHist('squat', true).length, 1); assert.equal(mvHist('squat', false).length, 2);
+  assert.ok(bestE1('squat', true) < bestE1('squat')); assert.equal(setTUT({ tempo: '3-1-1-0' }, { reps: 8, tp: 0 }), 0); assert.equal(setTUT({ tempo: '3-1-1-0' }, { reps: 8 }), 40);
+  // un record en tempo n’est pas annoncé face à une série sans tempo, ni l’inverse
+  const s = seq('d', 0, 92.5, '3-1-1-0', 0); S().sessions.push(s); assert.ok(sessStats(s).prs.some(x => /1RM/.test(x) && !/en tempo/.test(x)));
+  S().sessions.pop(); const e = seq('e', 0, 77.5, '3-1-1-0', 1); S().sessions.push(e); assert.ok(sessStats(e).prs.some(x => /en tempo : 1RM/.test(x)));
+  S().sessions = S0;
+});
+await t('v22.1 : après une série, on passe à la suivante, même à une série sautée ; retrait d’une série', async () => {
+  const K = L; L = { sport: 'muscu', items: [{ mv: 'squat', sets: [{ reps: 8 }, { reps: 8, done: true }, { reps: 8, done: true }] }, { mv: 'dc', sets: [{ reps: 8 }] }] };
+  assert.deepEqual(nextSet(0, 2), [0, 0]); L.items[0].sets[0].done = true; assert.deepEqual(nextSet(0, 0), [1, 0]);
+  assert.equal(liveShift(100, 800, { top: 500, bottom: 900 }, { top: 700, bottom: 750 }), 390, 'carte entière : placée sous l’en-tête');
+  const y = liveShift(100, 800, { top: 200, bottom: 1500 }, { top: 1200, bottom: 1250 }); assert.ok(1200 - y > 100 && 1250 - y < 800, 'grande carte : la série reste visible');
+  const L1 = L.items[0].sets.length, r = renderLive, sv = liveSaved; renderLive = () => {}; liveSaved = () => {}; await setDel(1, 0); assert.equal(L.items[1].sets.length, 1, 'jamais zéro série'); L.items[0].sets.push({ reps: 8 }); setDelLast(0); await 0; assert.equal(L.items[0].sets.length, L1); assert.ok(L.items[0].sets.every(z => z.done), 'la série non faite part en premier'); renderLive = r; liveSaved = sv; L = K;
+});
+await t('v22.1 : voix enregistrée : packs présents, annonces couvertes, rien ne passe par la voix du système', () => {
+  for (const [k, f] of Object.entries(VX_FILES)) { const b = fs.readFileSync(new URL('../voix/' + f, import.meta.url)); vxIndex(k, b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }
+  const all = (x, n) => { const p = vxPlan(x).filter(Boolean); assert.ok(p.length >= n, x + ' → ' + JSON.stringify(p)); return p; };
+  assert.deepEqual(vxPlan('Série 2 sur 4. 8 répétitions à 62 virgule 5 kilos. En tempo.'), ['serie 2 sur 4', null, '8 repetitions', 'a 62', 'virgule 5 kilos', null, 'en tempo']);
+  assert.deepEqual(vxPlan('à 125 kilos'), ['a 100', '25', 'kilos']); assert.deepEqual(vxPlan('Repos 1 minute 30'), ['repos', '1 minute', '30']); assert.deepEqual(vxPlan('C’est parti : Ma séance perso'), ['c est parti']);
+  all('Développé couché. Série 1 sur 3. 45 secondes.', 3); all('Kilomètre 5. Temps 26 minutes 12. Allure moyenne 5 minutes 14 au kilomètre.', 8); all('Répétition 2 sur 8. 400 mètres, allure 4 minutes 30. Go !', 8);
+  ZEN_TXT.calme.forEach(x => assert.ok(vxHas(x[0]), x[0])); assert.ok(LIB.filter(m => !m.ext).every(m => vxHas(m.n)));
+  const F = ORD.filter(f => !/voix\.js$/.test(f) && /speechSynthesis/.test(fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'))); assert.deepEqual(F, [], 'toute annonce passe par voix()');
+});
 console.log(`\n${ok} tests réussis`);

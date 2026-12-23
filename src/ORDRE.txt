@@ -51,6 +51,8 @@ fonctions/premium.js
 fonctions/stats-anonymes.js
 fonctions/bibliotheque.js
 fonctions/chronos.js
+fonctions/voix.js
+fonctions/tempo.js
 fonctions/detente.js
 fonctions/confidentialite.js
 fonctions/endurance.js

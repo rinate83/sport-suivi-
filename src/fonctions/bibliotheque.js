@@ -74,22 +74,26 @@ function libPick(id) {
   const b = $('#pkDone'); if (b) b.textContent = `Terminé (${LX.added})`;
 }
 // ---------- fiche d’un exercice : muscles + courbe de progression ----------
-function mvHist(mv) {
+// slow : séries en tempo (true) ou sans (false) ; absent = toutes
+function mvHist(mv, slow) {
   return S.sessions.filter(s => (s.items || []).some(it => it.mv === mv && it.sets.some(z => z.done))).sort((a, b) => a.date.localeCompare(b.date)).map(s => {
-    const it = s.items.find(i => i.mv === mv), d = it.sets.filter(z => z.done && z.w !== 'E');
+    const it = s.items.find(i => i.mv === mv), d = it.sets.filter(z => tpW(z) && (slow == null || setSlow(it, z) === slow)); if (!d.length) return null;
     const kg = d.filter(z => +z.kg && +z.reps), rm = kg.length ? Math.max(...kg.map(z => e1rm(+z.kg, +z.reps))) : 0;
     return { date: s.date, rm, reps: Math.max(0, ...d.map(z => +z.reps || 0)), sec: Math.max(0, ...d.map(z => +z.sec || 0)), vol: d.reduce((a, z) => a + (+z.reps || 0) * (+z.kg || 0), 0), sets: d };
-  });
+  }).filter(Boolean);
 }
 function mvProgressHtml(mv) {
-  const H = mvHist(mv); if (!H.length) return `<div class="tip">📈 Fais cet exercice une première fois : sa courbe de progression apparaîtra ici.</div>`;
+  const mix = mvMixed(mv), slow = mix ? mvModeOf(mv) : null, H = mvHist(mv, slow); if (!H.length) return `<div class="tip">📈 Fais cet exercice une première fois : sa courbe de progression apparaîtra ici.</div>`;
   const k = H.some(x => x.rm) ? 'rm' : H.some(x => x.sec) ? 'sec' : 'reps', lab = { rm: '1RM estimé (kg)', sec: 'Meilleure tenue (s)', reps: 'Meilleure série (rép.)' }[k];
   const first = H.find(x => x[k]), last = H.filter(x => x[k]).at(-1) || H.at(-1), best = Math.max(...H.map(x => x[k])), gain = first && first[k] ? Math.round((last[k] - first[k]) / first[k] * 100) : 0;
   window.__mvc = { pts: H.filter(x => x[k]).map(x => [x.date, Math.round(x[k] * 10) / 10]), lab };
-  return `<h3 class="sec">📈 Ma progression</h3><div class="card"><div class="grid3"><div class="kpi"><div class="l">Séances</div><div class="v" style="font-size:20px">${H.length}</div></div><div class="kpi"><div class="l">Record</div><div class="v" style="font-size:20px">${Math.round(best * 10) / 10}</div></div><div class="kpi"><div class="l">Évolution</div><div class="v" style="font-size:20px;color:${gain >= 0 ? 'var(--ac2)' : 'var(--dan)'}">${gain >= 0 ? '+' : ''}${gain} %</div></div></div>
+  return `<div id="mvPg"><h3 class="sec">📈 Ma progression</h3><div class="card">${mix ? `<div class="seg" style="margin:0 0 10px">${[[true, '🎵 En tempo'], [false, 'Sans tempo']].map(([v, l]) => `<button class="${slow === v ? 'on' : ''}" aria-pressed="${slow === v}" onclick="mvMode('${mv}',${v})">${l}</button>`).join('')}</div>` : ''}<div class="grid3"><div class="kpi"><div class="l">Séances</div><div class="v" style="font-size:20px">${H.length}</div></div><div class="kpi"><div class="l">Record</div><div class="v" style="font-size:20px">${Math.round(best * 10) / 10}</div></div><div class="kpi"><div class="l">Évolution</div><div class="v" style="font-size:20px;color:${gain >= 0 ? 'var(--ac2)' : 'var(--dan)'}">${gain >= 0 ? '+' : ''}${gain} %</div></div></div>
     <canvas class="ch" id="mvChart" height="180" style="margin-top:10px"></canvas><div class="mu tiny">${lab}, par séance${k === 'rm' ? ` · <a onclick="closeSheet();CH.sel=['${mv}'];go('charges')">courbes détaillées ›</a>` : ''}</div>
-    <div class="mu tiny" style="margin-top:8px">Dernière fois (${fmtDate(last.date, { day: 'numeric', month: 'short' })}) : ${last.sets.map(z => z.sec ? secTxt(z.sec) : z.reps + (z.kg ? '×' + z.kg : '')).join(' · ')}</div></div>`;
+    <div class="mu tiny" style="margin-top:8px">Dernière fois (${fmtDate(last.date, { day: 'numeric', month: 'short' })}) : ${last.sets.map(z => z.sec ? secTxt(z.sec) : z.reps + (z.kg ? '×' + z.kg : '')).join(' · ')}</div></div></div>`;
 }
+const MVM = { mv: '', s: null };
+function mvModeOf(mv) { return MVM.mv === mv && MVM.s != null ? MVM.s : mvSlow(mv); }
+function mvMode(mv, s) { MVM.mv = mv; MVM.s = s; const e = $('#mvPg'); if (e) { e.outerHTML = mvProgressHtml(mv); mvChartDraw(); } const r = $('#mvRec'); if (r) r.outerHTML = recordsHtml(mv); }
 function mvExtraHtml(mv) { return recordsHtml(mv) + videosHtml(mv); }
 function mvChartDraw() { const c = $('#mvChart'); if (c && window.__mvc) drawLine(c, window.__mvc.pts, '#818cf8', false, true); }
 function ssTag(i) {
@@ -105,6 +109,7 @@ function nextSet(i, j) {
     for (let jj = j + 1; jj < mx; jj++) for (let k = a; k <= b; k++) if (free(k, jj)) return [k, jj];
     for (let jj = 0; jj <= j; jj++) for (let k = a; k <= b; k++) if (free(k, jj)) return [k, jj];
   } else for (let jj = j + 1; jj < it.sets.length; jj++) if (free(i, jj)) return [i, jj];
+  if (a === b) for (let jj = 0; jj < j; jj++) if (free(i, jj)) return [i, jj]; // série sautée plus haut : on y revient
   for (let k = b + 1; k < L.items.length; k++) { const jj = L.items[k].sets.findIndex(z => !z.done); if (jj >= 0) return [k, jj]; }
   for (let k = 0; k < a; k++) { const jj = L.items[k].sets.findIndex(z => !z.done); if (jj >= 0) return [k, jj]; }
   return null;
@@ -114,18 +119,18 @@ function afterSet(i, j) {
   const [a, b] = grpOf(i), ns = nextSet(i, j);
   if (a !== b && ns && ns[0] > i && ns[0] <= b && ns[1] === j) {
     toast(`🔗 Enchaîne sans repos : ${mvName(L.items[ns[0]])}`); announce(ns[0], ns[1], 'Enchaîne : ');
-    setTimeout(() => focusSet(ns[0], ns[1]), 300); return;
+    return;
   }
+  if (!ns) { restStop(); say('Toutes les séries sont faites, bravo'); return toast('💪 Toutes les séries sont faites : touche ✓ en haut pour terminer', 3500); }
   const r = a !== b ? Math.max(...L.items.slice(a, b + 1).map(x => setRest(x, j))) : setRest(L.items[i], j);
   if (r) restStart(r, i, j); else if (ns) announce(ns[0], ns[1]);
 }
-function focusSet(i, j) { const ex = $$('#live .ex')[i]; if (!ex) return; const row = [...ex.querySelectorAll('.set')].filter(r => r.querySelector('.n'))[j]; if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 function toggleSS(i) { L.items[i].ss = !L.items[i].ss; renderLive(); haptic(8); if (L.items[i].ss) toast('🔗 Superset : enchaîne les deux exercices, repos après le dernier'); }
 // ---------- coach vocal ----------
 function announce(i, j, pre = '') {
   if (!S.voice || !L || !L.items || !L.items[i]) return; const it = L.items[i], z = it.sets[j]; if (!z) return;
-  const n = it.sets.length, last = j === n - 1;
-  say(`${pre}${mvName(it)}. Série ${j + 1} sur ${n}. ${z.sec ? sayDur(z.sec) : (z.reps ? z.reps + ' répétitions' : 'Maximum de répétitions')}${+z.kg ? ' à ' + String(z.kg).replace('.', ' virgule ') + ' kilos' : ''}.${last ? ' Dernière série, donne tout !' : ''}`);
+  const n = it.sets.length, last = j === n - 1, nm = L.said === i ? '' : (S.voxTel || vxHas(mvName(it)) ? mvName(it) : 'Exercice suivant') + '. '; L.said = i;
+  say(`${pre}${nm}Série ${j + 1} sur ${n}. ${z.sec ? sayDur(z.sec) : (z.reps ? z.reps + ' répétitions' : 'Maximum de répétitions')}${+z.kg ? ' à ' + String(z.kg).replace('.', ' virgule ') + ' kilos' : ''}.${tpOn(it) ? ' En tempo.' : ''}${last ? ' Dernière série, donne tout !' : ''}`);
 }
 // ---------- carte des muscles de la semaine ----------
 function weekZones(days = 7) {

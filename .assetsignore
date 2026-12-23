@@ -3,6 +3,7 @@
 node_modules
 serveur
 src
+outils
 tests
 build.sh
 wrangler.jsonc

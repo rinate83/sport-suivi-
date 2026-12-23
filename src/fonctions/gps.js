@@ -730,7 +730,7 @@ async function pdfMake(mo) {
   if (!L.length) { T('Aucune séance ce mois-ci.', M, y, { s: 9.5 }); y += 6; }
   // records
   H2('Records et progrès du mois'); const rec = [];
-  const before = S.sessions.filter(s => s.date < d0), bestE = (A, mv) => { let b = 0; A.forEach(s => (s.items || []).forEach(it => it.mv === mv && it.sets.forEach(z => { if (z.done && z.w !== 'E' && +z.kg && +z.reps && +z.reps <= 12) b = Math.max(b, e1rm(+z.kg, +z.reps)); }))); return b; };
+  const before = S.sessions.filter(s => s.date < d0), bestE = (A, mv) => { let b = 0; const slow = mvSlow(mv); A.forEach(s => (s.items || []).forEach(it => it.mv === mv && tpKeep(it, slow).forEach(z => { if (z.done && z.w !== 'E' && +z.kg && +z.reps && +z.reps <= 12) b = Math.max(b, e1rm(+z.kg, +z.reps)); }))); return b; };
   const mvs = [...new Set(L.flatMap(s => (s.items || []).map(it => it.mv)))]; mvs.forEach(mv => { const a = bestE(L, mv), b = bestE(before, mv); if (a && a > b * 1.005) rec.push([`${mvName({ mv })} : 1RM estimé ${Math.round(a)} kg`, b ? `+${Math.round(a - b)} kg` : 'premier record']); });
   const runs = L.filter(s => ['course', 'velo', 'marche', 'ski', 'ergo', 'natation'].includes(s.sport) && s.dist && s.dur); const far = runs.slice().sort((a, b) => distKm(b) - distKm(a))[0]; if (far) rec.push([`Plus longue sortie : ${(SPORTS[far.sport] || {}).nom} ${fr(distKm(far), 1)} km en ${hmin(far.dur)}`, fmtDate(far.date, { day: 'numeric', month: 'short' })]);
   const r5 = L.filter(s => s.sport === 'course' && s.dist >= 5 && s.dur).sort((a, b) => a.dur / a.dist - b.dur / b.dist)[0]; if (r5) rec.push([`Meilleure allure course (5 km et +) : ${pace(r5.dur / r5.dist)}/km`, fmtDate(r5.date, { day: 'numeric', month: 'short' })]);

@@ -57,7 +57,7 @@ function multiLine(c, series, opt = {}) {
     if (!s.nodots) pts.forEach(p => { x.beginPath(); x.arc(X(p[0]), Y(p[1]), 6, 0, 7); x.fillStyle = col; x.fill(); }); });
 }
 function liftSeries(mv, mode) {
-  const out = []; S.sessions.forEach(s => (s.items || []).forEach(it => { if (it.mv !== mv) return; const d = it.sets.filter(z => z.done && +z.kg && +z.reps && z.w !== 'E'); if (!d.length) return;
+  const slow = mvSlow(mv), out = []; S.sessions.forEach(s => (s.items || []).forEach(it => { if (it.mv !== mv) return; const d = tpKeep(it, slow).filter(z => z.done && +z.kg && +z.reps && z.w !== 'E'); if (!d.length) return;
     const v = mode === 'rm' ? Math.max(...d.map(z => e1rm(+z.kg, +z.reps))) : mode === 'vol' ? d.reduce((a, z) => a + z.kg * z.reps, 0) : Math.max(...d.map(z => +z.kg)); out.push([parseD(s.date).getTime(), Math.round(v * 10) / 10]); }));
   return out.sort((a, b) => a[0] - b[0]);
 }
@@ -65,15 +65,15 @@ function liftedMvs() { const c = {}; S.sessions.forEach(s => (s.items || []).for
 function chTog(m) { const i = CH.sel.indexOf(m); if (i >= 0) CH.sel.splice(i, 1); else { if (CH.sel.length >= 5) CH.sel.shift(); CH.sel.push(m); } render(); }
 // ---------- records par exercice et pourcentages ----------
 function recordsHtml(mv) {
-  const sets = S.sessions.flatMap(s => (s.items || []).filter(it => it.mv === mv).flatMap(it => it.sets.filter(z => z.done && z.w !== 'E').map(z => ({ ...z, date: s.date }))));
+  const mix = mvMixed(mv), slow = mvModeOf(mv), T = `🏆 Records${mix ? (slow ? ' en tempo' : ' sans tempo') : ''}`, sets = S.sessions.flatMap(s => (s.items || []).filter(it => it.mv === mv).flatMap(it => it.sets.filter(z => tpW(z) && (!mix || setSlow(it, z) === slow)).map(z => ({ ...z, date: s.date }))));
   if (!sets.length) return ''; const kg = sets.filter(z => +z.kg && +z.reps);
-  if (!kg.length) { const r = Math.max(0, ...sets.map(z => +z.reps || 0)), sc = Math.max(0, ...sets.map(z => +z.sec || 0)); return `<h3 class="sec">🏆 Records</h3><div class="card"><div class="grid2"><div class="kpi"><div class="l">Max répétitions</div><div class="v">${r || '—'}</div></div><div class="kpi"><div class="l">Max durée</div><div class="v">${sc ? sc + ' s' : '—'}</div></div></div></div>`; }
+  if (!kg.length) { const r = Math.max(0, ...sets.map(z => +z.reps || 0)), sc = Math.max(0, ...sets.map(z => +z.sec || 0)); return `<div id="mvRec"><h3 class="sec">${T}</h3><div class="card"><div class="grid2"><div class="kpi"><div class="l">Max répétitions</div><div class="v">${r || '—'}</div></div><div class="kpi"><div class="l">Max durée</div><div class="v">${sc ? sc + ' s' : '—'}</div></div></div></div></div>`; }
   const best = n => { const c = kg.filter(z => +z.reps >= n).sort((a, b) => b.kg - a.kg)[0]; return c ? `${String(c.kg).replace('.', ',')} kg` : '—'; }, rm = Math.max(...kg.map(z => e1rm(+z.kg, +z.reps)));
   window.__rm = rm;
-  return `<h3 class="sec">🏆 Records</h3><div class="card"><div class="grid3">${[1, 3, 5, 8, 10, 12].map(n => `<div class="kpi"><div class="l">${n} rép.</div><div class="v" style="font-size:17px">${best(n)}</div></div>`).join('')}</div>
+  return `<div id="mvRec"><h3 class="sec">${T}</h3><div class="card"><div class="grid3">${[1, 3, 5, 8, 10, 12].map(n => `<div class="kpi"><div class="l">${n} rép.</div><div class="v" style="font-size:17px">${best(n)}</div></div>`).join('')}</div>
     <div class="mu small" style="margin-top:8px">1RM estimé : <b style="color:var(--tx)">${Math.round(rm)} kg</b></div>
     <div class="chips" style="margin-top:8px;flex-wrap:wrap">${[50, 60, 70, 75, 80, 85, 90, 95].map(p => `<button class="chip" onclick="toast('${p} % = ${String(Math.round(rm * p / 100 / 2.5) * 2.5).replace('.', ',')} kg (≈ ${Math.max(1, Math.round((100 / p - 1) * 30))} répétitions max)')">${p} %</button>`).join('')}</div>
-    <p class="mu tiny" style="margin:6px 0 0">Touche un pourcentage pour la charge correspondante (arrondie à 2,5 kg).</p></div>`;
+    <p class="mu tiny" style="margin:6px 0 0">Touche un pourcentage pour la charge correspondante (arrondie à 2,5 kg).</p></div></div>`;
 }
 function slot(k, used) { const c = (SLOTS[k] || []).map(mvById).filter(m => m && matOk(m) && !used.includes(m.id)); return c[0] ? c[0].id : null; }
 function buildCustomProg() {
@@ -266,11 +266,14 @@ function progFamilies() {
     + `<button class="li" style="border-color:rgba(56,189,248,.45);margin-top:8px" onclick="rehSheet()"><span class="em" style="font-size:24px">🩹</span><span class="t"><b>Rééducation : se reconstruire</b><small>Après blessure ou opération, avec l’accord de ton kiné</small></span>${ic('right')}</button>`;
 }
 // ---------- % du 1RM et RIR / RPE ----------
-function bestE1(mv) {
+function bestE1(mv, slow) {
   const lim = Date.now() - 150 * 864e5; let b = 0;
-  (S.sessions || []).forEach(s => { if (parseD(s.date).getTime() < lim) return; (s.items || []).forEach(it => { if (it.mv !== mv) return; it.sets.forEach(z => { if (z.done && z.w !== 'E' && +z.kg && +z.reps && +z.reps <= 12) b = Math.max(b, e1rm(+z.kg, +z.reps)); }); }); });
+  (S.sessions || []).forEach(s => { if (parseD(s.date).getTime() < lim) return; (s.items || []).forEach(it => { if (it.mv !== mv) return; it.sets.forEach(z => { if (z.done && z.w !== 'E' && +z.kg && +z.reps && +z.reps <= 12 && (slow == null || setSlow(it, z) === slow)) b = Math.max(b, e1rm(+z.kg, +z.reps)); }); }); });
+  if (slow) return b;
   return Math.max(b, typeof tmodE1 === 'function' ? tmodE1(mv) : 0);
 }
+// 1RM utile pour cet exercice : celui du mode du jour, sinon celui sans tempo corrigé
+function bestE1m(it) { if (!planSlow(it)) return bestE1(it.mv); return bestE1(it.mv, true) || bestE1(it.mv) * tpFac(it.tempo); }
 function rirPill(it) {
   return (it.rir != null ? `<span class="pill" title="Répétitions en réserve">🎯 ${rirTxt(it.rir)} : garde ${it.rir} rép. en réserve</span>` : '') +
     (it.amrap ? '<span class="pill warn">🔥 Dernière série : maximum de répétitions propres</span>' : '');
@@ -342,7 +345,7 @@ function triPlanSave() { S.triPlan = tpCfg(); if (S.triPlan.ftp && !ftpW()) { S.
 function bikeCatalog() {
   Object.keys(TRI).forEach(d => { const p = buildTriPlan({ id: 'tri_' + d, dist: d, lvl: 2, sess: d === 'IM' || d === 'H' ? 8 : 7 }), i = PROGRAMS.findIndex(x => x.id === p.id); if (i >= 0) PROGRAMS[i] = p; else PROGRAMS.push(p); }); Object.keys(BIKE_GOAL).forEach(g => { const p = buildBikePlan({ id: 'v_' + g, goal: g, lvl: g === 'block' ? 3 : 2, weeks: 8, days: 4 }), i = PROGRAMS.findIndex(x => x.id === p.id); if (i >= 0) PROGRAMS[i] = p; else PROGRAMS.push(p); }); }
 /* temps sous tension d’une série : répétitions × durée du tempo, ou durée tenue pour l’isométrie */
-function setTUT(it, z) { if (+z.sec) return +z.sec; const c = tempoCycle(it.tempo); return c && +z.reps ? Math.round(+z.reps * c) : 0; }
+function setTUT(it, z) { if (+z.sec) return +z.sec; if (z.tp === 0) return 0; const c = tempoCycle(it.tempo); return c && +z.reps ? Math.round(+z.reps * c) : 0; }
 function sessTUT(s) { return (s.items || []).reduce((a, it) => a + (it.sets || []).filter(z => z.done).reduce((b, z) => b + (z.tut || setTUT(it, z)), 0), 0); }
 function isoItem(z, pr, deb) { const sec = Math.round(lerp(30, 45, pr) / 5) * 5, mv = TISO[z]; return { mv, sets: Math.round(lerp(deb ? 3 : 4, 5, pr)), sec: mv === 'isomtp' ? 5 : mv === 'copenhague' || mv === 'isorotext' || mv === 'ponthold' ? Math.min(sec, 30) : sec, rest: mv === 'isomtp' ? 120 : 90, iso: 1, note: 'Isométrie lourde : effort fort (7-8/10), douleur ≤ 3/10' }; }
 function tendonize() {

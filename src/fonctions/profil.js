@@ -110,7 +110,7 @@ function vProfil() {
   const SB = { prem: () => row('⭐', 'Bogatyr Premium', 'Le suivi avancé, inclus · ce qui restera toujours gratuit', 'premOffer()'),
     profil: () => row('✏️', 'Modifier mon profil', 'Prénom, âge, objectif, séances par semaine', 'editProfile()') + matLine() + P.moi + P.entr, con: () => P.connex,
     inst: () => inst + row('📲', 'Raccourcis iPhone', 'Siri, écran d’accueil', 'shortcutsSheet()'), notif: () => P.rappels + serverSection() + P.duo, reg: () => (P.theme || '') + P.motiv,
-    seance: () => P.affich + ffSetting() + perDaySetting() + `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="offlineSheet()">📶 Photos hors ligne</button><button class="btn" onclick="shareAppNow()">📣 Partager Bogatyr</button></div>`,
+    seance: () => P.affich + sndSetting() + ffSetting() + perDaySetting() + `<div class="grid2" style="margin-top:8px"><button class="btn" onclick="offlineSheet()">📶 Photos hors ligne</button><button class="btn" onclick="shareAppNow()">📣 Partager Bogatyr</button></div>`,
     dat: () => P.data, aide: () => row('🧭', 'Où trouver quoi ?', 'Le plan de l’appli, en un écran', 'whereSheet()') + row('🆕', 'Nouveautés', 'Version ' + APP_VERSION, 'changelogSheet()') + row('🐞', 'Signaler un problème', 'Sans compte, avec capture si tu veux', 'bugReport()') };
   const k = route.s && SB[route.s] ? route.s : null, M = MOI_IDX.find(x => x[0] === k);
   $('#view').innerHTML = k ? subHead('profil', 'Moi', M[1] + ' ' + M[2]) + SB[k]()

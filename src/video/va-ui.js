@@ -121,7 +121,7 @@ function vaRot() { if (!VA || !VA.run) return; const land = innerWidth > innerHe
 function vaStopStream() { if (VA && VA.stream) VA.stream.getTracks().forEach(t => t.stop()); if (VA) VA.stream = null; }
 function vaStopAll() {
   if (!VA) return; VA.run = false; clearInterval(VA.lt); cancelAnimationFrame(VA.raf); try { if (VA.rec && VA.rec.state !== 'inactive') VA.rec.stop(); } catch (e) {} vaStopStream();
-  document.removeEventListener('visibilitychange', vaVis); window.removeEventListener('resize', vaRot); if (typeof awakeOff === 'function') awakeOff(); try { speechSynthesis.cancel(); } catch (e) {}
+  document.removeEventListener('visibilitychange', vaVis); window.removeEventListener('resize', vaRot); if (typeof awakeOff === 'function') awakeOff(); voixStop();
 }
 
 // ---------- boucle : image → pose → mesures → machine à états ----------
@@ -228,7 +228,7 @@ function vaRepSpeed(r) {
   r.vm = Math.round(d / dt * 100) / 100; r.vx = Math.round(Math.max(mx, r.vm) * 100) / 100;
 }
 // voix
-function vaSay(t) { if (S.vaVoice === false || !t || !window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = 1.1; const v = speechSynthesis.getVoices().find(x => /^fr/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {} }
+function vaSay(t) { if (S.vaVoice !== false && t) voix(t, { now: 1, rate: 1.1 }); }
 function vaBig(t) { const e = $('#vaCount'); if (!e) return; e.innerHTML = t === '' ? '' : `<b>${t}</b><small>prêt ?</small>`; if (t !== '') vaHalo('go'); }
 // départ automatique : cadrage bon et immobile → 3, 2, 1
 // « Démarrer » quand tu n'es pas encore devant la caméra : la série attend que tu sois en place, puis 3, 2, 1

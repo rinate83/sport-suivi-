@@ -8,7 +8,7 @@ function bilan(period) {
   const T0 = sessTot(cur), mins = T0.min, pmins = sessTot(prev).min, dset = T0.days;
   const prs = cur.flatMap(s => (s.items || []).flatMap(it => it.sets.filter(z => z.pr).map(z => `${mvName(it)} : ${z.kg} kg × ${z.reps}`)));
   const prog = []; new Set(cur.flatMap(s => (s.items || []).map(i => i.mv))).forEach(mv => {
-    const best = arr => Math.max(0, ...arr.flatMap(s => (s.items || []).filter(i => i.mv === mv).flatMap(i => i.sets.filter(z => z.done && +z.kg && +z.reps).map(z => e1rm(+z.kg, +z.reps)))));
+    const slow = mvSlow(mv), best = arr => Math.max(0, ...arr.flatMap(s => (s.items || []).filter(i => i.mv === mv).flatMap(i => tpKeep(i, slow).filter(z => z.done && +z.kg && +z.reps).map(z => e1rm(+z.kg, +z.reps)))));
     const a = best(S.sessions.filter(s => s.date < from)), b = best(cur); if (a && b) prog.push([mvName({ mv }), Math.round((b - a) / a * 100)]);
   });
   prog.sort((x, y) => y[1] - x[1]);
@@ -65,6 +65,7 @@ function vCharges() {
     <div class="chips hs">${[[90, '3 mois'], [180, '6 mois'], [365, '1 an'], [9999, 'Tout']].map(([k, l]) => `<button class="chip ${CH.per === k ? 'on' : ''}" onclick="CH.per=${k};render()">${l}</button>`).join('')}</div>
     <div class="card" style="margin-top:10px"><canvas class="ch" id="liftChart" height="440"></canvas><div id="liftLeg"></div><p class="mu tiny" style="margin:6px 0 0">${{ max: 'Charge la plus lourde de chaque séance (kg)', rm: '1RM estimé (Epley) : comparable même si les répétitions changent', vol: 'Volume de la séance : répétitions × kg' }[CH.mode]}</p></div>
     <h3 class="sec">Exercices affichés (jusqu’à 5)</h3><div class="chips" style="flex-wrap:wrap">${M.map(m => `<button class="chip ${CH.sel.includes(m) ? 'on' : ''}" onclick="chTog('${m}')">${esc(mvName({ mv: m }))}</button>`).join('')}</div>`;
+  if (CH.sel.some(mvMixed)) h += `<p class="mu tiny" style="margin:6px 2px 0">🎵 ${CH.sel.filter(mvMixed).map(m => `${esc(mvName({ mv: m }))} : séries ${mvSlow(m) ? 'en tempo' : 'sans tempo'}`).join(' · ')} (comme ta dernière séance). Les deux se suivent à part.</p>`;
   h += `<h3 class="sec">Résumé</h3>${CH.sel.map((m, i) => { const S0 = liftSeries(m, CH.mode).filter(p => p[0] >= Date.now() - CH.per * 864e5); if (!S0.length) return ''; const a = S0[0][1], b = S0.at(-1)[1], p = a ? Math.round((b - a) / a * 100) : 0;
     return `<button class="li" onclick="openMv('${m}')"><span class="em" style="color:${PAL[i]}">●</span><span class="t"><b>${esc(mvName({ mv: m }))}</b><small>${String(a).replace('.', ',')} → ${String(b).replace('.', ',')} ${CH.mode === 'vol' ? 'kg de volume' : 'kg'} · ${S0.length} séances</small></span><b style="color:${p >= 0 ? 'var(--ac2)' : '#fb7185'}">${p >= 0 ? '+' : ''}${p} %</b></button>`; }).join('')}`;
   $('#view').innerHTML = h;
@@ -142,7 +143,7 @@ function monthTrack(y, m) {
 function stuckOf(mv) {
   const H0 = mvHistory(mv, 8).filter(h => daysSince(h.s.date) <= 56); if (H0.length < 3) return null;
   const top = h => { const d = h.it.sets.filter(z => z.done && z.w !== 'E'); return { kg: Math.max(0, ...d.map(z => +z.kg || 0)), r: Math.min(...d.map(z => z.sec != null ? +z.sec || 0 : +z.reps || 0)) }; };
-  const T0 = H0.map(top); let n = 1; while (n < H0.length && T0[n].kg === T0[0].kg && T0[n].r === T0[0].r) n++; // séances d’affilée identiques, en partant de la plus récente
+  const T0 = H0.map(top); let n = 1; while (n < H0.length && itSlow(H0[n].it) === itSlow(H0[0].it) && T0[n].kg === T0[0].kg && T0[n].r === T0[0].r) n++; // séances d’affilée identiques, en partant de la plus récente
   const H = H0.slice(0, n), T = T0.slice(0, n), span = daysSince(H.at(-1).s.date) - daysSince(H[0].s.date);
   if (n < 3 || span < 13 || daysSince(H[0].s.date) > 21 || !H.every(success)) return null;
   return { mv, kg: T[0].kg, r: T[0].r, n, weeks: Math.round(span / 7) + 1, timed: H[0].it.sets.some(z => z.sec != null) };
@@ -156,8 +157,8 @@ function stuckCard() {
     <div class="mu tiny" style="margin-top:6px">Sans hausse régulière, le corps arrête de progresser. La séance du programme te proposera déjà ces charges.</div></div>`;
 }
 function progOf(mv, days) {
-  const pts = []; [...S.sessions].filter(s => daysSince(s.date) <= days).sort((a, b) => a.date.localeCompare(b.date)).forEach(s => (s.items || []).filter(i => i.mv === mv).forEach(it => {
-    const d = it.sets.filter(z => z.done && z.w !== 'E'); if (!d.length) return; const kg = d.filter(z => +z.kg && +z.reps);
+  const slow = mvSlow(mv), pts = []; [...S.sessions].filter(s => daysSince(s.date) <= days).sort((a, b) => a.date.localeCompare(b.date)).forEach(s => (s.items || []).filter(i => i.mv === mv).forEach(it => {
+    const d = tpKeep(it, slow).filter(tpW); if (!d.length) return; const kg = d.filter(z => +z.kg && +z.reps);
     if (kg.length) { const b = kg.reduce((p, z) => e1rm(+z.kg, +z.reps) > e1rm(+p.kg, +p.reps) ? z : p); pts.push({ v: e1rm(+b.kg, +b.reps), t: `${kgTxt(+b.kg)} kg × ${b.reps}`, kg: 1 }); }
     else { const tm = d.some(z => z.sec != null), v = Math.max(...d.map(z => tm ? +z.sec || 0 : +z.reps || 0)); if (v) pts.push({ v, t: tm ? v + ' s' : v + ' rép.', kg: 0 }); }
   }));
@@ -242,7 +243,7 @@ function cmpPick(id) {
 function cmpBest(s, mv) {
   const it = (s.items || []).find(i => i.mv === mv); if (!it) return null; const D = it.sets.filter(z => z.done && z.w !== 'E'); if (!D.length) return null;
   const kgS = D.filter(z => +z.kg > 0), b = kgS.length ? kgS.reduce((x, z) => e1rm(+z.kg, +z.reps || 1) > e1rm(+x.kg, +x.reps || 1) ? z : x) : D.reduce((x, z) => (+z.reps || +z.sec || 0) > (+x.reps || +x.sec || 0) ? z : x);
-  return { t: b.kg ? `${String(b.kg).replace('.', ',')} kg × ${b.reps}` : b.sec ? `${secTxt(b.sec)}` : `${b.reps} rép.`, v: b.kg ? e1rm(+b.kg, +b.reps || 1) : (+b.reps || +b.sec || 0), n: D.length, vol: D.reduce((x, z) => x + (+z.kg || 0) * (+z.reps || 0), 0) };
+  return { slow: itSlow(it), t: b.kg ? `${String(b.kg).replace('.', ',')} kg × ${b.reps}` : b.sec ? `${secTxt(b.sec)}` : `${b.reps} rép.`, v: b.kg ? e1rm(+b.kg, +b.reps || 1) : (+b.reps || +b.sec || 0), n: D.length, vol: D.reduce((x, z) => x + (+z.kg || 0) * (+z.reps || 0), 0) };
 }
 function cmpSheet(ida, idb) {
   let a = S.sessions.find(x => x.id === ida), b = S.sessions.find(x => x.id === idb); if (!a || !b) return; if (a.date < b.date) [a, b] = [b, a]; // a = la plus récente
@@ -262,7 +263,8 @@ function cmpSheet(ida, idb) {
   // exercices en commun
   let ex = ''; if (a.items && b.items) {
     const com = a.items.map(i => i.mv).filter((mv, i, A) => A.indexOf(mv) === i && b.items.some(j => j.mv === mv));
-    ex = com.map(mv => { const x = cmpBest(a, mv), y = cmpBest(b, mv); if (!x || !y) return ''; const dp = y.v ? Math.round((x.v / y.v - 1) * 100) : 0;
+    ex = com.map(mv => { const x = cmpBest(a, mv), y = cmpBest(b, mv); if (!x || !y) return ''; const mix = x.slow !== y.slow, tm = q => mix ? (q.slow ? ' en tempo' : ' sans tempo') : '', dp = y.v ? Math.round((x.v / y.v - 1) * 100) : 0;
+      if (mix) return `<div class="li" style="cursor:default;padding:8px 4px"><span class="t"><b>${esc(mvName({ mv }))}</b><small>${x.t}${tm(x)} ← ${y.t}${tm(y)}</small></span><span class="mu tiny">non comparable</span></div>`;
       return `<div class="li" style="cursor:default;padding:8px 4px"><span class="t"><b>${esc(mvName({ mv }))}</b><small>${x.t} (${x.n} séries) ← ${y.t} (${y.n} séries)</small></span><b style="color:${dp > 0 ? 'var(--ac2)' : dp < 0 ? '#fb7185' : 'var(--mu)'}">${dp > 0 ? '+' : ''}${dp} %</b></div>`; }).join('');
     const only = a.items.filter(i => !b.items.some(j => j.mv === i.mv)).map(i => mvName(i)), gone = b.items.filter(i => !a.items.some(j => j.mv === i.mv)).map(i => mvName(i));
     ex = (ex ? `<h3 class="sec">💪 Exercices en commun (meilleure série)</h3>${ex}` : '') + (only.length || gone.length ? `<p class="mu tiny" style="margin-top:8px">${only.length ? 'Nouveaux : ' + only.map(esc).join(', ') + '. ' : ''}${gone.length ? 'Absents cette fois : ' + gone.map(esc).join(', ') + '.' : ''}</p>` : '');
@@ -464,7 +466,7 @@ function records(k, L) {
 function spChart(k, L) {
   const c = $('#spChart'); if (!c) return; const sp = SPORTS[k]; let pts = [], lab = '';
   if (k === 'muscu' && chartExo) {
-    pts = [...L].reverse().map(x => { const it = (x.items || []).find(i => i.mv === chartExo); if (!it) return null; const v = Math.max(0, ...it.sets.filter(z => z.done && z.kg).map(z => e1rm(+z.kg, +z.reps || 1))); return v ? [x.date, v] : null; }).filter(Boolean);
+    pts = [...L].reverse().map(x => { const it = (x.items || []).find(i => i.mv === chartExo); if (!it) return null; const v = Math.max(0, ...tpKeep(it, mvSlow(chartExo)).filter(z => z.done && z.kg).map(z => e1rm(+z.kg, +z.reps || 1))); return v ? [x.date, v] : null; }).filter(Boolean);
     lab = '1RM estimé (kg) — formule d’Epley, par séance';
   } else { // par semaine sur 12 semaines
     const a = monday(new Date()); a.setDate(a.getDate() - 77);
@@ -499,16 +501,16 @@ function sessStats0(s) {
     const sets = it.sets.filter(z => z.done && z.w !== 'E'), kgs = sets.some(z => +z.kg), timed = sets.some(z => z.sec != null);
     const vol = sets.reduce((a, z) => a + (+z.reps || 0) * (+z.kg || 0), 0), reps = sets.reduce((a, z) => a + (timed ? 0 : +z.reps || 0), 0), secs = sets.reduce((a, z) => a + (+z.sec || 0), 0);
     const best = kgs ? sets.reduce((b, z) => Math.max(b, e1rm(+z.kg || 0, +z.reps || 0)), 0) : sets.reduce((b, z) => Math.max(b, timed ? +z.sec || 0 : +z.reps || 0), 0);
-    const prev = prevItems(it.mv, s), pv = prev ? (kgs ? prev.reduce((a, z) => a + (+z.reps || 0) * (+z.kg || 0), 0) : prev.reduce((a, z) => a + (timed ? +z.sec || 0 : +z.reps || 0), 0)) : null;
-    const cur = kgs ? vol : timed ? secs : reps;
+    const slow = itSlow(it), cmp = sets.filter(z => setSlow(it, z) === slow), prev = prevItems(it.mv, s, slow), pv = prev ? (kgs ? prev.reduce((a, z) => a + (+z.reps || 0) * (+z.kg || 0), 0) : prev.reduce((a, z) => a + (timed ? +z.sec || 0 : +z.reps || 0), 0)) : null;
+    const cur = cmp.length === sets.length ? (kgs ? vol : timed ? secs : reps) : cmp.reduce((x, z) => x + (kgs ? (+z.reps || 0) * (+z.kg || 0) : timed ? +z.sec || 0 : +z.reps || 0), 0), bestC = cmp.reduce((b, z) => Math.max(b, kgs ? e1rm(+z.kg || 0, +z.reps || 0) : timed ? +z.sec || 0 : +z.reps || 0), 0), tpx = slow ? ' en tempo' : '';
     // records (comparés à tout l’historique précédent)
-    const hist = allBefore(it.mv, s);
+    const hist = allBefore(it.mv, s, slow);
     if (hist.length) {
-      if (kgs) { const hb = hist.reduce((b, z) => Math.max(b, +z.kg ? e1rm(+z.kg, +z.reps || 0) : 0), 0); if (best > hb + .01 && hb) st.prs.push(`${mvName(it)} : 1RM estimé ${Math.round(best)} kg (+${Math.round(best - hb)} kg)`); }
-      else { const hb = hist.reduce((b, z) => Math.max(b, timed ? +z.sec || 0 : (!+z.kg ? +z.reps || 0 : 0)), 0); if (best > hb && hb) st.prs.push(`${mvName(it)} : ${best}${timed ? ' s' : ' répétitions'} en une série (avant : ${hb})`); }
-      if (pv && cur > pv * 1.0001 && sets.length) { const hv = Math.max(...S.sessions.filter(x => x.id !== s.id && x !== s).map(x => { const i2 = (x.items || []).find(i => i.mv === it.mv); return i2 ? i2.sets.filter(z => z.done && z.w !== 'E').reduce((a, z) => a + (kgs ? (+z.reps || 0) * (+z.kg || 0) : timed ? +z.sec || 0 : +z.reps || 0), 0) : 0; })); if (cur > hv && hv) st.prs.push(`${mvName(it)} : ${kgs ? 'volume' : timed ? 'temps total' : 'total de répétitions'} record (${kgs ? Math.round(cur) + ' kg' : cur + (timed ? ' s' : '')})`); }
+      if (kgs) { const hb = hist.reduce((b, z) => Math.max(b, +z.kg ? e1rm(+z.kg, +z.reps || 0) : 0), 0); if (bestC > hb + .01 && hb) st.prs.push(`${mvName(it)}${tpx} : 1RM estimé ${Math.round(bestC)} kg (+${Math.round(bestC - hb)} kg)`); }
+      else { const hb = hist.reduce((b, z) => Math.max(b, timed ? +z.sec || 0 : (!+z.kg ? +z.reps || 0 : 0)), 0); if (bestC > hb && hb) st.prs.push(`${mvName(it)}${tpx} : ${bestC}${timed ? ' s' : ' répétitions'} en une série (avant : ${hb})`); }
+      if (pv && cur > pv * 1.0001 && sets.length) { const hv = Math.max(...S.sessions.filter(x => x.id !== s.id && x !== s).map(x => { const i2 = (x.items || []).find(i => i.mv === it.mv); return i2 ? tpKeep(i2, slow).filter(tpW).reduce((a, z) => a + (kgs ? (+z.reps || 0) * (+z.kg || 0) : timed ? +z.sec || 0 : +z.reps || 0), 0) : 0; })); if (cur > hv && hv) st.prs.push(`${mvName(it)}${tpx} : ${kgs ? 'volume' : timed ? 'temps total' : 'total de répétitions'} record (${kgs ? Math.round(cur) + ' kg' : cur + (timed ? ' s' : '')})`); }
     }
-    st.items.push({ n: mvName(it), mv: it.mv, sets: sets.length, vol, reps, secs, best, kgs, timed, delta: pv ? Math.round((cur - pv) / pv * 100) : null });
+    st.items.push({ n: mvName(it) + (it.tempo ? (cmp.length < sets.length ? ' · tempo en partie' : slow || sets.every(z => z.tp !== 0) ? ' · 🎵 en tempo' : ' · sans tempo') : ''), mv: it.mv, sets: sets.length, vol, reps, secs, best, kgs, timed, delta: pv ? Math.round((cur - pv) / pv * 100) : null });
     sets.forEach(z => {
       musclesOf(it.mv).forEach(([g, w]) => st.musc[g] = (st.musc[g] || 0) + w);
       if (timed) st.effect.Isométrie++; else { const r = +z.reps || 0; if (r <= 5 && +z.kg) st.effect.Force++; else if (r <= 15) st.effect.Hypertrophie++; else st.effect.Endurance++; }
