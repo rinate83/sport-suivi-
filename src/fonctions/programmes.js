@@ -118,7 +118,7 @@ function goalForecast(g) {
   return { cur, pts, slope, eta, need, ok: eta && eta <= dl, late: eta && eta > dl };
 }
 function goalsCard() {
-  const G = S.objectifs || []; if (!G.length) return `<div class="card row" style="cursor:pointer;gap:10px" onclick="goalNew()"><span style="font-size:24px">🎯</span><div style="flex:1"><b>Fixe-toi un objectif daté</b><div class="mu small">Ex. 15 tractions le 1er mars : l’appli prévoit la date où tu l’atteindras.</div></div>${ic('right')}</div>`;
+  const G = S.objectifs || []; if (!G.length) return `<div class="card row" style="cursor:pointer;gap:10px" onclick="goalNew()"><span style="font-size:24px">🎯</span><div style="flex:1"><b>Fixe-toi un objectif daté</b><div class="mu small">Ex. 15 tractions le 1er mars : l’appli estime la date où tu devrais y arriver.</div></div>${ic('right')}</div>`;
   return `<h3 class="sec">🎯 Mes objectifs <a onclick="goalNew()">+ Objectif</a></h3>${G.map(g => { const F = goalForecast(g), u = GK[g.kind][1], pc = clamp(Math.round(F.cur / g.target * 100), 0, 100);
     const st = F.done ? '✅ Atteint !' : F.ok ? `🟢 En avance : prévu le ${fmtDate(ymd(new Date(F.eta)), { day: 'numeric', month: 'short' })}` : F.late ? `🟠 En retard : prévu le ${fmtDate(ymd(new Date(F.eta)), { day: 'numeric', month: 'short', year: 'numeric' })}` : F.pts.length < 3 ? '⏳ Prévision après 3 séances' : '🔴 Pas de progrès récent : il faut changer quelque chose';
     return `<div class="card" style="cursor:pointer" onclick="goalOpen('${g.id}')"><div class="row" style="justify-content:space-between"><b>${esc(mvName({ mv: g.mv }))} : ${String(g.target).replace('.', ',')} ${u}</b><span class="mu tiny">avant le ${fmtDate(g.date, { day: 'numeric', month: 'short' })}</span></div>
@@ -137,7 +137,7 @@ function goalOpen(id) {
   const g = (S.objectifs || []).find(x => x.id === id); if (!g) return; const F = goalForecast(g), u = GK[g.kind][1];
   sheet(`<h2>🎯 ${esc(mvName({ mv: g.mv }))} : ${String(g.target).replace('.', ',')} ${u}</h2><p class="mu small">Avant le ${fmtDate(g.date, { day: 'numeric', month: 'long', year: 'numeric' })} · actuel ${String(Math.round(F.cur * 10) / 10).replace('.', ',')} ${u}</p>
     <div class="card"><canvas class="ch" id="goalChart" height="380"></canvas>${legend([{ n: 'Tes séances' }, { n: 'Tendance', col: '#22c55e' }, { n: 'Cible', col: '#f59e0b' }])}</div>
-    <div class="tip">${F.done ? '✅ Objectif atteint, bravo ! Fixes-en un nouveau.' : F.slope > 0 ? `Au rythme actuel (+${String(Math.round(F.slope * 7 * 864e5 * 10) / 10).replace('.', ',')} ${u} par semaine), tu l’atteindras vers le <b>${fmtDate(ymd(new Date(F.eta)), { day: 'numeric', month: 'long', year: 'numeric' })}</b>. ${F.ok ? 'Tu es en avance 💪' : `Pour tenir la date, il faudrait +${String(Math.round(F.need * 10) / 10).replace('.', ',')} ${u} par semaine : ajoute une séance ciblée ou vois les solutions de stagnation.`}` : 'Pas encore assez de séances récentes ou pas de progrès : fais l’exercice au moins 3 fois et suis les conseils de progression.'}</div>
+    <div class="tip">${F.done ? '✅ Objectif atteint, bravo ! Fixes-en un nouveau.' : F.slope > 0 ? `Au rythme actuel (+${String(Math.round(F.slope * 7 * 864e5 * 10) / 10).replace('.', ',')} ${u} par semaine), objectif atteint vers le <b>${fmtDate(ymd(new Date(F.eta)), { day: 'numeric', month: 'long', year: 'numeric' })}</b>. ${F.ok ? 'Tu es en avance 💪' : `Pour tenir la date, il faudrait +${String(Math.round(F.need * 10) / 10).replace('.', ',')} ${u} par semaine : ajoute une séance ciblée ou vois les solutions de stagnation.`}` : 'Pas encore assez de séances récentes ou pas de progrès : fais l’exercice au moins 3 fois et suis les conseils de progression.'}</div>
     <button class="btn ghost w" style="margin-top:8px" onclick="S.objectifs=S.objectifs.filter(x=>x.id!=='${g.id}');save();closeSheet();render()">${ic('trash')}Supprimer l’objectif</button>`);
   setTimeout(() => { const dl = parseD(g.date).getTime(), last = F.pts.at(-1), ser = [{ n: 'Séances', pts: F.pts }, { n: 'Cible', pts: [[F.pts.length ? F.pts[0][0] : Date.now(), g.target], [dl, g.target]], col: '#f59e0b', dash: 1, nodots: 1, w: 3 }];
     if (F.slope > 0 && last) ser.push({ n: 'Tendance', pts: [[last[0], F.cur], [Math.min(F.eta, dl + 60 * 864e5), F.cur + F.slope * (Math.min(F.eta, dl + 60 * 864e5) - last[0])]], col: '#22c55e', dash: 1, nodots: 1, w: 3 });
@@ -263,7 +263,8 @@ function diffAfterSave(s) {
 }
 function progFamilies() {
   const rows = progFamRows();
-  return rows.map(([k, t, L]) => fold('pf_' + k, t, `${L.length} programme${L.length > 1 ? 's' : ''} · ${[...new Set(L.map(p => NIV[p.niv]))].join(', ')}`, L.map(p => progRow(p)).join(''))).join('')
+  const bad = L => careOn() ? L.filter(p => progHealthWhy(p)).length : 0;
+  return rows.map(([k, t, L]) => fold('pf_' + k, t + (bad(L) ? DOOR_BAD : ''), `${bad(L) ? `${bad(L) === L.length ? 'Déconseillé' : bad(L) + ' sur ' + L.length + ' déconseillé' + (bad(L) > 1 ? 's' : '')} pour l’instant · ` : ''}${L.length} programme${L.length > 1 ? 's' : ''} · ${[...new Set(L.map(p => NIV[p.niv]))].join(', ')}`, L.map(p => progRow(p)).join(''))).join('')
     + `<button class="li" style="border-color:rgba(56,189,248,.45);margin-top:8px" onclick="rehSheet()"><span class="em" style="font-size:24px">🩹</span><span class="t"><b>Rééducation : se reconstruire</b><small>Après blessure ou opération, avec l’accord de ton kiné</small></span>${ic('right')}</button>`;
 }
 // ---------- % du 1RM et RIR / RPE ----------
@@ -332,7 +333,7 @@ function triLevels(t) {
 function triPlanInstall() { if (!S.triPlan) return; const i = PROGRAMS.findIndex(p => p.id === 'triplan'), p = buildTriPlan(S.triPlan); if (i >= 0) PROGRAMS[i] = p; else PROGRAMS.push(p); }
 function triPlanForm(dist) {
   const c = { dist: dist || 'M', weeks: TRI[dist || 'M'][4], sess: 7, ...(S.triPlan && (!dist || S.triPlan.dist === dist) ? S.triPlan : {}) }, f = ftpW(), tx = s => s ? tPace(s) : '';
-  sheet(`<h2>🏊🚴🏃 Préparer un triathlon</h2><p class="mu small">Indique tes temps récents : le plan calcule ton niveau, tes allures (natation, vélo, course), repère ton point faible et construit une vraie progression de charge semaine après semaine.</p>
+  sheet(`<h2>🏊🚴🏃 Préparer un triathlon</h2>${doorRisk('tri') ? careTip('La partie course est déconseillée pour l’instant. Natation et vélo restent possibles ; tu peux préparer le plan et le lancer plus tard.', carePlanBtn()) : ''}<p class="mu small">Indique tes temps récents : le plan calcule ton niveau, tes allures (natation, vélo, course), repère ton point faible et construit une vraie progression de charge semaine après semaine.</p>
     <label class="f">Distance</label><div class="seg" id="tpD">${Object.entries(TRI).map(([k, v]) => `<button class="${c.dist === k ? 'on' : ''}" onclick="document.querySelectorAll('#tpD button').forEach(b=>b.classList.remove('on'));this.classList.add('on');window.__td='${k}';$('#tpW').value=${v[4]};tpPv()">${v[0].split(' (')[0]}</button>`).join('')}</div>
     <div class="grid2"><label class="f">400 m nage libre<input class="in" id="tpS" placeholder="7:20" value="${tx(c.s400)}" oninput="tpPv()"></label><label class="f">10 km course<input class="in" id="tpR" placeholder="45:00" value="${tx(c.r10)}" oninput="tpPv()"></label>
     <label class="f">FTP vélo (W)<input class="in" id="tpF" inputmode="numeric" placeholder="ou laisse vide" value="${c.ftp || f || ''}" oninput="tpPv()"></label><label class="f">ou vitesse sur 40 km (km/h)<input class="in" id="tpV" inputmode="decimal" placeholder="32" value="${c.v40 || ''}" oninput="tpPv()"></label>
@@ -723,6 +724,7 @@ function progPlan(nx) {
   let next = last ? ppAdd(last.date, gap) : wait || t; const wk7 = hist.filter(s => ppDays(s.date, t) < 7); if (wk7.length >= perWk) { const n7 = ppAdd(wk7[0].date, 7); if (n7 > next) next = n7; }
   if (perWk < 5) { for (let k = 0; k < 3; k++) { if (hist.some(s => s.date === ppAdd(next, -1)) && hist.some(s => s.date === ppAdd(next, -2))) next = ppAdd(next, 1); else break; } }
   if (next < t) next = t; const R = S.remind || {}, pat = R.days && R.days.length ? R.days.slice().sort() : PP_PAT[Math.min(7, perWk)] || PP_PAT[3];
+  if (careGap() && !p.reh && !wait) { const all1 = S.sessions.filter(countable).map(s => s.date); for (let k = 0; k < 14 && (careNear(next, all1) && !all1.includes(next) || S.avail[next] === 'off'); k++) next = ppAdd(next, 1); }
   const doneToday = hist.some(s => s.date === t), late = last ? ppDays(last.date, t) - gap : 0;
   // saison : pas de séance du programme le jour du match, la veille ni le lendemain
   const MC = typeof matchCtx === 'function' ? matchCtx : () => null; for (let k = 0; k < 6 && ['match', 'veille', 'lendemain'].includes(MC(next)); k++) next = ppAdd(next, 1);
@@ -762,7 +764,7 @@ function ppSchedule(P) {
   rest.concat(P.all.filter(s => s.wk === P.wk + 1)).slice(0, Math.max(rest.length, 2)).forEach((s, i) => {
     if (i) { const g = ppGroups(s), sm = g.some(x => prevG.includes(x)) || g.includes('corps'); d = ppAdd(d, (sm && !P.soft) || P.perWk <= 2 || (careGap() && !P.p.reh) ? 2 : 1);
       // pas plus de `perWk` séances sur 7 jours, et pas plus de 2 jours d'affilée (sauf 5 séances ou plus par semaine)
-      for (let k = 0; k < 7; k++) { if (typeof matchCtx === 'function' && ['match', 'veille', 'lendemain'].includes(matchCtx(d))) { d = ppAdd(d, 1); continue; } const in7 = H.filter(x => ppDays(x, d) < 7 && ppDays(x, d) > 0).length, run = H.includes(ppAdd(d, -1)) && H.includes(ppAdd(d, -2)); if (in7 < P.perWk && (P.perWk >= 5 || !run)) break; d = ppAdd(d, 1); } }
+      for (let k = 0; k < 14; k++) { if (typeof matchCtx === 'function' && ['match', 'veille', 'lendemain'].includes(matchCtx(d))) { d = ppAdd(d, 1); continue; } if (S.avail[d] === 'off' || (careGap() && !P.p.reh && careNear(d, H))) { d = ppAdd(d, 1); continue; } const in7 = H.filter(x => ppDays(x, d) < 7 && ppDays(x, d) > 0).length, run = H.includes(ppAdd(d, -1)) && H.includes(ppAdd(d, -2)); if (in7 < P.perWk && (P.perWk >= 5 || !run)) break; d = ppAdd(d, 1); } }
     sched.push([d, s]); H.push(d); prevG = ppGroups(s);
   });
   return sched;
@@ -801,7 +803,7 @@ function progRaw() {
   h += '<!--§sports-->' + `<h3 class="sec">Préparation pour tes sports <span class="mu tiny">(${catCount().sp} au choix)</span> <a onclick="sportsPicker()">${pr.length ? 'Modifier' : '+ Ajouter'}</a></h3>`;
   h += pr.length ? pr.map(k => `<button class="li" onclick="openSpec('${k}')"><span class="em" style="font-size:24px">${SPEC[k].ic}</span><span class="t"><b>Préparation ${esc(SPEC[k].nom)}</b><small>Niveau ${LV[specLevel(k)]} · ${esc(SPEC[k].qual)}</small></span>${ic('right')}</button>`).join('')
     : `<div class="card"><div class="row"><div class="em" style="font-size:26px">🏅</div><div style="flex:1"><b>Tu pratiques un sport ?</b><div class="mu small">Football, tennis, escalade, ski, tir… Reçois une préparation physique et des exercices de prévention spécifiques.</div></div></div><button class="btn w" style="margin-top:10px" onclick="sportsPicker()">Choisir mes sports</button></div>`;
-  h += '<!--§rec-->'; { const IR = injRecs().slice(0, 2), R3 = IR.map(x => x.p).concat(rec.filter(p => !IR.some(x => x.p.id === p.id))).slice(0, 3); // v20.1 : rééducation d’abord si blessure
+  h += '<!--§rec-->'; { const IR = injRecs().slice(0, 2), R3 = IR.map(x => x.p).concat(rec.filter(p => !IR.some(x => x.p.id === p.id))).slice(0, S.easy ? 3 : 6); // v20.1 : rééducation d’abord si blessure
     if (R3.length) h += `<h3 class="sec">Recommandés pour toi</h3>${R3.map((p, i) => IR[i] ? `<button class="li" style="border-color:rgba(56,189,248,.55)" onclick="openProg('${p.id}')"><span class="em" style="font-size:24px">${p.ic}</span><span class="t"><b>⭐ ${esc(p.nom)}</b><small>🩹 ${esc(IR[i].why)}</small></span>${ic('right')}</button>` : progRow(p, true)).join('')}`; }
   h += '<!--§tous-->' + `<h3 class="sec">Tous les programmes</h3><div class="chips" style="margin-bottom:10px">${[['tous', 'Tous'], ['pdc', '🏠 Sans matériel'], ['kb', '🛎️ Kettlebell'], ...Object.entries(OBJ)].map(([k, v]) => `<button class="chip ${progF === k ? 'on' : ''}" onclick="progF='${k}';render()">${v}</button>`).join('')}</div>`;
   h += `<button class="li" style="border-color:rgba(56,189,248,.45)" onclick="rehSheet()"><span class="em" style="font-size:26px">🩹</span><span class="t"><b>Rééducation : se reconstruire</b><small>${catCount().reh} programmes : ligament croisé, genou, cheville, Achille, épaule, dos, césarienne, coude, fractures</small></span>${ic('right')}</button>`;
@@ -819,7 +821,11 @@ function openProg(id) {
     <p>${esc(p.desc)}</p><div class="tip">📈 Progression : ${esc(p.prog)}</div>${typeof planCfgHtml === 'function' ? planCfgHtml(p) : ''}
     ${S.tests.length ? '<p class="mu small" style="margin-top:10px">✅ Séries, durées et allures adaptées à ton test.</p>' : ''}
     <h3 class="sec">${p.weeks ? 'Semaine 1' : 'Les séances'}</h3>${S0.map(s => `<div class="kpi" style="margin-top:8px"><div class="row" style="justify-content:space-between;gap:8px"><b>${SPORTS[s.sport].ic} ${esc(s.nom)}</b>${s.items && s.items.length ? `<span class="pill" style="white-space:nowrap">${durLab(s, { src: { type: 'prog' } })}</span>` : ''}</div><div class="mu small" style="margin-top:4px">${s.items ? s.items.map(it => `${esc(progItemName(it))} ${esc(itPlan(it))}`).join(' · ') : s.blocks.map(b => `<b>${esc(b.t)}</b> : ${esc(b.d)}`).join('<br>')}</div>${!p.reh && soinTxt(s) ? `<div class="mu tiny" style="color:#38bdf8;margin-top:4px">${esc(soinTxt(s))}</div>` : ''}</div>`).join('')}
-    ${p.reh ? rehProgHtml(p) + `<button class="btn pri w" style="margin-top:14px" onclick="rehStart('${p.id}')" data-reh-go disabled aria-disabled="true" title="Coche d’abord l’accord médical">🩹 Commencer la rééducation</button>` : `<button class="btn pri w" style="margin-top:14px" onclick="S.prog={id:'${p.id}',start:today(),done:[]};S.profile.jours=Math.max(S.profile.jours,${p.freq});save();closeSheet();go('home');toast('Programme lancé : bonne séance ! 💪')">${S.prog && S.prog.id === p.id ? 'Recommencer ce programme' : 'Suivre ce programme'}</button>`}`);
+    ${p.reh ? rehProgHtml(p) + `<button class="btn pri w" style="margin-top:14px" onclick="rehStart('${p.id}')" data-reh-go disabled aria-disabled="true" title="Coche d’abord l’accord médical">🩹 Commencer la rééducation</button>` : `<button class="btn pri w" style="margin-top:14px" onclick="progFollow('${p.id}')">${S.prog && S.prog.id === p.id ? 'Recommencer ce programme' : 'Suivre ce programme'}</button>`}`);
+}
+async function progFollow(id) {
+  const p = PROGRAMS.find(x => x.id === id), why = p && !p.reh ? progHealthWhy(p) : ''; if (!p || (why && !(await careAsk(p.nom, why)))) return;
+  S.prog = { id: p.id, start: today(), done: [] }; S.profile.jours = Math.max(S.profile.jours, p.freq); save(); closeSheet(); go('home'); toast('Programme lancé : bonne séance ! 💪');
 }
 // ---- sports pratiqués : choix groupé par catégorie
 function sportChips(sel, id) {

@@ -36,7 +36,7 @@ function sessAnalyze(sess) {
     sets += n;
     (m.pk || []).forEach(k => Z[k] = (Z[k] || 0) + n); (m.sk || []).forEach(k => Z[k] = (Z[k] || 0) + n / 2);
   });
-  const min = realDur(items, sess), O = RX_OBJ[P.obj] || RX_OBJ.forme, debut = ['peu', 'jamais', 'debut', 'reprise'].includes(P.start) || ((S.tests.at(-1) || {}).level || 2) <= 1;
+  const min = durOf({ ...sess, items }), O = RX_OBJ[P.obj] || RX_OBJ.forme, debut = ['peu', 'jamais', 'debut', 'reprise'].includes(P.start) || ((S.tests.at(-1) || {}).level || 2) <= 1;
 
   // 1) volume par muscle
   const hi = Object.entries(Z).filter(([, v]) => v > (debut ? 8 : 10)).sort((a, b) => b[1] - a[1]);
@@ -112,7 +112,7 @@ function anaSheet(src) {
   const zs = Object.entries(A.Z).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]), mx = Math.max(10, ...zs.map(([, v]) => v));
   sheet(`<h2>🔍 Vérification de « ${esc(sess.nom || 'ma séance')} »</h2>
     <div class="row" style="gap:14px;align-items:center;margin:6px 0 12px"><svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="30" fill="none" stroke="var(--line2,rgba(127,127,127,.25))" stroke-width="8"/><circle cx="38" cy="38" r="30" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - A.score / 100)}" transform="rotate(-90 38 38)"/><text x="38" y="44" text-anchor="middle" font-size="19" font-weight="800" fill="currentColor">${A.score}</text></svg>
-      <div><b style="font-size:17px">${A.verdict}</b><div class="mu small">${A.n} exercice${A.n > 1 ? 's' : ''} · ${A.sets} séries · environ ${A.min} min</div></div></div>
+      <div><b style="font-size:17px">${A.verdict}</b><div class="mu small">${A.n} exercice${A.n > 1 ? 's' : ''} · ${A.sets} séries ${A.min ? ` · ≈ ${A.min} min` : ''}</div></div></div>
     ${A.pts.map(p => `<div class="card ana-p ana-${p.lvl}" style="margin:8px 0;padding:12px 14px"><b>${icon[p.lvl]} ${esc(p.t)}</b><div class="mu small" style="margin-top:4px;white-space:pre-line;line-height:1.45">${esc(p.d)}</div>${p.fix ? fixBtn(p.fix) : ''}</div>`).join('')}
     ${zs.length ? `<h3 class="sec" style="margin-top:14px">Séries par muscle</h3><div class="card" style="padding:10px 14px">${zs.map(([k, v]) => `<div class="ana-z"><span>${ZN[k]}</span><i><b style="width:${Math.round(v / mx * 100)}%;background:${v > 10 ? 'var(--warn,#f59e0b)' : 'var(--ac)'}"></b></i><em>${anaN(v)}</em></div>`).join('')}<div class="mu tiny" style="margin-top:6px">Muscle principal = 1 série, muscle secondaire = ½. Repère : 6 à 10 séries par muscle et par séance.</div></div>` : ''}
     <p class="mu tiny" style="margin-top:10px">Vérification indicative, basée sur les repères des études en entraînement de force. Écoute aussi tes sensations.</p>

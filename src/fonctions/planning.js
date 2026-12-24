@@ -41,13 +41,15 @@ function defaultDays() { const p = S.prog && PROGRAMS.find(x => x.id === S.prog.
 function easterOf(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, da); }
 function isHoliday(d) { const md = d.slice(5); if (['01-01', '05-01', '05-08', '07-14', '08-15', '11-01', '11-11', '12-25'].includes(md)) return true; const y = +d.slice(0, 4), e = easterOf(y), add = n => { const x = new Date(e); x.setDate(x.getDate() + n); return ymd(x); }; return [add(1), add(39), add(50)].includes(d); }
 function weekDates(off) { const a = monday(new Date()); a.setDate(a.getDate() + 7 * off); return [...Array(7)].map((_, i) => { const d = new Date(a); d.setDate(d.getDate() + i); return ymd(d); }); }
+// v22.5 : UNE règle d’écart pour tous les plannings (semaine, mois, programme) : pas de séance la veille ni le lendemain d’une autre, y compris du dimanche au lundi
+const careNear = (d, L) => L.some(c => Math.abs(parseD(d) - parseD(c)) < 1.5 * 864e5);
 function weekPlan(off = 0) {
   const days = weekDates(off), t = today(), hasSess = d => S.sessions.some(x => x.date === d && countable(x));
   const done = off === 0 ? S.sessions.filter(x => days.includes(x.date) && countable(x)).length : 0, want = Math.max(0, wantPerWeek() - done);
   const from = S.prog && S.prog.start > t && !(S.prog.done || []).length ? S.prog.start : t; /* début différé (choisi par le coach) */
-  const cand = days.filter(d => d >= from && S.avail[d] !== 'off' && !hasSess(d) && (!isHoliday(d) || S.avail[d] === 'court')), P = pref(), chosen = [], care = careGap() && !(S.prog && /^reh_/.test(S.prog.id));
+  const cand = days.filter(d => d >= from && S.avail[d] !== 'off' && !hasSess(d) && (!isHoliday(d) || S.avail[d] === 'court')), P = pref(), chosen = [], before = off > 0 ? weekPlan(off - 1).items.map(i => i.date) : [], care = careGap() && !(S.prog && /^reh_/.test(S.prog.id));
   // v22.2 : douleur ou reprise → jamais deux jours de suite proposés d’office
-  const near = d => care && chosen.concat(S.sessions.map(x => x.date)).some(c => Math.abs(parseD(d) - parseD(c)) < 1.5 * 864e5);
+  const near = d => care && careNear(d, chosen.concat(before, S.sessions.filter(countable).map(x => x.date)));
   cand.filter(d => P.includes((parseD(d).getDay() + 6) % 7)).forEach(d => { if (chosen.length < want && !near(d)) chosen.push(d); });
   while (chosen.length < want) { // compléter en espaçant au maximum les séances
     const rest = cand.filter(d => !chosen.includes(d) && !near(d)); if (!rest.length) break;
@@ -63,8 +65,8 @@ function weekPlan(off = 0) {
   return { days, items, want, missing: Math.max(0, want - chosen.length), done, care };
 }
 function plannedMap() {
-  const m = new Map(); [0, 1].forEach(o => weekPlan(o).items.forEach(it => m.set(it.date, it)));
-  if (S.prog || (S.remind && S.remind.days.length)) for (let w = 2; w < 6; w++) weekDates(w).forEach(d => { if (pref().includes((parseD(d).getDay() + 6) % 7) && S.avail[d] !== 'off' && !isHoliday(d)) m.set(d, { date: d }); });
+  const m = new Map(); [0, 1].forEach(o => weekPlan(o).items.forEach(it => m.set(it.date, it))); const care = careGap() && !(S.prog && /^reh_/.test(S.prog.id));
+  if (S.prog || (S.remind && S.remind.days.length)) for (let w = 2; w < 6; w++) weekDates(w).forEach(d => { if (pref().includes((parseD(d).getDay() + 6) % 7) && S.avail[d] !== 'off' && !isHoliday(d) && !(care && careNear(d, [...m.keys()]))) m.set(d, { date: d }); });
   return m;
 }
 function plannedDays() { return new Set(plannedMap().keys()); }

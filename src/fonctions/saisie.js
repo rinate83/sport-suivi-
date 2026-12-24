@@ -96,8 +96,8 @@ async function qlParse(quiet) {
 }
 // ---- formulaire d'enregistrement rapide
 function logForm(k, date) {
-  const sports = Object.keys(SPORTS), sp = k || (practiced()[0] || 'course');
-  sheet(`<h2>Enregistrer une séance</h2><label class="f">Sport<select class="in" id="lfS" onchange="lfFields()">${sports.map(s => `<option value="${s}" ${s === sp ? 'selected' : ''}>${SPORTS[s].ic} ${SPORTS[s].nom}</option>`).join('')}</select></label>
+  const sports = Object.keys(SPORTS), sp = k || safeSport([...practiced(), 'course']);
+  sheet(`<h2>Enregistrer une séance</h2><label class="f">Sport<select class="in" id="lfS" onchange="lfFields()">${sports.map(s => `<option value="${s}" ${s === sp ? 'selected' : ''}>${SPORTS[s].ic} ${SPORTS[s].nom}${sportRisk(s) ? DOOR_BAD : ''}</option>`).join('')}</select></label><div id="lfC"></div>
     <div class="grid2"><label class="f">Date<input class="in" type="date" id="lfD" max="${today()}" value="${date || today()}"></label><label class="f">Durée (min)<input class="in" type="number" inputmode="numeric" id="lfT" placeholder="en minutes"></label></div>
     <div id="lfX"></div><label class="f">Nom (facultatif)<input class="in" id="lfN" placeholder="Ex. : Sortie du dimanche"></label>
     ${rpeField('lfR', 'Ressenti de l’effort')}
@@ -107,7 +107,7 @@ function logForm(k, date) {
   lfFields();
 }
 function lfFields() {
-  const sp = SPORTS[$('#lfS').value];
+  const sp = SPORTS[$('#lfS').value], rk = sportRisk($('#lfS').value); $('#lfC').innerHTML = rk ? `<div style="margin-top:10px">${careTip('Sport déconseillé pour l’instant. Si tu l’as fait, note-le, puis mets à jour ta douleur.')}</div>` : '';
   const subs = sp.sub ? `<div class="chips" style="margin:4px 0 6px">${sp.sub.map(n => `<button type="button" class="chip" onclick="$('#lfN').value='${esc(n)}';document.querySelectorAll('#lfX .chip').forEach(c=>c.classList.toggle('on',c===this))">${esc(n)}</button>`).join('')}</div>` : '';
   $('#lfX').innerHTML = subs + ($('#lfS').value === 'ergo' ? '<label class="f">Temps exact (min:s) — pour tes records<input class="in" id="lfSec" inputmode="decimal" placeholder="7:45"></label>' : '') + (sp.dist ? `<div class="grid2"><label class="f">Distance (${sp.dist})<input class="in" type="number" step="${sp.dist === 'm' ? 25 : 0.01}" inputmode="decimal" id="lfDi" placeholder="${sp.dist === 'm' ? 1500 : 10}"></label>${sp.deniv ? '<label class="f">Dénivelé + (m)<input class="in" type="number" inputmode="numeric" id="lfDe" placeholder="0"></label>' : '<span></span>'}</div>` : '');
 }

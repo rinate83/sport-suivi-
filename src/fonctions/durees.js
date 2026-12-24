@@ -7,8 +7,8 @@ function setWork(it, z) {
   return (+z.reps || 10) * ((it.tempo && it.tpo !== 0 && tempoCycle(it.tempo)) || 3.2) * side;
 }
 const setsOf = it => Array.isArray(it.sets) ? it.sets : Array.from({ length: +it.sets || 0 }, (_, k) => it.sec ? { sec: it.sec } : { reps: it.pyrReps ? it.pyrReps[k] : it.reps });
-// échauffement affiché dans la séance : 5 min, 3 si la séance est courte, 0 en mobilité
-function warmMin(s) { return !s || s.sport === 'mobilite' ? 0 : s.warm != null ? s.warm : 5; }
+// échauffement : 0 en mobilité, 3 min si la séance est courte (20 min en tout), 5 sinon. v22.5 : déduit du contenu, donc le même chiffre pour la séance du jour, la même séance enregistrée, la vérification et le lancement
+function warmMin(s) { return !s || s.sport === 'mobilite' ? 0 : s.warm != null ? s.warm : itemsSec(s.items) / 60 + approachMin(s.items) <= 18.5 ? 3 : 5; }
 const approachMin = items => (items || []).some(it => !it.soin && RM_BW[it.mv] && !it.sec && !noKgOf(mvById(it.mv))) ? 2 : 0; // séries d’approche du 1er gros exercice
 function itemsSec(items) {
   const A = (items || []).filter(it => it && setsOf(it).length); let t = 0;
@@ -22,9 +22,16 @@ function itemsSec(items) {
   }
   return t;
 }
-function sessMin(s) { return s && s.items && s.items.length ? warmMin(s) + approachMin(s.items) + itemsSec(s.items) / 60 : 0; }
+const onlySoin = I => !(I || []).some(it => it && !it.soin); // séance libre vide : seulement les soins, aucune durée à annoncer
+function sessMin(s) { return s && s.items && s.items.length && !onlySoin(s.items) ? warmMin(s) + approachMin(s.items) + itemsSec(s.items) / 60 : 0; }
 // durée de la séance telle qu’elle sera lancée (charges, allègement et saison appliqués) ; 0 = séance vide, rien à annoncer
-function durOf(s, opt = {}) { if (!s || !s.items || !s.items.length) return 0; const o = JSON.parse(JSON.stringify(s)); let I = null; try { I = liveItems(o, opt); } catch (e) { I = o.items; } return Math.round(sessMin({ ...o, items: I })); }
+function asLive(s, opt = {}) { const o = JSON.parse(JSON.stringify(s)); let I = null; try { I = liveItems(o, opt); } catch (e) { I = o.items; } return { ...o, items: I }; }
+function durOf(s, opt = {}) { return !s || !s.items || !s.items.length ? 0 : Math.round(sessMin(asLive(s, opt))); }
+// de quoi la durée est faite, pour pouvoir la vérifier : la somme est toujours le chiffre affiché
+function durParts(s, opt = {}) {
+  const tot = durOf(s, opt); if (!tot) return ''; const o = asLive(s, opt), W = warmMin(o) + approachMin(o.items), so = Math.round(itemsSec(o.items.filter(it => it.soin)) / 60), ex = Math.max(1, Math.round(o.items.filter(it => !it.soin).reduce((a, it) => a + setsOf(it).reduce((b, z) => b + setWork(it, z), 0), 0) / 60)), re = tot - W - so - ex;
+  return [W ? `échauffement ${W}` : '', so ? `soins ${so}` : '', `exercices ${ex}`, re > 0 ? `repos et installation ${re}` : ''].filter(Boolean).join(' + ') + ' min';
+}
 const durLab = (s, opt) => { const m = durOf(s, opt); return m ? `≈ ${m} min` : ''; };
 function realDur(items, s) { return Math.round(sessMin({ ...(s || {}), items: (items || []).filter(Boolean) })); }
 function estDur(items) { return Math.round(itemsSec(items) / 60); }
@@ -42,10 +49,15 @@ function fitNext(s, prog) {
   const id = FIT_CORE.find(x => fitOk(x, s)); if (!id) return null; const m = mvById(id), t = m.t || /gainage|planche|chat-vache|étire/i.test(m.n || '') || m.s === 'mobilite', arr = s.items.some(it => Array.isArray(it.sets));
   const it = t ? { mv: id, sets: 2, sec: 30, rest: 30 } : { mv: id, sets: 2, reps: 10, rest: 45 }; return { ...(arr ? soinFit(s, it) : it), comp: 1 };
 }
+// v22.5 : une séance longue se remplit d’exercices et de mobilité, pas de repos. Sans charge, 1 min de repos suffit ; retour au calme en mobilité selon le temps choisi
+function coolNext(s) { const id = FIT_MOB.find(x => fitOk(x, s)); return id ? { mv: id, rest: 15, sets: [{ sec: 40 }, { sec: 40 }], cool: 1 } : null; }
+const lightOf = it => !it.soin && !it.cool && !isWarm(it) && !setsOf(it).some(z => +z.kg) && !setsOf(it).some(z => +z.sec > 60);
+const putIn = (s, it) => { const k = s.items.findIndex(x => x.cool); if (k < 0 || it.cool) s.items.push(it); else s.items.splice(k, 0, it); };
 const setAdd = (it, d) => { if (Array.isArray(it.sets)) { if (d > 0) it.sets.push({ ...it.sets.at(-1), done: false }); else it.sets.pop(); } else it.sets += d; if (it.pyrReps) it.pyrReps.length = nS(it); };
 function fitDur(s, T, opt = {}) {
-  if (!s || !Array.isArray(s.items) || !s.items.length || !T) return s; if (s.sport !== 'mobilite') s.warm = T <= 20 ? 3 : 5;
-  const main = () => s.items.filter(it => !it.soin), poly = it => isPoly(mvById(it.mv)); let bias = 0;
+  if (!s || !Array.isArray(s.items) || !s.items.length || !T) return s; delete s.warm;
+  const main = () => s.items.filter(it => !it.soin && !it.cool), free = !opt.prog && s.sport !== 'mobilite', easy = free && (noWeights() || userLvl() <= 1), poly = it => isPoly(mvById(it.mv)); let bias = 0;
+  if (easy) { s.items.forEach(it => { if (lightOf(it) && (it.rest || 0) > 60) it.rest = 60; }); if (!opt.nofill) for (let k = 0; k < (T >= 60 ? 4 : T >= 45 ? 3 : T >= 30 ? 2 : 0); k++) { const c = coolNext(s); if (c) s.items.push(c); } }
   const pass = goal => {
     const m = () => sessMin(s);
     if (T <= 20) s.items.forEach(it => { if (!it.soin) return; it.rest = Math.min(it.rest ?? 30, it.mv === 'alphabet' ? 15 : 30); while (nS(it) > 2) setAdd(it, -1); if (Array.isArray(it.sets)) it.sets.forEach(z => { if (z.sec > 30) z.sec = 30; }); else if (it.sec > 30) it.sec = 30; });
@@ -54,11 +66,12 @@ function fitDur(s, T, opt = {}) {
       if (cut) setAdd(cut, -1); else if (M.length > 2) s.items.splice(s.items.lastIndexOf(M.slice(1).filter(it => !poly(it)).at(-1) || M.at(-1)), 1); // les gros exercices restent en dernier
       else { const r = s.items.filter(it => (it.rest || 0) > 30).sort((a, b) => b.rest - a.rest)[0]; if (r) r.rest = Math.max(30, r.rest - 15); else break; }
     }
-    for (let g = 0; g < 60 && !opt.nofill && m() < goal - .8; g++) {
-      const cap = opt.prog ? 0 : T >= 45 ? 4 : 3, up = main().filter(it => nS(it) < (it.comp ? 3 : cap) && !isWarm(it) && !it.pyrReps).sort((a, b) => nS(a) - nS(b))[0], room = goal + 1.2 - m();
-      if (up && room > (setWork(up, setsOf(up)[0]) + (up.rest || 0)) / 60) { setAdd(up, 1); continue; }
-      const nx = s.items.length < 12 ? fitNext(s, opt.prog) : null; if (nx) { s.items.push(nx); if (m() <= goal + 1.2) continue; while (nS(nx) > 1 && m() > goal + 1.2) setAdd(nx, -1); if (m() <= goal + 1.2) continue; s.items.pop(); }
-      const r = opt.prog ? null : main().filter(it => (it.rest || 0) < 120 && !isWarm(it)).sort((a, b) => a.rest - b.rest)[0]; if (!r || room < .3) break; r.rest += 15; if (m() > goal + 1.6) { r.rest -= 15; break; }
+    for (let g = 0; g < 90 && !opt.nofill && m() < goal - .8; g++) {
+      const room = goal + 1.2 - m(), more = cap => { const up = main().filter(it => nS(it) < (it.comp ? 3 : cap) && !isWarm(it) && !it.pyrReps).sort((a, b) => nS(a) - nS(b))[0]; if (!up || room <= (setWork(up, setsOf(up)[0]) + (up.rest || 0)) / 60) return false; setAdd(up, 1); return true; };
+      const add = nx => { if (!nx) return false; putIn(s, nx); if (m() <= goal + 1.2) return true; while (nS(nx) > 2 && m() > goal + 1.2) setAdd(nx, -1); if (m() <= goal + 1.2) return true; s.items.splice(s.items.indexOf(nx), 1); return false; };
+      // dans l’ordre : une 3e série, un exercice de plus, une 4e série, de la mobilité ; le repos ne s’allonge que sur les exercices chargés
+      if (more(opt.prog ? 0 : 3) || (s.items.length < 14 && add(fitNext(s, opt.prog))) || (T >= 45 && more(opt.prog ? 0 : 4)) || (free && s.items.length < 16 && add(coolNext(s)))) continue;
+      const r = opt.prog ? null : main().filter(it => (it.rest || 0) < 120 && !isWarm(it) && !(easy && lightOf(it))).sort((a, b) => a.rest - b.rest)[0]; if (!r || room < .3) break; r.rest += 15; if (m() > goal + 1.6) { r.rest -= 15; break; }
     }
   };
   pass(T); const d = durOf(s, opt.live || {}); if (Math.abs(d - T) > 1) { bias = d - sessMin(s); pass(T - bias); } return s;

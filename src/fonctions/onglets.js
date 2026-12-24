@@ -7,27 +7,28 @@ const subHead = (v, back, t) => `<button class="sub-back" onclick="go('${v}')" a
 // ---------- Santé : le domicile unique des blessures, antécédents, douleurs, tests, récupération et rééducation ----------
 const GARDE = 'ce n’est pas un diagnostic et ça ne remplace pas ton médecin ni ton kiné. Douleur 7/10 ou plus, qui dure plus d’une semaine, gonflement, fourmillements ou douleur la nuit : arrête et consulte.';
 const liRow = (e, t, d, a, st) => `<button class="li"${st ? ` style="${st}"` : ''} onclick="${a}"><span class="em">${e}</span><span class="t"><b>${t}</b><small>${d}</small></span>${ic('right')}</button>`;
+// v22.5 : icônes dessinées (mêmes traits que la barre du bas) : elles s’affichent pareil sur tous les téléphones
 function vSante() {
   const R = PROGRAMS.filter(p => p.reh), IR = typeof injRecs === 'function' ? injRecs() : [], row = liRow;
   const named = ['reh_tibia', 'reh_achille'].map(id => R.find(p => p.id === id)).filter(Boolean), rest = R.filter(p => !named.includes(p)), H = S.health || {}, nA = (H.items || []).length;
   // v22.3 : un programme conseillé n’est pas répété dans la liste
   const more = named.concat(rest).filter(p => !IR.some(x => x.p.id === p.id)), t = S.tests.at(-1);
-  const SB = { ant: ['🩺', 'Blessures et antécédents', () => healthSection() + '<h3 class="sec">🦴 Zones sensibles et articulations</h3>' + (typeof jbHomeCard === 'function' ? jbHomeCard() : '') + (typeof jbSettingsRow === 'function' ? jbSettingsRow() : '')],
-    reh: ['🩹', 'Rééducation', () => (IR.length ? `<h3 class="sec">⭐ Conseillé pour tes antécédents</h3>` + IR.map(x => row(x.p.ic, esc(x.p.nom), esc(x.why), `openProg('${x.p.id}')`, 'border-color:rgba(56,189,248,.55)')).join('') : '')
+  const SB = { ant: [ic('clip'), 'Blessures et antécédents', () => healthSection() + '<h3 class="sec">🦴 Zones sensibles et articulations</h3>' + (typeof jbHomeCard === 'function' ? jbHomeCard() : '') + (typeof jbSettingsRow === 'function' ? jbSettingsRow() : '')],
+    reh: [ic('band'), 'Rééducation', () => (IR.length ? `<h3 class="sec">⭐ Conseillé pour tes antécédents</h3>` + IR.map(x => row(x.p.ic, esc(x.p.nom), esc(x.why), `openProg('${x.p.id}')`, 'border-color:rgba(56,189,248,.55)')).join('') : '')
       + `<h3 class="sec">${IR.length ? `Les ${more.length} autres programmes` : `${R.length} programmes`}</h3><p class="mu small" style="margin:-4px 2px 8px">Par phases, avec l’accord de ton kiné. ${esc(REH_INFO.feux)}</p>` + more.map(p => row(p.ic, esc(p.nom), `${esc(p.reh)} · ${p.sem} semaines · ${p.phases.length} phases`, `openProg('${p.id}')`)).join('')],
-    test: ['🧪', 'Tests', () => `${careTip('Les tests s’adaptent : tu peux passer chaque étape, sans saut ni course.')}` + row('🧪', S.tests.length ? 'Refaire le test de capacités' : 'Test de capacités', 'Force, gainage, souplesse et cardio (Cooper, Ruffier…), 25 min', 'startTest()', 'border-color:rgba(34,197,94,.55)') + row('🔬', 'Tests complémentaires', 'Force, VMA, mobilité, équilibre', 'tmodHub()') + row('✍️', 'Mes chiffres connus', 'FTP, VMA, 1RM, chronos', 'knownStats()')
+    test: [ic('test'), 'Tests', () => `${careTip('Les tests s’adaptent : tu peux passer chaque étape, sans saut ni course.')}` + row('🧪', S.tests.length ? 'Refaire le test de capacités' : 'Test de capacités', 'Force, gainage, souplesse et cardio (Cooper, Ruffier…), 25 min', 'startTest()', 'border-color:rgba(34,197,94,.55)') + row('🔬', 'Tests complémentaires', 'Force, VMA, mobilité, équilibre', 'tmodHub()') + row('✍️', 'Mes chiffres connus', 'FTP, VMA, 1RM, chronos', 'knownStats()')
       + (t ? row('📈', `Mes résultats : ${lvTxt(t)}`, `Dernier test le ${fmtDate(t.date, { day: 'numeric', month: 'long' })} · évolution dans Suivi`, "go('sports',{t:'corps'})") : '')],
-    recup: ['🔋', 'Récupération', () => recovHtml() + `<h3 class="sec">Repères du jour</h3>` + row('📝', 'Forme du jour', 'Sommeil, énergie, courbatures', 'readyForm()') + row('💓', 'Pouls au repos', 'Au réveil, sur 1 minute', 'fcRestSheet()') + (typeof cycleSheet === 'function' && S.profile.sexe === 'f' ? row('🌸', 'Suivi du cycle', S.cycle ? 'Activé' : 'Facultatif, désactivé', 'cycleSheet()') : '')] };
+    recup: [ic('batt'), 'Récupération', () => recovHtml() + `<h3 class="sec">Repères du jour</h3>` + row('📝', 'Forme du jour', 'Sommeil, énergie, courbatures', 'readyForm()') + row('💓', 'Pouls au repos', 'Au réveil, sur 1 minute', 'fcRestSheet()') + (typeof cycleSheet === 'function' && S.profile.sexe === 'f' ? row('🌸', 'Suivi du cycle', S.cycle ? 'Activé' : 'Facultatif, désactivé', 'cycleSheet()') : '')] };
   const k0 = { zones: 'ant', rep: 'recup' }[route.s] || route.s, k = k0 && SB[k0] ? k0 : null;
   if (k) { $('#view').innerHTML = subHead('sante', 'Santé', SB[k][0] + ' ' + SB[k][1]) + SB[k][2](); return; }
   let h = `<h1 class="vt">Santé</h1>`;
   // garde-fou médical écrit, en tête
   h += `<div class="tip" style="border-color:rgba(244,63,94,.45);margin-bottom:12px">🛡️ <b>Garde-fou médical</b> : ${GARDE}</div>`;
-  h += row('🩹', 'Douleur du jour', 'De 0 à 10 par zone : la séance s’adapte tout de suite', 'painForm()', 'border-color:rgba(244,63,94,.45)') + painNote() + repCard();
-  h += '<div style="height:10px"></div>' + subRow('sante', 'ant', '🩺', 'Blessures et antécédents', H.done ? (nA ? nA + ' antécédent' + (nA > 1 ? 's' : '') + ' pris en compte · zones sensibles' : 'Aucun antécédent déclaré · zones sensibles') : 'À remplir pour des séances adaptées')
-    + subRow('sante', 'reh', '🩹', 'Rééducation', IR[0] ? 'Conseillé pour toi : ' + esc(IR[0].p.nom) : R.length + ' programmes : périostite, tendinite d’Achille, genou, dos, épaule…')
-    + subRow('sante', 'test', '🧪', 'Tests', t ? `Niveau ${lvTxt(t).toLowerCase()} · test du ${fmtDate(t.date, { day: 'numeric', month: 'short' })}` : 'Test de capacités, tests complémentaires')
-    + subRow('sante', 'recup', '🔋', 'Récupération', 'Muscles prêts, forme du jour, pouls au repos' + (S.profile.sexe === 'f' ? ', cycle' : ''));
+  h += row(ic('pain'), 'Douleur du jour', 'De 0 à 10 par zone : la séance s’adapte tout de suite', 'painForm()', 'border-color:rgba(244,63,94,.45)') + painNote() + repCard();
+  h += '<div style="height:10px"></div>' + subRow('sante', 'ant', ic('clip'), 'Blessures et antécédents', H.done ? (nA ? nA + ' antécédent' + (nA > 1 ? 's' : '') + ' pris en compte · zones sensibles' : 'Aucun antécédent déclaré · zones sensibles') : 'À remplir pour des séances adaptées')
+    + subRow('sante', 'reh', ic('band'), 'Rééducation', IR[0] ? 'Conseillé pour toi : ' + esc(IR[0].p.nom) : R.length + ' programmes : périostite, tendinite d’Achille, genou, dos, épaule…')
+    + subRow('sante', 'test', ic('test'), 'Tests', t ? `Niveau ${lvTxt(t).toLowerCase()} · test du ${fmtDate(t.date, { day: 'numeric', month: 'short' })}` : 'Test de capacités, tests complémentaires')
+    + subRow('sante', 'recup', ic('batt'), 'Récupération', 'Muscles prêts, forme du jour, pouls au repos' + (S.profile.sexe === 'f' ? ', cycle' : ''));
   $('#view').innerHTML = h;
 }
 // cadre médical et légal : le même texte que dans Santé, et les trois documents (Moi › Aide)
@@ -57,7 +58,7 @@ function plusMenu(open, keep) {
   if (!keep) START_O = open === 1 || (!S.easy && !!S.plusOpen);
   const nx = nextProgSession(), W = a => `closeSheet();setTimeout(()=>{${a}},120)`, tp = (S.templates || []).slice(-4).reverse();
   const L = (e, n, d, a) => `<button class="li" onclick="${W(a)}"><span class="em">${e}</span><span class="t"><b>${n}</b><small>${d}</small></span>${ic('right')}</button>`;
-  const A = START4.map(([e, n, d, a], i) => [e, n, !i && nx ? 'Ton programme : ' + esc(nx.s.nom) : d, a]), P = STARTP.filter(x => x[1] !== 'Défi' || !socHid());
+  const A = START4.map(([e, n, d, a], i) => [e, n, !i && nx ? 'Ton programme : ' + esc(nx.s.nom) : n === 'GPS' && doorRisk('gps') ? 'Marche ou vélo · ⚠️ course déconseillée' : d, a]), P = STARTP.filter(x => x[1] !== 'Défi' || !socHid()).map(x => x[1] === 'WOD' && doorRisk('wod') ? [x[0], 'WOD' + DOOR_BAD, x[2]] : x);
   sheet(`<h2 style="margin-bottom:8px">▶ Démarrer</h2>
     ${S.easy ? A.map((x, i) => L(...x).replace('class="li"', `class="li s4-row${i ? '' : ' s4-top'}"`)).join('') : `<div class="tools start4">${A.map(([e, n, d, a]) => `<button onclick="${W(a)}"><span>${e}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div>`}
     <button class="btn w plus-tog" aria-expanded="${START_O}" onclick="plusTog()">${START_O ? '− Moins' : '＋ Plus'} <span class="mu small" style="font-weight:500">${START_O ? '' : S.easy ? 'WOD, test, chrono, planifier…' : `WOD, test, chrono, planifier… (${P.length})`}</span></button>
@@ -75,17 +76,18 @@ function sportsTab() {
 }
 // ---------- S’entraîner › Outils : l’essentiel d’abord en mode débutant, sinon tout ----------
 function toolsTab() {
-  const T = (e, n, s, a) => [e, n, s, a], G = L => `<div class="tools">${L.map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${esc(s)}</small></button>`).join('')}</div>`;
+  const T = (e, n, s, a, r) => r && doorRisk(r) ? [e, n, r === 'wod' ? 'sauts à éviter' : repOn() ? 'course bloquée' : 'course déconseillée', a, 1] : [e, n, s, a], G = L => `<div class="tools">${L.map(([e, n, s, a, r]) => `<button onclick="${a}"${r ? ' class="gs-no"' : ''}><span>${e}</span><b>${n}${r ? DOOR_BAD : ''}</b><small>${esc(s)}</small></button>`).join('')}</div>`;
   const mob = "trT='prog';OPEN.pf_mob=true;FOLDGO='pf_mob';render();foldScroll()";
-  const B = [['Séance', [T('▶️', 'Séance libre', 'chrono, séries, repos', 'startPicker()'), T('✍️', 'Créer', 'ma séance type', 'createSession()'), T('🔥', 'WOD', catCount().wod + ' classiques', "go('wods')"), T('📹', 'Analyse vidéo', 'compte tes rép. · bêta', 'vaOpen()')]],
-    ['Vélo, triathlon et GPS', [T('🚴', 'Séance vélo', 'intervalles, Zwift', 'bkBuilder()'), T('🏊', 'Triathlon', 'préparer une course', 'triPlanForm()'), T('🧭', 'Parcours', 'suivre, fantôme', 'rtPick()'), T('📥', 'Cartes', 'hors ligne', 'offSheet()'), T('🔊', 'Annonces', 'vocales GPS', "vocSheet('course')"), T('📊', 'Indicateurs', 'écran GPS', "gmSheet('course')")]],
+  const B = [['Séance', [T('▶️', 'Séance libre', 'chrono, séries, repos', 'startPicker()'), T('✍️', 'Créer', 'ma séance type', 'createSession()'), T('🔥', 'WOD', catCount().wod + ' classiques', "go('wods')", 'wod'), T('📹', 'Analyse vidéo', 'compte tes rép. · bêta', 'vaOpen()')]],
+    ['Vélo, triathlon et GPS', [T('🚴', 'Séance vélo', 'intervalles, Zwift', 'bkBuilder()'), T('🏊', 'Triathlon', 'préparer une course', 'triPlanForm()', 'tri'), T('🧭', 'Parcours', 'suivre, fantôme', 'rtPick()'), T('📥', 'Cartes', 'hors ligne', 'offSheet()'), T('🔊', 'Annonces', 'vocales GPS', "vocSheet('course')"), T('📊', 'Indicateurs', 'écran GPS', "gmSheet('course')")]],
     ['Calculateurs', [T('🧮', 'Disques', 'charge sur la barre', 'plateCalc()'), T('🏋️', '1RM', 'estimé par exercice, % de charge', "go('charges')"), T('❤️', 'Zones cardio', 'FC max, allures', 'openCoach()'), T('✍️', 'Mes chiffres', 'FTP, VMA, 1RM connus', 'knownStats()')]],
-    ['Séances guidées', [T('⚡', 'Fractionné', 'guidé au GPS', 'ivSheet()'), T('🎧', 'Cardio guidé', 'à la voix', 'guideSheet()'), T('🧘', 'Détente', 'respiration, méditation', 'zenSheet()'), T('🔥', 'Abdos 8 min', 'guidé à la voix', 'abdosSheet()'), T('🚣', 'Rameur', 'coups / min, minuteur', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})"), T('🤸', 'Mobilité', 'programmes', mob)]]];
+    ['Séances guidées', [T('⚡', 'Fractionné', 'guidé au GPS', 'ivSheet()', 'iv'), T('🎧', 'Cardio guidé', 'à la voix', 'guideSheet()'), T('🧘', 'Détente', 'respiration, méditation', 'zenSheet()'), T('🔥', 'Abdos 8 min', 'guidé à la voix', 'abdosSheet()'), T('🚣', 'Rameur', 'coups / min, minuteur', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})"), T('🤸', 'Mobilité', 'programmes', mob)]]];
   // le chrono a une seule porte (Démarrer › Plus) : ici on dit seulement où il est
-  const all = B.map(([t, L]) => `<h3 class="sec">${t}</h3>${G(L)}`).join('') + `<p class="mu small" style="margin:14px 2px 0">⏱️ Le chrono de repos est dans <button class="lnk" onclick="plusMenu(1)">Démarrer › Plus</button>.</p>`, F = B.flatMap(x => x[1]);
-  if (!S.easy) return all;
+  const all = B.map(([t, L]) => `<h3 class="sec">${t}</h3>${G(L)}`).join('') + `<p class="mu small" style="margin:14px 2px 0">⏱️ Le chrono de repos est dans Démarrer › Plus.</p>`, F = B.flatMap(x => x[1]);
+  const tip = careTip('Les outils marqués ⚠️ passent par la course ou les sauts. Le vélo, la mobilité et le renforcement restent possibles.');
+  if (!S.easy) return tip + all;
   const ess = ['Séance libre', 'Cardio guidé', 'Abdos 8 min', 'Détente', 'Mobilité', 'Créer'].map(n => F.find(x => x[1] === n));
-  return `<h3 class="sec">L’essentiel</h3>${G(ess)}<div style="height:10px"></div>${fold('tools_all', '🧰 Tous les outils', `Touche pour déplier les ${F.length} outils`, all)}
+  return tip + `<h3 class="sec">L’essentiel</h3>${G(ess)}<div style="height:10px"></div>${fold('tools_all', '🧰 Tous les outils', `Touche pour déplier les ${F.length} outils`, all)}
     <p class="mu small" style="margin:14px 2px 0">🌱 Mode débutant activé. <button class="lnk" onclick="easyTog(0)">Passer au mode complet</button></p>`;
 }
 

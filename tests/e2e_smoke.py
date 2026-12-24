@@ -56,6 +56,10 @@ with sync_playwright() as p:
         pg.evaluate("k=>{document.querySelectorAll('#toasts').forEach(e=>e.remove());TQ.length=0;TS.step=k;renderTest();toast('✅ Série validée : ton record du mois est battu',9000)}", st); pg.wait_for_timeout(250)
         hid += pg.evaluate("(()=>{const r=document.querySelector('#toasts .toast').getBoundingClientRect();return [...document.querySelectorAll('#live button')].filter(e=>{const b=e.getBoundingClientRect(),t=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return b.width&&t&&e.contains(t)&&Math.min(b.bottom,r.bottom)-Math.max(b.top,r.top)>2}).map(e=>e.innerText)})()")
     check('messages : aucun bouton caché pendant un test', not hid, hid); pg.evaluate("endTest();document.querySelectorAll('#toasts').forEach(e=>e.remove())")
+    # v22.5 : mode reprise : la course GPS est bloquée, même par un appel direct ; annuler ne change rien
+    pg.evaluate("closeSheet();S.reprise={on:1,since:today(),z:['cheville']};save();gpsStart('course',true,true)"); pg.wait_for_selector('#askBg', timeout=3000)
+    tx = pg.evaluate("document.querySelector('#askBg').innerText"); pg.click('#askBg [data-a="0"]'); pg.wait_for_timeout(200)
+    check('reprise : course GPS bloquée', 'Bloqué pendant ta reprise' in tx and pg.evaluate('!G && repOn()'), tx[:80]); pg.evaluate("S.reprise=null;save()")
     # RGPD : tout effacer (téléphone + serveur simulé)
     pg.evaluate("S.syncCode='ABCDE-FGHIJ-KLMNO-PQRST';S.server=location.origin;S.social={uid:'u1234567890abcdef',key:'k'.repeat(30)};save()")
     pg.evaluate("void wipeAll()")  # deux confirmations dans l'appli (plus de fenêtre du navigateur)

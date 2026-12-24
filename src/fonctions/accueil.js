@@ -326,12 +326,12 @@ function remSheet() {
 function homeNotices() {
   const nb = isNewbie(), ph = phase(), L = [];
   const push = x => { if (x && String(x).trim()) L.push(x); };
-  push(privCard()); push(syncNewerCard()); if (nb) push(firstStepsCard()); push(rehCard()); push(healthHomeCard()); push(penCard(penMissed().filter(g => !penDone(g))));
+  push(privCard()); push(syncNewerCard()); push(rehCard()); push(healthHomeCard()); push(penCard(penMissed().filter(g => !penDone(g))));
   push(friendReqNotice()); if (typeof statsAskCard === 'function') push(statsAskCard()); if (typeof chNotice === 'function') push(chNotice()); push(idleCard()); push(bilanBanner()); if (S.event && ph && !(S.event.type && S.event.type !== 'compet')) push(eventCard()); push(planPrompt());
 
   if (!S.profile.naissance && S.health && S.health.done && !S.birthHide) push(`<div class="card row notice" onclick="go('profil')" style="cursor:pointer"><span class="em">🎂</span><div style="flex:1"><b>Ta date de naissance</b><div class="mu small">Pour que l’âge (FC max, calories) se mette à jour tout seul.</div></div>${ic('right')}</div>`);
   push(backupCard()); push(installCard());
-  push(aiWeekCard()); if (!nb) push(beginnerCard());
+  push(aiWeekCard());
   return L;
 }
 function noticesSheet() { sheet(`<h2>🔔 Rappels</h2><div class="notices">${homeNotices().join('')}</div>`); }

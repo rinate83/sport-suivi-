@@ -10,6 +10,7 @@ function dayPlan(min) {
   if (Array.isArray(o.s.items) && !reh) fitDur(o.s, T, { prog: o.prog, live: opt });
   o.min = durOf(o.s, opt); if (!o.prog && o.min) o.s.nom = o.s.nom.replace(/ · \d+ min$/, ` · ${o.min} min`); /* le titre et la durée ne se contredisent jamais */ const comp = (o.s.items || []).filter(it => it.comp);
   if (comp.length && o.prog) o.why.push(`Complété pour tenir ${T} min : ${comp.map(it => mvName(it)).join(', ')}.`);
+  const cool = (o.s.items || []).filter(it => it.cool); if (cool.length) o.why.push(`Mobilité en fin de séance : ${cool.map(it => mvName(it)).join(', ')}.`);
   if (reh) o.why.push(`Rééducation : la séance garde sa durée (≈ ${o.min} min), sans rien retirer.`);
   else if (o.min && Math.abs(o.min - T) > 2) o.why.push(soinTxt(o.s) && o.min > T ? `⏱️ ${o.min} min au lieu de ${T} : les soins de ta zone passent avant.` : `⏱️ ${o.min} min au lieu de ${T} ${o.min > T ? '.' : careOn() ? ' : peu d’exercices sont possibles avec ta zone à ménager et ton matériel.' : o.prog ? ' : c’est la durée prévue par ton programme.' : '.'}`);
   if (careOn()) o.why.push(`🛡️ ${careWhy()[0].toUpperCase() + careWhy().slice(1)}.`); if (soinTxt(o.s)) o.why.push(soinTxt(o.s) + '.');
@@ -61,7 +62,7 @@ function dayPlanSheet(min, alt) {
   if (alt === undefined && !min) DAY.alt = 0; if (alt) DAY.alt = (DAY.alt || 0) + 1; if (min) DAY.min = min; else if (!DAY.set) DAY.min = dayMinDefault(); if (min) DAY.set = 1; const D = dayPlan(), s = D.s;
   window.__day = D;
   sheet(`<h2>⚡ Séance du jour</h2><p class="mu small">Combien de temps as-tu ?</p><div class="seg" style="margin:8px 0 12px">${DAY_MINS.map(m => `<button class="${DAY.min === m ? 'on' : ''}" aria-pressed="${DAY.min === m}" onclick="dayPlanSheet(${m})">${m} min</button>`).join('')}</div>
-    <div class="card"><b>${SPORTS[s.sport].ic} ${esc(s.nom)}</b>${D.min ? `<div class="small" style="margin-top:4px">⏱️ <b>≈ ${D.min} min</b> <span class="mu">échauffement${soinTxt(s) ? ', soins' : ''} et repos compris</span></div>` : ''}<div class="mu small" style="margin-top:6px;line-height:1.5">${D.why.map(esc).join('<br>')}</div></div>
+    <div class="card"><b>${SPORTS[s.sport].ic} ${esc(s.nom)}</b>${D.min ? `<div class="small" style="margin-top:4px">⏱️ <b>≈ ${D.min} min</b> <span class="mu">échauffement${soinTxt(s) ? ', soins' : ''} et repos compris</span><br><span class="mu tiny">${durParts(s, D.prog ? { src: { type: 'prog' } } : {})}</span></div>` : ''}<div class="mu small" style="margin-top:6px;line-height:1.5">${D.why.map(esc).join('<br>')}</div></div>
     ${(s.items || []).map(it => { const m = mvById(it.mv); return `<div class="li" style="cursor:default">${mvImg(it.mv, 'thumb') || '<span class="em">🏋️</span>'}<span class="t"><b>${esc(m ? m.n : mvName(it))}</b><small>${esc(itPlan(it))}${it.rest ? ' · repos ' + restTxt(it.rest) : ''}${it.soin ? `<br>🩹 Soin : ${esc(String(it.soin).toLowerCase())}` : ''}</small></span></div>`; }).join('')}
     <button class="btn pri w" style="margin-top:12px" onclick="dayGo()">${ic('play')}C’est parti</button>
     <button class="btn ghost w" style="margin-top:6px" onclick="dayPlanSheet(0, 1)">🔄 Proposer autre chose</button>${DAY.alt ? `<button class="btn ghost w sm" style="margin-top:6px" onclick="DAY.alt=0;dayPlanSheet(0, 0)">↩︎ Revenir à la première proposition</button>` : ''}`);
@@ -82,8 +83,9 @@ function vProgrammes() {
   if (route.t) { trT = route.t; delete route.t; } if (trT === 'go' || !['prog', 'ex', 'sports', 'tools'].includes(trT)) trT = 'prog'; // v21.0 : catalogue seulement (démarrer = Aujourd’hui ou Démarrer)
   const T = [['prog', 'Programmes'], ['ex', 'Exercices'], ['sports', 'Sports'], ['tools', 'Outils']];
   let h = `<h1 class="vt">S’entraîner</h1><div class="seg">${T.map(([k, l]) => `<button class="${trT === k ? 'on' : ''}" aria-pressed="${trT === k}" onclick="trT='${k}';render();window.scrollTo(0,0)">${l}</button>`).join('')}</div>`;
-  if (OPEN.pourtoi === undefined) OPEN.pourtoi = true;
-  const rec = P.rec && S.easy ? fold('pourtoi', '⭐ Pour toi', 'Choisis selon ton niveau, ton objectif et ta santé · touche pour replier', P.rec.replace(/<h3 class="sec">Recommandés pour toi<\/h3>/, '')) : P.rec || '';
+  // mode débutant : « Pour toi » en tête, ouvert, 3 choix ; mode complet : après la création, replié, 6 choix
+  if (OPEN.pourtoi === undefined) OPEN.pourtoi = true; const recB = (P.rec || '').replace(/<h3 class="sec">Recommandés pour toi<\/h3>/, '');
+  const rec = !P.rec ? '' : S.easy ? fold('pourtoi', '⭐ Pour toi', 'Commence par là : 3 choix selon ton niveau, ton objectif et ta santé · touche pour replier', recB) : fold('pourtoi2', '⭐ Recommandés selon ton profil', 'Touche pour déplier', recB);
   if (trT === 'prog') h += (S.prog ? P.encours : '') + (S.easy ? rec : '') + P.custom + (P.test || '') + (S.easy ? '' : rec) + `<h3 class="sec">Programmes tout prêts <span class="mu tiny">· ${catCount().prog} en ${catCount().fam} familles</span></h3><p class="mu small" style="margin:-4px 2px 8px">Touche une famille pour la déplier.</p>` + progFamilies();
   else if (trT === 'ex') h += `<p class="mu small" style="margin:2px 4px 10px">${nFr(catCount().ex)} exercices différents, classés par muscle et par type. Photos et consignes pour chacun.</p><p class="mu tiny" style="margin:-4px 4px 10px;line-height:1.45">ℹ️ Un exercice qui travaille plusieurs muscles est rangé dans chacun (ex. pompes : pectoraux et triceps), et les séances de course, vélo ou natation ne sont dans aucun muscle : additionner les dossiers ne donne donc pas le total.</p>${libExplorer('view')}`;
   else if (trT === 'sports') h += sportsTab();

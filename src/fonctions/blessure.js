@@ -1,7 +1,7 @@
 // ===================== v22.2 : UN SEUL CERVEAU BLESSURE =====================
 // careZones() = douleur du jour + antécédents + mode reprise. TOUS les écrans lisent ces fonctions (séance du jour, séance libre, WOD, sports, tests, récupération, planning, GPS, soins).
 // Niveaux par zone : 3 = protégée (exercices de la zone remplacés), 2 = à ménager (ni choc ni charge maximale), 1 = vigilance.
-// Toujours gratuit. Jamais de blocage sans explication ni sans possibilité de passer outre.
+// Toujours gratuit. Douleur ou antécédent : confirmation explicite. Mode reprise : bloqué, avec l’explication et un bouton pour arrêter le mode. Jamais de blocage définitif.
 const LOWB = ['hanche', 'genou', 'jambe', 'cheville'];
 const painLvl = z => +(((S.pain || {})[z] || {}).lvl) || 0;
 const painZs = (min = 4) => Object.keys(S.pain || {}).filter(z => painLvl(z) >= min).sort((a, b) => painLvl(b) - painLvl(a));
@@ -28,7 +28,7 @@ function impactWhy() { return careLow().length || repOn() ? careWhy(repOn() ? nu
 const SP_CARE = { course: LOWB, hiit: LOWB, collectif: LOWB, combat: [...LOWB, 'epaule', 'poignet', 'cou'], raquette: [...LOWB, 'epaule', 'coude', 'poignet'], ski: ['genou', 'jambe', 'cheville', 'hanche'], escalade: ['epaule', 'coude', 'poignet', 'cheville'], natation: ['epaule'], ergo: ['dos', 'coude'] };
 const SP_SHOCK = ['course', 'hiit', 'collectif', 'combat', 'raquette'];
 function sportRisk(k) {
-  if (k === 'course') { const r = runBlock(); if (r) return r; }
+  if (k === 'course') { const r = runBlock(); if (r) return r[0].toLowerCase() + r.slice(1); }
   const z = careList(2).filter(x => (SP_CARE[k] || []).includes(x)); if (z.length) return careWhy(z);
   return repOn() && SP_SHOCK.includes(k) ? careWhy() : '';
 }
@@ -41,7 +41,20 @@ function specRisk(k) {
 // ---------- messages ----------
 function careTip(txt, act = '') { const w = careWhy(); return careOn() ? `<div class="tip care-tip" role="note" style="margin:0 0 12px;border-color:rgba(251,191,36,.6);background:rgba(251,191,36,.08);color:var(--tx)">🩹 <b>${esc(w[0].toUpperCase() + w.slice(1))}</b><br>${txt}${act}</div>` : ''; }
 const carePlanBtn = () => { const p = repPlans()[0]; return p ? `<button class="btn sm w" style="margin-top:8px" onclick="closeSheet();openProg('${p.id}')">${p.ic} Plan de reprise : ${esc(p.nom)}</button>` : ''; };
-async function careAsk(quoi, why, no = 'Choisir autre chose') { return ask(`${quoi} : déconseillé pour l’instant\n\n${why[0].toUpperCase() + why.slice(1)}. Les chocs et la charge peuvent aggraver la blessure. Tu restes libre : demande l’avis de ton kiné en cas de doute.`, { ok: 'Continuer quand même', no, danger: true }); }
+async function careAsk(quoi, why, no = 'Choisir autre chose') {
+  // v22.5 : pendant la reprise c’est un vrai blocage ; il faut d’abord arrêter le mode reprise (un appui), puis, si une douleur ou un antécédent reste, confirmer
+  if (repOn()) {
+    if (!(await ask(`Bloqué pendant ta reprise : ${quoi[0].toLowerCase() + quoi.slice(1)}\n\n${why[0].toUpperCase() + why.slice(1)}. Les chocs et la charge peuvent aggraver la blessure. Pour le faire quand même, il faut arrêter le mode reprise. Demande l’avis de ton kiné en cas de doute.`, { ok: 'Arrêter le mode reprise', no, danger: true }))) return false;
+    repSet(0); if (!careOn()) return true; why = careWhy() || why;
+  }
+  return ask(`Déconseillé pour l’instant : ${quoi[0].toLowerCase() + quoi.slice(1)}\n\n${why[0].toUpperCase() + why.slice(1)}. Les chocs et la charge peuvent aggraver la blessure. Tu restes libre : demande l’avis de ton kiné en cas de doute.`, { ok: 'Continuer quand même', no, danger: true });
+}
+// v22.5 : la même réponse pour chaque porte d’entrée (Noter, GPS, Outils, Démarrer, Programmes) : '' = rien à signaler, sinon la raison
+const DOOR = { gps: ['course'], iv: ['course'], tri: ['course'], wod: ['hiit'], runplan: ['course'] };
+function doorRisk(k) { return (DOOR[k] || [k]).map(sportRisk).find(Boolean) || ''; }
+const DOOR_BAD = ' ⚠️';
+// sport proposé d’office : le premier de la liste qui n’est pas déconseillé
+const safeSport = L => L.find(k => SPORTS[k] && !sportRisk(k)) || ['velo', 'natation', 'mobilite', 'muscu'].find(k => !sportRisk(k)) || L[0];
 // ---------- soins : une seule liste pour tous les écrans ----------
 // douleur 4 à 6/10 d’abord (soins doux de la zone), sinon les soins de l’antécédent ; 7/10 et plus : rien sur cette jambe ou ce bras, avis médical
 function careSoins() {
@@ -72,13 +85,13 @@ function repPlans() {
 }
 function repSet(on, quiet) {
   S.reprise = on ? { on: 1, since: today(), z: (S.reprise || {}).z || [] } : { ...(S.reprise || {}), on: 0 }; save(); haptic(10); render();
-  if (!quiet) toast(on ? '🔄 Mode reprise activé : course, sauts et Hyrox déconseillés partout' : 'Mode reprise désactivé', 3500);
+  if (!quiet) toast(on ? '🔄 Mode reprise activé : course, sauts et Hyrox bloqués partout' : 'Mode reprise désactivé', 3500);
 }
 function repZone(z) { const L = new Set(repZones()); L.has(z) ? L.delete(z) : L.add(z); S.reprise.z = [...L]; save(); haptic(8); render(); }
 function repCard() {
   const on = repOn(), Z = repZones(), P = repPlans();
-  return `<div class="card rep-card" style="border-color:${on ? 'rgba(var(--acR),.6)' : 'var(--line2)'}"><label class="row tgl" style="margin:0"><span style="flex:1"><b>🔄 Je suis en reprise</b><br><span class="mu small">${on ? `Activé depuis le ${fmtDate(S.reprise.since, { day: 'numeric', month: 'long' })}. Tu peux l’arrêter à tout moment.` : 'Après une blessure ou une longue douleur : l’appli évite les chocs et encadre la charge.'}</span></span><input type="checkbox" role="switch" aria-label="Mode reprise" ${on ? 'checked' : ''} onchange="repSet(this.checked)"></label>
-    ${on ? `<div class="small" style="margin-top:10px;line-height:1.55">🚫 <b>Course, sauts et Hyrox</b> : déconseillés, avec une alternative sans choc.<br>⚖️ <b>Charge</b> : 3 séries au maximum, pas d’augmentation sur la zone.<br>📅 <b>Rythme</b> : un jour de repos entre deux séances.</div>
+  return `<div class="card rep-card" style="border-color:${on ? 'rgba(var(--acR),.6)' : 'var(--line2)'}"><label class="row tgl" style="margin:0"><span style="flex:1"><b class="ic-b">${ic('loop')} Je suis en reprise</b><br><span class="mu small">${on ? `Activé depuis le ${fmtDate(S.reprise.since, { day: 'numeric', month: 'long' })}. Tu peux l’arrêter à tout moment.` : 'Après une blessure ou une longue douleur : l’appli évite les chocs et encadre la charge.'}</span></span><input type="checkbox" role="switch" aria-label="Mode reprise" ${on ? 'checked' : ''} onchange="repSet(this.checked)"></label>
+    ${on ? `<div class="small" style="margin-top:10px;line-height:1.55">🚫 <b>Course, sauts et Hyrox</b> : bloqués, avec une alternative sans choc. Arrête ce mode pour les débloquer.<br>⚖️ <b>Charge</b> : 3 séries au maximum, pas d’augmentation sur la zone.<br>📅 <b>Rythme</b> : un jour de repos entre deux séances.</div>
     <div class="mu small" style="margin-top:10px">Zone${Z.length > 1 ? 's' : ''} en reprise</div><div class="chips" style="flex-wrap:wrap;margin-top:6px">${Object.entries(ZONES).map(([z, n]) => `<button class="chip ${Z.includes(z) ? 'on' : ''}" aria-pressed="${Z.includes(z)}" onclick="repZone('${z}')">${n}</button>`).join('')}</div>` : ''}
     ${P.length ? `<div class="mu small" style="margin:10px 0 0">Plan${P.length > 1 ? 's' : ''} de reprise pour ${P.length > 1 ? 'tes zones' : 'ta zone'}, avec l’accord de ton kiné</div>${P.map(p => `<button class="li" style="margin-top:6px" onclick="openProg('${p.id}')"><span class="em">${p.ic}</span><span class="t"><b>${esc(p.nom)}</b><small>${p.sem} semaines · ${p.phases ? p.phases.length + ' phases' : ''}</small></span>${ic('right')}</button>`).join('')}` : on ? '<div class="mu small" style="margin-top:10px">Pas de plan de reprise pour cette zone : demande à ton kiné.</div>' : ''}</div>`;
 }
@@ -86,7 +99,7 @@ function repCard() {
 function repOffer() {
   if (repOn() || !careOn()) return; const w = careWhy();
   sheet(`<h2>🩹 Séances adaptées</h2><p class="small" style="line-height:1.55">${esc(w[0].toUpperCase() + w.slice(1))}. Les exercices qui chargent la zone sont remplacés.</p>${painZs(7).length ? '<div class="tip" style="border-color:rgba(244,63,94,.55)">⚠️ Douleur forte : repos relatif et avis médical avant de reprendre.</div>' : ''}
-    <div class="card"><b>🔄 Tu reviens de blessure ?</b><div class="mu small" style="margin:4px 0 10px;line-height:1.5">Le mode reprise déconseille aussi course, sauts et Hyrox partout, encadre la charge et garde un jour de repos entre deux séances. Tu l’arrêtes quand tu veux dans Santé.</div>
+    <div class="card"><b>🔄 Tu reviens de blessure ?</b><div class="mu small" style="margin:4px 0 10px;line-height:1.5">Le mode reprise bloque aussi course, sauts et Hyrox partout, encadre la charge et garde un jour de repos entre deux séances. Tu l’arrêtes quand tu veux dans Santé.</div>
     <button class="btn pri w" onclick="repSet(1);closeSheet();go('sante')">Activer le mode reprise</button><button class="btn ghost w" style="margin-top:8px" onclick="closeSheet()">Pas maintenant</button></div>${carePlanBtn()}`);
 }
 // reprise : 3 séries au maximum (soins et rééducation non concernés)
@@ -98,9 +111,12 @@ function repKg(items) {
     it.sets.forEach(z => { if (kg && +z.kg > kg) z.kg = kg; if (r && z.reps && !kg && +z.reps > r) z.reps = r; }); it.sug = { ...it.sug, up: 0, kg: kg || it.sug.kg, why: '🔄 Reprise : même charge que la dernière fois, pas d’augmentation sur cette zone.' }; });
   return items;
 }
+// séance libre : les soins sont les mêmes que dans la séance du jour ; ajoutés en renforcement, annoncés en cardio
+function libreSoins(k) { const A = careSoins(); return A.length ? `<div class="mu small" style="margin:8px 2px 0;line-height:1.5">🩹 ${SPORTS[k].kind === 'cardio' ? 'Soins conseillés avant de partir' : `Soin${A.length > 1 ? 's' : ''} ajouté${A.length > 1 ? 's' : ''} au début`} : <b>${A.map(a => `${esc(mvName(a))} ${esc(itPlan(a))}`).join(', ')}</b> (${esc([...new Set(A.map(a => String(a.soin).toLowerCase()))].join(', '))}).</div>` : ''; }
 // séance libre : prévenir avant, proposer sans choc, laisser libre
 async function libreGo(k, nom) {
   const sp = SPORTS[k], car = sp.kind === 'cardio', r = sportRisk(k); nom = nom || sp.nom;
   if (r && !(await careAsk(nom, r))) return startPicker();
-  closeSheet(); startLive({ sport: k, nom, items: car ? null : [], blocks: car ? [] : null }, r ? { guarded: 1 } : {});
+  closeSheet(); const so = careSoins().map(a => mvName(a)); if (so.length) setTimeout(() => toast(`🩹 ${car ? 'Avant de partir' : 'Soins ajoutés'} : ${so.join(', ')}`, 4500), 1600);
+  startLive({ sport: k, nom, items: car ? null : careSoins().map(a => soinFit({ items: [{ sets: [] }] }, a)), blocks: car ? [] : null }, { ...(r ? { guarded: 1 } : {}), skipPrep: true });
 }

@@ -49,16 +49,17 @@ function whereSheet() {
 // ---------- menu ＋ : recherche + démarrer + enregistrer ----------
 function plusRun() { const q = SRCH.trim(), b = $('#plusBody'), r = $('#srchR'); if (!b || !r) return; b.hidden = !!q; if (q) searchRun(); else r.innerHTML = ''; }
 // v21.0 : plusMenu (menu « Démarrer ») est dans fonctions/onglets.js
-function expressLog() {
+function expressLog(keep) { // keep = l’utilisateur a touché un sport ou un jour ; sinon on ouvre, et rien de déconseillé n’est choisi d’office
   const P = [...new Set([...(typeof practiced === 'function' ? practiced() : []), ...S.sessions.slice(-30).map(s => s.sport), 'course', 'muscu', 'velo', 'marche'])].filter(k => SPORTS[k]).slice(0, 8);
-  if (!EXL.sp || !P.includes(EXL.sp)) EXL.sp = P[0];
+  if (!EXL.sp || !P.includes(EXL.sp)) EXL.sp = P[0]; if (!keep && sportRisk(EXL.sp)) EXL.sp = safeSport(P); if (!P.includes(EXL.sp)) P.unshift(EXL.sp);
+  const rk = sportRisk(EXL.sp);
   const dl = EXL.d ? 'hier' : 'aujourd’hui';
   sheet(`<h2>✍️ Noter une séance</h2><p class="mu small">1. Le sport · 2. La durée : c’est enregistré (${dl}), en plus des séances déjà faites. Le détail reste facultatif.</p>
     <button class="li" style="margin-bottom:8px" onclick="abs8Log(EXL.d)"><span class="em">🔥</span><span class="t"><b>Abdos en 8 minutes</b><small>Faits avec la vidéo, sans lancer le guide</small></span>${ic('right')}</button>
-    <div class="exl-g">${P.map(k => `<button class="${EXL.sp === k ? 'on' : ''}" onclick="EXL.sp='${k}';expressLog()"><span>${SPORTS[k].ic}</span>${esc(SPORTS[k].nom)}</button>`).join('')}</div>
+    <div class="exl-g">${P.map(k => `<button class="${EXL.sp === k ? 'on' : ''}" onclick="EXL.sp='${k}';expressLog(1)"><span>${SPORTS[k].ic}</span>${esc(SPORTS[k].nom)}${sportRisk(k) ? DOOR_BAD : ''}</button>`).join('')}</div>${rk ? `<div style="margin-top:12px">${careTip(`${esc(SPORTS[EXL.sp].nom)} : déconseillé pour l’instant. Si tu l’as faite, note-la, puis mets à jour ta douleur.`)}</div>` : ''}
     <h3 class="sec">Durée</h3><div class="exl-d">${[5, 10, 15, 20, 30, 45, 60, 75, 90, 120].map(m => `<button onclick="exlSave(${m})">${hmin(m)}</button>`).join('')}</div>
     <div class="row" style="gap:8px;margin-top:8px"><input class="in" id="exlMin" type="number" inputmode="numeric" min="1" max="600" placeholder="Autre durée (min)" style="flex:1"><button class="btn sm" onclick="const v=Math.round(+$('#exlMin').value);if(v>0&&v<=600)exlSave(v);else toast('Indique une durée en minutes')">OK</button></div>
-    <div class="row" style="gap:8px;margin-top:12px"><button class="chip ${EXL.d ? '' : 'on'}" onclick="EXL.d=0;expressLog()">Aujourd’hui</button><button class="chip ${EXL.d ? 'on' : ''}" onclick="EXL.d=1;expressLog()">Hier</button>
+    <div class="row" style="gap:8px;margin-top:12px"><button class="chip ${EXL.d ? '' : 'on'}" onclick="EXL.d=0;expressLog(1)">Aujourd’hui</button><button class="chip ${EXL.d ? 'on' : ''}" onclick="EXL.d=1;expressLog(1)">Hier</button>
     <button class="btn ghost sm" style="margin-left:auto" onclick="logForm(EXL.sp${EXL.d ? ",ymd(new Date(Date.now()-864e5))" : ''})">Plus de détails…</button></div>
     <h3 class="sec">Noter autrement</h3>${liRow('🎙️', 'En la racontant', 'Dictée ou texte : « squat 3 séries de 10 »', 'quickLog()')}${liRow('⚖️', 'Pesée et mensurations', 'Poids, tour de taille, photo', 'mesStart()')}`);
 }
@@ -68,7 +69,7 @@ function exlSave(min) {
   setTimeout(() => toast(`✅ ${SPORTS[sp].nom} · ${hmin(min)} enregistré — touche la séance dans l’historique pour ajouter des détails`, 4000), 400);
 }
 function toast(t, ms = 2200) { try { toast0(t, ms); } catch (e) {} }
-function toastAction(t, label, fn, ms = 6000) { try { const bx = document.querySelector('#toasts'), c0 = bx && bx.firstChild; if (c0) { clearTimeout(c0._to); c0.remove(); } toast0(t, ms); const box = document.querySelector('#toasts'), d = box && box.lastChild; if (!d) return; d.classList.add('act'); const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = label; b.onclick = () => { d.remove(); fn(); }; d.appendChild(b); } catch (e) {} }
+function toastAction(t, label, fn, ms = 6000) { try { const bx = document.querySelector('#toasts'), c0 = bx && bx.firstChild; if (c0) { clearTimeout(c0._to); c0.remove(); } toast0(t, ms); const box = document.querySelector('#toasts'), d = box && box.lastChild; if (!d) return; d.classList.add('act'); const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = label; b.onclick = () => { d.remove(); fn(); }; d.appendChild(b); toastPlace(box, d); } catch (e) {} }
 function toast0(t, ms) { /* v15 : file d'attente — un seul message à la fois, jamais superposés, sans doublon */
   let box = document.querySelector('#toasts'); if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
   const cur = box.firstChild; if ((cur && cur.textContent === t) || TQ.some(q => q[0] === t)) return;
@@ -83,11 +84,19 @@ function toastNext() {
 }
 // v22.4 : le message cherche la place où il ne cache aucun bouton, champ, chrono ni « Ensuite » (sinon le moins possible).
 // Fenêtre ouverte : il reste au-dessus d’elle (style.css).
+function toastFree(box) { box.classList.remove('in-top'); ['top', 'bottom', 'left', 'max-width'].forEach(k => box.style.removeProperty(k)); }
 function toastPlace(box, d) {
   try {
-    ['top', 'bottom'].forEach(k => box.style.removeProperty(k)); if ($('#sheetBg') || $('#askBg')) return;
-    const H = innerHeight, r0 = d.getBoundingClientRect(), h = r0.height, x1 = r0.left, x2 = r0.right, full = document.querySelector('#live,#onb,#guide,#gps,#bkL,#wodT,#vid,#vrp,#land,#igate'), nav = $('#nav'), navT = !full && nav ? nav.getBoundingClientRect().top - 24 : H - 6;
-    const hard = [], soft = [], add = (L, W) => L.forEach(e => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > H || r.right < x1 || r.left > x2) return; const cx = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), cy = Math.min(H - 1, Math.max(0, r.top + r.height / 2)), t = document.elementFromPoint(cx, cy); if (t && (e.contains(t) || t.contains(e))) W.push([r.top, r.bottom]); });
+    toastFree(box); if ($('#sheetBg') || $('#askBg')) return;
+    const H = innerHeight, full = document.querySelector('#live,#onb,#guide,#gps,#bkL,#wodT,#vid,#vrp,#land,#igate'), nav = $('#nav'), navT = !full && nav ? nav.getBoundingClientRect().top - 24 : H - 6;
+    // écran normal : dans l’en-tête, à gauche de la loupe, donc ni sur le contenu ni en bas ; trop long ou avec bouton : juste au-dessus de la barre
+    const sb = !full && !d.classList.contains('act') && $('#top .srch'), bk = $('#top .back');
+    if (sb) {
+      const x0 = bk ? bk.getBoundingClientRect().right + 8 : Math.max(10, $('#top').getBoundingClientRect().left + 10), wd = sb.getBoundingClientRect().left - x0 - 8;
+      box.classList.add('in-top'); box.style.setProperty('left', x0 + 'px', 'important'); box.style.setProperty('max-width', wd + 'px', 'important'); box.style.setProperty('top', 'calc(env(safe-area-inset-top) + 6px)', 'important'); box.style.setProperty('bottom', 'auto', 'important');
+      if (wd > 150 && d.scrollHeight <= d.clientHeight + 2) return; toastFree(box);
+    }
+    const r0 = d.getBoundingClientRect(), h = r0.height, x1 = r0.left, x2 = r0.right, hard = [], soft = [], add = (L, W) => L.forEach(e => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > H || r.right < x1 || r.left > x2) return; const cx = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), cy = Math.min(H - 1, Math.max(0, r.top + r.height / 2)), t = document.elementFromPoint(cx, cy); if (t && (e.contains(t) || t.contains(e))) W.push([r.top, r.bottom]); });
     add((full || document).querySelectorAll('button,input:not([type=hidden]),select,textarea,a[href],[role="button"],.gnext,.gclock,.big,#bkNx,.restbar,.ex.cur'), hard); if ($('#restbar')) add([$('#restbar')], hard); add((full || $('#view')).querySelectorAll('h1,h2,b,p'), soft);
     const cost = y => { const o = W => W.reduce((a, [t, b]) => a + Math.max(0, Math.min(b, y + h) - Math.max(t, y)), 0); return o(hard) * 20 + o(soft); };
     const top0 = 8, lo = full ? top0 : Math.max(top0, navT - h - 60), hi = navT - h; let best = hi, bc = Infinity;

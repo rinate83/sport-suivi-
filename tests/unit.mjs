@@ -710,7 +710,7 @@ await t('v11.8 : kettlebell seule et Hero WODs', () => {
 });
 await t('v11.12 : « Proposer autre chose » change vraiment la séance du jour', () => {
   const st = S(), sv = st.prog; delete st.prog; DAY.alt = 0; const a = dayPlan(40).s.items.map(i => i.mv).join(); DAY.alt = 1; const b = dayPlan(40).s.items.map(i => i.mv).join(); DAY.alt = 0;
-  assert.notEqual(a, b); dayPlan(40).s.items.forEach(i => assert.equal(mvById(i.mv).cat, 'force')); if (sv) st.prog = sv;
+  assert.notEqual(a, b); dayPlan(40).s.items.filter(i => !i.cool).forEach(i => assert.equal(mvById(i.mv).cat, 'force')); if (sv) st.prog = sv;
 });
 await t('v12.0 : récupération par muscle, comparateur', () => {
   const st = S(), sv = st.sessions; const now = Date.now(), d = new Date(now - 3 * 36e5);
@@ -1250,10 +1250,39 @@ await t('v22.2 : durées : un seul calcul, échauffement affiché = échauffemen
   try {
     Object.assign(S(), { sessions: [], tests: [], pain: {}, reprise: null, prog: null, badges: [], health: { done: today(), conds: {}, items: [] } });
     const s = { sport: 'muscu', items: [{ mv: 'pompe', sets: 3, reps: 10, rest: 60 }, { mv: 'gainage', sets: 2, sec: 30, rest: 30 }] };
-    assert.equal(Math.round(itemsSec(s.items)), 96 + 180 + 10 + 70 + 30 + 10); assert.equal(realDur(s.items, s), Math.round(5 + itemsSec(s.items) / 60)); assert.equal(itemsSec([{ mv: 'fentes', sets: 1, reps: 10, rest: 0 }]), 64 + 10, 'les deux jambes comptent');
-    L = { sport: 'muscu', items: liveItems(JSON.parse(JSON.stringify(s)), {}), warm: 3 }; const W = warmPlan(); assert.equal(W.min, 3); assert.equal(W.card + W.Z.length * 30, 180); L.warm = undefined; const W5 = warmPlan(); assert.equal(W5.card + W5.Z.length * 30, 300); L = K;
+    assert.equal(Math.round(itemsSec(s.items)), 96 + 180 + 10 + 70 + 30 + 10); assert.equal(realDur(s.items, s), Math.round(3 + itemsSec(s.items) / 60)); assert.equal(itemsSec([{ mv: 'fentes', sets: 1, reps: 10, rest: 0 }]), 64 + 10, 'les deux jambes comptent');
+    L = { sport: 'muscu', items: liveItems(JSON.parse(JSON.stringify(s)), {}), warm: 3 }; const W = warmPlan(); assert.equal(W.min, 3); assert.equal(W.card + W.Z.length * 30, 180); L.warm = 5; const W5 = warmPlan(); assert.equal(W5.card + W5.Z.length * 30, 300); L = K;
     S().sessions = [{ id: 'm1', date: today(), dur: 1, secR: 60, sport: 'muscu', items: [{ mv: 'pompe', sets: [{ reps: 10, done: true }] }] }]; const n = new Date(); assert.equal(monthTrack(n.getFullYear(), n.getMonth()).n, 0); assert.equal(weekStats0(0).n, 0); assert.equal(weekPlan(0).done, 0);
     S().tests = [{ id: 't', date: today(), res: {}, scores: {} }]; const h = badgesSectionV2(); assert.ok(S().badges.includes('b_test')); assert.ok(h.includes(`${S().badges.length}/${BADGES.length}`));
   } finally { L = K; __ctx.S = s0; }
 });
+const AUD = () => { const m = n => { const d = new Date(); d.setMonth(d.getMonth() - n); return ymd(d).slice(0, 7); }; Object.assign(S(), { sessions: [], tests: [], templates: [], prog: null, ready: {}, avail: {}, remind: null, easy: true, reprise: null, event: null, season: null, pain: { cheville: { lvl: 5, since: today() } }, health: { done: today(), asked: 1, conds: {}, items: [{ id: 'a', zone: 'jambe', type: 'surmenage', inj: 'periostite', status: 'gene', date: m(4) }, { id: 'b', zone: 'cheville', type: 'tendinite', inj: 'achille', status: 'gene', date: m(6) }] } }); Object.assign(S().profile, { sexe: 'f', mat: ['aucun'], start: 'debut', poids: 60, age: 30, obj: 'forme', min: 0, jours: 3, pratique: ['trail'], sports: ['course'] }); };
+await t('v22.5 portes blessure : la même alerte partout, rien de déconseillé choisi d’office', () => {
+  const s0 = JSON.parse(JSON.stringify(S())); try {
+    AUD(); assert.ok(['gps', 'iv', 'tri', 'wod', 'runplan', 'course', 'ski'].every(k => doorRisk(k)), 'toutes les portes'); assert.ok(!['velo', 'marche', 'natation', 'mobilite', 'muscu'].some(k => doorRisk(k)));
+    assert.ok(!sportRisk(safeSport([...practiced(), 'course']))); S().easy = false; const T = toolsTab(); assert.ok(/Triathlon ⚠️/.test(T) && /Fractionné ⚠️/.test(T) && !/Séance vélo ⚠️/.test(T)); S().easy = true;
+    const F = progFamilies(); assert.ok(/Course, vélo, natation ⚠️/.test(F) && !/Mobilité, souplesse, dos ⚠️/.test(F)); assert.ok(/sans forcer/.test(tNom(TESTS.find(x => x.id === 'pompes'))));
+    S().pain = {}; S().health.items = []; assert.ok(!doorRisk('gps') && !/⚠️/.test(toolsTab() + progFamilies())); assert.equal(tNom(TESTS.find(x => x.id === 'pompes')), 'Pompes maximum');
+  } finally { __ctx.S = s0; }
+});
+await t('v22.5 durées : 15 à 60 min tenues, et le même chiffre sur la fiche, au lancement, dans la vérification et la séance enregistrée', () => {
+  const s0 = JSON.parse(JSON.stringify(S())); try {
+    [() => AUD(), () => { AUD(); S().pain = {}; S().health.items = []; }, () => { AUD(); S().pain = {}; S().health.items = []; S().profile.mat = ['salle']; S().profile.start = 'regulier'; S().profile.obj = 'muscle'; }].forEach((prof, p) => { prof(); for (const T of [15, 20, 30, 45, 60]) for (const alt of [0, 1, 2]) { DAY.alt = alt; const D = dayPlan(T), n = `profil ${p}, ${T} min, proposition ${alt + 1}`;
+      assert.ok(Math.abs(D.min - T) <= 2, `${n} : ${D.min}`); const tpl = { id: 't', sport: D.s.sport, nom: D.s.nom, items: JSON.parse(JSON.stringify(D.s.items)) };
+      assert.equal(durOf(tpl), D.min, n + ' enregistrée'); assert.equal(sessAnalyze(tpl).min, D.min, n + ' vérification'); if (p < 2 && T >= 30) { const x = durParts(D.s), re = +(x.match(/installation (\d+)/) || [])[1] || 0; assert.ok(re <= T * .52, `${n} : trop de repos (${x})`); }
+      assert.ok(D.s.items.every(it => it.soin || nS(it) >= 2), n + ' : jamais une série isolée');
+      const sum = durParts(D.s).match(/\d+/g).map(Number).reduce((a, b) => a + b, 0); assert.equal(sum, D.min, n + ' : ' + durParts(D.s)); } }); DAY.alt = 0;
+    assert.equal(durOf({ sport: 'muscu', items: careSoins() }), 0);
+  } finally { DAY.alt = 0; __ctx.S = s0; }
+});
+await t('v22.5 planning : jamais deux jours de suite en reprise, quelles que soient les disponibilités', () => {
+  const s0 = JSON.parse(JSON.stringify(S())), n0 = Date.now; try {
+    AUD(); S().reprise = { on: 1, since: today(), z: [] }; const gap = (L, n) => L.sort().forEach((d, i) => { if (i) assert.ok(ppDays(L[i - 1], d) >= 2, `${n} : ${L[i - 1]} puis ${d}`); });
+    for (const prog of [null, 'premiers', 'maison']) for (const R of [null, { days: [0, 1, 2, 3, 4, 5, 6], time: '18:00' }, { days: [0, 6], time: '18:00' }]) for (let k = 0; k < 60; k++) {
+      S().prog = prog ? { id: prog, start: today(), done: [], v22: 1 } : null; S().remind = R; S().avail = {}; [...weekDates(0), ...weekDates(1)].forEach((d, i) => { const x = (k * 7 + i * 13) % 5; if (x < 2) S().avail[d] = x ? 'court' : 'off'; });
+      gap([...plannedDays()], `calendrier ${prog} ${k}`); if (prog) { const P = progPlan(); gap(ppSchedule(P).map(x => x[0]), `programme ${prog} ${k}`); assert.ok(ppSchedule(P).every(([d]) => S().avail[d] !== 'off'), 'jour indisponible'); }
+    }
+  } finally { Date.now = n0; __ctx.S = s0; }
+});
+await t('v22.5 WOD : une seule durée, carte du jour comprise', () => { WODS.forEach(w => ['deb', 'sc', 'rx'].forEach(l => { const x = wodTime(w, l); assert.ok(!/undefined|NaN/.test(x)); if (w.dur || w.cap) assert.ok(/min/.test(x), w.n); })); assert.equal((vWods.toString().match(/wodTime\(/g) || []).length >= 2, true); });
 console.log(`\n${ok} tests réussis`);

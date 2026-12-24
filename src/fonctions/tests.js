@@ -411,6 +411,8 @@ function startTest() {
   closeSheet(); TS = { step: 0, res: {}, cardio: careLow().length || repOn() || medHigh() ? 'ruffier' : 'cooper' }; awakeOn();
   const el = document.createElement('div'); el.id = 'live'; el.className = 'live'; document.body.appendChild(el); document.body.style.overflow = 'hidden'; renderTest();
 }
+// une douleur ou une reprise : on ne demande jamais un maximum
+const tNom = t => careOn() ? t.nom.replace(/ maximum/, ' sans forcer') : t.nom;
 function testShell(title, body, foot) {
   const n = TESTS.length + 3;
   $('#live').innerHTML = `<div class="lh"><button class="back btn sm ghost" aria-label="Quitter le test" onclick="ask('Quitter le test ?').then(o=>{if(o){endTest()}})">${ic('x')}</button><div style="flex:1"><div class="test-step">Test de capacités · étape ${TS.step + 1}/${n}</div><b>${title}</b></div></div>
@@ -441,7 +443,7 @@ function renderTest() {
   const ti = st - 2;
   if (ti < TESTS.length) {
     const t = TESTS[ti], m = mvById(t.mv), v = TS.res[t.id], skip = testSkip(t);
-    if (skip) return testShell(t.nom, `${/matériel/.test(skip) ? `<div class="card" style="text-align:center"><div style="font-size:40px">⏭️</div><b>Étape sautée</b><p class="mu small">${esc(skip[0].toUpperCase() + skip.slice(1))} : ce test n’est pas nécessaire. Le reste du bilan reste valable.</p></div>` : `<div class="card" style="text-align:center"><div style="font-size:40px">🛡️</div><b>Test non réalisé pour te protéger</b><p class="mu small">${esc(skip[0].toUpperCase() + skip.slice(1))}. Ce point sera évalué plus tard, quand ton état le permettra. Le reste du test reste valable.</p></div>`}`, `${back}<button class="btn pri" onclick="delete TS.res['${t.id}'];TS.step++;renderTest()">${ti === TESTS.length - 1 ? 'Voir mes résultats' : 'Test suivant'}</button>`);
+    if (skip) return testShell(tNom(t), `${/matériel/.test(skip) ? `<div class="card" style="text-align:center"><div style="font-size:40px">⏭️</div><b>Étape sautée</b><p class="mu small">${esc(skip[0].toUpperCase() + skip.slice(1))} : ce test n’est pas nécessaire. Le reste du bilan reste valable.</p></div>` : `<div class="card" style="text-align:center"><div style="font-size:40px">🛡️</div><b>Test non réalisé pour te protéger</b><p class="mu small">${esc(skip[0].toUpperCase() + skip.slice(1))}. Ce point sera évalué plus tard, quand ton état le permettra. Le reste du test reste valable.</p></div>`}`, `${back}<button class="btn pri" onclick="delete TS.res['${t.id}'];TS.step++;renderTest()">${ti === TESTS.length - 1 ? 'Voir mes résultats' : 'Test suivant'}</button>`);
     if (t.cardio && !TS.cardioSet) { TS.cardioSet = 1; if (TS.cardio !== 'ruffier') TS.cardio = testCardioFor(); }
     let body = `${care}${testRestHTML(t, ti)}${testNote(t)}${t.cardio && TS.cardio !== 'cooper' ? '' : mvImg(t.img || t.mv, 'big')}<p>${esc(t.how)}</p>${m && !t.img && !(t.cardio && TS.cardio !== 'cooper') ? `<button class="btn sm" onclick="openMv('${m.id}',1)">${ic('info')}Technique : ${esc(m.n)}</button>` : ''}${t.f_note && P.sexe === 'f' ? `<p class="mu small">${t.f_note}</p>` : ''}`;
     if (t.choices) body += `<div class="choice">${t.choices.map((c, i) => `<button class="btn ${v === i ? 'on' : ''}" onclick="TS.res.${t.id}=${i};renderTest()">${c}</button>`).join('')}</div>`;
@@ -463,7 +465,7 @@ function renderTest() {
     const lock = testRestNeed(t, ti);
     if (lock) body = body.replace(/<input class="in"/g, '<input class="in" disabled');
     body += `<button class="btn ghost w" style="margin-top:10px" onclick="testPass(${ti})">Passer cette étape${t.cardio ? ' (bilan sans le cardio)' : ''}</button>`;
-    return testShell(t.nom, body, `${back}<button class="btn pri" ${lock ? 'disabled aria-disabled="true"' : ''} onclick="saveTestValue(${ti})">${ti === TESTS.length - 1 ? 'Voir mes résultats' : 'Suivant'}</button>`);
+    return testShell(tNom(t), body, `${back}<button class="btn pri" ${lock ? 'disabled aria-disabled="true"' : ''} onclick="saveTestValue(${ti})">${ti === TESTS.length - 1 ? 'Voir mes résultats' : 'Suivant'}</button>`);
   }
   // résultats
   const r = scoreTest(TS.res);

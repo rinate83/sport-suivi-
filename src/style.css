@@ -1234,3 +1234,16 @@ body:has(.nav.kb)::after{display:none}
 body .cal2 .d.act .n,body.light .cal2 .d.act .n,body.light .cal2 .d.out.act .n,body:not(.light) .cal2 .d.l1 .n{color:#fff}
 body .cal2 .d.act.dk .n,body.light .cal2 .d.act.dk .n,body.light .cal2 .d.out.act.dk .n,body:not(.light) .cal2 .d.act.dk .n{color:#07101c}
 body.light .rem-h,body.light .rem.more,body.light .rem.gear{color:#7a4a00}body.light .rem,body.light .rem small{color:#6b4200;opacity:1}
+
+/* v22.5 : portes déconseillées, interrupteurs, messages dans l’en-tête, texte des encadrés en couleur neutre */
+.gs-no{border-style:dashed!important;opacity:.85}
+.tip,body.light .tip{color:var(--tx)}
+.tgl input[type=checkbox],input[type=checkbox][role=switch]{-webkit-appearance:none;appearance:none;flex:none;width:46px;height:28px;margin:0;border-radius:99px;border:1px solid var(--line2);background:var(--card2);position:relative;cursor:pointer;transition:background .15s}
+.tgl input[type=checkbox]::after,input[type=checkbox][role=switch]::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#cbd5e1;transition:transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.tgl input[type=checkbox]:checked,input[type=checkbox][role=switch]:checked{background:var(--ac);border-color:var(--ac)}
+.tgl input[type=checkbox]:checked::after,input[type=checkbox][role=switch]:checked::after{transform:translateX(18px);background:#fff}
+body.light .tgl input[type=checkbox],body.light input[type=checkbox][role=switch]{background:#c3cad6;border-color:#aab3c2}body.light .tgl input[type=checkbox]:checked,body.light input[type=checkbox][role=switch]:checked{background:var(--ac);border-color:var(--ac)}
+.tgl input[type=checkbox]:focus-visible,input[type=checkbox][role=switch]:focus-visible{outline:2px solid var(--acT);outline-offset:2px}
+#toasts.in-top{transform:none;width:auto;align-items:flex-start}#toasts.in-top .toast{max-width:100%;font-size:13px;line-height:1.3;text-align:left;padding:8px 12px;-webkit-line-clamp:4}
+.ic-b{display:inline-flex;align-items:center;gap:8px}.ic-b svg{width:20px;height:20px;color:var(--acT)}.li .em svg.i{width:22px;height:22px;color:var(--acT)}h1.vt svg.i{width:26px;height:26px;vertical-align:-4px;color:var(--acT)}
+.top .srch{margin-left:auto}.top .moi-btn{margin-left:0}

@@ -102,25 +102,23 @@ function trkSvg(P) {
 }
 // v20.0 : choisir « Course » quand elle est déconseillée demande une confirmation explicite
 async function gsPick(b, k) {
-  const rb = typeof runBlock === 'function' ? runBlock() : '';
-  if (k === 'course' && rb && !(await ask(`Course déconseillée\n\n${rb}. Courir maintenant risque d’aggraver la blessure. Préfère la marche ou le vélo, ou demande l’avis de ton kiné.`, { ok: 'Courir quand même', no: 'Garder la marche', danger: true }))) return;
-  if (k === 'ski' && sportRisk('ski') && !(await careAsk('Ski', sportRisk('ski'), 'Annuler'))) return;
+  const r = sportRisk(k); if (r && GPS_OK !== k) { if (!(await careAsk(GSP[k].n, r))) return; GPS_OK = k; if (!document.body.contains(b)) return; }
   $$('[data-gs]').forEach(x => x.classList.remove('pri')); b.classList.add('pri');
 }
 function gpsSheet() {
-  const rb = typeof runBlock === 'function' ? runBlock() : '', sp0 = rb ? 'marche' : 'course';
+  GPS_OK = ''; const bad = Object.keys(GSP).filter(k => sportRisk(k)), sp0 = bad.includes('course') ? 'marche' : 'course', rb = bad.length ? careWhy() : '';
   if (!('geolocation' in navigator)) return ask('GPS indisponible sur cet appareil\n\nTu peux quand même découvrir l’écran avec une simulation (rien n’est enregistré).', { ok: '🧪 Simulation', no: 'Fermer' }).then(o => { if (o) simSheet(); });
   const gr = typeof guideRisk === 'function' ? guideRisk({ sp: 'course' }) : '';
   sheet(`<h2>🛰️ Sortie GPS</h2>${IOS ? `<div class="tip" style="border-color:rgba(245,158,11,.6);margin-bottom:8px">📱 <b>Sur iPhone, ne verrouille pas l’écran</b> pendant la sortie : le GPS d’une appli web s’arrête dès que l’écran s’éteint, et la distance devient fausse. L’appli garde l’écran allumé. Tu cours avec une montre ? Mieux vaut l’importer par Strava.</div>` : ''}<p class="mu small" style="line-height:1.5">Tracé sur carte avec relief, chrono, vitesse, allure, pente et dénivelé en direct. <b>Garde l’écran allumé et l’appli ouverte</b> : sur iPhone, le GPS s’arrête si l’écran se verrouille (l’appli empêche la mise en veille).</p>
     ${gr && !rb ? `<div class="tip" style="border-color:rgba(244,63,94,.5)">⚠️ ${esc(gr)}</div>` : ''}
-    ${rb ? `<div class="tip" style="margin-top:10px;border-color:rgba(251,191,36,.6)">🛡️ <b>Course déconseillée</b> (${esc(rb)}). Marche ou vélo présélectionnés.</div>` : ''}
-    <div class="grid3" style="margin:12px 0">${Object.entries(GSP).map(([k, v]) => `<button class="btn ${k === sp0 ? 'pri' : ''}" data-gs="${k}" onclick="gsPick(this,'${k}')">${v.ic} ${v.n}</button>`).join('')}</div>
+    ${rb ? `<div class="tip" style="margin-top:10px;border-color:rgba(251,191,36,.6)">🛡️ <b>${repOn() ? 'Bloqué pendant ta reprise' : 'Déconseillé pour l’instant'} : ${bad.map(k => GSP[k].n.toLowerCase()).join(' et ')}</b> (${esc(rb)}). Marche ou vélo conseillés.</div>` : ''}
+    <div class="grid3" style="margin:12px 0">${Object.entries(GSP).map(([k, v]) => `<button class="btn ${k === sp0 ? 'pri' : ''}${bad.includes(k) ? ' gs-no' : ''}" data-gs="${k}" onclick="gsPick(this,'${k}')"${bad.includes(k) ? ` aria-label="${v.n} : ${repOn() ? 'bloqué' : 'déconseillé'}"` : ''}>${v.ic} ${v.n}${bad.includes(k) ? DOOR_BAD : ''}</button>`).join('')}</div>
     <label class="row tgl"><span style="flex:1">Pause automatique à l’arrêt</span><input type="checkbox" id="gAP" checked></label>
     <label class="row tgl"><span style="flex:1">Annonces vocales</span><input type="checkbox" id="gVo" ${S.voice !== false ? 'checked' : ''}></label>
     ${typeof rtBanner === 'function' ? rtBanner() : ''}
     <div class="grid2" style="margin-top:8px"><button class="btn" onclick="gmSheet(($('[data-gs].pri')||{}).dataset.gs||'course')">📊 Indicateurs</button><button class="btn" onclick="vocSheet(($('[data-gs].pri')||{}).dataset.gs||'course')">🔊 Annonces</button></div>
     <button class="btn w" style="margin-top:8px" onclick="offSheet()">📥 Cartes hors ligne</button>
-    <button class="btn w" style="margin-top:8px" onclick="ivSheet()">⚡ Fractionné guidé (allure annoncée à la voix)</button>
+    <button class="btn w" style="margin-top:8px" onclick="ivSheet()">⚡ Fractionné guidé ${bad.includes('course') ? '(vélo, course déconseillée)' : '(allure annoncée à la voix)'}</button>
     <button class="btn ghost w" style="margin-top:8px" onclick="simSheet()">🧪 Simulation sans GPS (démo, rien n’est enregistré)</button>
     <button class="btn pri w" style="margin-top:12px;font-size:17px;padding:15px" onclick="gpsStart(($('[data-gs].pri')||{}).dataset?.gs||'marche',$('#gAP').checked,$('#gVo').checked)">▶ Démarrer</button>`);
 }
@@ -129,8 +127,10 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { G.hidAt = Date.now(); return; }
   if (G.hidAt) { const s = (Date.now() - G.hidAt) / 1000; G.hidAt = null; if (!G.paused && s > 20) { G.hid = (G.hid || 0) + s; toast(`⚠️ GPS coupé pendant ${s >= 90 ? Math.round(s / 60) + ' min' : Math.round(s) + ' s'} (écran verrouillé) : la distance sera sous-estimée. Garde l’écran allumé.`, 5000); } }
 });
+let GPS_OK = ''; // activité déconseillée déjà confirmée sur cet écran
 function gpsStart(sp, ap, vo, iv) {
-  closeSheet(); G = { sp, ap, vo, iv: iv || null, route: typeof rtLive === 'function' && !iv ? rtLive() : null, t0: Date.now(), run: 0, pausedAt: null, paused: false, auto: false, pts: [], dist: 0, alt: [], dplus: 0, dminus: 0, vmax: 0, cs: null, dem: false, start: Date.now(), ref: null, splits: [], lastAcc: null, stillSince: null, map: null, line: null, dot: null };
+  const rk = GPS_OK === sp ? '' : sportRisk(sp); if (rk) { careAsk((GSP[sp] || {}).n + (iv ? ' en fractionné' : ''), rk).then(o => { if (o) { GPS_OK = sp; gpsStart(sp, ap, vo, iv); } }); return; }
+  GPS_OK = ''; closeSheet(); G = { sp, ap, vo, iv: iv || null, route: typeof rtLive === 'function' && !iv ? rtLive() : null, t0: Date.now(), run: 0, pausedAt: null, paused: false, auto: false, pts: [], dist: 0, alt: [], dplus: 0, dminus: 0, vmax: 0, cs: null, dem: false, start: Date.now(), ref: null, splits: [], lastAcc: null, stillSince: null, map: null, line: null, dot: null };
   awakeOn(); gpsRender(); if (typeof gpsWarmStart === 'function') gpsWarmStart(); else gpsCount(3);
 }
 function gpsCount(n) {
@@ -340,10 +340,10 @@ function trkSpeedLine(s) {
 function ivTarget(k) { const p = IVP[k]; if (!p.pct) return 0; const v = typeof perf === 'function' ? perf().vma : 0; return v ? Math.round(3600 / (v * p.pct)) : 0; }
 function ivSheet(k) {
   if (!('geolocation' in navigator)) return toast('GPS indisponible sur cet appareil');
-  if (k) IVSEL = k; const p = IVP[IVSEL], tg = ivTarget(IVSEL), vma = typeof perf === 'function' ? perf().vma : 0;
+  const cr = doorRisk('iv'); if (k) IVSEL = k; else if (cr && IVP[IVSEL].sp === 'course') IVSEL = Object.keys(IVP).find(x => IVP[x].sp === 'velo'); const p = IVP[IVSEL], tg = ivTarget(IVSEL), vma = typeof perf === 'function' ? perf().vma : 0;
   const rep = p.list ? p.list.join('-') + ' m' : `${p.reps} × ${p.on.m ? p.on.m + ' m' : hmin2(p.on.s)}`;
-  sheet(`<h2>⚡ Fractionné GPS guidé</h2>${p.sp === 'course' && runBlock() ? careTip('Fractionné en course déconseillé : choisis le vélo ci-dessous.') : ''}<p class="mu small" style="line-height:1.5">L’appli enchaîne échauffement, répétitions et récupérations, et <b>t’annonce à voix haute</b> l’allure à tenir, le temps de chaque répétition et quand accélérer ou ralentir.</p>
-    <div class="chips" style="margin:10px 0">${Object.entries(IVP).map(([id, x]) => `<button class="chip ${id === IVSEL ? 'on' : ''}" onclick="ivSheet('${id}')">${x.sp === 'velo' ? '🚴' : '🏃'} ${esc(x.n)}</button>`).join('')}</div>
+  sheet(`<h2>⚡ Fractionné GPS guidé</h2>${cr ? careTip(`Fractionné en course ${repOn() ? 'bloqué' : 'déconseillé'} : le vélo est choisi pour toi.`) : ''}<p class="mu small" style="line-height:1.5">L’appli enchaîne échauffement, répétitions et récupérations, et <b>t’annonce à voix haute</b> l’allure à tenir, le temps de chaque répétition et quand accélérer ou ralentir.</p>
+    <div class="chips" style="margin:10px 0">${Object.entries(IVP).map(([id, x]) => `<button class="chip ${id === IVSEL ? 'on' : ''}" onclick="ivSheet('${id}')">${x.sp === 'velo' ? '🚴' : '🏃'} ${esc(x.n)}${cr && x.sp === 'course' ? DOOR_BAD : ''}</button>`).join('')}</div>
     <div class="card" style="padding:12px"><b>${esc(p.n)}</b><div class="mu small" style="margin-top:4px;line-height:1.6">Échauffement ${Math.round(p.wu / 60)} min · ${rep} · récupération ${hmin2(p.off)} · retour au calme ${Math.round(p.cd / 60)} min</div></div>
     <label class="f">${p.sp === 'velo' ? 'Vitesse cible (km/h, facultatif)' : 'Allure cible par km (min:s)'}<input class="in" id="ivT" inputmode="decimal" placeholder="${p.sp === 'velo' ? 'ex. 32' : 'ex. 4:00'}" value="${tg ? (p.sp === 'velo' ? '' : pace(tg / 60)) : ''}"></label>
     ${p.sp === 'course' && !vma ? '<p class="mu tiny">Astuce : renseigne ta VMA (S’entraîner › Sports › Course) et l’allure sera calculée pour toi.</p>' : p.pct ? `<p class="mu tiny">Calculée sur ta VMA de ${String(vma).replace('.', ',')} km/h (${Math.round(p.pct * 100)} %).</p>` : ''}
@@ -359,7 +359,7 @@ function ivBuild(k, tgt) {
   list.forEach((m, i) => { ph.push(m ? { k: 'on', m, tgt, n: i + 1, of: list.length } : { k: 'on', s: p.on.s, tgt, n: i + 1, of: list.length }); if (i < list.length - 1) ph.push({ k: 'off', s: p.off }); });
   ph.push({ k: 'cd', s: p.cd }); return { id: k, n: p.n, ph, i: -1, res: [], cue: 0 };
 }
-async function ivGo() { const p = IVP[IVSEL]; if (p.sp === 'course' && runBlock() && !(await careAsk('Fractionné en course', runBlock()))) return; const tgt = ivParse($('#ivT').value, p.sp); gpsStart(p.sp, false, true, ivBuild(IVSEL, tgt)); }
+async function ivGo() { const p = IVP[IVSEL]; const tgt = ivParse($('#ivT').value, p.sp); gpsStart(p.sp, false, true, ivBuild(IVSEL, tgt)); }
 function ivNext() {
   const iv = G.iv; iv.i++; const p = iv.ph[iv.i];
   if (!p) { iv.done = true; say('Fractionné terminé, bravo ! Appuie sur Terminer pour enregistrer.'); haptic([60, 80, 60]); return ivUi(); }
