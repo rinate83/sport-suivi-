@@ -20,26 +20,26 @@ async function unseal(buf, key) {
   if (u[0] === 2) data = await gz(data, true); return JSON.parse(new TextDecoder().decode(data));
 }
 // ---------- section des réglages ----------
-function serverSection() {
-  const on = !!SRV(), ps = S.pushOn ? '🔔 activées' : 'désactivées';
-  return `<div class="card"><label class="f">Adresse du serveur<input class="in" id="srvU" placeholder="https://sport-suivi.bogatyr.workers.dev" value="${esc(SRV())}" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></label>
-    <div class="grid2"><button class="btn" onclick="srvSave()">Enregistrer</button><button class="btn" onclick="srvTest()">Tester</button></div>
-    <p class="mu tiny" style="margin:8px 0 0">Rien n’est envoyé tant que tu n’actives pas les notifications ou la sauvegarde en ligne. Champ vide = aucun serveur. <a onclick="privacySheet()">Tes données ›</a></p></div>
-    ${on ? `<h3 class="sec">Notifications</h3><div class="card"><div class="small">Rappels de séance (selon tes jours de rappel) et pesée du mois (le ${mesDay()} à 7 h 30) : <b>${ps}</b></div>
+function pushSection() {
+  if (!SRV()) return srvOff();
+  return `<h3 class="sec">Notifications du téléphone</h3><div class="card"><div class="small">Rappels de séance (selon tes jours de rappel) et pesée du mois (le ${mesDay()} à 7 h 30) : <b>${S.pushOn ? '🔔 activées' : 'désactivées'}</b></div>
       <div class="grid2" style="margin-top:10px">${S.pushOn ? `<button class="btn" onclick="srv('/test/'+S.pushId,{method:'POST'}).then(()=>toast('Notification envoyée')).catch(e=>toast(e.message))">Tester</button><button class="btn dan" onclick="pushOff()">Désactiver</button>` : `<button class="btn pri" style="grid-column:1/-1" onclick="pushOn()">🔔 Activer les notifications</button>`}</div>
       ${S.pushOn ? `<div class="mu small" style="margin-top:12px"><b>Rappels intelligents</b></div>${[['ni', '⏱️ Après 3 jours sans séance', 'propose une séance express de 15 min'], ['wb', '📊 Bilan de la semaine', 'le dimanche à 19 h'], ['td', '📋 Test de capacités à refaire', '3 mois après ton dernier test']].map(([k, a, b]) => `<label class="row tgl" style="margin-top:6px"><span style="flex:1">${a} <small class="mu">${b}</small></span><input type="checkbox" ${(S.smartRem || {})[k] !== false ? 'checked' : ''} onchange="S.smartRem=S.smartRem||{};S.smartRem.${k}=this.checked;save()"></label>`).join('')}<div class="mu tiny" style="margin-top:4px">Le serveur ne reçoit que des dates (dernière séance, prochain test), jamais le contenu de tes séances.</div>` : ''}
-      ${IOS && !STANDALONE() ? '<p class="mu tiny" style="margin:8px 0 0">Sur iPhone : ouvre l’appli depuis son icône sur l’écran d’accueil pour pouvoir activer les notifications.</p>' : ''}</div>
-    <h3 class="sec">Sauvegarde en ligne chiffrée</h3><div class="card">${S.syncCode ? `<div class="small">Code : <b style="font-family:ui-monospace,monospace">${esc(S.syncCode)}</b><br><span class="mu">Dernier envoi : ${S.syncAt ? new Date(S.syncAt).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'} · automatique après chaque séance<br>Inclus : séances, programmes, tests, pesées, réglages${SYNC.allTrk ? ` et ${SYNC.nTrk < SYNC.allTrk ? SYNC.nTrk + ' / ' + SYNC.allTrk : SYNC.allTrk} tracés GPS` : ' et tracés GPS'} · photos : uniquement dans la sauvegarde fichier</span></div>
+      ${IOS && !STANDALONE() ? '<p class="mu tiny" style="margin:8px 0 0">Sur iPhone : ouvre l’appli depuis son icône sur l’écran d’accueil pour pouvoir activer les notifications.</p>' : ''}</div>`;
+}
+function syncSection() {
+  if (!SRV()) return srvOff();
+  return `<h3 class="sec">Sauvegarde en ligne chiffrée</h3><div class="card">${S.syncCode ? `<div class="small">Code : <b style="font-family:ui-monospace,monospace">${esc(S.syncCode)}</b><br><span class="mu">Dernier envoi : ${S.syncAt ? new Date(S.syncAt).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'} · automatique après chaque séance<br>Inclus : séances, programmes, tests, pesées, réglages${SYNC.allTrk ? ` et ${SYNC.nTrk < SYNC.allTrk ? SYNC.nTrk + ' / ' + SYNC.allTrk : SYNC.allTrk} tracés GPS` : ' et tracés GPS'} · photos : uniquement dans la sauvegarde fichier</span></div>
       <div class="grid2" style="margin-top:10px"><button class="btn" onclick="syncUp(true)">☁️ Envoyer maintenant</button><button class="btn" onclick="syncDown()">⬇️ Récupérer</button></div>
       <button class="btn ghost w" style="margin-top:6px" onclick="syncStop()">Arrêter et effacer en ligne</button>`
       : `<div class="mu small">Retrouve tes données sur un nouveau téléphone. Chiffrées avant l’envoi : seul ton code permet de les lire.</div>
-      <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="syncCreate()">Activer</button><button class="btn" onclick="syncRestoreForm()">J’ai déjà un code</button></div>`}</div>` : ''}`;
+      <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="syncCreate()">Activer</button><button class="btn" onclick="syncRestoreForm()">J’ai déjà un code</button></div>`}</div>`;
 }
-async function syncStop() {
-  if (!await ask('Arrêter la sauvegarde en ligne et l’effacer du serveur ?')) return;
-  try { const k = await syncKey(); await srv('/sync/' + k.sid, { method: 'DELETE' }); } catch (e) { return toast('⚠️ Rien n’a été effacé : le serveur ne répond pas. Réessaie quand tu as du réseau.', 5000); }
-  delete S.syncCode; save(); render(); toast('✅ Sauvegarde en ligne arrêtée et effacée');
-}
+// serveur retiré à la main dans une ancienne version : un bouton pour le remettre, sans adresse à taper
+function srvOff() { return `<div class="card"><b>📡 Services en ligne coupés</b><p class="mu small" style="line-height:1.5">Notifications, sauvegarde en ligne, amis et coach passent par le serveur Bogatyr. Rien n’est envoyé sans ton accord.</p><button class="btn pri w" onclick="delete S.server;save();render()">Réactiver</button></div>`; }
+// adresse du serveur : réservée au tableau de bord (elle n’a pas sa place dans les réglages)
+function srvForm() { return `<details class="card"><summary><b>📡 Adresse du serveur</b></summary><label class="f">Adresse<input class="in" id="srvU" placeholder="https://sport-suivi.bogatyr.workers.dev" value="${esc(SRV())}" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></label>
+    <div class="grid2"><button class="btn" onclick="srvSave()">Enregistrer</button><button class="btn" onclick="srvTest()">Tester</button></div></details>`; }
 function srvSave() {
   let u = $('#srvU').value.trim(); if (u && !/^https:\/\//.test(u)) u = 'https://' + u.replace(/^http:\/\//, '');
   S.server = u; save(); render(); toast(u ? 'Serveur enregistré' : 'Serveur retiré'); if (u) srvTest();

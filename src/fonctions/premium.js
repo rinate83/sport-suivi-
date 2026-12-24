@@ -5,16 +5,11 @@
 // v20.1 : interrupteur unique de l’ouverture des paiements. À passer à true SEULEMENT quand Nat a validé statut, conditions de vente,
 // remboursement et support : un test unitaire bloque la mise en ligne si un texte dit encore « non professionnel » ou « offert (bêta) ».
 const PAY_OPEN = false;
-const PREM_TAG = `<span class="prem" role="button" tabindex="0" onclick="event.stopPropagation();premOffer()" title="Voir l’offre Premium">⭐ Premium${PAY_OPEN ? '' : ' · inclus'}</span>`;
-// page d’offre : comprise en moins d’une minute, sans compte, la sécurité toujours gratuite
+const PREM_TAG = PAY_OPEN ? `<span class="prem" role="button" tabindex="0" onclick="event.stopPropagation();premOffer()" title="Voir l’offre Premium">⭐ Premium</span>` : ''; // discret pendant la bêta : aucune étiquette, tout est ouvert
 function premOffer() {
-  const li = a => a.map(x => `<li>${x}</li>`).join('');
-  sheet(`<h2>⭐ Bogatyr Premium</h2>
-    ${PAY_OPEN ? '' : '<div class="tip" style="border-color:rgba(245,196,81,.55)">🎁 <b>Bogatyr est gratuit, Premium compris.</b> Aucun paiement n’est possible ni demandé, et il n’y a pas de compte à créer.</div>'}
-    <p class="small" style="line-height:1.5;margin:10px 0"><b>En bref</b> : l’essentiel et toute la sécurité, et le suivi avancé ci-dessous en plus.</p>
-    <div class="grid2 prem-cols"><div class="card"><b>✅ Toujours gratuit</b><ul class="small prem-ul">${li(['Séances, programmes, exercices, WOD, sorties GPS, tests', 'Suivi : historique, progrès, records, amis', '<b>Toute la sécurité</b> : exercices déconseillés remplacés, douleur du jour et en séance, signaux d’alerte, orientation médecin ou kiné', 'Programmes de rééducation, avec contrôle avant chaque phase', 'Export et suppression de tes données'])}</ul></div>
-    <div class="card" style="border-color:rgba(245,196,81,.45)"><b>⭐ Premium</b><ul class="small prem-ul">${li(['Rapport de rééducation à montrer à ton kiné', 'Programme réécrit chaque semaine selon ce que tu as vraiment fait', 'Projections et stagnations', 'Objectif daté, concours, saison sportive', 'Analyse vidéo (bêta)'])}</ul></div></div>
-    <div class="card small" style="line-height:1.6"><div>🛟 <b>Support</b> : « 🐞 Signaler un problème » dans Moi › Aide, sans compte.</div></div>
+  sheet(`<h2>⭐ Premium</h2><div class="card" style="border-color:rgba(245,196,81,.55);line-height:1.6"><b style="font-size:17px">Gratuit pendant la bêta, aucun paiement demandé</b>
+    <p class="small" style="margin:8px 0 0">Toutes les fonctions sont ouvertes à tout le monde, sans compte.</p>
+    <p class="small" style="margin:8px 0 0">🛡️ La sécurité restera toujours gratuite : douleurs, blessures, alertes, orientation vers un médecin ou un kiné, rééducation, export et suppression de tes données.</p></div>
     <button class="btn w" style="margin-top:12px" onclick="closeSheet()">Fermer</button>`);
 }
 const ymdAdd = (d, n) => ymd(new Date(Date.parse(d + 'T12:00:00') + n * 864e5));

@@ -275,7 +275,7 @@ async function bkEnd(done) {
     <p class="mu tiny">Valeurs proposées d’après les cibles : corrige-les avec celles de ton compteur ou home-trainer si tu les as.</p>
     <div class="grid2"><label class="f">Puissance moyenne (W)<input class="in" id="beA" inputmode="numeric" value="${BKL.pAvg}"></label><label class="f">Puissance normalisée (W)<input class="in" id="beN" inputmode="numeric" value="${BKL.pNp}"></label>
     <label class="f">Fréquence cardiaque moy.<input class="in" id="beH" inputmode="numeric" placeholder="facultatif"></label><label class="f">Cadence moyenne<input class="in" id="beC" inputmode="numeric" placeholder="facultatif"></label></div>
-    <label class="f">Ressenti (effort)</label>${rpeBtns('beR', done ? 7 : 6)}
+    ${rpeField('beR', undefined, done ? 7 : 6, '')}
     <label class="f">Note<input class="in" id="beT" placeholder="sensations, matériel…"></label>
     <button class="btn pri w" style="margin-top:10px" onclick="bkSaveSess()">Enregistrer la séance</button>`);
 }

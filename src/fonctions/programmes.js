@@ -15,7 +15,7 @@ function progFamRows() { const seen = new Set(), rows = PFAM.map(([k, t, ids]) =
 function catCount() { const R = progFamRows(); return { prog: R.reduce((a, r) => a + r[2].length, 0), fam: R.length, sp: Object.keys(SPEC).length, reh: PROGRAMS.filter(p => p.reh).length, ex: LIB.filter(m => !m.own).length, wod: WODS.length }; }
 function progCount() { const c = catCount(); return { gen: c.prog, sp: c.sp, reh: c.reh }; }
 const nFr = n => Number(n).toLocaleString('fr-FR');
-function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="updTap()">🔄 Vérifier la mise à jour</button><button class="btn sm ghost" style="margin-left:6px" onclick="bugReport()">🐞 Signaler un problème</button><p onclick="changelogSheet()">Bogatyr v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
+function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="updTap()">🔄 Vérifier la mise à jour</button><p onclick="changelogSheet()">Bogatyr v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
 // mise à jour sans geste de rechargement (appli installée sur l’écran d’accueil)
 async function checkUpdate(manual) {
   if (!manual && (L || TS)) return; // pas d’interruption pendant une séance ou un test

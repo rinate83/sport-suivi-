@@ -63,10 +63,10 @@ function libInner() {
 function libExplorer(ctx) {
   LX.ctx = ctx || 'view';
   const p = LX.ctx === 'pick' ? 'p' : '';
-  return `<div class="libx"><input class="in" id="libq${p}" type="search" placeholder="🔎 Rechercher parmi ${nFr(catCount().ex)} exercices (FR ou EN)…" value="${esc(LX.q)}" oninput="LX.q=this.value;libRefresh()"><div id="libi${p}" class="libi">${libInner()}</div>${p ? '' : `<button class="li" style="margin-top:12px" onclick="myExoForm(null, LX.q, 0)"><span class="em">✍️</span><span class="t"><b>Créer mon exercice</b><small>Un exercice introuvable ? Ajoute-le à ta bibliothèque</small></span>${ic('plus')}</button>`}<div id="myexo${p}">${myExoList()}</div></div>`;
+  return `<div class="libx"><input class="in" id="libq${p}" type="search" placeholder="🔎 Rechercher parmi ${nFr(catCount().ex)} exercices (FR ou EN)…" value="${esc(LX.q)}" oninput="LX.q=this.value;libRefresh()"><div id="libi${p}" class="libi">${libInner()}</div>${p ? '' : `<button class="li lib-new" ${LX.q.trim() ? 'hidden' : ''} style="margin-top:12px" onclick="myExoForm(null, LX.q, 0)"><span class="em">✍️</span><span class="t"><b>Créer mon exercice</b><small>Un exercice introuvable ? Ajoute-le à ta bibliothèque</small></span>${ic('plus')}</button>`}<div id="myexo${p}">${myExoList()}</div></div>`;
 }
 // la fenêtre de choix (séance en cours) passe avant la page Exercices affichée derrière
-function libRefresh() { const pk = $('#libip'); LX.ctx = pk ? 'pick' : 'view'; const b = pk || $('#libi'); if (b) b.innerHTML = libInner(); }
+function libRefresh() { const pk = $('#libip'); LX.ctx = pk ? 'pick' : 'view'; const b = pk || $('#libi'); if (b) b.innerHTML = libInner(); const n = $('.lib-new'); if (n) n.hidden = !!LX.q.trim(); }
 function vLib() { $('#view').innerHTML = `<h1 class="vt">Exercices</h1><p class="mu small" style="margin:-6px 4px 10px">${nFr(catCount().ex)} exercices différents, classés par muscle et par type. Photos et consignes pour chacun.</p><p class="mu tiny" style="margin:-4px 4px 10px;line-height:1.45">ℹ️ Un exercice qui travaille plusieurs muscles est rangé dans chacun (ex. pompes : pectoraux et triceps), et les séances de course, vélo ou natation ne sont dans aucun muscle : additionner les dossiers ne donne donc pas le total.</p>${libExplorer('view')}`; }
 // choix d’un exercice pendant une séance (la fenêtre reste ouverte pour en ajouter plusieurs)
 function libPick(id) {

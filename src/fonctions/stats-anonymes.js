@@ -65,7 +65,7 @@ async function statsAdmin() {
   if (!S.adminKey) return adminKeySheet();
   sheet('<h2>📊 Tableau de bord</h2><div class="mu small">Chargement…</div>');
   let A, r; try { r = await fetch(SRV() + '/api/stats/admin', { headers: { 'X-Admin': encodeURIComponent(S.adminKey) }, cache: 'no-store' }); A = await r.json().catch(() => ({})); }
-  catch (e) { return sheet(`<h2>📊 Tableau de bord</h2><div class="card small">📶 Serveur injoignable (${esc(SRV())}) : ${esc(e.message)}</div>`); }
+  catch (e) { return sheet(`<h2>📊 Tableau de bord</h2><div class="card small">📶 Serveur injoignable (${esc(SRV())}) : ${esc(e.message)}</div>${srvForm()}`); }
   if (!r.ok || !A.ok) return adminDiag(r.status, A);
   const row = (l, v) => `<div class="row" style="justify-content:space-between;margin:5px 0"><span class="small">${l}</span><b class="small">${v}</b></div>`, M = A.cur || {};
   sheet(`<h2>📊 Tableau de bord</h2><p class="mu small">${esc(A.mo)} · ${M.users || 0} personne${(M.users || 0) > 1 ? 's partagent leurs' : ' partage ses'} stats</p>
@@ -75,7 +75,7 @@ async function statsAdmin() {
     <h3 class="sec">Fonctions utilisées</h3><div class="card">${Object.entries(M.f || {}).map(([k, v]) => row(esc({ amis: '👥 Profil d’amis', defis: '🏁 Défis rejoints', obj: '🎯 Objectif daté', saison: '⚽ Saison sportive', strava: '🟧 Strava connecté', rappels: '🔔 Rappels' }[k] || k), v + ' %')).join('') || '—'}${row('Sports', esc(Object.entries(M.sp || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => (SPORTS[k] ? SPORTS[k].ic : '') + ' ' + v).join(' · ') || '—'))}</div>
     <h3 class="sec">🐞 Erreurs (30 j)</h3><div class="card small">${(A.err || []).length ? A.err.map(e => `<div style="margin:6px 0"><b>${e.c}×</b> <span class="mu">(${e.u} pers.)</span> ${esc(e.m)}</div>`).join('') : 'Aucune erreur remontée 🎉'}</div>
     <h3 class="sec">🐞 Signalements</h3><div id="admBugs" class="mu small">Chargement…</div>
-    <button class="btn ghost w sm" style="margin-top:10px" onclick="delete S.adminKey;save();closeSheet()">Oublier la clé sur ce téléphone</button>`);
+    ${srvForm()}<button class="btn ghost w sm" style="margin-top:10px" onclick="delete S.adminKey;save();closeSheet()">Oublier la clé sur ce téléphone</button>`);
   admBugs();
 }
 // v19.8 : signalements envoyés par les utilisateurs (lecture, capture, classement, copie pour correction)

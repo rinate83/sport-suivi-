@@ -181,7 +181,8 @@ const wodDurOf = (w, lv) => (w.dl && w.dl[lv]) || w.dur, wodRoundsOf = (w, lv) =
 function wodOfDay() {
   // v19.2 : sûr pour ta santé et ton matériel d’abord, puis à ton niveau (débutant : difficulté 1) si possible
   const d = Math.floor(Date.now() / 864e5), lv = userLvl(), safe = WODS.filter(w => !wodRisk(w, 'deb') && !wodRisk(w, 'sc') && !(careOn() && wodRisk(w, wodLvl(w.id))) && wodMatOk(w)), L = safe.filter(w => (w.niv || 1) <= Math.max(1, lv));
-  const calm = L.filter(w => !wodFlex(w, wodLvl(w.id))), pool = calm.length ? calm : L.length ? L : safe.length ? safe : WODS; return pool[d % pool.length];
+  const calm = L.filter(w => !wodFlex(w, wodLvl(w.id))), deb = WODS.filter(w => !wodRisk(w, 'deb')); // v22.3 : si rien n’est sûr en version allégée, au moins une version débutante sans risque (jamais un WOD au hasard)
+  const pool = [calm, L, safe, deb.filter(wodMatOk), deb].find(x => x.length) || WODS; return pool[d % pool.length];
 }
 // ---------- Badges des héros (bogatyrs) ----------
 function heroGap() { const D = [...new Set(S.sessions.map(s => s.date))].sort(); for (let i = 1; i < D.length; i++) if ((parseD(D[i]) - parseD(D[i - 1])) / 864e5 >= 30) return 1; return 0; }

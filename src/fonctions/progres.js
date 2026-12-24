@@ -90,27 +90,28 @@ function rankUp(i) {
 }
 function vProgres() {
   if (route.t) { progT = route.t; delete route.t; } if (progT === 'succes') { progT = 'apercu'; OPEN.succes = true; } if (progT === 'sports') progT = 'histo';
-  const T = [['apercu', 'Aperçu'], ['histo', 'Historique'], ['corps', 'Corps et tests'], ['amis', 'Amis']]; const V = (t, b) => `<h3 class="sec">${t}</h3>${b}`; // v21.0 : sections visibles, plus d’accordéon fermé
+  const soc = !socHid(); // mode débutant, première semaine : amis, défis et badges attendent la première séance
+  const T = [['apercu', 'Aperçu'], ['histo', 'Historique'], ['corps', 'Corps et tests'], ...(soc || progT === 'amis' ? [['amis', 'Amis']] : [])]; const V = (t, b) => `<h3 class="sec">${t}</h3>${b}`; // v21.0 : sections visibles, plus d’accordéon fermé
   let h = `${objSpot('disque', 'os-t')}<h1 class="vt">Suivi</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" aria-pressed="${progT === k}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
   const P = progT === 'histo' || progT === 'amis' ? null : profilSegs();
   // Aperçu : l’essentiel visible (carrousel du mois, phrase du mois, forme, objectifs), le détail replié
   if (progT === 'apercu') { // v21.1 : un résumé, puis une ligne par rubrique (chaque ligne ouvre sa page)
-    const SB = { coup: ['👀', 'En un coup d’œil', () => homeGlance() || '<div class="card empty">Pas encore de séance.</div>'], charge: ['⚖️', 'Charge de la semaine', () => (typeof chargeCard === 'function' ? chargeCard() : overloadCard())],
+    const SB = { coup: ['👀', 'En un coup d’œil', () => homeKpis() + homeGlance() || '<div class="card empty">Pas encore de séance.</div>'], charge: ['⚖️', 'Charge de la semaine', () => (typeof chargeCard === 'function' ? chargeCard() : overloadCard())],
       prog: ['💪', 'Mes progrès et records', () => progHtml() + (typeof projCard === 'function' ? projCard() : '') + (typeof vaProgressCard === 'function' ? vaProgressCard() : '')], recup: ['🔋', 'Récupération et muscles', () => recovHtml() + V('🫀 Muscles travaillés cette semaine', muscleMapCard())],
       badges: ['🏅', 'Badges, rangs et série', () => rankCard() + P.succes], obj: ['🎯', 'Objectifs', () => goalsCard() + P.goals + (S.event && S.event.type && S.event.type !== 'compet' && phase() ? objCard() : '')],
       outils: ['📊', 'Charges, bilans et partage', () => `<div class="grid2 tools2" style="margin:14px 0 4px"><button class="btn" onclick="go('charges')">📈 Mes charges</button><button class="btn" onclick="bilansSheet()">📊 Bilans & PDF</button><button class="btn" onclick="heatSheet()">🔥 Carte de chaleur</button><button class="btn" onclick="go('sports',{t:'histo'})">⚖️ Comparer</button><button class="btn" onclick="bilanSheet()">🗓️ Bilan de la semaine</button><button class="btn" onclick="monthReport()">📆 Rapport du mois</button></div>` + `<button class="btn ghost w" style="margin-top:12px" onclick="weekRecapImage(0)">📤 Partager ma semaine</button>`] };
     const k = route.s && SB[route.s] ? route.s : null;
+    const sub = Object.fromEntries([['coup', 'Ma semaine, derniers records, projections, articulations, souvenir'], ['charge', 'Par articulation, comparée à d’habitude'], ['prog', 'Ce qui monte, stagne ou baisse'], ['recup', 'Qui est prêt, qui doit souffler'], ['badges', 'Ce que tu as débloqué'], ['obj', 'Semaine, date à viser'], ['outils', 'Courbes, PDF, carte de chaleur, comparer']].map(([x, d]) => [x, subRow('sports', x, SB[x][0], SB[x][1], d)]));
+    const amis = `<button class="li" onclick="progT='amis';render();window.scrollTo(0,0)"><span class="em">🏆</span><span class="t"><b>Défis et classement</b><small>Avec tes amis, si tu actives ton profil (facultatif)</small></span>${ic('right')}</button>`;
     if (k) h = subHead('sports', 'Suivi', SB[k][0] + ' ' + SB[k][1]) + SB[k][2]();
     else h += monthLine() + (isNewbie() ? '' : `<div class="card" style="cursor:pointer" onclick="readinessSheet()">${readinessHtml()}</div>`) + stuckCard()
-      + subRow('sports', 'coup', '👀', 'En un coup d’œil', 'Ma semaine, derniers records, projections, défis, souvenir') + subRow('sports', 'charge', '⚖️', 'Charge de la semaine', 'Par articulation, comparée à d’habitude')
-      + subRow('sports', 'prog', '💪', 'Mes progrès et records', 'Ce qui monte, stagne ou baisse') + subRow('sports', 'recup', '🔋', 'Récupération et muscles', 'Qui est prêt, qui doit souffler')
-      + subRow('sports', 'badges', '🏅', 'Badges, rangs et série', 'Ce que tu as débloqué') + subRow('sports', 'obj', '🎯', 'Objectifs', 'Semaine, date à viser')
-      + subRow('sports', 'outils', '📊', 'Charges, bilans et partage', 'Courbes, PDF, carte de chaleur, comparer')
-      + `<button class="li" onclick="progT='amis';render();window.scrollTo(0,0)"><span class="em">🏆</span><span class="t"><b>Défis et classement</b><small>Avec tes amis, si tu actives ton profil (facultatif)</small></span>${ic('right')}</button>`;
+      + (S.easy ? sub.prog + sub.recup + sub.obj + (soc ? sub.badges : '') + `<div style="height:8px"></div>` + fold('suivi_all', '📈 Tout le suivi', 'Touche pour déplier : charge, bilans, partage' + (soc ? ', amis' : ''), sub.coup + sub.charge + sub.outils + (soc ? amis : ''))
+        + (soc ? '' : '<p class="mu small" style="margin:14px 2px 0;line-height:1.5">🏅 Badges, amis et défis arrivent après ta première séance. <button class="lnk" onclick="S.socShow=1;save();render()">Les afficher maintenant</button></p>')
+        : sub.coup + sub.charge + sub.prog + sub.recup + sub.badges + sub.obj + sub.outils + amis);
   }
   else if (progT === 'histo') h += homeCal() + histHtml(); /* calendrier actuel, inchangé */
   else if (progT === 'corps') h += `<div class="grid2" style="margin:12px 0"><button class="btn" onclick="startTest()">🧪 Test de capacités</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button><button class="btn" onclick="mesStart()">⚖️ Mensurations</button><button class="btn" onclick="photoMonthSheet()">📸 Photo du mois</button><button class="btn" onclick="fcRestSheet()">💓 Pouls au repos</button><button class="btn" onclick="openCoach()">❤️ Zones cardio</button></div>` + P.tests + P.corps;
-  else h += coachInbox() + amisHtml() + `<h3 class="sec">Mon profil, mon coach</h3>` + socialSection() + `<button class="li" style="margin-top:8px" onclick="go('defis')"><span class="em">🔗</span><span class="t"><b>Défis par lien</b><small>Sans compte : un lien qui circule entre amis</small></span>${ic('right')}</button>`;
+  else h += coachInbox() + amisHtml() + `<h3 class="sec">Profil et coach</h3>` + socialSection() + `<button class="li" style="margin-top:8px" onclick="go('defis')"><span class="em">🔗</span><span class="t"><b>Défis par lien</b><small>Sans compte : un lien qui circule entre amis</small></span>${ic('right')}</button>`;
   $('#view').innerHTML = h;
   if (progT === 'corps') { bodyChart(); drawTestEvo(); } if (progT === 'histo') hcarInit(); if (route.s === 'coup' && typeof hhInit === 'function') hhInit(); loadThumbs();
 }

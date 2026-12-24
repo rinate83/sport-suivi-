@@ -1072,10 +1072,39 @@ await t('v20.2 vague 3 : images lisibles et justes, nouveautés, objectif du moi
     S().profile.jours = 3; S().profile.since = '2020-01-01'; const d = new Date(), t0 = monthTrack(d.getFullYear(), d.getMonth()); assert.equal(t0.goal, Math.round(3 * t0.nd / 7));
   } finally { __ctx.S = s0; }
 });
-await t('v21.0 rangement : Démarrer = 8 actions nommées, onglets Santé et Suivi, S’entraîner atterrit sur Programmes', () => {
-  assert.equal(START8.length, 8); START8.forEach(a => assert.ok(a[1] && typeof window[a[3].replace(/\(.*$/, '')] === 'function' || /^go\(/.test(a[3]), a[1]));
-  ['vSante', 'sportsTab', 'toolsTab', 'moiGo'].forEach(f => assert.equal(typeof window[f], 'function', f));
+await t('v22.3 Démarrer : 4 actions puis Plus, aucune fonction perdue, libellé accessible au nombre réel', () => {
+  const s0 = JSON.parse(JSON.stringify(S())), run = a => a[a.length - 1].split(';')[0];
+  assert.deepEqual([...START4.map(a => a[1])], ['Séance du jour', 'Séance libre', 'GPS', 'Noter']); assert.equal(startLab(), 'Démarrer : 4 actions, et le reste dans Plus');
+  assert.deepEqual([...STARTP.map(a => a[1])], ['WOD', 'Test', 'Chrono', 'Planifier', 'Programme', 'Exercice', 'Sport', 'Rééducation', 'Outils', 'Défi']);
+  [...START4, ...STARTP].forEach(a => { const c = run(a); assert.ok(/^(go\(|SOCT)/.test(c) || typeof window[c.replace(/\(.*$/, '')] === 'function', a[1]); });
+  ['vSante', 'sportsTab', 'toolsTab', 'moiGo', 'legalSheet', 'pushSection', 'syncSection'].forEach(f => assert.equal(typeof window[f], 'function', f));
   assert.ok(['reh_tibia', 'reh_achille'].every(id => PROGRAMS.some(p => p.id === id)));
+  try { // les outils restent tous là, dans les deux modes ; le chrono a une seule porte
+    const n = h => new Set((h.match(/<b>[^<]+<\/b><small>/g) || [])).size; S().easy = false; const A = toolsTab(); S().easy = true; const B = toolsTab(); assert.equal(n(A), n(B)); assert.ok(/L’essentiel/.test(B) && !/L’essentiel/.test(A) && !/quickTimer/.test(A + B));
+  } finally { __ctx.S = s0; }
+});
+await t('v22.3 mode débutant : amis, défis et badges attendent la première séance ou la fin de la première semaine', () => {
+  const s0 = JSON.parse(JSON.stringify(S())); try {
+    S().easy = true; S().sessions = []; S().social = {}; delete S().myCoach; delete S().coach; delete S().socShow; S().profile.since = today(); assert.equal(socHid(), true);
+    S().profile.since = ymd(new Date(Date.now() - 8 * 864e5)); assert.equal(socHid(), false, 'première semaine passée'); S().profile.since = today();
+    S().sessions = [{ id: 'a', date: today(), sport: 'muscu', dur: 20 }]; assert.equal(socHid(), false, 'première séance faite'); S().sessions = [{ id: 'a', date: today(), sport: 'muscu', dur: 1, secR: 60, mini: 1 }]; assert.equal(socHid(), true, 'une séance de moins de 2 min ne compte pas'); S().sessions = [];
+    S().myCoach = { n: 'x' }; assert.equal(socHid(), false, 'un coach : jamais masqué'); delete S().myCoach; S().easy = false; assert.equal(socHid(), false);
+  } finally { __ctx.S = s0; }
+});
+await t('v22.3 doublons : une porte par fonction, coach nommé partout pareil, premium sans promesse', () => {
+  const src = fs.readdirSync(new URL('../src/fonctions/', import.meta.url)).map(f => fs.readFileSync(new URL('../src/fonctions/' + f, import.meta.url), 'utf8')).join('\n');
+  assert.ok(!/Espace coach|Notifications et rappels\)/.test(src)); const F = searchHits('coach').filter(r => r.d === 'Fonction').map(r => r.n); assert.ok(F.includes('Mon coach me suit') && F.includes('Je suis coach') && !F.includes('Mon coach') && !F.includes('Espace coach'), F.join());
+  assert.ok(!/réécrit|rojection|kiné'/.test(premOffer.toString()) && /Gratuit pendant la bêta, aucun paiement demandé/.test(premOffer.toString())); assert.equal(PREM_TAG, '');
+  assert.ok(!/srvU/.test(pushSection() + syncSection())); assert.ok(/data-set/.test(rpeField('x', 'E', 6)) && !/type="range"/.test(rpeField('x'))); assert.ok(!/bugReport/.test(versionFooter()));
+});
+await t('v22.3 WOD du jour : jamais à risque, quel que soit le jour de l’année', () => {
+  const s0 = JSON.parse(JSON.stringify(S())), n0 = Date.now; try { S().health = { done: today(), items: [{ id: 'h', zone: 'genou', type: 'ligament', date: ymd(new Date(n0() - 100 * 864e5)).slice(0, 7), status: 'gene' }], conds: {} };
+    ['aucun', 'halteres', 'salle'].forEach(m => { S().profile.mat = [m]; for (let k = 0; k < 160; k++) { Date.now = () => n0() + k * 864e5; const w = wodOfDay(); assert.ok(!wodRisk(w, 'deb'), `${m}, jour ${k} : ${w.n}`); } });
+  } finally { Date.now = n0; __ctx.S = s0; }
+});
+await t('v22.3 compteurs coach : 7 jours et moyenne par semaine comptés pareil', () => {
+  const d = n => ymd(new Date(Date.now() - n * 864e5)), C = (...L) => cCount({ sessions: L.map(n => ({ d: d(n) })) });
+  let k = C(0, 2, 4); assert.equal(k.n7, 3); assert.equal(k.avg, 3, 'client de 5 jours : la moyenne ne peut pas être plus basse que ses 7 jours'); k = C(1, 3, 8, 10, 15, 17, 22, 24, 40); assert.deepEqual([k.n7, k.n4, k.avg], [2, 8, 2]); assert.equal(C().avg, 0);
 });
 await t('v21.5 semaine standard : aucune réécriture appliquée', () => {
   const s0 = JSON.parse(JSON.stringify(S()));

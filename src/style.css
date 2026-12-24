@@ -497,7 +497,6 @@ body:has(#gps) .sheet-bg{z-index:250}
 .theme-sw.on{border-color:var(--ac);background:rgba(var(--acR),.12)}
 .top .helm-ic{width:38px;height:38px;border-radius:11px;flex:none}.land-logo .helm-ic{border-radius:18px}
 /* effort de fin de séance en boutons */
-.rpe-range{position:absolute;opacity:0;pointer-events:none;height:0}
 .rpe-row{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:-4px}
 .rpe-b{height:44px;border-radius:10px;border:1px solid var(--line2);background:var(--card2);color:var(--tx);font:inherit;font-weight:800;font-size:15px;cursor:pointer;padding:0}
 .rpe-b.on{background:var(--ac);border-color:var(--ac);color:var(--onac)}
@@ -1022,7 +1021,6 @@ body:not(.light) .land-logo .land-logo-img{filter:invert(1)}
 .met-demo2{background:#0b0f1d;border-radius:14px;padding:10px 12px;color:#fff}.met-demo2 .m2-curve{height:170px}
 @media (orientation:landscape) and (max-height:520px){.met2 .m2-cv{grid-column:2;grid-row:2/5}.met2 .m2-now,.met2 .m2-sub{grid-column:1}}
 @media (orientation:landscape) and (max-height:520px){.met2 .m2-btns .btn{min-height:44px;font-size:15px}.met2 .m2-rep b{font-size:min(16vh,72px)}.met2 .m2-now .m2-sec{font-size:min(22vh,90px)}.met2{gap:4px}}
-.rpe-range.unset{opacity:0}
 /* v17.5 analyse vidéo lisible de loin */
 .vid-halo{position:absolute;inset:0;z-index:1;pointer-events:none;--hc:rgba(255,255,255,.25);box-shadow:inset 0 0 0 10px var(--hc);transition:box-shadow .2s,background .2s}
 .vid-halo.bien,.vid-halo.moyen,.vid-halo.mauvais{box-shadow:inset 0 0 0 22px var(--hc);background:color-mix(in srgb,var(--hc) 32%,transparent)}
@@ -1180,16 +1178,15 @@ body.light .hw-d.ok em{color:#166534}
 .moi-btn .av,.moi-btn img{width:24px;height:24px;border-radius:50%}
 .moi-btn.on{border-color:rgba(var(--acR),.7);color:var(--acT)}
 .moi-sec{scroll-margin-top:90px}
-.home-sc{margin-top:10px}
 .seg button{min-width:0;padding-left:3px;padding-right:3px;letter-spacing:-.015em}@media(max-width:400px){.seg button{font-size:13px}}
 .bdg:not(.on){opacity:1}.bdg:not(.on) span{opacity:.45}.bdg:not(.on) b{color:var(--mu)}
 @media(max-width:400px){.seg button{font-size:12.5px;padding-left:1px;padding-right:1px}.seg button.on{letter-spacing:-.03em}}
 
 /* v21.1 : pages allégées */
 .rem-strip.rem-1l{flex-wrap:nowrap;overflow:hidden}.rem-1l .rem{white-space:nowrap;flex:none}.rem-1l .rem small{display:none}
-.start8 small:empty{display:none}.start8 button{min-height:84px;justify-content:center}
+
 .sub-back{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;padding:8px 2px;background:none;border:0;color:var(--acT);font:inherit;font-weight:700;cursor:pointer}
-.home-sc{grid-template-columns:repeat(4,1fr)!important;gap:8px}.home-sc small{display:none}.home-sc button{min-height:72px;padding:10px 4px}.home-sc b{font-size:12.5px}.rem-1l .rem-h{white-space:nowrap;flex:none}
+.rem-1l .rem-h{white-space:nowrap;flex:none}
 
 .nav button.dot{position:relative}.nav button.dot::after{content:'';position:absolute;top:4px;right:calc(50% - 16px);width:9px;height:9px;border-radius:50%;background:#818cf8;box-shadow:0 0 0 2px var(--bg)}
 /* v22.0 : onglets à la largeur de leur texte, jamais collés au bord */
@@ -1213,3 +1210,15 @@ body:has(#live):has(#restbar):not(:has(#sheetBg)) #toasts{bottom:calc(env(safe-a
 /* v22.2 : zone à ménager */
 .sp.risk{border-style:dashed;opacity:.82}.sp small{color:var(--mu);font-size:12px}.care-tip{line-height:1.5}.rep-card input[type=checkbox]{flex:none}
 .sheet h2+.care-tip,.sheet h2+div>.care-tip{margin-top:20px}
+
+/* v22.3 : Démarrer 4 + Plus, état du jour, calendrier seul, ressenti */
+.start4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.start4 button{min-height:122px;padding:14px 10px}.start4 span{font-size:30px}.start4 b{font-size:16px}.start4 small{display:block;margin-top:3px;line-height:1.3}
+.s4-row{min-height:72px}.s4-row b{font-size:17px}.s4-top{border-color:rgba(var(--acR),.6);background:rgba(var(--acR),.1)}
+.plus-tog{margin-top:12px;min-height:50px}.startp{margin:10px 0}.startp button{min-height:76px;padding:10px 4px}
+.hk2 .hk{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:6px;min-height:58px}.hk2 .hk small{flex-basis:100%}
+.cal-solo{padding:10px 12px;margin:0 0 12px}
+.rpe-l{font-size:12.5px;color:var(--mu);font-weight:650;margin:12px 0 8px}.rpe-l b{color:var(--tx)}
+.lib-new[hidden]{display:none}
+.start4,.sheet .sports{clear:both}.hk2{margin-bottom:12px}
+.lnk{background:none;border:0;padding:4px 0;color:var(--acT);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.hk-row+.hcar-w{margin-top:10px}

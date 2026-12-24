@@ -37,7 +37,7 @@ function landingShow(fromProfile) {
     ['🩹', `${nReh} programmes de rééducation`, 'Genou, épaule, dos, cheville, césarienne… par phases, avec l’accord de ton kiné.'],
     ['📚', `${nFr(nEx)} exercices`, 'Photos de départ et d’arrivée, consignes, erreurs à éviter.'],
     ['🏆', 'Entre amis', 'Groupes et classements qui récompensent la régularité, pas l’excès.'],
-    ['🧑‍🏫', 'Mode coach', 'Ton coach suit tes séances et t’envoie ton programme.'],
+    ['🧑‍🏫', 'Avec un coach', 'Ton coach suit tes séances et t’envoie ton programme.'],
     ['🔒', 'Privé par défaut', 'Pas de compte, pas de pub, pas de pistage. Sauvegarde en ligne chiffrée si tu le veux.']];
   el.innerHTML = `<div class="land">
     <div class="land-hero"><div class="land-objs" aria-hidden="true">${objArt('haltere-menthe', 'lo1')}${objArt('ballon', 'lo2')}${objArt('kettlebell-peche', 'lo3')}</div><div class="land-logo"><img class="land-logo-img" src="icons/logo.svg" alt="Bogatyr" draggable="false"></div><div class="land-brand land-wm">${WORDMARK}</div>
@@ -137,13 +137,14 @@ function todayDone(list) {
     return `<button class="td-row" onclick="openSession('${x.id}')"><span class="td-ic" style="--c:${sp.c || 'var(--ac)'}">${sp.ic}</span><span class="td-t"><b>${esc(x.nom || sp.nom)}</b><small>${st.map(t => '<span style="white-space:nowrap">' + t + '</span>').join(' · ') || 'Voir le détail'}</small></span><span class="td-go">›</span></button>`; }).join('');
   return `<div class="td-list">${rows}</div>${streak() > 1 ? `<div class="mu small" style="margin-top:6px;font-weight:600">🔥 ${streak()} jours d’affilée</div>` : ''}`;
 }
-function homeCal() {
+function homeCal(solo) { // solo : le calendrier seul (Aujourd’hui) ; sinon le carrousel complet (Suivi › Historique)
   const y = calMonth.getFullYear(), m = calMonth.getMonth(), t = monthTrack(y, m), pc = clamp(Math.round(t.n / Math.max(1, t.goal) * 100), 0, 100);
   const late = t.cur && t.n < t.soFar, st = (v, l) => `<div style="flex:1;text-align:center"><b style="font-size:15px">${v}</b><div class="mu tiny">${l}</div></div>`;
   const s1 = `${calendar()}
     <div class="row" style="margin-top:6px;gap:4px"><div style="flex:1;text-align:center;cursor:pointer" role="button" tabindex="0" aria-label="Objectif du mois : explication" onclick="monthGoalInfo(${y},${m})"><b style="font-size:15px">${t.before ? '—' : t.n + '/' + t.goal}</b><div class="mu tiny">séances / objectif ⓘ</div></div>${st(t.days, 'jour' + (t.days > 1 ? 's' : '') + ' actif' + (t.days > 1 ? 's' : ''))}${st(hmin(t.min) || '0 min', 'au total')}${t.km ? st(t.km.toFixed(t.km < 100 ? 1 : 0).replace('.', ','), 'km') : ''}</div>
     <div class="pbar" style="margin:6px 2px 4px"><i style="width:${pc}%"></i></div>
     <div class="mu tiny hc-1l" style="text-align:center">${t.cur ? (t.before ? 'Profil créé après ce mois-ci : pas d’objectif' : t.n >= t.goal && t.goal ? '🏆 Objectif du mois atteint !' : late ? `⏳ ${t.soFar - t.n} séance${t.soFar - t.n > 1 ? 's' : ''} de retard sur l’objectif` : '✅ Dans les temps pour l’objectif du mois') : `Objectif : ${+S.profile.jours || 3} jours par semaine · ${pc} % atteint`}</div>`;
+  if (solo) return `<div class="card hcs cal-solo">${s1}</div>`;
   const slides = [['📅 Calendrier', s1], ['🏅 Par sport', hcSports(y, m)], ['📆 Semaine par semaine', hcWeeks(y, m)], ['📈 Tendances', hcTrends(y, m)], ['💪 Mes progrès', progHtml(1)], ['🔋 Récupération', recovHtml(1)]];
   return `<div class="hcar-w"><div class="hcar" id="hcar" onscroll="hcarDot(this)">${slides.map(([n, b], i) => `<div class="card hcs">${i ? `<div class="hc-t"><b>${n}</b><span class="mu tiny cap1">${i === 5 ? 'en ce moment' : i === 4 ? (PG_W === 28 ? '4' : '12') + ' dernières semaines' : new Date(y, m, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span></div>` : ''}${b}</div>`).join('')}</div>
     <div class="hcdots">${slides.map(([n], i) => `<button aria-label="${esc(n)}" class="${i === HC_I ? 'on' : ''}" onclick="hcarGo(${i})"></button>`).join('')}</div>
@@ -262,23 +263,24 @@ function vHome() {
   h += `<div class="card today min">${art}<div class="t-k">${title}</div><div class="t-n"${see}>${sub}</div>${meta ? `<div class="t-m"${see}>${meta}</div>` : ''}${see ? `<button class="t-see" onclick="seanceApercu()">📋 Voir le détail de la séance ›</button>` : ''}
     ${nx && !doneToday.length ? `<div class="t-p"${see}><div class="pbar"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><span>${esc(nx.p.nom)} · ${PPH ? `sem. ${PPH.wk + 1}/${PPH.nWk} · séance ${Math.min(PPH.doneWk + 1, PPH.inWk.length || PPH.perWk)}/${PPH.inWk.length || PPH.perWk}` : nx.done + '/' + nx.total}${ph ? ' · ' + PH[ph.k][1] : ''}</span></div>${PPH ? `<div class="today-al" style="cursor:pointer;background:rgba(129,140,248,.1);border-color:rgba(129,140,248,.35)" onclick="progPlanSheet()">${progPlanLine(PPH)}${PPH.st === 'repos' ? ' · touche pour ton planning' : ''}</div>` : ''}` : ''}
     ${doneToday.length ? secondSession(doneToday, nx) : `${typeof seasonLine === 'function' ? seasonLine() : ''}${todayAlert(nx)}<button class="btn pri w today-go" onclick="${nx ? 'startAdapted()' : 'dayPlanSheet()'}">${ic('play')}${nx ? (r && r.mode !== 'go' ? 'Démarrer (adaptée)' : 'Démarrer') : 'Ma séance du jour'}</button>
-    <div class="t-l">${nx ? `<button onclick="dayPlanSheet()">Autre</button><button onclick="startProgSession(1)">Express</button>` : `<button onclick="go('programmes')">Programmes</button>`}<button onclick="expressLog()">Déjà faite</button><button onclick="readyForm()">${r ? MODE[r.mode][0] + ' Forme' : 'Ma forme'}</button></div>`}</div>`;
-  h += homeKpis(); h += remStrip();
+    <div class="t-l">${nx ? `<button onclick="dayPlanSheet()">Autre</button><button onclick="startProgSession(1)">Express</button>` : `<button onclick="go('programmes')">Programmes</button>`}<button onclick="expressLog()">Déjà faite</button></div>`}</div>`;
+  h += homeState() + remStrip();
   // ---- la semaine en une ligne
   h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}"><div><b>${w.n}/${goal}</b></div></div>
-    <div class="t"><b>Cette semaine</b><small>${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min) || '0 min'}${w.km ? ' · ' + fr(w.km, 1) + ' km' : ''}${streak() > 1 ? ` · 🔥 ${streak()} j` : ''}</small></div>${ic('right')}</button>`;
-  h += homeCal(); /* v21.3 : le calendrier du mois (celui de Suivi › Historique) sur Aujourd’hui, à la demande de Nat */
-  // v21.0 : raccourcis visibles (la séance du jour reste l’unique porte quotidienne, au-dessus)
-  const TL = (e, n, d, a) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${d}</small></button>`;
-  h += `<div class="tools home-sc">${TL('🛰️', 'Course GPS', 'course, vélo, marche', 'gpsSheet()')}${TL('🔥', 'WOD / chrono', catCount().wod + ' classiques', "go('wods')")}${TL('🩹', 'Douleur', 'la signaler', 'painForm()')}${TL('✍️', 'Saisie', 'séance faite', 'logForm()')}</div>
-`;
+    <div class="t"><b>Cette semaine</b><small>${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min) || '0 min'}${w.km ? ' · ' + fr(w.km, 1) + ' km' : ''}${streak() > 1 ? ` · 🔥 ${streak()} j` : ''}</small></div><span class="mu small">Mon suivi</span>${ic('right')}</button>`;
+  h += homeCal(1); /* v21.3 : le calendrier du mois sur Aujourd’hui, à la demande de Nat (confirmé en v22.3) ; les analyses du carrousel restent dans Suivi › Historique */
   if (typeof lvlUpCard === 'function') h += lvlUpCard() || (typeof pbLvlCard === 'function' ? pbLvlCard() : '');
-  /* articulations : dans Santé (et la tuile ci-dessus) */
   // ---- un seul rappel affiché, les autres regroupés
   const N = homeNotices();
   if (N.length) h += N[0] + (N.length > 1 ? `<button class="notice-more" onclick="noticesSheet()">🔔 ${N.length - 1} autre${N.length > 2 ? 's' : ''} rappel${N.length > 2 ? 's' : ''} ›</button>` : '');
-  if (!S.sessions.length) h += `<div class="mu small" style="text-align:center;margin-top:14px">Première fois ? Touche <b>Ma séance du jour</b>, ou <b>Démarrer</b> en bas pour toutes les façons de commencer.</div>`;
+  if (!S.sessions.length) h += `<div class="mu small" style="text-align:center;margin-top:14px">Première fois ? Touche <b>Ma séance du jour</b> : elle est déjà prête.</div>`;
   $('#view').innerHTML = h; hhInit(); hcarInit();
+}
+// v22.3 : l’état du jour en deux touches (forme, douleur) ; récupération, articulations et série sont dans Suivi › En un coup d’œil
+function homeState() {
+  const r = readyToday(), R = readiness().score, z = painZs(1).sort((a, b) => painLvl(b) - painLvl(a))[0], col = v => v >= 70 ? '#22c55e' : v >= 45 ? '#f59e0b' : '#f43f5e', seen = r || S.sessions.length;
+  const T = (e, v, l, c, a) => `<button class="hk" onclick="${a}"><span class="hk-i">${e}</span><b class="hc" style="--hc:${c || 'currentColor'}">${v}</b><small>${l}</small></button>`;
+  return `<div class="hk-row hk2">${T(r ? MODE[r.mode][0] : '📝', seen ? R + '/100' : 'À noter', 'forme du jour', seen ? col(R) : '', seen && r ? 'readinessSheet()' : 'readyForm()')}${T('🩹', z ? painLvl(z) + '/10' : 'Aucune', z ? 'douleur ' + esc(zNom(z).toLowerCase()) : 'douleur du jour', z ? (painLvl(z) >= 4 ? '#f43f5e' : '#f59e0b') : '', 'painForm()')}</div>`;
 }
 // image décorative de la carte du jour (style verre) : choisie selon le sport de la séance. Fichiers img/deco-*.
 function decoArt(sess) {

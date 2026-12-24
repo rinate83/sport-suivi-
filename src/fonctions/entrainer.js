@@ -82,7 +82,9 @@ function vProgrammes() {
   if (route.t) { trT = route.t; delete route.t; } if (trT === 'go' || !['prog', 'ex', 'sports', 'tools'].includes(trT)) trT = 'prog'; // v21.0 : catalogue seulement (démarrer = Aujourd’hui ou Démarrer)
   const T = [['prog', 'Programmes'], ['ex', 'Exercices'], ['sports', 'Sports'], ['tools', 'Outils']];
   let h = `<h1 class="vt">S’entraîner</h1><div class="seg">${T.map(([k, l]) => `<button class="${trT === k ? 'on' : ''}" aria-pressed="${trT === k}" onclick="trT='${k}';render();window.scrollTo(0,0)">${l}</button>`).join('')}</div>`;
-  if (trT === 'prog') h += (S.prog ? P.encours : '') + P.custom + (P.test || '') + (P.rec || '') + `<h3 class="sec">Programmes tout prêts <span class="mu tiny">· ${catCount().prog} en ${catCount().fam} familles</span></h3>` + progFamilies();
+  if (OPEN.pourtoi === undefined) OPEN.pourtoi = true;
+  const rec = P.rec && S.easy ? fold('pourtoi', '⭐ Pour toi', 'Choisis selon ton niveau, ton objectif et ta santé · touche pour replier', P.rec.replace(/<h3 class="sec">Recommandés pour toi<\/h3>/, '')) : P.rec || '';
+  if (trT === 'prog') h += (S.prog ? P.encours : '') + (S.easy ? rec : '') + P.custom + (P.test || '') + (S.easy ? '' : rec) + `<h3 class="sec">Programmes tout prêts <span class="mu tiny">· ${catCount().prog} en ${catCount().fam} familles</span></h3><p class="mu small" style="margin:-4px 2px 8px">Touche une famille pour la déplier.</p>` + progFamilies();
   else if (trT === 'ex') h += `<p class="mu small" style="margin:2px 4px 10px">${nFr(catCount().ex)} exercices différents, classés par muscle et par type. Photos et consignes pour chacun.</p><p class="mu tiny" style="margin:-4px 4px 10px;line-height:1.45">ℹ️ Un exercice qui travaille plusieurs muscles est rangé dans chacun (ex. pompes : pectoraux et triceps), et les séances de course, vélo ou natation ne sont dans aucun muscle : additionner les dossiers ne donne donc pas le total.</p>${libExplorer('view')}`;
   else if (trT === 'sports') h += sportsTab();
   else h += toolsTab();
@@ -121,7 +123,7 @@ function redoSess(id) {
 }
 function favToggle(k, id, ev) {
   if (ev) ev.stopPropagation(); const L = favList(), i = L.findIndex(f => f.k === k && f.id === id);
-  if (i >= 0) { L.splice(i, 1); toast('Retiré des favoris'); } else { if (L.length >= 8) return toast('8 favoris au maximum : retires-en un d’abord'); L.push({ k, id }); toast('⭐ Ajouté aux favoris (S’entraîner › Démarrer)'); }
+  if (i >= 0) { L.splice(i, 1); toast('Retiré des favoris'); } else { if (L.length >= 8) return toast('8 favoris au maximum : retires-en un d’abord'); L.push({ k, id }); toast('⭐ Ajouté aux favoris (Démarrer › Plus)'); }
   save(); haptic(8); const b = $('#favB'); if (b) b.outerHTML = favBtn(k, id);
 }
 function favInfo(f) {

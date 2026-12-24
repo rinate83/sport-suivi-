@@ -283,7 +283,7 @@ function trkFromImport(a) {
 }
 async function stravaConnect() {
   if (!(await consentOk('strava'))) return;
-  if (!SRV()) return toast('Indique d’abord le serveur (Moi › Notifications et rappels)');
+  if (!SRV()) return toast('Services en ligne coupés : réactive-les dans Moi › Données');
   if (!(S.consent || {}).strava) { if (!await ask('Bogatyr va importer tes activités Strava (parcours, durée, distance, pouls). Le serveur Bogatyr garde un accès en lecture seule à Strava, que tu peux retirer à tout moment. Ces données ne sont visibles que par toi.\n\nContinuer ?')) return; S.consent = Object.assign(S.consent || {}, { strava: today() }); }
   S.strava = Object.assign({ k: rid(40) }, S.strava || {}); save();
   try { const r = await api('/strava/init', { k: S.strava.k, r: location.origin + location.pathname }); S.strava.pend = r.s; S.strava.pendT = Date.now(); save(); location.href = r.url; } catch (e) { toast('⚠️ ' + e.message, 5000); }

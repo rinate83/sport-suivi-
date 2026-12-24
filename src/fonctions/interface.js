@@ -38,12 +38,12 @@ function searchRun() {
 function whereSheet() {
   const R = (e, t, d, a) => `<button class="li" onclick="closeSheet();setTimeout(()=>{${a}},150)"><span class="em">${e}</span><span class="t"><b>${t}</b><small>${d}</small></span>${ic('right')}</button>`;
   sheet(`<h2>🧭 Où trouver quoi ?</h2><p class="mu small">Les 5 boutons du bas, la loupe 🔍 en haut pour tout retrouver en tapant un mot, et ton avatar <b>Moi</b> pour tes réglages.</p>
-    <h3 class="sec">🏠 Aujourd’hui</h3>${R('⚡', 'Ma séance du jour', 'La séance du jour, ta semaine, tes articulations, la douleur, les raccourcis GPS, WOD, test, saisie', "go('home')")}
-    <h3 class="sec">🏋️ S’entraîner</h3>${R('📋', 'Programmes', 'Créer le mien, programme automatique, ' + catCount().prog + ' programmes tout prêts', "trT='prog';go('programmes')")}${R('📚', 'Exercices', nFr(catCount().ex) + ' exercices, par muscle et par type', "trT='ex';go('programmes')")}${R('🏅', 'Sports', catCount().sp + ' préparations physiques', "trT='sports';go('programmes')")}${R('🧰', 'Outils', 'Séance libre, disques, 1RM, zones cardio, chronos, séances guidées', "trT='tools';go('programmes')")}
-    <h3 class="sec">▶ Démarrer (au centre)</h3>${R('▶️', 'Huit façons de commencer', 'Séance du jour, libre, course GPS, WOD / chrono, saisie, test, planifier, créer un programme', 'plusMenu()')}
-    <h3 class="sec">🩺 Santé</h3>${R('🩹', 'Blessures, douleurs, rééducation', 'Antécédents, zones sensibles, articulations, programmes de rééducation', "go('sante')")}
+    <h3 class="sec">🏠 Aujourd’hui</h3>${R('⚡', 'Ma séance du jour', 'Forme et douleur du jour, ta séance, ta semaine, le calendrier', "go('home')")}
+    <h3 class="sec">🏋️ S’entraîner</h3>${R('📋', 'Programmes', 'Créer le mien, programme automatique, ' + catCount().prog + ' programmes tout prêts', "trT='prog';go('programmes')")}${R('📚', 'Exercices', nFr(catCount().ex) + ' exercices, par muscle et par type', "trT='ex';go('programmes')")}${R('🏅', 'Sports', catCount().sp + ' préparations physiques', "trT='sports';go('programmes')")}${R('🧰', 'Outils', 'Disques, 1RM, zones cardio, vélo, GPS, séances guidées', "trT='tools';go('programmes')")}
+    <h3 class="sec">▶ Démarrer (au centre)</h3>${R('▶️', 'Séance du jour, séance libre, GPS, noter', 'Et dans « Plus » : WOD, test, chrono, planifier, programme, exercice, sport, rééducation, outils, défi', 'plusMenu()')}
+    <h3 class="sec">🩺 Santé</h3>${R('🩹', 'Douleur, blessures, rééducation, tests, récupération', 'Mode reprise, antécédents, articulations, test de capacités, pouls au repos', "go('sante')")}
     <h3 class="sec">📈 Suivi</h3>${R('📊', 'Aperçu', 'Progrès, records, récupération, badges, série', "progT='apercu';go('sports')")}${R('📅', 'Historique', 'Le calendrier, toutes mes séances', "go('sports',{t:'histo'})")}${R('🧪', 'Corps et tests', 'Test de capacités, mensurations, zones cardio', "go('sports',{t:'corps'})")}${R('👥', 'Amis et classement', 'Facultatif : défis, groupes, classement', "go('sports',{t:'amis'})")}
-    <h3 class="sec">👤 Moi (l’avatar en haut)</h3>${R('⚙️', 'Profil et réglages', 'Premium, Strava, installation, notifications, thème, séance, données, aide, version', "go('profil')")}`);
+    <h3 class="sec">👤 Moi (l’avatar en haut)</h3>${R('⚙️', 'Profil et réglages', 'Connexions, installation, notifications, thème, séance, données, aide, mise à jour', "go('profil')")}`);
 }
 // ---------- menu ＋ : recherche + démarrer + enregistrer ----------
 function plusRun() { const q = SRCH.trim(), b = $('#plusBody'), r = $('#srchR'); if (!b || !r) return; b.hidden = !!q; if (q) searchRun(); else r.innerHTML = ''; }
@@ -52,13 +52,14 @@ function expressLog() {
   const P = [...new Set([...(typeof practiced === 'function' ? practiced() : []), ...S.sessions.slice(-30).map(s => s.sport), 'course', 'muscu', 'velo', 'marche'])].filter(k => SPORTS[k]).slice(0, 8);
   if (!EXL.sp || !P.includes(EXL.sp)) EXL.sp = P[0];
   const dl = EXL.d ? 'hier' : 'aujourd’hui';
-  sheet(`<h2>✍️ Séance déjà faite</h2><p class="mu small">1. Le sport · 2. La durée : c’est enregistré (${dl}), en plus des séances déjà faites. Le détail reste facultatif.</p>
+  sheet(`<h2>✍️ Noter une séance</h2><p class="mu small">1. Le sport · 2. La durée : c’est enregistré (${dl}), en plus des séances déjà faites. Le détail reste facultatif.</p>
     <button class="li" style="margin-bottom:8px" onclick="abs8Log(EXL.d)"><span class="em">🔥</span><span class="t"><b>Abdos en 8 minutes</b><small>Faits avec la vidéo, sans lancer le guide</small></span>${ic('right')}</button>
     <div class="exl-g">${P.map(k => `<button class="${EXL.sp === k ? 'on' : ''}" onclick="EXL.sp='${k}';expressLog()"><span>${SPORTS[k].ic}</span>${esc(SPORTS[k].nom)}</button>`).join('')}</div>
     <h3 class="sec">Durée</h3><div class="exl-d">${[5, 10, 15, 20, 30, 45, 60, 75, 90, 120].map(m => `<button onclick="exlSave(${m})">${hmin(m)}</button>`).join('')}</div>
     <div class="row" style="gap:8px;margin-top:8px"><input class="in" id="exlMin" type="number" inputmode="numeric" min="1" max="600" placeholder="Autre durée (min)" style="flex:1"><button class="btn sm" onclick="const v=Math.round(+$('#exlMin').value);if(v>0&&v<=600)exlSave(v);else toast('Indique une durée en minutes')">OK</button></div>
     <div class="row" style="gap:8px;margin-top:12px"><button class="chip ${EXL.d ? '' : 'on'}" onclick="EXL.d=0;expressLog()">Aujourd’hui</button><button class="chip ${EXL.d ? 'on' : ''}" onclick="EXL.d=1;expressLog()">Hier</button>
-    <button class="btn ghost sm" style="margin-left:auto" onclick="logForm(EXL.sp${EXL.d ? ",ymd(new Date(Date.now()-864e5))" : ''})">Plus de détails…</button></div>`);
+    <button class="btn ghost sm" style="margin-left:auto" onclick="logForm(EXL.sp${EXL.d ? ",ymd(new Date(Date.now()-864e5))" : ''})">Plus de détails…</button></div>
+    <h3 class="sec">Noter autrement</h3>${liRow('🎙️', 'En la racontant', 'Dictée ou texte : « squat 3 séries de 10 »', 'quickLog()')}${liRow('⚖️', 'Pesée et mensurations', 'Poids, tour de taille, photo', 'mesStart()')}`);
 }
 function exlSave(min) {
   const sp = EXL.sp, d = EXL.d ? ymd(new Date(Date.now() - 864e5)) : today();
@@ -98,7 +99,7 @@ function render() {
   $('#top').innerHTML = `${back ? `<button class="back" aria-label="Retour" onclick="route.v === 'defis' || route.v === 'coach' ? go('sports', { t: 'amis' }) : go(route.v === 'sport' || route.v === 'charges' ? 'sports' : route.v === 'lib' || route.v === 'wods' ? 'programmes' : 'home')">${ic('left')}</button>` : helmIcon(40)}
     <div><b>${back ? esc(bT || SPORTS[route.sp].ic + ' ' + SPORTS[route.sp].nom) : WORDMARK}</b><small>${back ? (bT ? 'Bogatyr' : 'Suivi, mouvements, séances types') : greeting()}</small></div>
     <button class="srch" onclick="searchSheet()" aria-label="Rechercher">🔍</button><button class="streak moi-btn ${v === 'profil' ? 'on' : ''}" onclick="go('profil')" aria-label="Moi : profil, réglages et données">${avatarHtml(24)}<span>Moi</span></button>`;
-  try { ({ home: vHome, sante: vSante, sports: vProgres, sport: vSport, programmes: vProgrammes, profil: vProfil, coach: vCoach, wods: vWods, lib: vLib, defis: vDefis, charges: vCharges })[v](); if (v === 'profil' && (!route.s || route.s === 'aide')) $('#view').insertAdjacentHTML('beforeend', versionFooter()); /* v21.0 : version, mise à jour et signalement seulement dans Moi */
+  try { ({ home: vHome, sante: vSante, sports: vProgres, sport: vSport, programmes: vProgrammes, profil: vProfil, coach: vCoach, wods: vWods, lib: vLib, defis: vDefis, charges: vCharges })[v](); if (v === 'profil' && route.s === 'aide') $('#view').insertAdjacentHTML('beforeend', versionFooter()); /* v22.3 : version et mise à jour seulement dans Moi › Aide */
   enhance(); if ($('#svSt')) saveStatusHtml().then(h => { const e = $('#svSt'); if (e) e.innerHTML = h; });
   }
   catch (e) { console.error(e); $('#view').innerHTML = `<div class="card empty"><div class="e">⚠️</div>Un problème d’affichage est survenu.<br><small class="mu">${esc(e.message)}</small></div>`; }
