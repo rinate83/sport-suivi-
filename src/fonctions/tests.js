@@ -110,7 +110,7 @@ function quickInner() {
   if (z[0] === 'all') {
     const R = recentMv().map(mvById).filter(m => m && base.includes(m)), E = ESSENTIELS.map(mvById).filter(m => m && base.includes(m) && !R.includes(m));
     if (R.length) h += `<h3 class="sec">🕘 Tes exercices habituels</h3>${R.map(row).join('')}`;
-    h += `<h3 class="sec">⭐ Les essentiels</h3>${E.map(row).join('')}<p class="mu tiny" style="text-align:center;margin-top:10px">Choisis un muscle ci-dessus ou cherche par nom (ex. « dev couché », « traction », « fessiers ») parmi ${LIB.length} exercices.</p>`;
+    h += `<h3 class="sec">⭐ Les essentiels</h3>${E.map(row).join('')}<p class="mu tiny" style="text-align:center;margin-top:10px">Choisis un muscle ci-dessus ou cherche par nom (ex. « dev couché », « traction », « fessiers ») parmi ${nFr(catCount().ex)} exercices.</p>`;
     return h;
   }
   const keys = z[2] || [z[0]], f = z[3] || (m => (m.pk || []).some(k => keys.includes(k))), R = base.filter(f).sort((a, b) => (ESSENTIELS.includes(b.id) - ESSENTIELS.includes(a.id)) || (a.ext || 0) - (b.ext || 0) || a.niv - b.niv || a.n.localeCompare(b.n, 'fr'));
@@ -221,7 +221,7 @@ function tmForce(eq) {
       ${r && r.lvl >= 2 ? `<div class="mu small" style="color:#fbbf24;margin:4px 0">🛡️ ${esc(r.why)} : laisse vide.</div>` : ''}
       <div class="grid2"><label class="f">Charge (kg)<input class="in" type="number" inputmode="decimal" id="tmK_${mv}" oninput="tmFLive('${mv}')"></label><label class="f">Répétitions<input class="in" type="number" inputmode="numeric" id="tmR_${mv}" placeholder="3 à 6" oninput="tmFLive('${mv}')"></label></div>
       <div class="mu small" id="tmO_${mv}" style="line-height:1.5">Entre la charge visée pour voir l’échauffement.</div></div>`; }).join('')}
-    <div class="row" style="gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="tmTimer(180,'tmRest')">⏱ Repos 3 min</button><div class="bigclock" id="tmRest" style="font-size:24px;margin:0;flex:1;text-align:center">3:00</div></div>
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="tmTimer(180,'tmRest')">⏱️ Repos 3 min</button><div class="bigclock" id="tmRest" style="font-size:24px;margin:0;flex:1;text-align:center">3:00</div></div>
     <button class="btn pri w" style="margin-top:12px" onclick="tmForceSave()">${ic('check')}Enregistrer mes résultats</button>`);
 }
 function tmFLive(mv) {
@@ -271,7 +271,7 @@ function tmMob() {
     ${MOB_Q.map(q => `<div class="card" style="padding:12px;margin-top:10px"><b>${q.n}</b><p class="mu small" style="margin:4px 0 8px">${esc(q.how)}</p><div class="choice">${q.c.map((c, i) => `<button class="btn ${MOB_ST[q.id] === i ? 'on' : ''}" onclick="MOB_ST.${q.id}=${i};this.parentNode.querySelectorAll('.btn').forEach((b,j)=>b.classList.toggle('on',j===${i}))">${esc(c)}</button>`).join('')}</div></div>`).join('')}
     <div class="card" style="padding:12px;margin-top:10px"><b>Cheville (genou au mur)</b><p class="mu small" style="margin:4px 0 8px">Face au mur, en fente : le genou avant doit toucher le mur, talon au sol. Recule le pied jusqu’à la limite et mesure la distance orteil–mur. Note le côté le plus raide.</p><label class="f">Distance (cm)<input class="in" id="tmAnk" type="number" inputmode="decimal" placeholder="10"></label></div>
     <div class="card" style="padding:12px;margin-top:10px"><b>Équilibre sur une jambe</b><p class="mu small" style="margin:4px 0 8px">Yeux ouverts, bras croisés sur la poitrine, pied levé contre le mollet. Arrête quand le pied touche le sol ou que les bras se décroisent (maximum 45 s). Note la jambe la plus faible.${age >= 60 ? ' Reste près d’un mur ou d’une chaise.' : ''}</p>
-      <div class="row" style="gap:8px"><button class="btn" onclick="tmWatch('tmBc','tmBal')">⏱ Départ / Stop</button><div class="bigclock" id="tmBc" style="font-size:22px;margin:0">00:00</div></div><label class="f">Secondes<input class="in" id="tmBal" type="number" inputmode="numeric" placeholder="30"></label></div>
+      <div class="row" style="gap:8px"><button class="btn" onclick="tmWatch('tmBc','tmBal')">⏱️ Départ / Stop</button><div class="bigclock" id="tmBc" style="font-size:22px;margin:0">00:00</div></div><label class="f">Secondes<input class="in" id="tmBal" type="number" inputmode="numeric" placeholder="30"></label></div>
     <button class="btn pri w" style="margin-top:12px" onclick="tmMobSave()">${ic('check')}Enregistrer</button>`);
 }
 function tmMobSave() {
@@ -311,11 +311,11 @@ function tmodShow(id, fresh) {
   let h = `<h2>${TMOD[m.k].ic} ${TMOD[m.k].n}</h2><div class="mu small">${fmtDate(m.date, { day: 'numeric', month: 'long', year: 'numeric' })}</div>
     <div class="card hero" style="text-align:center;margin-top:10px"><div class="mu small">Résultat</div><div style="font-size:26px;font-weight:800;margin:4px 0">${SC_WORD[m.sc]}</div><div class="mu small">Niveau ${NIV[qLevelOf(m.sc)].toLowerCase()} pour cette qualité</div></div>`;
   if (m.k === 'force') {
-    h += `<div class="card">${Object.entries(m.res).map(([mv, x]) => { const p = prev && prev.res[mv]; return `<div class="row" style="justify-content:space-between;padding:6px 0"><span><b>${esc(mvName({ mv }))}</b><br><small class="mu">${x.reps} × ${String(x.kg).replace('.', ',')} kg${m.bw ? ` · ${fr(x.e1 / m.bw, 2)} × poids du corps` : ''}</small></span><span style="text-align:right"><b>1RM ≈ ${Math.round(x.e1)} kg</b>${p ? `<br><small style="color:${x.e1 >= p.e1 ? 'var(--ac2)' : '#fbbf24'}">${x.e1 >= p.e1 ? '+' : ''}${Math.round(x.e1 - p.e1)} kg</small>` : ''}<br><small class="mu">${SC_WORD[x.s]}</small></span></div>`; }).join('')}</div>
+    h += `<div class="card">${Object.entries(m.res).map(([mv, x]) => { const p = prev && prev.res[mv]; return `<div class="row" style="justify-content:space-between;padding:6px 0"><span><b>${esc(mvName({ mv }))}</b><br><small class="mu">${x.reps} × ${String(x.kg).replace('.', ',')} kg${m.bw ? ` · ${fr(x.e1 / m.bw, 2)} × poids du corps` : ''}</small></span><span style="text-align:right"><b>1RM ≈ ${Math.round(x.e1)} kg</b>${p ? `<br><small style="color:${x.e1 >= p.e1 ? 'var(--acT2)' : '#fbbf24'}">${x.e1 >= p.e1 ? '+' : ''}${Math.round(x.e1 - p.e1)} kg</small>` : ''}<br><small class="mu">${SC_WORD[x.s]}</small></span></div>`; }).join('')}</div>
       <div class="tip">✅ Les charges de tes programmes sont maintenant calculées sur ces valeurs (séries en % du 1RM et au RIR). Max d’entraînement pour le 5/3/1 (90 %) : ${Object.entries(m.res).map(([mv, x]) => `${TM_LIFT_N[mv] || mv} ${String(r25(x.e1 * .9)).replace('.', ',')} kg`).join(' · ')}.</div>`;
   } else if (m.k === 'cardio') {
     const T = CARDIO_T[m.t], r = m.res, p = prev && prev.res.v;
-    h += `<div class="card"><b>${T.ic} ${T.n} : ${T.fmt(r.v)}</b>${p ? ` <small style="color:${(T.hi ? r.v >= p : r.v <= p) ? 'var(--ac2)' : '#fbbf24'}">(avant : ${T.fmt(p)})</small>` : ''}<div class="mu small" style="margin-top:6px;line-height:1.8">
+    h += `<div class="card"><b>${T.ic} ${T.n} : ${T.fmt(r.v)}</b>${p ? ` <small style="color:${(T.hi ? r.v >= p : r.v <= p) ? 'var(--acT2)' : '#fbbf24'}">(avant : ${T.fmt(p)})</small>` : ''}<div class="mu small" style="margin-top:6px;line-height:1.8">
       ${r.vma ? `VMA ≈ <b>${String(r.vma).replace('.', ',')} km/h</b><br>Endurance (70 %) : <b>${pace(60 / (r.vma * .7))}/km</b> · Seuil (85 %) : <b>${pace(60 / (r.vma * .85))}/km</b> · VMA : <b>${pace(60 / r.vma)}/km</b>` : ''}
       ${r.ftp ? `FTP ≈ <b>${r.ftp} W</b> (${String(r.wkg).replace('.', ',')} W/kg)<br>Endurance : <b>${Math.round(r.ftp * .6)}–${Math.round(r.ftp * .75)} W</b> · Seuil : <b>${Math.round(r.ftp * .9)}–${Math.round(r.ftp * 1.05)} W</b>` : ''}
       ${r.p ? `Allure : <b>${r.p}</b> — enregistrée dans tes séances et tes records.` : ''}</div></div>
@@ -323,7 +323,7 @@ function tmodShow(id, fresh) {
   } else if (m.k === 'mob') {
     const r = m.res; h += `<div class="card"><div class="mu small" style="line-height:1.8">Squat : <b>${['limité', 'correct', 'complet'][r.sq]}</b> · Épaules : <b>${['raides', 'correctes', 'libres'][r.ep]}</b><br>Cheville : <b>${r.ank} cm</b> · Équilibre : <b>${r.bal} s</b> · Total <b>${r.pts}/8</b></div></div><h3 class="sec">💡 Conseils</h3>${mobAdvice(r).map(t => `<div class="tipx">${esc(t)}</div>`).join('')}`;
   } else {
-    const p = prev && prev.res.cm; h += `<div class="card"><b>Saut : ${m.res.cm} cm</b>${p ? ` <small style="color:${m.res.cm >= p ? 'var(--ac2)' : '#fbbf24'}">(avant : ${p} cm)</small>` : ''}<p class="mu small" style="margin:6px 0 0">Pour progresser : squats sautés, fentes sautées et soulevé de terre, 2 fois par semaine, sur des séries courtes et rapides.</p></div>`;
+    const p = prev && prev.res.cm; h += `<div class="card"><b>Saut : ${m.res.cm} cm</b>${p ? ` <small style="color:${m.res.cm >= p ? 'var(--acT2)' : '#fbbf24'}">(avant : ${p} cm)</small>` : ''}<p class="mu small" style="margin:6px 0 0">Pour progresser : squats sautés, fentes sautées et soulevé de terre, 2 fois par semaine, sur des séries courtes et rapides.</p></div>`;
   }
   h += qualCard() + `<div class="grid2" style="margin-top:12px"><button class="btn" onclick="tmodHub()">Autres tests</button><button class="btn pri" onclick="closeSheet();go('programmes')">Mes programmes</button></div>`;
   if (!fresh) h += `<button class="btn ghost w" style="margin-top:8px;color:#f87171" onclick="ask('Supprimer ce résultat ?').then(o=>{if(o){S.tmods=S.tmods.filter(x=>x.id!=='${m.id}');save();closeSheet();render()}})">Supprimer ce résultat</button>`;
@@ -458,7 +458,7 @@ function renderTest() {
       if (t.timer) body += `<div class="bigclock" id="tC">${mmss(t.timer)}</div><button class="btn w" onclick="testTimer(${t.timer},'tC')">${ic('play')}Lancer ${t.timer} s</button>`;
       if (t.stopwatch) body += `<div class="bigclock" id="tC">00:00</div><div class="grid2"><button class="btn" onclick="testWatch('tC')">${ic('play')}Départ</button><button class="btn" onclick="testWatchStop()">${ic('check')}Stop</button></div>`;
       body += `<label class="f">Résultat (${t.unit})<input class="in" type="number" inputmode="numeric" id="tV" value="${v ?? ''}" placeholder="${t.optional ? 'Laisser vide si pas de barre' : ''}"></label>`;
-      if (t.id === 'pompes') body += `<label class="row" style="gap:8px;margin:6px 2px"><input type="checkbox" ${TS.res.pgen ? 'checked' : ''} onchange="TS.res.pgen=this.checked?1:0"> <span class="small">Fais sur les genoux</span></label>`;
+      if (t.id === 'pompes') body += `<label class="row" style="gap:8px;margin:6px 2px"><input type="checkbox" ${TS.res.pgen ? 'checked' : ''} onchange="TS.res.pgen=this.checked?1:0"> <span class="small">Pompes faites sur les genoux</span></label>`;
     }
     const lock = testRestNeed(t, ti);
     if (lock) body = body.replace(/<input class="in"/g, '<input class="in" disabled');
@@ -521,7 +521,7 @@ function drawRadar(sc) {
   x.fillStyle = '#c7d2e3'; x.font = '600 24px -apple-system,system-ui'; x.textAlign = 'center'; K.forEach((k, i) => { const [a, b] = P(i, R + 44); x.fillText(QUAL[k], a, b + 8); });
 }
 function showTest(i) { const t = S.tests[i]; sheet(`<h2>Test du ${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</h2>${testResultHTML(t)}${i > 0 ? compareTests(S.tests[i - 1], t) : ''}`); setTimeout(() => drawRadar(t.scores), 30); }
-function compareTests(a, b) { const R = ['pompes', 'squats', 'gainage', 'tractions', 'cooper']; const rows = R.filter(k => a.res[k] != null && b.res[k] != null).map(k => { const d = b.res[k] - a.res[k]; return `<div class="row" style="justify-content:space-between;padding:4px 0"><span class="mu small">${TESTS.find(t => t.id === k)?.nom || 'Cooper (m)'}</span><b>${a.res[k]} → ${b.res[k]} <span style="color:${d >= 0 ? 'var(--ac2)' : '#fb7185'}">${d >= 0 ? '+' : ''}${d}</span></b></div>`; }); return rows.length ? `<h3 class="sec">Évolution depuis le test précédent</h3><div class="card">${rows.join('')}</div>` : ''; }
+function compareTests(a, b) { const R = ['pompes', 'squats', 'gainage', 'tractions', 'cooper']; const rows = R.filter(k => a.res[k] != null && b.res[k] != null).map(k => { const d = b.res[k] - a.res[k]; return `<div class="row" style="justify-content:space-between;padding:4px 0"><span class="mu small">${TESTS.find(t => t.id === k)?.nom || 'Cooper (m)'}</span><b>${a.res[k]} → ${b.res[k]} <span style="color:${d >= 0 ? 'var(--acT2)' : '#fb7185'}">${d >= 0 ? '+' : ''}${d}</span></b></div>`; }); return rows.length ? `<h3 class="sec">Évolution depuis le test précédent</h3><div class="card">${rows.join('')}</div>` : ''; }
 // recommandation : objectif, niveau, matériel et disponibilité
 function recommend(r) {
   const t = r || S.tests.at(-1), P = S.profile, lvl = r ? r.level || 1 : userLvl(), mat = P.mat || ['aucun'];

@@ -21,12 +21,13 @@ function searchSheet() {
   searchRun(); setTimeout(() => { const i = $('#srchI'); if (i) i.focus(); }, 120);
 }
 function searchHits(q) {
-  const w = srchNorm(q).split(/\s+/).filter(Boolean); if (!w.length) return null; const ok = t => { const n = srchNorm(t); return w.every(x => n.includes(x)); }, R = [];
+  // v22.4 : un mot doit commencer comme ce qui est tapé (« test » ne trouve plus « protester »), et la description d’un programme ne sert que si son nom ou une fonction n’a rien donné
+  const w = srchNorm(q).split(/\s+/).filter(Boolean); if (!w.length) return null; const ok = t => { const n = ' ' + srchNorm(t).replace(/[^a-z0-9.]+/g, ' '); return w.every(x => n.includes(' ' + x)); }, R = [];
   FEAT.forEach(([e, n, k, a]) => { if (ok(n + ' ' + k)) R.push({ e, n, d: 'Fonction', a }); });
   Object.entries(SPORTS).forEach(([k, sp]) => { if (ok(sp.nom + ' ' + (sp.sub || []).join(' '))) R.push({ e: sp.ic, n: sp.nom, d: 'Mes séances de ce sport', a: `go('sport',{sp:'${k}'})` }); });
-  PROGRAMS.filter(p => ok(p.nom + ' ' + (p.desc || ''))).slice(0, 6).forEach(p => R.push({ e: p.ic || '📋', n: p.nom, d: 'Programme · ' + (NIV[p.niv] || ''), a: `openProg('${p.id}')` }));
+  const PN = PROGRAMS.filter(p => ok(p.nom)); (PN.length || R.length ? PN : PROGRAMS.filter(p => ok(p.nom + ' ' + (p.desc || '')))).slice(0, 6).forEach(p => R.push({ e: p.ic || '📋', n: p.nom, d: 'Programme · ' + (NIV[p.niv] || ''), a: `openProg('${p.id}')` }));
   (typeof WODS !== 'undefined' ? WODS : []).filter(x => ok(x.n)).slice(0, 4).forEach(x => R.push({ e: '🔥', n: x.n, d: 'WOD', a: `wodSheet('${x.id}')` }));
-  libSearch(q, LIB.filter(m => !m.dup)).slice(0, 6).forEach(m => R.push({ e: '💪', n: m.n, d: 'Exercice · ' + (m.g || ''), a: `openMv('${m.id}',1)` }));
+  libSearch(q, LIB.filter(m => !m.dup)).filter(m => !R.some(r => r.d === 'Fonction') || ok(m.n + ' ' + (m.en || '') + ' ' + (m.al || ''))).slice(0, 6).forEach(m => R.push({ e: '💪', n: m.n, d: 'Exercice · ' + (m.g || ''), a: `openMv('${m.id}',1)` }));
   return R;
 }
 function searchRun() {
@@ -77,8 +78,22 @@ function toast0(t, ms) { /* v15 : file d'attente — un seul message à la fois,
 const TQ = [];
 function toastNext() {
   const box = document.querySelector('#toasts'); if (!box || box.firstChild || !TQ.length) return; const [t, ms] = TQ.shift();
-  const d = document.createElement('div'); d.className = 'toast'; d.textContent = plFix(t); d.dataset.t = Date.now(); box.appendChild(d);
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = plFix(t); d.dataset.t = Date.now(); box.appendChild(d); toastPlace(box, d);
   d._to = setTimeout(() => { d.remove(); toastNext(); }, Math.min(ms, 4000) + Math.min(1500, t.length * 15));
+}
+// v22.4 : le message cherche la place où il ne cache aucun bouton, champ, chrono ni « Ensuite » (sinon le moins possible).
+// Fenêtre ouverte : il reste au-dessus d’elle (style.css).
+function toastPlace(box, d) {
+  try {
+    ['top', 'bottom'].forEach(k => box.style.removeProperty(k)); if ($('#sheetBg') || $('#askBg')) return;
+    const H = innerHeight, r0 = d.getBoundingClientRect(), h = r0.height, x1 = r0.left, x2 = r0.right, full = document.querySelector('#live,#onb,#guide,#gps,#bkL,#wodT,#vid,#vrp,#land,#igate'), nav = $('#nav'), navT = !full && nav ? nav.getBoundingClientRect().top - 24 : H - 6;
+    const hard = [], soft = [], add = (L, W) => L.forEach(e => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > H || r.right < x1 || r.left > x2) return; const cx = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), cy = Math.min(H - 1, Math.max(0, r.top + r.height / 2)), t = document.elementFromPoint(cx, cy); if (t && (e.contains(t) || t.contains(e))) W.push([r.top, r.bottom]); });
+    add((full || document).querySelectorAll('button,input:not([type=hidden]),select,textarea,a[href],[role="button"],.gnext,.gclock,.big,#bkNx,.restbar,.ex.cur'), hard); if ($('#restbar')) add([$('#restbar')], hard); add((full || $('#view')).querySelectorAll('h1,h2,b,p'), soft);
+    const cost = y => { const o = W => W.reduce((a, [t, b]) => a + Math.max(0, Math.min(b, y + h) - Math.max(t, y)), 0); return o(hard) * 20 + o(soft); };
+    const top0 = 8, lo = full ? top0 : Math.max(top0, navT - h - 60), hi = navT - h; let best = hi, bc = Infinity;
+    for (let y = hi; y >= lo; y -= 4) { const c = cost(y) + (hi - y) * .02; if (c < bc) { bc = c; best = y; } }
+    box.style.setProperty('top', Math.round(best) + 'px', 'important'); box.style.setProperty('bottom', 'auto', 'important');
+  } catch (e) { /* place par défaut */ }
 }
 // navigation : chaque écran ouvert est mémorisé, le bouton retour ramène à l'écran précédent (pas à l'accueil)
 const RSTACK = [];
@@ -98,7 +113,7 @@ function render() {
   const back = ['sport', 'lib', 'defis', 'charges'].includes(v), bT = v === 'lib' ? '📚 Exercices' : v === 'defis' ? '🏆 Défis' : v === 'charges' ? '📈 Charges' : '';
   $('#top').innerHTML = `${back ? `<button class="back" aria-label="Retour" onclick="route.v === 'defis' || route.v === 'coach' ? go('sports', { t: 'amis' }) : go(route.v === 'sport' || route.v === 'charges' ? 'sports' : route.v === 'lib' || route.v === 'wods' ? 'programmes' : 'home')">${ic('left')}</button>` : helmIcon(40)}
     <div><b>${back ? esc(bT || SPORTS[route.sp].ic + ' ' + SPORTS[route.sp].nom) : WORDMARK}</b><small>${back ? (bT ? 'Bogatyr' : 'Suivi, mouvements, séances types') : greeting()}</small></div>
-    <button class="srch" onclick="searchSheet()" aria-label="Rechercher">🔍</button><button class="streak moi-btn ${v === 'profil' ? 'on' : ''}" onclick="go('profil')" aria-label="Moi : profil, réglages et données">${avatarHtml(24)}<span>Moi</span></button>`;
+    <button class="srch" onclick="searchSheet()" aria-label="Rechercher">${ic('search')}</button><button class="streak moi-btn ${v === 'profil' ? 'on' : ''}" onclick="go('profil')" aria-label="Moi : profil, réglages et données">${avatarHtml(24)}<span>Moi</span></button>`;
   try { ({ home: vHome, sante: vSante, sports: vProgres, sport: vSport, programmes: vProgrammes, profil: vProfil, coach: vCoach, wods: vWods, lib: vLib, defis: vDefis, charges: vCharges })[v](); if (v === 'profil' && route.s === 'aide') $('#view').insertAdjacentHTML('beforeend', versionFooter()); /* v22.3 : version et mise à jour seulement dans Moi › Aide */
   enhance(); if ($('#svSt')) saveStatusHtml().then(h => { const e = $('#svSt'); if (e) e.innerHTML = h; });
   }
@@ -110,11 +125,12 @@ const PL_N = { séries: 'série', séances: 'séance', tours: 'tour', répétiti
 const PL_A = { validées: 'validée', validés: 'validé', faites: 'faite', faits: 'fait', terminées: 'terminée', terminés: 'terminé', complets: 'complet', complètes: 'complète', réussies: 'réussie', comptées: 'comptée', enregistrées: 'enregistrée', prévues: 'prévue', actifs: 'actif', restantes: 'restante', restants: 'restant', importées: 'importée' };
 const PL_RE = new RegExp(`(^|[^\\d,.\\/\\u202f\\u00a0])([01]) (${Object.keys(PL_N).join('|')})(?: (${Object.keys(PL_A).join('|')}))?(?![\\wÀ-ÿ])`, 'g');
 function plFix(t) {
+  if (typeof t === 'string') t = t.replace(/(\d)\u202f(?=\d)/g, '$1\u00a0');
   if (typeof t !== 'string' || !/\d /.test(t)) return t;
   if (t.includes('(s)')) t = t.replace(/(\d+) ([A-Za-zÀ-ÿ’']+)\(s\)(?: ([A-Za-zÀ-ÿ]+)\(s\))?/g, (m, n, w, a) => +n > 1 ? `${n} ${w}s${a ? ' ' + a + 's' : ''}` : `${n} ${w}${a ? ' ' + a : ''}`);
   return /[01] /.test(t) ? t.replace(PL_RE, (m, a, n, w, adj) => `${a}${n} ${PL_N[w]}${adj ? ' ' + PL_A[adj] : ''}`) : t;
 }
-function plFixIn(root) { try { if (!root) return; const tw = document.createTreeWalker(root, 4 /* texte seulement */); let n; while ((n = tw.nextNode())) { const v = n.nodeValue; if (/\d /.test(v)) { const f = plFix(v); if (f !== v) n.nodeValue = f; } } } catch (e) {} }
+function plFixIn(root) { try { if (!root) return; const tw = document.createTreeWalker(root, 4 /* texte seulement */); let n; while ((n = tw.nextNode())) { const v = n.nodeValue; if (/\d[ \u202f]/.test(v)) { const f = plFix(v); if (f !== v) n.nodeValue = f; } } } catch (e) {} }
 // accessibilité : un bouton qui n'affiche qu'une icône reçoit un nom lisible par les lecteurs d'écran
 const A11Y_IC = { x: 'Fermer', trash: 'Supprimer', check: 'Valider', plus: 'Ajouter', minus: 'Retirer', edit: 'Modifier', play: 'Démarrer', pause: 'Pause', right: 'Ouvrir', left: 'Retour', info: 'Informations', save: 'Enregistrer', share: 'Partager', flame: 'Série de jours', search: 'Rechercher' };
 const A11Y_TX = { '✕': 'Fermer', '×': 'Fermer', '−': 'Moins', '-': 'Moins', '+': 'Plus', '＋': 'Ajouter', '✓': 'Valider', '✔': 'Valider', '⇄': 'Remplacer', '⏸': 'Pause', '▶': 'Reprendre', '↑': 'Monter', '↓': 'Descendre', '⧉': 'Dupliquer', '☆': 'Ajouter aux favoris', '★': 'Retirer des favoris', '🗑': 'Supprimer', '✏️': 'Modifier', '✏': 'Modifier', '🎥': 'Vidéo', '❓': 'Aide', 'ⓘ': 'Informations' };

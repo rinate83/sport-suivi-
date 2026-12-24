@@ -96,7 +96,7 @@ function liveNext(i, j) {
 function duoOk(i, j) { const q = L.items[i].sets2[j]; q.done = !q.done; renderLive(); haptic(10); if (q.done && L.items[i].sets[j] && L.items[i].sets[j].done) liveNext(i, j); }
 // ---------- retirer une série ----------
 async function setDel(i, j) {
-  const it = L.items[i], z = it.sets[j]; if (!z) return; if (it.sets.length < 2) return toast('C’est la seule série : touche 🗑 en haut pour retirer l’exercice');
+  const it = L.items[i], z = it.sets[j]; if (!z) return; if (it.sets.length < 2) return toast('C’est la seule série : touche 🗑️ en haut pour retirer l’exercice');
   if (z.done && !await ask('Cette série est déjà validée. La retirer quand même ?')) return;
   it.sets.splice(j, 1); if (it.sets2) it.sets2.splice(j, 1); L.cur = null; closeSheet(); haptic(10); renderLive(); liveSaved(); toast('Série retirée', 1500);
 }

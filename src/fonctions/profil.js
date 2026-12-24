@@ -34,8 +34,8 @@ function hLevel(h) {
   return m < strictUntil ? 3 : m < prudUntil ? 2 : m < vigUntil || h.type === 'arthrose' ? 1 : 0;
 }
 // v20.0 : reprise à la PREMIÈRE étape non validée (pas à la dernière vue)
-function obFirstTodo() { const D = S.obDone || {}, P = S.profile || {}; const ok = [D[0] && P.prenom && (S.consent || {}).cgu, D[1] && P.start, D[2], D[3] && (S.health || {}).asked]; const k = ok.findIndex(x => !x); return k < 0 ? 4 : k; }
-function onboardStart(edit) { const back = !edit && (S.obStep > 0 || Object.keys(S.obDone || {}).length) && S.profile.prenom; OB = { step: edit === 'sante' ? 3 : back ? obFirstTodo() : 0, edit: !!edit }; if (back) setTimeout(() => toast('↩️ On reprend là où tu t’étais arrêté'), 400); S.health = S.health || { items: [], conds: {} }; onboardRender(); }
+function obFirstTodo() { const P = S.profile || {}, old = !Object.keys(S.obDone || {}).length && P.prenom && P.start && P.obj && +P.jours, D = old ? { 0: 1, 1: 1, 2: 1 } : S.obDone || {}; /* profil d’avant la v20 : ses réponses sont là, on ne les redemande pas */ const ok = [D[0] && P.prenom && (S.consent || {}).cgu, D[1] && P.start, D[2], D[3] && (S.health || {}).asked]; const k = ok.findIndex(x => !x); return k < 0 ? 4 : k; }
+function onboardStart(edit) { if (edit === 'sante' && !(S.health || {}).done && !S.sessions.length && obFirstTodo() < 3) edit = undefined; /* profil commencé : on reprend à la première étape non faite, pas à la santé */ const back = !edit && (S.obStep > 0 || Object.keys(S.obDone || {}).length) && S.profile.prenom; OB = { step: edit === 'sante' ? 3 : back ? obFirstTodo() : 0, edit: !!edit, fresh: 1 }; if (back) setTimeout(() => toast('↩️ On reprend là où tu t’étais arrêté'), 400); S.health = S.health || { items: [], conds: {} }; onboardRender(); }
 function obShell(title, body, foot) {
   const N = 5; let el = $('#onb'); if (!el) { el = document.createElement('div'); el.id = 'onb'; el.className = 'live'; document.body.appendChild(el); }
   el.innerHTML = `<div class="lh"><div style="flex:1"><div class="test-step">Création de ton profil · ${OB.step + 1}/${N}</div><b>${title}</b></div>${OB.edit || S.health.done ? `<button class="btn sm ghost" onclick="onboardClose()" aria-label="Fermer">${ic('x')}</button>` : ''}</div>
@@ -43,7 +43,21 @@ function obShell(title, body, foot) {
     <div style="position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)"><div style="max-width:620px;margin:0 auto" class="grid2">${foot}</div></div>`;
 }
 function onboardClose() { const el = $('#onb'); if (el) el.remove(); OB = null; render(); }
-function onboardRender() { if (OB && !OB.edit && OB.step > 0) { S.obStep = OB.step; save(); } const r = onboardRender0(); try { obHDRestore(); } catch (e) {} return r; } // v19.2 : étape retenue → reprise au bon endroit si l’appli est fermée
+function onboardRender() { if (OB && !OB.edit && OB.step > 0) { S.obStep = OB.step; save(); } obDraftIn(); const r = onboardRender0(); try { obHDRestore(); obDraftOut(); } catch (e) {} return r; }
+// v22.4 : ce qui est tapé dans une étape est gardé tout de suite (appli fermée, page rechargée, retour en arrière) ; effacé quand l’étape est validée
+function obDraftSave() {
+  if (!OB || OB.edit || !$('#onb')) return; const v = {}; $$('#onb input[id],#onb select[id],#onb textarea[id]').forEach(e => { if (e.id !== 'oPriv' && e.type !== 'file') v[e.id] = e.value; });
+  const chips = OB.step === 2 ? $$('#onb .chip.on').map(b => b.dataset.m ? 'm:' + b.dataset.m : b.dataset.sp ? 's:' + b.dataset.sp : '').filter(Boolean) : null;
+  S.obDraft = { step: OB.step, v, ...(chips ? { chips } : {}), ...(OB.hd ? { hd: OB.hd } : {}) }; save();
+}
+function obDraftIn() { const d = S.obDraft; if (OB && !OB.edit && d && d.step === OB.step && d.hd && !OB.hd && OB.fresh) OB.hd = d.hd; if (OB) OB.fresh = 0; }
+function obDraftOut() {
+  const el = $('#onb'), d = S.obDraft; if (!el || !OB || OB.edit) return;
+  if (!el.dataset.dr) { el.dataset.dr = 1; ['input', 'change', 'click'].forEach(k => el.addEventListener(k, () => setTimeout(obDraftSave, 0))); }
+  if (!d || d.step !== OB.step) return;
+  if (OB.step !== 3) Object.entries(d.v || {}).forEach(([id, x]) => { const e = document.getElementById(id); if (e && x !== '') { e.value = x; if (id === 'oA') { const a = ageFrom(x), s = $('#oA_a'); if (s && a != null) s.textContent = a + ' ans'; } } });
+  if (d.chips) $$('#onb .chip[data-m],#onb .chip[data-sp]').forEach(b => b.classList.toggle('on', d.chips.includes(b.dataset.m ? 'm:' + b.dataset.m : 's:' + b.dataset.sp)));
+} // v19.2 : étape retenue → reprise au bon endroit si l’appli est fermée
 function onboardRender0() {
   const P = S.profile, H = S.health, st = OB.step, back = st ? `<button class="btn" onclick="obSave(1);OB.step--;onboardRender()">Retour</button>` : '<span></span>', next = l => `<button class="btn pri" onclick="if(obSave()!==false){OB.step++;onboardRender()}">${l || 'Continuer'}</button>`;
   if (st === 0) return obShell('Bienvenue sur Bogatyr 👋', `${OB.edit ? '' : installHintOnb()}<p class="mu">Quelques questions (2 minutes) pour un programme adapté à ton niveau, ton matériel et tes antécédents. Tout reste sur ton téléphone : rien n’est envoyé sans ton accord.</p>
@@ -90,6 +104,7 @@ function obSave(isBack) {
   if (st === 3 && !isBack) S.health.asked = 1;
   if (!isBack) S.obDone = Object.assign(S.obDone || {}, { [st]: today() }); // v20.0 : étape validée et enregistrée (« Retour » ne valide rien)
   if (st === 2) { P.mat = $$('#onb .chip.on[data-m]').map(b => b.dataset.m); if (!P.mat.length) P.mat = ['aucun']; P.pratique = $$(`[id^="oSp_"] .chip.on`).map(b => b.dataset.sp); if ($('#oEn')) { P.endu = $('#oEn').value; enduAddSport(); } }
+  if (S.obDraft && S.obDraft.step === st) delete S.obDraft;
   save();
 }
 function obAddH(auto) {
@@ -101,7 +116,7 @@ function obAddH(auto) {
   if (auto) toast(`🩺 Antécédent ajouté : ${h.inj ? INJ[h.inj].n : H_TYPES[h.type][1] + ' · ' + H_ZONES()[h.zone]}`); else onboardRender(); return true;
 }
 function obAge() { const P = S.profile; return +P.age || (P.naissance ? Math.floor((Date.now() - Date.parse(P.naissance)) / 31557600000) : 0); }
-function obFinish() { const first = !OB.edit; delete S.obStep; if (!S.profile.since) S.profile.since = today(); S.health.done = today(); S.health.v = 1; save(); const el = $('#onb'); if (el) el.remove(); OB = null; mvZoneCacheReset(); render(); toast('✅ Profil enregistré : séances et test adaptés', 3000); if (first) setTimeout(installNudge, 1200); }
+function obFinish() { const first = !OB.edit; delete S.obStep; delete S.obDraft; if (!S.profile.since) S.profile.since = today(); S.health.done = today(); S.health.v = 1; save(); const el = $('#onb'); if (el) el.remove(); OB = null; mvZoneCacheReset(); render(); toast('✅ Profil enregistré : séances et test adaptés', 3000); if (first) setTimeout(installNudge, 1200); }
 // ---------- découpage des sections du profil (réutilisées dans Progrès) ----------
 function profilSegs() { const parts = profilRaw().split(/<!--§(\w+)-->/), o = { head: parts[0] }; for (let i = 1; i < parts.length; i += 2) o[parts[i]] = parts[i + 1]; return o; }
 function vProfil() {
@@ -225,7 +240,7 @@ function mesLine() { return `<div class="row small" style="gap:8px;margin:6px 0 
 function mesMonthly() {
   const B = [...(S.body || [])].filter(b => b.poids).sort((a, b) => a.date.localeCompare(b.date)), M = {};
   B.forEach(b => M[b.date.slice(0, 7)] = b); const L = Object.values(M).slice(-6); if (L.length < 2) return '';
-  return `<div class="card"><b>📅 Mois par mois</b>${L.map((b, i) => { const d = i ? b.poids - L[i - 1].poids : 0; return `<div class="row small" style="justify-content:space-between;padding:4px 0;border-top:${i ? '1px solid var(--line)' : '0'}"><span class="cap1">${fmtDate(b.date, { month: 'long', year: 'numeric' })}</span><b>${String(b.poids).replace('.', ',')} kg</b><span style="width:70px;text-align:right;color:${!i ? 'var(--mu)' : d > 0 ? '#f59e0b' : 'var(--ac2)'}">${i ? (d > 0 ? '+' : '') + fr(d, 1) : '—'}</span></div>`; }).join('')}</div>`;
+  return `<div class="card"><b>📅 Mois par mois</b>${L.map((b, i) => { const d = i ? b.poids - L[i - 1].poids : 0; return `<div class="row small" style="justify-content:space-between;padding:4px 0;border-top:${i ? '1px solid var(--line)' : '0'}"><span class="cap1">${fmtDate(b.date, { month: 'long', year: 'numeric' })}</span><b>${String(b.poids).replace('.', ',')} kg</b><span style="width:70px;text-align:right;color:${!i ? 'var(--mu)' : d > 0 ? '#f59e0b' : 'var(--acT2)'}">${i ? (d > 0 ? '+' : '') + fr(d, 1) : '—'}</span></div>`; }).join('')}</div>`;
 }
 function profSvg(ph, cur, opt = {}) {
   const T = ph.reduce((a, p) => a + (+p[1] || 0), 0); if (!T) return '';
@@ -302,7 +317,7 @@ function profilRaw() {
     <label class="row tgl"><span style="flex:1">☀️ Écran toujours allumé pendant les séances et les tests</span><input type="checkbox" ${S.noAwake ? '' : 'checked'} onchange="S.noAwake=!this.checked;save();if(S.noAwake)awakeOff()"></label>
     <label class="row tgl"><span style="flex:1">☀️ Écran toujours allumé dès que l’appli est ouverte <small class="mu">(consomme un peu plus de batterie)</small></span><input type="checkbox" ${S.awakeAll ? 'checked' : ''} onchange="S.awakeAll=this.checked;save();S.awakeAll?awakeOn():awakeOff()"></label></div>`;
   if (typeof vaSettingsHtml === 'function') h += vaSettingsHtml();
-  { const nI = S.sessions.filter(x => x.ext).length; h += '<!--§connex-->' + `<h3 class="sec">Connexions</h3>${stravaCard()}<div style="height:8px"></div>` + liRow('⌚', 'Garmin et import de fichiers', nI ? `${nI} activité${nI > 1 ? 's' : ''} importée${nI > 1 ? 's' : ''}` : 'Fichiers .fit, .gpx, .tcx ou archive complète', 'openConnect()') + liRow('🧑‍🏫', 'Mon coach me suit', S.myCoach ? 'Coach : ' + esc(S.myCoach.n) : 'Entrer le code donné par ton coach', "go('sports',{t:'amis'})"); }
+  { const nI = S.sessions.filter(x => x.ext).length; h += '<!--§connex-->' + `<h3 class="sec">Connexions</h3>${stravaCard()}<div style="height:8px"></div>` + liRow('⌚', 'Garmin et import de fichiers', nI ? `${nI} activité${nI > 1 ? 's' : ''} importée${nI > 1 ? 's' : ''}` : 'Fichiers .fit, .gpx, .tcx ou archive complète', 'openConnect()') + liRow('🎓', 'Mon coach me suit', S.myCoach ? 'Coach : ' + esc(S.myCoach.n) : 'Entrer le code donné par ton coach', "go('sports',{t:'amis'})"); }
   h += '<!--§sante-->' + healthSection() + (typeof jbSettingsRow === 'function' ? jbSettingsRow() : '') + '<!--§corps-->' + bodySection() + '<!--§duo-->' + partnersHtml() + '<!--§rappels-->' + remindSection();
   h += '<!--§goals-->' + `<h3 class="sec">Objectifs de la semaine <a onclick="goalForm()">+ Ajouter</a></h3>`;
   h += S.goals.map(g => { const r = goalProgress(g); return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(g.titre)}</b><span><button class="btn sm ghost" onclick="goalForm('${g.id}')" aria-label="Modifier">✏️</button><button class="btn sm ghost" onclick="S.goals=S.goals.filter(x=>x.id!=='${g.id}');save();render()" aria-label="Supprimer">${ic('trash')}</button></span></div>
@@ -310,7 +325,7 @@ function profilRaw() {
   h += penCard(missed);
   h += '<!--§tests-->' + `<h3 class="sec">Tests de capacités</h3><button class="btn w" style="margin-bottom:8px" onclick="knownStats()">✍️ Entrer mes chiffres connus (FTP, VMA, 1RM, chronos…)</button>${testEvo()}${tmodSection()}${retestDue() ? '<div class="tip" style="margin-bottom:8px">🧪 Ton dernier test date de plus de 6 semaines : refais-le pour mesurer tes progrès.</div>' : ''}${S.tests.length ? S.tests.map((t, i) => `<button class="li" onclick="showTest(${i})"><span class="em">🧪</span><span class="t"><b>${lvTxt(t) || 'Test'}${t.avg != null ? ' · ' + fr(+t.avg, 1) + '/5' : ''}</b><small>${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>${ic('right')}</button>`).reverse().join('') : ''}<button class="btn w" style="margin-top:8px" onclick="startTest()">${ic('test')}${S.tests.length ? 'Refaire le test (conseillé toutes les 6 semaines)' : 'Faire le test'}</button>`;
   h += '<!--§data-->' + `<button class="btn w" style="min-height:56px;flex-direction:column;gap:2px" onclick="exportData()"><b>💾 Tout sauvegarder (un seul fichier)</b><small style="font-weight:500;opacity:.85">Toutes les séances, programmes, tests, pesées, photos, tracés GPS, réglages · chiffrement par mot de passe possible</small></button><label class="btn w" style="cursor:pointer;margin:8px 0 14px">⬆️ Restaurer une sauvegarde<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label><button class="li" onclick="pdfSheet()"><span class="em">📄</span><span class="t"><b>Bilan mensuel en PDF</b><small>Un résumé lisible d’un mois (ce n’est pas une sauvegarde)</small></span>${ic('right')}</button><div class="card"><p class="mu small" style="margin-top:0">Tes données restent sur cet appareil (<a onclick="privacySheet()">en savoir plus</a>). Sauvegarde-les dans Fichiers, iCloud Drive ou par AirDrop (photos incluses). Dernière sauvegarde fichier : <b>${S.lastBackup ? fmtDate(S.lastBackup, { day: 'numeric', month: 'long' }) : 'jamais'}</b>.</p><div id="svSt" style="margin:-2px 0 10px"></div><div class="grid2" style="margin-bottom:8px"><button class="btn" onclick="qrSendSheet()">📤 Envoyer (QR)</button><button class="btn" onclick="qrRecvSheet()">📥 Recevoir (QR)</button></div>
-    <button class="btn ghost w" style="margin-top:8px" onclick="privacySheet()">🔒 Confidentialité et accords</button></div><!--§datend--><button class="btn dan w" style="margin-top:16px" onclick="wipeAll()">🗑 Supprimer toutes mes données (téléphone + serveur)</button>
+    <button class="btn ghost w" style="margin-top:8px" onclick="privacySheet()">🔒 Confidentialité et accords</button></div><!--§datend--><button class="btn dan w" style="margin-top:16px" onclick="wipeAll()">🗑️ Supprimer toutes mes données (téléphone + serveur)</button>
     ${S.adminKey ? '<button class="btn w sm" style="margin-top:14px" onclick="statsAdmin()">📊 Tableau de bord (admin)</button>' : ''}<p class="mu tiny" style="text-align:center;margin:18px 0"><span onclick="window.ADM_T=(window.ADM_T||0)+1;if(ADM_T>=5){ADM_T=0;statsAdmin()}">Bogatyr v${APP_VERSION}</span> · données sur ton téléphone, rien n’est envoyé sans ton accord · <a onclick="privacySheet()">confidentialité</a> · <a href="mentions-legales.html" target="_blank" style="color:inherit">mentions légales</a><br>Photos d’exercices : free-exercise-db (domaine public) · Planche anatomique : react-body-highlighter (MIT, © GV79)</p>`;
   return h;
 }
@@ -346,7 +361,7 @@ function bodySection() {
   const P = S.profile, imc = last && last.poids && P.taille ? last.poids / (P.taille / 100) ** 2 : 0;
   h += `<div class="card"><div class="chips" style="margin-bottom:10px">${keys.map(k => `<button class="chip ${k === bodyM ? 'on' : ''}" onclick="bodyM='${k}';render()">${MES[k][0]}</button>`).join('')}</div>
     <div class="grid3"><div class="kpi"><div class="l">Actuel</div><div class="v">${last ? String(last[bodyM]).replace('.', ',') : '—'}<small> ${MES[bodyM][1]}</small></div></div>
-    <div class="kpi"><div class="l">Évolution</div><div class="v" style="color:${d <= 0 ? 'var(--ac2)' : '#fbbf24'}">${d > 0 ? '+' : ''}${fr(d, 1)}<small> ${MES[bodyM][1]}</small></div></div>
+    <div class="kpi"><div class="l">Évolution</div><div class="v" style="color:${d <= 0 ? 'var(--acT2)' : '#fbbf24'}">${d > 0 ? '+' : ''}${fr(d, 1)}<small> ${MES[bodyM][1]}</small></div></div>
     <div class="kpi"><div class="l">${imc ? 'IMC' : 'Mesures'}</div><div class="v">${imc ? fr(imc, 1) : B.length}</div></div></div>
     <canvas class="ch" id="bodyChart" height="180" style="margin-top:10px"></canvas></div>`;
   const ph = B.filter(b => b.photo);

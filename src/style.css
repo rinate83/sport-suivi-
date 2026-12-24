@@ -1,4 +1,4 @@
-:root{--bg:#070b14;--bg2:#0c1220;--card:#111827;--card2:#162033;--line:#1f2a3d;--line2:#2b3850;--tx:#eef2f9;--mu:#93a0b8;--dim:#64708a;
+:root{--bg:#070b14;--bg2:#0c1220;--card:#111827;--card2:#162033;--line:#1f2a3d;--line2:#2b3850;--tx:#eef2f9;--mu:#93a0b8;--dim:#8793ab;
 --ac:#22c55e;--ac2:#4ade80;--ac3:#86efac;--onac:#04220f;--acR:34,197,94;--ac2R:74,222,128;--in:#818cf8;--warn:#f59e0b;--dan:#f43f5e;--r:20px;--nav:74px;
 --grad:linear-gradient(135deg,#22c55e,#14b8a6)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1222,3 +1222,15 @@ body:has(#live):has(#restbar):not(:has(#sheetBg)) #toasts{bottom:calc(env(safe-a
 .start4,.sheet .sports{clear:both}.hk2{margin-bottom:12px}
 .lnk{background:none;border:0;padding:4px 0;color:var(--acT);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .hk-row+.hcar-w{margin-top:10px}
+
+/* v22.4 : fond plein derrière la barre du bas et le bouton Démarrer : plus aucun titre coupé en dessous */
+body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav, 66px) + env(safe-area-inset-bottom) + 44px);background:linear-gradient(to top,var(--bg) calc(100% - 26px),transparent);z-index:49;pointer-events:none}
+body.verre::after{background:linear-gradient(to top,#e9e4d6 calc(100% - 26px),rgba(233,228,214,0))}
+body:has(.nav.kb)::after{display:none}
+#view{scroll-padding-bottom:130px}html{scroll-padding-bottom:130px}
+.srch svg{width:20px;height:20px}
+.cl-o{border-top:1px solid var(--line);padding:10px 2px}.cl-o summary{cursor:pointer;min-height:28px}
+/* v22.4 : contrastes : jours actifs hors du mois, rappels en thème clair, vert des mesures */
+body .cal2 .d.act .n,body.light .cal2 .d.act .n,body.light .cal2 .d.out.act .n,body:not(.light) .cal2 .d.l1 .n{color:#fff}
+body .cal2 .d.act.dk .n,body.light .cal2 .d.act.dk .n,body.light .cal2 .d.out.act.dk .n,body:not(.light) .cal2 .d.act.dk .n{color:#07101c}
+body.light .rem-h,body.light .rem.more,body.light .rem.gear{color:#7a4a00}body.light .rem,body.light .rem small{color:#6b4200;opacity:1}

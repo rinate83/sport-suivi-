@@ -5,7 +5,7 @@
 // Charges : homme / femme.
 // =====================================================================
 const WOD_CAT = { girl: ['👩', 'Girls', 'Les références de base'], hero: ['🎖️', 'Heroes', 'Longs et exigeants, en hommage à des militaires et pompiers'], classic: ['🏆', 'Classiques & compétitions', 'Formats célèbres'], maison: ['🏠', 'Sans matériel', 'À la maison ou au parc'] };
-const WOD_TYPE = { time: ['⏱', 'Pour le temps'], amrap: ['🔁', 'AMRAP'], emom: ['⏰', 'EMOM'], tabata: ['🔔', 'Tabata'], max: ['💯', 'Maximum de répétitions'] };
+const WOD_TYPE = { time: ['⏱️', 'Pour le temps'], amrap: ['🔁', 'AMRAP'], emom: ['⏰', 'EMOM'], tabata: ['🔔', 'Tabata'], max: ['💯', 'Maximum de répétitions'] };
 const WD = (id, n, cat, type, o) => Object.assign({ id, n, cat, type }, o);
 const WODS = [
   // ---------- Girls ----------
@@ -78,6 +78,6 @@ const WOD_RULES = {
   emom: ['⏰ EMOM : « chaque minute, à la minute »', ['Au <b>top de chaque minute</b>, fais toutes les répétitions indiquées.', 'Le temps qui reste dans la minute, c’est <b>ton repos</b>.', 'Dès que tu as fini, touche <b>✅ Minute réussie</b>.', 'Pas fini avant le top suivant ? Touche <b>❌ Ratée</b> (ou rien) et repars au top.', 'Score : <b>nombre de minutes réussies</b>. Un bip retentit 3 s avant chaque minute.']],
   ladder: ['🪜 « Death by » : une répétition de plus chaque minute', ['Minute 1 : 1 répétition, minute 2 : 2, minute 3 : 3… (le nombre s’affiche).', 'Finis dans la minute puis touche <b>✅ Minute réussie</b> ; le reste de la minute est ton repos.', 'Le jour où tu ne finis pas dans la minute, c’est terminé : touche <b>❌ Pas fini</b>.', 'Score : <b>dernière minute réussie</b>.']],
   amrap: ['🔁 AMRAP : le maximum de tours', ['Enchaîne les mouvements dans l’ordre, en boucle, jusqu’à la fin du chrono.', 'Touche <b>+1 tour</b> à chaque tour terminé.', 'À la fin, ajoute les répétitions du tour en cours.', 'Score : <b>tours + répétitions</b>. Gère ton allure : partir trop vite se paie.']],
-  time: ['⏱ Pour le temps', ['Fais tout le travail, dans l’ordre, <b>le plus vite possible</b>.', 'Repos libre, mais le chrono tourne.', 'Touche <b>🏁 Terminé</b> dès la dernière répétition.', 'Si la limite de temps est atteinte, l’appli te demandera tes répétitions.']],
+  time: ['⏱️ Pour le temps', ['Fais tout le travail, dans l’ordre, <b>le plus vite possible</b>.', 'Repos libre, mais le chrono tourne.', 'Touche <b>🏁 Terminé</b> dès la dernière répétition.', 'Si la limite de temps est atteinte, l’appli te demandera tes répétitions.']],
   tabata: ['🔔 Tabata', ['<b>20 s à fond, 10 s de repos</b>, 8 fois par mouvement (4 min).', 'Touche <b>+1 répétition</b> à chaque répétition (ou compte de tête et corrige à la fin).', 'Score : <b>total des répétitions</b>.']],
   max: ['💯 Maximum de répétitions', ['Fais le plus de répétitions possible, en respectant les temps et repos indiqués.', 'Touche <b>+1 répétition</b> pour compter, ou note le total à la fin.', 'Score : <b>total des répétitions</b>.']] };

@@ -14,7 +14,7 @@ function progFamRows() { const seen = new Set(), rows = PFAM.map(([k, t, ids]) =
   const rest = PROGRAMS.filter(p => !seen.has(p.id) && !p.reh && !p.spec && (p.seances || p.weeks)); if (rest.length) rows.push(['autres', '📦 Autres', rest]); return rows.filter(r => r[2].length); }
 function catCount() { const R = progFamRows(); return { prog: R.reduce((a, r) => a + r[2].length, 0), fam: R.length, sp: Object.keys(SPEC).length, reh: PROGRAMS.filter(p => p.reh).length, ex: LIB.filter(m => !m.own).length, wod: WODS.length }; }
 function progCount() { const c = catCount(); return { gen: c.prog, sp: c.sp, reh: c.reh }; }
-const nFr = n => Number(n).toLocaleString('fr-FR');
+const nFr = n => Number(n).toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0'); // espace insécable large : l’espace fine disparaît sur certains téléphones (« 1058 »)
 function versionFooter() { return `<div class="vfoot"><button class="btn sm" id="updBtn" onclick="updTap()">🔄 Vérifier la mise à jour</button><p onclick="changelogSheet()">Bogatyr v${APP_VERSION} · mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })} · nouveautés ›</p></div>`; }
 // mise à jour sans geste de rechargement (appli installée sur l’écran d’accueil)
 async function checkUpdate(manual) {
@@ -38,12 +38,13 @@ async function applyUpdate() {
 }
 // v20.2 : nouveautés lisibles — version installée en tête, points séparés, anciennes versions repliées
 function clPoints(t) { const P = String(t).split(/\s*;\s+|\.\s+(?=[A-ZÀ-ÖÉÈ«0-9])/).map(x => x.replace(/\.$/, '').trim()).filter(Boolean); return P.length > 1 ? `<ul class="cl-ul">${P.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="small" style="margin:4px 0 0;line-height:1.5">${esc(t)}</p>`; }
-function changelogSheet(all) {
-  const L = all ? CHANGELOG : CHANGELOG.slice(0, 6);
-  sheet(`<h2>🆕 Nouveautés</h2><div class="card" style="border-color:rgba(var(--acR),.45)"><b>Tu as la version ${esc(APP_VERSION)}</b><div class="mu small">mise à jour du ${fmtDate(APP_DATE, { day: 'numeric', month: 'long', year: 'numeric' })}</div></div>
-    ${L.map(([v, d, t], i) => `<div class="card cl-v"><div class="row" style="justify-content:space-between;gap:8px"><b>Version ${esc(v)}</b><span class="mu tiny">${esc(d)}${i === 0 ? ' · actuelle' : ''}</span></div>${clPoints(t)}</div>`).join('')}
-    ${all ? '' : `<button class="btn w" onclick="changelogSheet(1)">Voir les ${CHANGELOG.length - L.length} versions plus anciennes</button>`}`);
+function changelogSheet() {
+  // v22.4 : ta version et ce qu’elle change ; les précédentes repliées, dix à la fois, sans compteur
+  const [v, d, t] = CHANGELOG[0], old = CHANGELOG.slice(1);
+  sheet(`<h2>🆕 Nouveautés</h2><div class="card cl-v" style="border-color:rgba(var(--acR),.45)"><b>Tu as la version ${esc(v)}</b><div class="mu tiny">du ${esc(d)}</div>${clPoints(t)}</div>
+    <details class="fold" id="clOld"><summary><span style="flex:1"><b>Versions précédentes</b><small class="mu">Touche pour déplier</small></span>${ic('right')}</summary><div class="fold-b"><div id="clL">${clOld(old, 0)}</div></div></details>`);
 }
+function clOld(L, k) { return L.slice(k, k + 10).map(([v, d, t]) => `<details class="cl-o"><summary><b>Version ${esc(v)}</b> <span class="mu tiny">${esc(d)}</span></summary>${clPoints(t)}</details>`).join('') + (L.length > k + 10 ? `<button class="btn ghost w sm" style="margin-top:8px" onclick="const p=this.parentNode;this.remove();p.insertAdjacentHTML('beforeend',clOld(CHANGELOG.slice(1),${k + 10}))">Voir plus ancien</button>` : ''); }
 function multiLine(c, series, opt = {}) {
   if (!c) return; const W = c.width = c.clientWidth * 2, H = c.height = opt.h || 440, x = c.getContext('2d'), P = 70; x.clearRect(0, 0, W, H);
   const all = series.flatMap(s => s.pts); if (!all.length) { x.fillStyle = '#64708a'; x.font = '26px system-ui'; x.textAlign = 'center'; x.fillText('Pas encore assez de données', W / 2, H / 2); return; }
@@ -216,7 +217,7 @@ function bikePerfHtml() {
   let h = `${al ? `<div class="card" style="border-color:rgba(244,63,94,.5)">${al}</div>` : ''}<div class="card"><b>🚴 Mon profil de cycliste</b><div class="grid3" style="margin-top:8px">${inpP('ftp', 'FTP (watts)', p.ftp, '220')}${inpP('fcmax', 'FC max', S.perf && S.perf.fcmax, 220 - (+S.profile.age || 30))}${inpP('fcrep', 'FC repos', p.fcrep, '55')}</div>
     ${wkg ? `<div class="kpi" style="margin-top:8px;text-align:center"><div class="l">Rapport poids / puissance</div><div class="v">${fr(wkg, 2)} <small>W/kg</small></div><div class="mu small">${cat}</div></div>` : ''}
     <p class="mu tiny" style="margin:6px 0 0;line-height:1.5">FTP = puissance tenue environ 1 h. Pas de capteur de puissance ? Utilise les zones de pouls ci-dessous, ou fais le test FTP sur home-trainer.</p>
-    <button class="btn w" style="margin-top:8px" onclick="ftpTest()">⏱ Test FTP guidé (20 min)</button></div>`;
+    <button class="btn w" style="margin-top:8px" onclick="ftpTest()">⏱️ Test FTP guidé (20 min)</button></div>`;
   h += `<h3 class="sec">Tes zones</h3><div class="card"><table class="ztab"><tr><th>Zone</th><th>Puissance</th><th>Pouls</th></tr>${PZ.map(([n, a, b], i) => { const fc = x => p.fcrep ? Math.round(p.fcrep + x * (p.fcmax - p.fcrep)) : Math.round(x * p.fcmax), F = [[.5, .6], [.6, .75], [.75, .84], [.83, .88], [.85, .92], [.92, 1], [1, 1], [1, 1]][i];
     return `<tr><td><i class="zd z${Math.min(5, i + 1)}"></i>${n}</td><td>${p.ftp ? `${Math.round(p.ftp * a)}–${b > 2 ? 'max' : Math.round(p.ftp * b)} W` : `${Math.round(a * 100)}–${b > 2 ? '' : Math.round(b * 100)} % FTP`}</td><td>${i >= 6 ? '—' : fc(F[0]) + '–' + fc(F[1])}</td></tr>`; }).join('')}</table></div>`;
   const W = weeklyKm('velo');
@@ -302,7 +303,7 @@ function ergoRecords(L) {
 /* haut de la page vélo : créer / lancer ses séances */
 function bikeTop() {
   const T = (S.templates || []).filter(t => t.bike);
-  return `<div class="card"><b>🛠 Mes séances vélo</b><p class="mu small" style="margin:4px 0 10px">Crée une séance en 10 secondes : un modèle, ou écris « 3x12min 95% r4min ». Puis lance-la en mode guidé ou exporte-la vers Zwift.</p>
+  return `<div class="card"><b>🛠️ Mes séances vélo</b><p class="mu small" style="margin:4px 0 10px">Crée une séance en 10 secondes : un modèle, ou écris « 3x12min 95% r4min ». Puis lance-la en mode guidé ou exporte-la vers Zwift.</p>
     <button class="btn pri w" onclick="bkBuilder()">＋ Créer une séance vélo</button>
     ${T.map(t => { const st = bkStats(t.bike); return `<div class="bk-tpl"><div class="bk-tpl-h" onclick="bkBuilder('${t.id}')"><b>${esc(t.nom)}</b><small>${hmin(Math.round(st.sec / 60))} · TSS ${st.tss} · IF ${String(st.IF).replace('.', ',')}</small></div>${bkSvg(t.bike, null, 34)}<div class="row" style="gap:6px;margin-top:6px"><button class="btn sm pri" onclick="bkGo(S.templates.find(x=>x.id==='${t.id}'))">▶️ Lancer</button><button class="btn sm" onclick="bkBuilder('${t.id}')">✏️ Modifier</button><button class="btn sm ghost" onclick="bkZwo({nom:S.templates.find(x=>x.id==='${t.id}').nom,steps:S.templates.find(x=>x.id==='${t.id}').bike})">⬇️ Zwift</button></div></div>`; }).join('')}</div>`;
 }
@@ -395,7 +396,7 @@ function tendonsInstall() { const p = buildTendons(), i = PROGRAMS.findIndex(x =
 function tutBox(s) {
   const t = sessTUT(s); if (t < 20) return '';
   const iso = (s.items || []).filter(it => it.iso || (it.sets || []).some(z => +z.sec)).reduce((a, it) => a + it.sets.filter(z => z.done).reduce((b, z) => b + (+z.sec || 0), 0), 0);
-  return `<p class="mu small" style="margin-top:8px">⏱ Temps sous tension : <b>${Math.floor(t / 60)} min ${String(t % 60).padStart(2, '0')}</b>${iso ? ` (dont ${Math.floor(iso / 60) ? Math.floor(iso / 60) + ' min ' : ''}${iso % 60} s d’isométrie)` : ''}</p>`;
+  return `<p class="mu small" style="margin-top:8px">⏱️ Temps sous tension : <b>${Math.floor(t / 60)} min ${String(t % 60).padStart(2, '0')}</b>${iso ? ` (dont ${Math.floor(iso / 60) ? Math.floor(iso / 60) + ' min ' : ''}${iso % 60} s d’isométrie)` : ''}</p>`;
 }
 /* préparations par sport (séances générées selon le niveau) : 2 blocs d’isométrie pour les tendons à risque du sport + tempo */
 function tendonSpec(list, k, L) {
@@ -603,7 +604,7 @@ function pbPreview() {
         <button class="btn sm ghost" onclick="pbSwapSheet(${ti},${j})" aria-label="Remplacer">⇄</button><button class="btn sm ghost" onclick="pbRemove(${ti},${j})" aria-label="Retirer">✕</button></div>`).join('')}
       <button class="btn sm ghost w" style="margin-top:6px" onclick="pbAddSheet(${ti})">＋ Ajouter un exercice</button></div>`).join('')}
     ${volHtml(wk, A.lvl)}${(() => { const v = volWeek(wk), low = VOLG.filter(([g, , big]) => big && v[g] < volLim(A.lvl, g)[0]).map(x => x[0]), mx = Math.max(...wk.map(dur));
-      return wk[0].ph === 'D' || wk[0].ph === 'T' ? '' : low.length ? `<div class="tip" style="margin-top:8px">⏱ Avec ${A.min} min et ${A.days.length} jours, ${low.join(', ').toLowerCase()} ${low.length > 1 ? 'sont' : 'est'} sous le repère conseillé. Ajouter 15 min ou un jour permettrait de les compléter.</div>`
+      return wk[0].ph === 'D' || wk[0].ph === 'T' ? '' : low.length ? `<div class="tip" style="margin-top:8px">⏱️ Avec ${A.min} min et ${A.days.length} jours, ${low.join(', ').toLowerCase()} ${low.length > 1 ? 'sont' : 'est'} sous le repère conseillé. Ajouter 15 min ou un jour permettrait de les compléter.</div>`
         : mx < A.min - 15 ? `<div class="tip" style="margin-top:8px">✅ Le volume conseillé est atteint en ≈ ${mx} min : inutile d’en faire plus, la récupération compte aussi.</div>` : ''; })()}
     <p class="mu tiny" style="margin-top:8px">Les changements (⇄ ✕ ＋) s’appliquent à toutes les semaines. Les séances par semaine et les charges se recalculent automatiquement.</p>
     <div class="grid2" style="margin-top:10px;grid-template-columns:1fr 1.5fr"><button class="btn" onclick="PB_I=${PB_STEPS.length - 1};pbDraw()">← Réponses</button><button class="btn pri" onclick="pbLaunch()">${ic('play')}Lancer ce programme</button></div>`);
@@ -646,7 +647,7 @@ function progAdapt(s, p) {
       if (a) a.sets--; else if (its.length > 3) its.splice(its.findLastIndex(it => !poly(it)) >= 0 ? its.findLastIndex(it => !poly(it)) : its.length - 1, 1); else break; d = realDur(its, s); }
     // trop court : +1 série sur les exercices de base puis les autres (jusqu’à 5 / 4)
     for (let g = 0; d < target - 10 && g < 30; g++) { const a = its.find(it => typeof it.sets === 'number' && !it.sec && it.sets < (poly(it) ? 5 : 4) && (poly(it) || its.every(x => !poly(x) || x.sets >= 5))); if (!a) break; a.sets++; d = realDur(its, s); }
-    s.fit = `⏱ Ajustée à tes ${target} min : ≈ ${realDur(its, s)} min`;
+    s.fit = `⏱️ Ajustée à tes ${target} min : ≈ ${realDur(its, s)} min`;
   }
   return s;
 }
@@ -845,8 +846,8 @@ function openSpec(k, re) {
   READY = S0.map(x => ({ s: x }));
   const sc = q => t && (t.scores || {})[q] != null ? ` (${(t.scores || {})[q]}/5)` : '';
   let h = `<div class="row" style="gap:12px"><div style="font-size:40px">${s.ic}</div><div style="flex:1"><h2 style="margin:0">Préparation ${esc(s.nom)}</h2><div class="mu small">${esc(SPCAT[s.cat])}</div></div></div>
-    ${specRisk(k) ? `<div style="margin-top:12px">${careTip('Ce sport sollicite ta zone. Sauts, course et exercices à risque sont remplacés dans les séances ci-dessous ; la pratique elle-même (matchs, sorties, descentes) est déconseillée pour l’instant.', carePlanBtn())}</div>` : ''}
-    <button class="btn w" style="margin-top:12px" onclick="closeSheet();S.__se=null;S.season=S.season||{sport:'${k}',phase:'saison',wd:[],dates:[]};seasonSheet()">📅 Mes matchs et ma saison${typeof seasonOn === 'function' && seasonOn() ? ' ✓' : ''}</button>
+    ${specRisk(k) ? `<div style="margin-top:12px">${careTip(`Ce sport sollicite ta zone. Sauts, course et exercices à risque sont remplacés dans les séances ci-dessous ; la pratique elle-même (entraînements, ${evW(k)[1]}) est déconseillée pour l’instant.`, carePlanBtn())}</div>` : ''}
+    <button class="btn w" style="margin-top:12px" onclick="closeSheet();S.__se=null;S.season=S.season||{sport:'${k}',phase:'saison',wd:[],dates:[]};seasonSheet()">📅 Mes ${evW(k)[1]} et ma saison${typeof seasonOn === 'function' && seasonOn() ? ' ✓' : ''}</button>
     <label class="f" style="margin-top:14px">Niveau de la préparation</label>
     <div class="seg lv3">${[1, 2, 3].map(l => `<button class="${L === l ? 'on' : ''}" onclick="setSpecLvl('${k}',${l})">${LV[l]}${l === rec && t ? '<i>conseillé</i>' : ''}</button>`).join('')}</div>
     <div class="tip" style="margin-top:10px">${t ? `🧪 D’après ton test (${esc(lvTxt(t))}), le niveau conseillé est <b>${LV[rec]}</b>. Chaque exercice est ensuite ajusté selon la qualité qu’il travaille : ${s.key.map(q => esc(QUAL[q]) + sc(q)).join(', ')}.` : '🧪 Fais le test de capacités pour obtenir un niveau conseillé et des exercices ajustés à tes points forts et faibles. <a onclick="closeSheet();startTest()" style="color:var(--acT2);font-weight:700">Faire le test</a>'}</div>

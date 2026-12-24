@@ -37,7 +37,7 @@ function landingShow(fromProfile) {
     ['🩹', `${nReh} programmes de rééducation`, 'Genou, épaule, dos, cheville, césarienne… par phases, avec l’accord de ton kiné.'],
     ['📚', `${nFr(nEx)} exercices`, 'Photos de départ et d’arrivée, consignes, erreurs à éviter.'],
     ['🏆', 'Entre amis', 'Groupes et classements qui récompensent la régularité, pas l’excès.'],
-    ['🧑‍🏫', 'Avec un coach', 'Ton coach suit tes séances et t’envoie ton programme.'],
+    ['🎓', 'Avec un coach', 'Ton coach suit tes séances et t’envoie ton programme.'],
     ['🔒', 'Privé par défaut', 'Pas de compte, pas de pub, pas de pistage. Sauvegarde en ligne chiffrée si tu le veux.']];
   el.innerHTML = `<div class="land">
     <div class="land-hero"><div class="land-objs" aria-hidden="true">${objArt('haltere-menthe', 'lo1')}${objArt('ballon', 'lo2')}${objArt('kettlebell-peche', 'lo3')}</div><div class="land-logo"><img class="land-logo-img" src="icons/logo.svg" alt="Bogatyr" draggable="false"></div><div class="land-brand land-wm">${WORDMARK}</div>
@@ -133,7 +133,7 @@ async function weekRecapImage(off = 0) {
 function todayDone(list) {
   const nb = n => Math.round(n).toLocaleString('fr-FR');
   const rows = list.map(x => { const sp = SPORTS[x.sport] || SPORTS.autre || { ic: '🏅', nom: 'Séance' }, km = distKm(x), ser = (x.items || []).reduce((a, it) => a + (it.sets || []).filter(z => z.done).length, 0), v = x.items ? volKg(x) : 0, k = kc(x);
-    const st = [x.dur ? '⏱ ' + durTxt(x) : '', v ? '🏋️ ' + nb(v) + ' kg' : '', ser ? ser + ' série' + (ser > 1 ? 's' : '') : '', km ? '📍 ' + frDec(+km.toFixed(2)) + ' km' : '', k ? '🔥 ' + nb(k) + ' kcal' : '', x.rpe ? 'effort ' + x.rpe + '/10' : ''].filter(Boolean);
+    const st = [x.dur ? '⏱️ ' + durTxt(x) : '', v ? '🏋️ ' + nb(v) + ' kg' : '', ser ? ser + ' série' + (ser > 1 ? 's' : '') : '', km ? '📍 ' + frDec(+km.toFixed(2)) + ' km' : '', k ? '🔥 ' + nb(k) + ' kcal' : '', x.rpe ? 'effort ' + x.rpe + '/10' : ''].filter(Boolean);
     return `<button class="td-row" onclick="openSession('${x.id}')"><span class="td-ic" style="--c:${sp.c || 'var(--ac)'}">${sp.ic}</span><span class="td-t"><b>${esc(x.nom || sp.nom)}</b><small>${st.map(t => '<span style="white-space:nowrap">' + t + '</span>').join(' · ') || 'Voir le détail'}</small></span><span class="td-go">›</span></button>`; }).join('');
   return `<div class="td-list">${rows}</div>${streak() > 1 ? `<div class="mu small" style="margin-top:6px;font-weight:600">🔥 ${streak()} jours d’affilée</div>` : ''}`;
 }
@@ -246,7 +246,7 @@ function challengeLine() { const c = monthChallenge(), p = clamp(c.cur / c.targe
 function liveResumeCard() {
   if (typeof L !== 'undefined' && L) return ''; let o = null; try { o = JSON.parse(localStorage.getItem(LIVEKEY)); } catch (e) {}
   if (!o || Date.now() - (o.at || 0) > 18 * 36e5) return '';
-  return `<div class="card row notice" style="border-color:rgba(34,197,94,.6)"><span class="em">⏯</span><div style="flex:1"><b>Séance en cours : ${esc(o.nom || (SPORTS[o.sport] || {}).nom || '')}</b><div class="mu small">Rien n’est perdu, reprends où tu en étais.</div></div><button class="btn sm pri" onclick="liveResume()">Reprendre</button></div>`;
+  return `<div class="card row notice" style="border-color:rgba(34,197,94,.6)"><span class="em">⏯️</span><div style="flex:1"><b>Séance en cours : ${esc(o.nom || (SPORTS[o.sport] || {}).nom || '')}</b><div class="mu small">Rien n’est perdu, reprends où tu en étais.</div></div><button class="btn sm pri" onclick="liveResume()">Reprendre</button></div>`;
 }
 function vHome() {
   // Accueil minimaliste (façon Hevy / Apple Forme) : 1. la bande du jour, 2. la séance du jour + Démarrer, 3. la semaine en une ligne,
@@ -356,6 +356,11 @@ function weekChart(k = 1) {
     x.fillStyle = days[i] === today() ? '#4ade80' : '#64708a'; x.font = '700 22px -apple-system,system-ui'; x.textAlign = 'center'; x.fillText(lab[i], x0 + w / 2, H - 8);
   });
 }
+// chiffre foncé ou blanc selon la pastille : toujours le plus lisible des deux (mêmes parts de couleur que --k dans style.css)
+function calDark(c, lvl) {
+  const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return false; const k = [0, .45, .65, .82, 1][lvl], b = [11, 18, 32], lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+  const L = [0, 2, 4].map((p, i) => lin(parseInt(m[1].slice(p, p + 2), 16) * k + b[i] * (1 - k))).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0); return (L + .05) / .055 > 1.05 / (L + .05);
+}
 function calendar() {
   // Calendrier v14.2 : pastilles rondes teintées par le sport principal (plus foncées = plus longue séance), jours d'affilée reliés,
   // séance prévue en pointillés, colonne « semaine » avec un mini-anneau séances / objectif, bouton « Aujourd'hui ».
@@ -376,7 +381,7 @@ function calendar() {
       const min = L.reduce((a, s) => a + (+s.dur || 0), 0), lvl = !L.length ? 0 : min >= 75 ? 4 : min >= 45 ? 3 : min >= 25 ? 2 : 1;
       const main = L.length ? [...L].sort((p, q) => (+q.dur || 0) - (+p.dur || 0))[0].sport : null, col = main && SPORTS[main] ? SPORTS[main].c : 'var(--ac)';
       const prevA = i > 0 && days[i - 1].L.length, nextA = i < 6 && days[i + 1].L.length, others = [...new Set(L.map(s => s.sport))].filter(x => x !== main).slice(0, 2);
-      const cls = ['d', d.getMonth() !== m ? 'out' : '', k === td ? 'today' : '', L.length ? 'act l' + lvl : '', L.length && prevA ? 'jl' : '', L.length && nextA ? 'jr' : '', plan.has(k) && !L.length && k >= td ? 'plan' : '', S.avail[k] ? 'av-' + S.avail[k] : '', k > td ? 'fut' : ''].filter(Boolean).join(' ');
+      const cls = ['d', d.getMonth() !== m ? 'out' : '', k === td ? 'today' : '', L.length ? 'act l' + lvl + (calDark(col, lvl) ? ' dk' : '') : '', L.length && prevA ? 'jl' : '', L.length && nextA ? 'jr' : '', plan.has(k) && !L.length && k >= td ? 'plan' : '', S.avail[k] ? 'av-' + S.avail[k] : '', k > td ? 'fut' : ''].filter(Boolean).join(' ');
       const lab = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + (L.length ? ` : ${L.length} séance${L.length > 1 ? 's' : ''}, ${hmin(min) || ''}` : plan.has(k) ? ' : séance prévue' : '');
       h += `<button class="${cls}" style="--c:${col}" onclick="openDay('${k}')" aria-label="${esc(lab)}"><span class="n">${d.getDate()}</span>${L.length > 1 ? `<span class="x">${L.length}</span>` : ''}${others.length ? `<span class="dots">${others.map(x => `<i style="background:${SPORTS[x] ? SPORTS[x].c : '#999'}"></i>`).join('')}</span>` : ''}</button>`;
     });

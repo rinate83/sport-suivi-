@@ -11,7 +11,7 @@ function dayPlan(min) {
   o.min = durOf(o.s, opt); if (!o.prog && o.min) o.s.nom = o.s.nom.replace(/ · \d+ min$/, ` · ${o.min} min`); /* le titre et la durée ne se contredisent jamais */ const comp = (o.s.items || []).filter(it => it.comp);
   if (comp.length && o.prog) o.why.push(`Complété pour tenir ${T} min : ${comp.map(it => mvName(it)).join(', ')}.`);
   if (reh) o.why.push(`Rééducation : la séance garde sa durée (≈ ${o.min} min), sans rien retirer.`);
-  else if (o.min && Math.abs(o.min - T) > 2) o.why.push(soinTxt(o.s) && o.min > T ? `⏱ ${o.min} min au lieu de ${T} : les soins de ta zone passent avant.` : `⏱ ${o.min} min au lieu de ${T} ${o.min > T ? '.' : careOn() ? ' : peu d’exercices sont possibles avec ta zone à ménager et ton matériel.' : o.prog ? ' : c’est la durée prévue par ton programme.' : '.'}`);
+  else if (o.min && Math.abs(o.min - T) > 2) o.why.push(soinTxt(o.s) && o.min > T ? `⏱️ ${o.min} min au lieu de ${T} : les soins de ta zone passent avant.` : `⏱️ ${o.min} min au lieu de ${T} ${o.min > T ? '.' : careOn() ? ' : peu d’exercices sont possibles avec ta zone à ménager et ton matériel.' : o.prog ? ' : c’est la durée prévue par ton programme.' : '.'}`);
   if (careOn()) o.why.push(`🛡️ ${careWhy()[0].toUpperCase() + careWhy().slice(1)}.`); if (soinTxt(o.s)) o.why.push(soinTxt(o.s) + '.');
   if (o.s.painRemoved && o.s.painRemoved.length) o.why.push(o.s.painRemoved.slice(0, 3).map(x => /^\p{Extended_Pictographic}/u.test(x) ? x : '🩹 ' + x).join(' · '));
   if (o.s.healthSwap && o.s.healthSwap.length) o.why.push('🛡️ ' + o.s.healthSwap.slice(0, 3).join(' · '));
@@ -61,7 +61,7 @@ function dayPlanSheet(min, alt) {
   if (alt === undefined && !min) DAY.alt = 0; if (alt) DAY.alt = (DAY.alt || 0) + 1; if (min) DAY.min = min; else if (!DAY.set) DAY.min = dayMinDefault(); if (min) DAY.set = 1; const D = dayPlan(), s = D.s;
   window.__day = D;
   sheet(`<h2>⚡ Séance du jour</h2><p class="mu small">Combien de temps as-tu ?</p><div class="seg" style="margin:8px 0 12px">${DAY_MINS.map(m => `<button class="${DAY.min === m ? 'on' : ''}" aria-pressed="${DAY.min === m}" onclick="dayPlanSheet(${m})">${m} min</button>`).join('')}</div>
-    <div class="card"><b>${SPORTS[s.sport].ic} ${esc(s.nom)}</b>${D.min ? `<div class="small" style="margin-top:4px">⏱ <b>≈ ${D.min} min</b> <span class="mu">échauffement${soinTxt(s) ? ', soins' : ''} et repos compris</span></div>` : ''}<div class="mu small" style="margin-top:6px;line-height:1.5">${D.why.map(esc).join('<br>')}</div></div>
+    <div class="card"><b>${SPORTS[s.sport].ic} ${esc(s.nom)}</b>${D.min ? `<div class="small" style="margin-top:4px">⏱️ <b>≈ ${D.min} min</b> <span class="mu">échauffement${soinTxt(s) ? ', soins' : ''} et repos compris</span></div>` : ''}<div class="mu small" style="margin-top:6px;line-height:1.5">${D.why.map(esc).join('<br>')}</div></div>
     ${(s.items || []).map(it => { const m = mvById(it.mv); return `<div class="li" style="cursor:default">${mvImg(it.mv, 'thumb') || '<span class="em">🏋️</span>'}<span class="t"><b>${esc(m ? m.n : mvName(it))}</b><small>${esc(itPlan(it))}${it.rest ? ' · repos ' + restTxt(it.rest) : ''}${it.soin ? `<br>🩹 Soin : ${esc(String(it.soin).toLowerCase())}` : ''}</small></span></div>`; }).join('')}
     <button class="btn pri w" style="margin-top:12px" onclick="dayGo()">${ic('play')}C’est parti</button>
     <button class="btn ghost w" style="margin-top:6px" onclick="dayPlanSheet(0, 1)">🔄 Proposer autre chose</button>${DAY.alt ? `<button class="btn ghost w sm" style="margin-top:6px" onclick="DAY.alt=0;dayPlanSheet(0, 0)">↩︎ Revenir à la première proposition</button>` : ''}`);
@@ -74,7 +74,7 @@ function startGrid() {
 }
 function trainTools() {
   const T = [['📚', 'Exercices', nFr(catCount().ex) + ' exercices', "go('lib')"], ['✍️', 'Créer', 'ma séance', 'createSession()'], ['📹', 'Analyse vidéo', 'compte tes rép. · bêta', 'vaOpen()'], ['🎧', 'Cardio guidé', 'à la voix', 'guideSheet()'], ['⚡', 'Fractionné', 'guidé au GPS', 'ivSheet()'],
-    ['⏱', 'Chrono', 'de repos', 'quickTimer()'], ['🧮', 'Disques', 'calculateur', 'plateCalc()'], ['🩹', 'Rééducation', 'genou, dos, épaule…', 'rehSheet()']];
+    ['⏱️', 'Chrono', 'de repos', 'quickTimer()'], ['🧮', 'Disques', 'calculateur', 'plateCalc()'], ['🩹', 'Rééducation', 'genou, dos, épaule…', 'rehSheet()']];
   return `<div class="tools">${T.filter(t => typeof window[t[3].replace(/\(.*$/, '')] === 'function' || /^go\(/.test(t[3])).map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${esc(s)}</small></button>`).join('')}</div>`;
 }
 function vProgrammes() {

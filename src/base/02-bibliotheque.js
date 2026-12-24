@@ -33,7 +33,7 @@ var PLATES = [25, 20, 15, 10, 5, 2.5, 1.25], PLATE_C = { 25: '#ef4444', 20: '#3b
 
 // ---------- défis entre amis (tout passe par le lien, aucun serveur) ----------
 const DEFI_T = {
-  reps: ['💪', 'Max de répétitions en une série', 'rép.', 'max'], tenue: ['⏱', 'Tenue la plus longue', 's', 'max'], chrono: ['🏁', 'Le plus rapide pour finir', 's', 'min'],
+  reps: ['💪', 'Max de répétitions en une série', 'rép.', 'max'], tenue: ['⏱️', 'Tenue la plus longue', 's', 'max'], chrono: ['🏁', 'Le plus rapide pour finir', 's', 'min'],
   km: ['🏃', 'Le plus de kilomètres', 'km', 'max'], seances: ['📅', 'Le plus de séances', 'séances', 'max'], rm: ['🏋️', 'Meilleur 1RM estimé', 'kg', 'max']
 };
 const DEFI_P = [['reps', 'pompe', 'Max de pompes'], ['reps', 'tractions', 'Max de tractions'], ['tenue', 'gainage', 'Gainage le plus long'], ['chrono', 'burpee', '100 burpees chrono'], ['km', '', 'Le plus de km en 7 jours'], ['seances', '', 'Le plus de séances en 14 jours'], ['rm', 'dc', 'Meilleur développé couché']];

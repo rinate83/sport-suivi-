@@ -108,7 +108,7 @@ function anaSheet(src) {
   if (!A) return sheet(`<h2>🔍 Vérifier ma séance</h2><p class="mu">Ajoute au moins un exercice de musculation pour lancer la vérification.</p>`);
   const col = A.score >= 85 ? 'var(--ac)' : A.score >= 65 ? 'var(--warn,#f59e0b)' : 'var(--dan,#ef4444)', C = 2 * Math.PI * 30;
   const icon = { bad: '⛔', warn: '⚠️', info: '💡', ok: '✅' };
-  const fixBtn = f => f === 'restFix' ? `<button class="btn sm" style="margin-top:8px" onclick="anaFix('rest')">⏱ Appliquer les repos conseillés</button>` : f === 'orderFix' ? `<button class="btn sm" style="margin-top:8px" onclick="anaFix('order')">↕️ Remettre dans le bon ordre</button>` : f === 'warmFix' && ANA_SRC === 'live' && typeof addWarmups === 'function' ? `<button class="btn sm" style="margin-top:8px" onclick="anaFix('warm')">🔥 Ajouter l’échauffement</button>` : '';
+  const fixBtn = f => f === 'restFix' ? `<button class="btn sm" style="margin-top:8px" onclick="anaFix('rest')">⏱️ Appliquer les repos conseillés</button>` : f === 'orderFix' ? `<button class="btn sm" style="margin-top:8px" onclick="anaFix('order')">↕️ Remettre dans le bon ordre</button>` : f === 'warmFix' && ANA_SRC === 'live' && typeof addWarmups === 'function' ? `<button class="btn sm" style="margin-top:8px" onclick="anaFix('warm')">🔥 Ajouter l’échauffement</button>` : '';
   const zs = Object.entries(A.Z).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]), mx = Math.max(10, ...zs.map(([, v]) => v));
   sheet(`<h2>🔍 Vérification de « ${esc(sess.nom || 'ma séance')} »</h2>
     <div class="row" style="gap:14px;align-items:center;margin:6px 0 12px"><svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="30" fill="none" stroke="var(--line2,rgba(127,127,127,.25))" stroke-width="8"/><circle cx="38" cy="38" r="30" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - A.score / 100)}" transform="rotate(-90 38 38)"/><text x="38" y="44" text-anchor="middle" font-size="19" font-weight="800" fill="currentColor">${A.score}</text></svg>
@@ -130,6 +130,6 @@ function anaFix(k) {
   }
   if (k === 'warm' && ANA_SRC === 'live') { addWarmups(0); }
   if (ANA_SRC === 'live') renderLive(); else save();
-  haptic(10); toast(k === 'rest' ? '⏱ Repos ajustés' : k === 'order' ? '↕️ Exercices réordonnés' : '🔥 Échauffement ajouté');
+  haptic(10); toast(k === 'rest' ? '⏱️ Repos ajustés' : k === 'order' ? '↕️ Exercices réordonnés' : '🔥 Échauffement ajouté');
   anaSheet(ANA_SRC);
 }

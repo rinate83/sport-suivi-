@@ -28,7 +28,7 @@ function privacySheet() {
     ${statsOn() ? '<a class="small" onclick="statsDetail()">📊 Voir exactement ce qui est envoyé</a>' : ''}
     <h3 class="sec">Tes droits</h3>
     <button class="btn w" onclick="closeSheet();exportData()">💾 Récupérer toutes mes données (fichier)</button>
-    <button class="btn dan w" style="margin-top:8px" onclick="wipeAll()">🗑 Supprimer toutes mes données (téléphone + serveur)</button>
+    <button class="btn dan w" style="margin-top:8px" onclick="wipeAll()">🗑️ Supprimer toutes mes données (téléphone + serveur)</button>
     <p class="mu tiny" style="margin-top:10px;line-height:1.5">Autre demande (accès, rectification, opposition) : <a onclick="closeSheet();bugReport('Demande sur mes données : ')">écrire à l’éditeur</a>, sans compte (laisse un moyen de te répondre). Réclamation possible auprès de la <a href="https://www.cnil.fr/fr/plaintes" target="_blank">CNIL</a>. Données en ligne effacées automatiquement après 13 mois sans utilisation. Bogatyr donne des conseils généraux et ne remplace pas l’avis d’un médecin.</p>`);
 }
 /* retirer un accord = arrêter la fonction ET effacer ce qui est sur le serveur */

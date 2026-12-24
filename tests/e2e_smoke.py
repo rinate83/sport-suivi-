@@ -50,6 +50,12 @@ with sync_playwright() as p:
     check('test de capacités en 2 touches depuis Santé', pg.locator('#view .li:has-text("Test de capacités"), #view .li:has-text("Refaire le test")').count() >= 1)
     pg.evaluate("logForm()"); pg.click('#sheetBg .rpe-b:nth-child(8)'); check('ressenti : un seul contrôle, valeur lue', pg.evaluate("[rpeGet('lfR'),document.querySelectorAll('#sheetBg input[type=range]').length,$('#lfT').value]") == [8, 0, ''])
     pg.evaluate("closeSheet();go('home')")
+    # v22.4 : un message ne cache ni Retour / Passer / Suivant ni « Ensuite » ; profil repris à la bonne étape après fermeture
+    pg.evaluate("startTest()"); hid = []
+    for st in (0, 2, 4):
+        pg.evaluate("k=>{document.querySelectorAll('#toasts').forEach(e=>e.remove());TQ.length=0;TS.step=k;renderTest();toast('✅ Série validée : ton record du mois est battu',9000)}", st); pg.wait_for_timeout(250)
+        hid += pg.evaluate("(()=>{const r=document.querySelector('#toasts .toast').getBoundingClientRect();return [...document.querySelectorAll('#live button')].filter(e=>{const b=e.getBoundingClientRect(),t=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return b.width&&t&&e.contains(t)&&Math.min(b.bottom,r.bottom)-Math.max(b.top,r.top)>2}).map(e=>e.innerText)})()")
+    check('messages : aucun bouton caché pendant un test', not hid, hid); pg.evaluate("endTest();document.querySelectorAll('#toasts').forEach(e=>e.remove())")
     # RGPD : tout effacer (téléphone + serveur simulé)
     pg.evaluate("S.syncCode='ABCDE-FGHIJ-KLMNO-PQRST';S.server=location.origin;S.social={uid:'u1234567890abcdef',key:'k'.repeat(30)};save()")
     pg.evaluate("void wipeAll()")  # deux confirmations dans l'appli (plus de fenêtre du navigateur)

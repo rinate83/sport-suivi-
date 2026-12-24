@@ -1102,6 +1102,23 @@ await t('v22.3 WOD du jour : jamais à risque, quel que soit le jour de l’ann�
     ['aucun', 'halteres', 'salle'].forEach(m => { S().profile.mat = [m]; for (let k = 0; k < 160; k++) { Date.now = () => n0() + k * 864e5; const w = wodOfDay(); assert.ok(!wodRisk(w, 'deb'), `${m}, jour ${k} : ${w.n}`); } });
   } finally { Date.now = n0; __ctx.S = s0; }
 });
+await t('v22.4 recherche : « planning » trouve le planning, « test » sans bruit, Cooper et Ruffier trouvables', () => {
+  const H = q => searchHits(q), N = q => H(q).map(r => r.n); assert.equal(N('planning')[0], 'Planifier ma semaine'); assert.ok(N('planif').includes('Planifier ma semaine'));
+  const T = H('test'); assert.ok(T.some(r => r.n === 'Test de capacités') && T.every(r => /test/i.test(r.n) || r.d === 'Fonction'), N('test').join(' | ')); assert.ok(!/ootball|rail|oxe/.test(N('test').join()));
+  ['cooper', 'Ruffier'].forEach(q => assert.ok(N(q).some(n => /Cooper, Ruffier/.test(n)), q)); ['pompe', 'squat', 'murph', 'marathon', 'dev couche', 'coach', 'strava', 'achille', 'velo'].forEach(q => assert.ok(H(q).length, q + ' trouve quelque chose'));
+});
+await t('v22.4 profil : reprise à la bonne étape, réponses et accord gardés', () => {
+  const s0 = JSON.parse(JSON.stringify(S())); try {
+    delete S().obDone; S().consent = { cgu: PRIV_V, cguAt: today() }; S().health = { items: [], conds: {} }; Object.assign(S().profile, { prenom: 'Nat', start: 'debut', obj: 'forme', jours: 3 }); assert.equal(obFirstTodo(), 3, 'ancien profil : seule la santé reste');
+    S().obDone = { 0: today() }; S().profile.start = ''; assert.equal(obFirstTodo(), 1); S().obDone = {}; Object.assign(S().profile, { prenom: '', start: '', obj: '', jours: '' }); assert.equal(obFirstTodo(), 0);
+  } finally { __ctx.S = s0; }
+});
+await t('v22.4 mots et nombres : saison selon le sport, 1 058 avec espace, nouveautés sans compteur', () => {
+  assert.deepEqual(['trail', 'foot', 'boxe', 'tir', 'triathlon', 'tennis'].map(k => evW(k)[1]), ['courses', 'matchs', 'combats', 'compétitions', 'courses', 'matchs']); assert.equal(evW('inconnu')[0], 'match');
+  assert.equal(nFr(1058), '1\u00a0058'); assert.equal(plFix('1\u202f058 exercices'), '1\u00a0058 exercices');
+  const n = CHANGELOG.length; assert.ok(!new RegExp('\\b' + (n - 1) + '\\b|versions plus anciennes').test(changelogSheet.toString())); assert.equal((clOld(CHANGELOG.slice(1), 0).match(/<details/g) || []).length, 10);
+  const dir = new URL('../src/', import.meta.url), all = ['fonctions', 'base', 'video'].flatMap(d => fs.readdirSync(new URL(d + '/', dir)).filter(x => /\.js$/.test(x) && !/^06-/.test(x)).map(x => fs.readFileSync(new URL(d + '/' + x, dir), 'utf8'))).join('\n'); assert.ok(!/Fais sur les genoux|Lances-en|🧑‍🏫/.test(all));
+});
 await t('v22.3 compteurs coach : 7 jours et moyenne par semaine comptés pareil', () => {
   const d = n => ymd(new Date(Date.now() - n * 864e5)), C = (...L) => cCount({ sessions: L.map(n => ({ d: d(n) })) });
   let k = C(0, 2, 4); assert.equal(k.n7, 3); assert.equal(k.avg, 3, 'client de 5 jours : la moyenne ne peut pas être plus basse que ses 7 jours'); k = C(1, 3, 8, 10, 15, 17, 22, 24, 40); assert.deepEqual([k.n7, k.n4, k.avg], [2, 8, 2]); assert.equal(C().avg, 0);

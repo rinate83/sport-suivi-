@@ -58,7 +58,7 @@ async function trkGet(id) { if (id === '_shared_') return window.__sharedTrk; tr
 function trkHtml(s) {
   if (!s.trk) return '';
   return `<h3 class="sec">🗺️ Parcours ${typeof reliefBtn === 'function' ? reliefBtn() : ''}</h3>${trkSpeedLine(s)}<div class="trkmap" id="trkMap"><div class="mu small" style="padding:40px;text-align:center">Chargement de la carte…</div></div>
-    <canvas id="trkAlt" class="trkalt" height="110"></canvas>${s.altSrc !== 'dem' ? `<button class="btn sm ghost w" style="margin:4px 0" onclick="demFixSession('${s.id}',1)">⛰️ Corriger l’altitude avec le relief (plus précis que le GPS du téléphone)</button>` : '<div class="mu tiny" style="margin:2px 0 6px">⛰️ Altitude lue sur le relief (modèle de terrain)</div>'}${s.id !== '_shared_' ? `<button class="btn sm w" style="margin:4px 0" onclick="rtFromSession('${s.id}')">🧭 Refaire ce parcours${s.ghost != null ? '' : ' (contre mon fantôme)'}</button>` : ''}${s.ghost != null ? `<div class="mu small" style="margin:4px 0">👻 Fantôme : <b style="color:${s.ghost <= 0 ? 'var(--ac2)' : '#fbbf24'}">${s.ghost <= 0 ? fmtClock(-s.ghost) + ' d’avance' : fmtClock(s.ghost) + ' de retard'}</b></div>` : ''}<div id="trkSplits"></div>`;
+    <canvas id="trkAlt" class="trkalt" height="110"></canvas>${s.altSrc !== 'dem' ? `<button class="btn sm ghost w" style="margin:4px 0" onclick="demFixSession('${s.id}',1)">⛰️ Corriger l’altitude avec le relief (plus précis que le GPS du téléphone)</button>` : '<div class="mu tiny" style="margin:2px 0 6px">⛰️ Altitude lue sur le relief (modèle de terrain)</div>'}${s.id !== '_shared_' ? `<button class="btn sm w" style="margin:4px 0" onclick="rtFromSession('${s.id}')">🧭 Refaire ce parcours${s.ghost != null ? '' : ' (contre mon fantôme)'}</button>` : ''}${s.ghost != null ? `<div class="mu small" style="margin:4px 0">👻 Fantôme : <b style="color:${s.ghost <= 0 ? 'var(--acT2)' : '#fbbf24'}">${s.ghost <= 0 ? fmtClock(-s.ghost) + ' d’avance' : fmtClock(s.ghost) + ' de retard'}</b></div>` : ''}<div id="trkSplits"></div>`;
 }
 async function trkDraw(s) {
   const P = await trkGet(s.id), el = $('#trkMap'); if (!el) return; if (!P || P.length < 2) { el.innerHTML = '<div class="mu small" style="padding:20px;text-align:center">Tracé indisponible sur ce téléphone.</div>'; return; }
@@ -151,7 +151,7 @@ function gpsDenied(why) {
   let cd = $('#gpsCd'); if (!cd) { cd = document.createElement('div'); cd.id = 'gpsCd'; cd.className = 'gps-cd'; const g = $('#gps'); if (g) g.appendChild(cd); }
   cd.className = 'gps-cd warm';
   cd.innerHTML = `<div class="gw"><div class="gw-i" style="animation:none">📍</div><b>${why === 'absent' ? 'Pas de GPS sur cet appareil' : 'Position refusée'}</b><p class="gw-t gw-err">Sans la position, Bogatyr ne peut mesurer ni la distance ni le parcours. ${why === 'absent' ? '' : esc(gpsLocTip())}</p>
-    <button class="btn pri w" onclick="gpsNoGps()">⏱ Chrono seul (sans distance)</button>
+    <button class="btn pri w" onclick="gpsNoGps()">⏱️ Chrono seul (sans distance)</button>
     <button class="btn w" style="margin-top:8px" onclick="gpsRetry()">↻ Réessayer</button>
     <button class="btn ghost w" style="margin-top:8px" onclick="gpsEnd();gpsClear()">Annuler</button></div>`;
 }
@@ -159,7 +159,7 @@ function gpsRetry() { if (!G) return; G.denied = false; G.err = null; G.noGps = 
 // mode « chrono seul » : clairement étiqueté, la carte est cachée, Terminer propose d'enregistrer la durée
 function gpsNoGps() {
   if (!G) return; G.noGps = true; G.err = null; const cd = $('#gpsCd'); if (cd) cd.remove();
-  const g = $('#gps'); if (g) g.classList.add('nogps'); const sg = $('#gpsSig'); if (sg) sg.textContent = '⏱ Chrono seul · sans GPS';
+  const g = $('#gps'); if (g) g.classList.add('nogps'); const sg = $('#gpsSig'); if (sg) sg.textContent = '⏱️ Chrono seul · sans GPS';
   G.t0 = Date.now(); G.go = true; if (G.vo) say('C’est parti'); clearInterval(G.tick); G.tick = setInterval(gpsUi, 1000); gpsUi();
 }
 function gpsPos(pos) {
@@ -222,7 +222,7 @@ function gpsMapUpd() {
 function gpsUi() {
   if (!G || !$('#gps')) return; if (G.iv && typeof ivTick === 'function') ivTick(); const t = gpsElapsed(), set = (id, v) => { const e = $('#' + id); if (e) e.textContent = v; };
   set('gpsT', fmtClock(t)); gmUpdate(); if (typeof vocTick === 'function') vocTick();
-  const sig = $('#gpsSig'); if (sig) { sig.classList.toggle('gps-warn', !!G.err); sig.classList.toggle('sim-tag', !!G.sim); sig.textContent = G.sim ? '🧪 SIMULATION · sans GPS' : G.noGps ? '⏱ Chrono seul · sans GPS' : G.err ? '⚠️ ' + G.err : G.lastAcc == null ? '📡 recherche du signal…' : (G.lastAcc <= 12 ? '📡 GPS précis' : G.lastAcc <= 35 ? '📡 GPS moyen' : '📡 GPS faible') + ` ±${Math.round(G.lastAcc)} m`; }
+  const sig = $('#gpsSig'); if (sig) { sig.classList.toggle('gps-warn', !!G.err); sig.classList.toggle('sim-tag', !!G.sim); sig.textContent = G.sim ? '🧪 SIMULATION · sans GPS' : G.noGps ? '⏱️ Chrono seul · sans GPS' : G.err ? '⚠️ ' + G.err : G.lastAcc == null ? '📡 recherche du signal…' : (G.lastAcc <= 12 ? '📡 GPS précis' : G.lastAcc <= 35 ? '📡 GPS moyen' : '📡 GPS faible') + ` ±${Math.round(G.lastAcc)} m`; }
   const pb = $('#gpsPB'); if (pb) pb.textContent = G.paused ? (G.auto ? '▶ Reprendre (pause auto)' : '▶ Reprendre') : '⏸ Pause';
   $('#gps').classList.toggle('paused', G.paused);
 }
@@ -232,7 +232,7 @@ async function gpsStop() {
   if (G.noGps || G.dist < 50) {
     if (!G.noGps && !(await ask('Presque aucune distance captée\n\nLe GPS n’a enregistré que ' + Math.round(G.dist) + ' m. Terminer quand même ?', { ok: 'Terminer', no: 'Continuer' }))) return;
     if (!G) return; gpsPause(); gpsEnd(); const sp = G.sp === 'marche' ? 'marche' : G.sp;
-    sheet(`<h2>⏱ ${G.noGps ? 'Sortie au chrono' : 'Sortie sans tracé'}</h2><p class="mu small">Temps : <b>${fmtClock(t)}</b>. ${G.noGps ? 'Pas de GPS : ni parcours ni distance mesurés.' : 'Le GPS n’a pas capté de parcours.'} Tu peux enregistrer la durée (et la distance si tu la connais), ou ne rien garder.</p>
+    sheet(`<h2>⏱️ ${G.noGps ? 'Sortie au chrono' : 'Sortie sans tracé'}</h2><p class="mu small">Temps : <b>${fmtClock(t)}</b>. ${G.noGps ? 'Pas de GPS : ni parcours ni distance mesurés.' : 'Le GPS n’a pas capté de parcours.'} Tu peux enregistrer la durée (et la distance si tu la connais), ou ne rien garder.</p>
       <label class="f">Distance connue (km, facultatif)<input class="in" id="gDk" inputmode="decimal" placeholder="ex. 5"></label>
       ${rpeField('gR')}
       <div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="gpsClear();closeSheet();toast('Rien n’a été enregistré')">Ne rien enregistrer</button><button class="btn pri" onclick="gpsSaveTime('${sp}',${Math.round(t)})">Enregistrer la durée</button></div>`);
@@ -326,7 +326,7 @@ function stravaCard() {
   const V = STV();
   if (!V.on && V.pend && Date.now() - (V.pendT || 0) < 15 * 6e4) return `<div class="card" style="border-color:rgba(252,82,0,.5)"><b>🟧 Terminer la connexion Strava</b><div class="mu tiny" style="margin:4px 0 8px">Si une page t’a affiché un code à 6 chiffres après Strava, saisis-le ici.</div><div class="row" style="gap:8px"><input class="in" id="stvCode" inputmode="numeric" maxlength="6" placeholder="123456" style="flex:1"><button class="btn pri sm" onclick="stravaClaim()">Valider</button></div><a class="mu tiny" onclick="delete S.strava.pend;save();render()">Annuler</a></div>`;
   if (V.on) return `<div class="card row" style="gap:12px;border-color:rgba(252,82,0,.5)"><span style="font-size:26px">🟧</span><div style="flex:1"><b>Strava connecté${V.n ? ' · ' + esc(V.n) : ''}</b><div class="mu tiny">Import automatique · dernier : ${V.at ? new Date(V.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'}</div></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm" onclick="stravaSync(1)">Synchroniser</button><button class="btn sm ghost" onclick="stravaOff()">Déconnecter</button></div></div>`;
-  return `<div class="card row" style="gap:12px;border-color:rgba(252,82,0,.5)"><span style="font-size:26px">🟧</span><div style="flex:1"><b>Connecter Strava</b><div class="mu tiny">Tes sorties (montre Garmin, Apple Watch, Coros…) arrivent toutes seules, avec parcours et pouls.</div></div><button class="btn sm pri" style="background:#fc5200;border-color:#fc5200" onclick="stravaConnect()">Connecter</button></div>`;
+  return `<div class="card row" style="gap:12px;border-color:rgba(252,82,0,.5)"><span style="font-size:26px">🟧</span><div style="flex:1"><b>Connecter Strava</b><div class="mu tiny">Tes sorties (montre Garmin, Apple Watch, Coros…) arrivent toutes seules, avec parcours et pouls.</div></div><button class="btn sm pri" style="background:#c94000;border-color:#c94000;color:#fff" onclick="stravaConnect()">Connecter</button></div>`;
 }
 function stravaBoot() {
   const q = new URLSearchParams(location.search); if (q.get('strava') === 'ok') { history.replaceState(null, '', location.pathname); setTimeout(() => toast('🟧 Strava connecté : import des activités…', 3000), 600); }
@@ -392,7 +392,7 @@ function ivUi() {
   const p = iv.ph[iv.i], t = gpsElapsed() - iv.t, d = G.dist - iv.d, left = p.m ? Math.max(0, p.m - d) : Math.max(0, p.s - t), cp = gpsCurPace();
   const last = iv.res.at(-1), ok = p.tgt && cp ? Math.abs(cp / p.tgt - 1) <= .05 : null;
   el.innerHTML = `<div class="iv-ph iv-${p.k}">${p.k === 'on' ? `⚡ ${p.n}/${p.of}` : IVLAB[p.k]} <b>${p.m ? Math.round(left) + ' m' : fmtClock(Math.ceil(left))}</b><button class="btn sm ghost" onclick="ivSkip()">Passer ▶</button></div>
-    ${p.k === 'on' && p.tgt ? `<div class="iv-tg">Cible ${ivPaceTxt(p.tgt, G.sp)} · actuelle <b style="color:${ok == null ? '#94a3b8' : ok ? 'var(--ac2)' : '#fbbf24'}">${cp ? ivPaceTxt(Math.round(cp), G.sp) : '—'}</b></div>` : ''}
+    ${p.k === 'on' && p.tgt ? `<div class="iv-tg">Cible ${ivPaceTxt(p.tgt, G.sp)} · actuelle <b style="color:${ok == null ? '#94a3b8' : ok ? 'var(--acT2)' : '#fbbf24'}">${cp ? ivPaceTxt(Math.round(cp), G.sp) : '—'}</b></div>` : ''}
     ${last ? `<div class="iv-tg mu">Dernière : ${fmtClock(last.sec)}${last.pc ? ' · ' + ivPaceTxt(last.pc, G.sp) : ''}</div>` : ''}`;
 }
 function ivResHtml(iv) { return iv.res.length ? `<div class="iv-tg mu">${iv.res.map(r => `${r.n}. ${fmtClock(r.sec)}${r.pc ? ' (' + ivPaceTxt(r.pc, G.sp) + ')' : ''}`).join(' · ')}</div>` : ''; }

@@ -250,8 +250,8 @@ function coachToggle(k, on) {
 }
 function myCoachHtml() {
   const M = S.myCoach;
-  if (!M) return `<div class="card"><b>🧑‍🏫 Mon coach me suit</b><p class="mu small">Entre le code qu’il t’a donné. Tu choisiras ensuite ce que tu partages.</p><div class="row" style="gap:8px"><input class="in" id="cJ" placeholder="XXXXXXXX-XXXXXXXXXXXXXXXXXXXX" autocapitalize="characters" style="flex:1;font-family:ui-monospace,monospace;font-size:13px"><button class="btn pri" onclick="coachJoinForm($('#cJ').value)">OK</button></div></div>`;
-  return `${M.gone ? `<div class="tip" style="border-color:rgba(244,63,94,.6)">⚠️ Ton coach a changé son code ou fermé son espace : tes données ne lui arrivent plus. Demande-lui son nouveau code, puis quitte ce coach et entre le nouveau.</div>` : ''}<div class="card"><div class="row" style="justify-content:space-between"><b>🧑‍🏫 Mon coach me suit : ${esc(M.n)}</b><span class="mu tiny">partagé ${M.sent ? new Date(M.sent).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'}</span></div>
+  if (!M) return `<div class="card"><b>🎓 Mon coach me suit</b><p class="mu small">Entre le code qu’il t’a donné. Tu choisiras ensuite ce que tu partages.</p><div class="row" style="gap:8px"><input class="in" id="cJ" placeholder="XXXXXXXX-XXXXXXXXXXXXXXXXXXXX" autocapitalize="characters" style="flex:1;font-family:ui-monospace,monospace;font-size:13px"><button class="btn pri" onclick="coachJoinForm($('#cJ').value)">OK</button></div></div>`;
+  return `${M.gone ? `<div class="tip" style="border-color:rgba(244,63,94,.6)">⚠️ Ton coach a changé son code ou fermé son espace : tes données ne lui arrivent plus. Demande-lui son nouveau code, puis quitte ce coach et entre le nouveau.</div>` : ''}<div class="card"><div class="row" style="justify-content:space-between"><b>🎓 Mon coach me suit : ${esc(M.n)}</b><span class="mu tiny">partagé ${M.sent ? new Date(M.sent).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'}</span></div>
     <div class="mu tiny" style="margin:4px 0 8px">Chiffré : seul ton coach peut lire ce que tu partages.</div>
     ${SHARE.map(([k, l]) => `<label class="row tgl"><span style="flex:1" class="small">${l}${k === 'prog' && M.prof ? '<br><span class="mu tiny">avec ton niveau, ton objectif et ton matériel</span>' : ''}</span><input type="checkbox" ${M.share[k] ? 'checked' : ''} onchange="coachToggle('${k}',this.checked)"></label>`).join('')}
     ${M.share.prog && M.prof == null ? `<div class="tip" style="margin-top:8px">Nouveau : avec ton programme, tu peux aussi montrer ton niveau, ton objectif et ton matériel à ton coach.<div class="row" style="gap:8px;margin-top:6px"><button class="btn sm pri" onclick="S.myCoach.prof=true;save();coachShare(1,1)">Partager aussi</button><button class="btn sm ghost" onclick="S.myCoach.prof=false;save();render()">Non merci</button></div></div>` : ''}
@@ -261,7 +261,7 @@ function coachJoinForm(code) {
   code = normCoach(code); if (!CODE_RE.test(code)) return toast('Code coach incomplet (8 + 20 caractères)');
   const [, cid0] = code.match(CODE_RE);
   setTimeout(async () => { const z = $('#cjN'); if (!z) return; try { const r = await srv(`/coach/${cid0}/info`, { method: "GET" }).then(x => x.json()); z.innerHTML = r.ok ? `Tu vas partager avec <b>${esc(r.n)}</b>.` : `⚠️ ${esc(r.err || 'Code coach inconnu')} : vérifie le code avec ton coach.`; if (!r.ok) { const bt = $('#cjGo'); if (bt) bt.disabled = true; } } catch (e) { z.textContent = 'Nom du coach indisponible (pas de connexion).'; } }, 0);
-  sheet(`<h2>🧑‍🏫 Rejoindre mon coach</h2><div class="card small" id="cjN" style="margin:6px 0 10px">Recherche du coach…</div><p class="mu small" style="line-height:1.5">Choisis ce que ton coach pourra voir. Tout est <b>chiffré sur ton téléphone</b> : le serveur ne peut pas le lire. Tu pourras changer d’avis ou quitter à tout moment.</p>
+  sheet(`<h2>🎓 Rejoindre mon coach</h2><div class="card small" id="cjN" style="margin:6px 0 10px">Recherche du coach…</div><p class="mu small" style="line-height:1.5">Choisis ce que ton coach pourra voir. Tout est <b>chiffré sur ton téléphone</b> : le serveur ne peut pas le lire. Tu pourras changer d’avis ou quitter à tout moment.</p>
     ${SHARE.map(([k, l, d]) => `<label class="row tgl"><span style="flex:1" class="small">${l}${k === 'prog' ? '<br><span class="mu tiny">avec ton niveau, ton objectif et ton matériel</span>' : ''}</span><input type="checkbox" data-sh="${k}" ${d ? 'checked' : ''}></label>`).join('')}
     <label class="f" style="margin-top:8px">Nom affiché pour ton coach<input class="in" id="cNm" value="${esc(S.profile.prenom || '')}" maxlength="30"></label>
     <button class="btn pri w" id="cjGo" style="margin-top:10px" onclick="coachJoin('${code}')">Rejoindre et partager</button>`);
@@ -299,10 +299,10 @@ async function coachMsgCheck(manual) {
   const sig = () => JSON.stringify([CMSG && CMSG._t, M.st, M.ackErr, M.pendApply, M.chkErr, M.gone]), was = sig();
   try {
     const m = await cGet(`/coach/${M.id}/msg`, M.k); M.chk = Date.now(); M.chkErr = ''; M.st = M.st || {};
-    if (!m) { if (CMSG && !M.st[CMSG._t]) toast('🧑‍🏫 Ton coach a retiré son dernier envoi'); CMSG = null; }
+    if (!m) { if (CMSG && !M.st[CMSG._t]) toast('🎓 Ton coach a retiré son dernier envoi'); CMSG = null; }
     else { const isNew = !CMSG || CMSG._t !== m._t; CMSG = m;
       if (M.pendApply === m._t && S.prog && S.prog.id === m.pid) { M.pendApply = 0; M.st[m._t] = 'applique'; M.ackErr = 1; }
-      if (!M.st[m._t] || M.ackErr) { M.ackErr = 0; M.st[m._t] = M.st[m._t] || 'recu'; await api(`/coach/${M.id}/msg`, { ...auth(), s: M.st[m._t], t: m._t }).catch(() => { M.ackErr = 1; }); if (isNew && !manual) toast(`🧑‍🏫 Nouveau de ${M.n} : ${m.pid ? 'un programme' : 'un message'}`, 4000); }
+      if (!M.st[m._t] || M.ackErr) { M.ackErr = 0; M.st[m._t] = M.st[m._t] || 'recu'; await api(`/coach/${M.id}/msg`, { ...auth(), s: M.st[m._t], t: m._t }).catch(() => { M.ackErr = 1; }); if (isNew && !manual) toast(`🎓 Nouveau de ${M.n} : ${m.pid ? 'un programme' : 'un message'}`, 4000); }
     }
   } catch (e) { M.chk = Date.now(); M.chkErr = cErr(e); if (manual) toast('⚠️ Impossible de vérifier les envois de ton coach : ' + M.chkErr, 4000); }
   coachBadge(); const changed = sig() !== was; if (changed) save(); // v22.0 : rien n’est enregistré ni redessiné si rien n’a changé
@@ -322,7 +322,7 @@ function coachMsgCard(where) {
   const m = CMSG, M = S.myCoach; if (!m || !M) return ''; const st = (M.st || {})[m._t], p = m.pid && PROGRAMS.find(x => x.id === m.pid);
   if (where !== 'amis' && (['applique', 'refuse'].includes(st) || (st === 'lu' && !m.pid) || (st === 'plus_tard' && M.later === today()))) return '';
   const when = new Date(m._t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  return `<div class="card coach-in" style="border-color:rgba(129,140,248,.7)"><div class="row" style="justify-content:space-between;gap:8px"><b>🧑‍🏫 ${p ? 'Programme de ton coach' : 'Message de ton coach'}</b><span class="mu tiny">${when}</span></div>
+  return `<div class="card coach-in" style="border-color:rgba(129,140,248,.7)"><div class="row" style="justify-content:space-between;gap:8px"><b>🎓 ${p ? 'Programme de ton coach' : 'Message de ton coach'}</b><span class="mu tiny">${when}</span></div>
     <div class="mu small" style="margin-top:2px">De <b>${esc(M.n)}</b>${m.edit ? ' · modifié par ton coach' : ''}${st && st !== 'recu' ? ` · ${CST[st]}` : ''}</div>
     ${m.note ? `<p class="small" style="white-space:pre-wrap;line-height:1.5;margin:8px 0">${esc(m.note)}</p>` : ''}
     ${p ? `<button class="li" onclick="openProg('${p.id}')"><span class="em">${p.ic}</span><span class="t"><b>${esc(p.nom)}</b><small>${p.sem} semaines · ${p.freq} séances/semaine${m.diff ? ' · difficulté ' + m.diff + '/5' : ''}${m.start ? ' · début ' + fmtDate(m.start, { day: 'numeric', month: 'short' }) : ''} · voir le détail</small></span>${ic('right')}</button>` : (m.pid ? '<div class="mu small">Programme inconnu de ta version : mets l’appli à jour.</div>' : '')}
@@ -342,7 +342,7 @@ async function coachRefuse() { if (!(await ask('Refuser cet envoi de ton coach ?
 async function coachGot() { const p = coachAck('lu'); coachBadge(); render(); toast('👍 Ton coach verra que tu l’as lu. Le message reste dans Suivi › Amis.', 3500); await p; }
 function vCoach() {
   const K = S.coach || {}, C = K.closed ? null : K.space;
-  let h = `<h1 class="vt">🧑‍🏫 Je suis coach</h1>`;
+  let h = `<h1 class="vt">🎓 Je suis coach</h1>`;
   if (!SRV()) h += srvOff();
   else if (K.closed && K.space) h += `<div class="card"><b>Espace « ${esc(K.space.n)} » fermé sur ce téléphone</b><p class="mu small" style="line-height:1.5">Tes clients, ton code et tes notes sont gardés.</p><button class="btn pri w" onclick="delete S.coach.closed;CLIST=null;save();render()">Rouvrir mon espace</button><button class="btn dan w" style="margin-top:8px" onclick="coachDelete()">Supprimer définitivement</button></div>`;
   else if (!C) h += `<div class="card"><b>Suis tes clients dans Bogatyr</b><p class="mu small" style="line-height:1.5">Tu reçois un code à donner à tes clients. Chacun choisit ce qu’il partage (séances, tests, douleurs…), <b>chiffré de bout en bout</b> : seuls toi et lui pouvez le lire. Tu vois qui s’entraîne, qui décroche, qui a mal, et tu leur envoies un programme.</p>
@@ -533,7 +533,7 @@ async function coachRemove(id) { if (!await ask('Retirer ce client de ton espace
 // ---------- section Profil : amis et coach ----------
 function socialSection() {
   return `${myCoachHtml()}
-    <button class="li" onclick="go('coach')"><span class="em">🧑‍🏫</span><span class="t"><b>Je suis coach</b><small>${(S.coach || {}).space ? 'Ouvrir mon espace : ' + esc(S.coach.space.n) : 'Suivre mes clients et leur envoyer des programmes'}</small></span>${ic('right')}</button>`;
+    <button class="li" onclick="go('coach')"><span class="em">🎓</span><span class="t"><b>Je suis coach</b><small>${(S.coach || {}).space ? 'Ouvrir mon espace : ' + esc(S.coach.space.n) : 'Suivre mes clients et leur envoyer des programmes'}</small></span>${ic('right')}</button>`;
 }
 // liens d’invitation : ?g=CODE (groupe) et ?coach=CODE
 function inviteLinks() {
@@ -772,7 +772,7 @@ function aiContext() {
 }
 function aiThread() {
   const C = S.aiChat || []; if (!C.length) return '';
-  return `<div class="aichat">${C.map(x => x.r === 'u' ? `<div class="aim u">${esc(x.t)}</div>` : `<div class="aim m aibox">${mdLite(x.t)}</div>`).join('')}</div><button class="btn sm ghost" style="margin-top:6px" onclick="aiReset()">🗑 Nouvelle conversation</button>`;
+  return `<div class="aichat">${C.map(x => x.r === 'u' ? `<div class="aim u">${esc(x.t)}</div>` : `<div class="aim m aibox">${mdLite(x.t)}</div>`).join('')}</div><button class="btn sm ghost" style="margin-top:6px" onclick="aiReset()">🗑️ Nouvelle conversation</button>`;
 }
 function aiReset() { S.aiChat = []; save(); const o = $('#aiOut'); if (o) o.innerHTML = ''; }
 async function aiAsk(kind) {

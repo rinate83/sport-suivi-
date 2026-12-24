@@ -27,7 +27,7 @@ const I3D = {
   '🛰': 'epingle', '🗺': 'epingle', '📍': 'epingle', '🧪': 'fiole', '🔬': 'loupe', '🔍': 'loupe', '🦴': 'os', '🛡': 'bouclier', '🎧': 'casque-audio', '📤': 'envoi',
   '📅': 'calendrier', '📆': 'calendrier', '🗓': 'calendrier', '❤': 'coeur', '💓': 'coeur', '🫀': 'coeur', '💾': 'nuage', '☁': 'nuage', '📸': 'photo', '📷': 'photo', '🖼': 'photo',
   '🚀': 'fusee', '🏅': 'medaille', '🎖': 'medaille', '🔋': 'batterie', '🩺': 'stetho', '🩹': 'stetho', '⚙': 'engrenage', '🔒': 'cadenas', '📲': 'telephone', '📱': 'telephone',
-  '⌚': 'montre', '🗑': 'poubelle', '⭐': 'etoile', '🌟': 'etoile', '✨': 'etoile', '🏁': 'drapeau', '🎒': 'sac', '🔗': 'lien', '👤': 'profil', '👥': 'groupe', '🧑‍🏫': 'profil',
+  '⌚': 'montre', '🗑': 'poubelle', '⭐': 'etoile', '🌟': 'etoile', '✨': 'etoile', '🏁': 'drapeau', '🎒': 'sac', '🔗': 'lien', '👤': 'profil', '👥': 'groupe', '🎓': 'profil',
   '🍽': 'pomme', '🍎': 'pomme', '🎙': 'micro', '🤖': 'robot', '🎨': 'etoile', '📚': 'livres', '📁': 'dossier', '🗂': 'dossier', '🧮': 'disque', '📉': 'courbe',
 };
 const I3D_SEL = '.em,.td-ic,.tools button,.tq,h3.sec,.fold>summary,.card>b,.card>.row>b,.li b,.chip,.btn,.seg button,.t-l button,.pill,label.f,#view h2,.sheet h2,.qa button,.st-ic,.lb-a';

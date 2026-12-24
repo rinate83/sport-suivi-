@@ -288,7 +288,7 @@ const PROGRAMS = [
       { nom: 'Force · haut du corps', sport: 'muscu', items: [T('jj', 2, 45, 30), T('worlds', 1, 40, 15), I('pompearch', 4, 6, 150), I('tractions', 4, 6, 150, { tempo: 'lent' }), I('hspu', 3, 5, 150), I('dips', 3, 8, 120), T('lsit', 3, 15, 60), T('diaphragme', 1, 120, 0)] },
       { nom: 'Force · bas du corps', sport: 'muscu', items: [T('jj', 2, 45, 30), T('hipcircles', 1, 40, 15), I('pistol', 4, 5, 150), I('nordic', 3, 5, 150), I('bulgare', 3, 10, 90, { tempo: 'lent' }), I('molletexc', 3, 12, 60), T('hollow', 3, 30, 45), T('diaphragme', 1, 120, 0)] }
     ] },
-  { id: 'pdcx', nom: 'Express 20 min — sans matériel', obj: 'forme', niv: 1, sem: 4, freq: 4, mat: 'aucun', ic: '⏱', pdc: 1,
+  { id: 'pdcx', nom: 'Express 20 min — sans matériel', obj: 'forme', niv: 1, sem: 4, freq: 4, mat: 'aucun', ic: '⏱️', pdc: 1,
     desc: 'Pas le temps ? Deux mini-séances de 20 min (haut / bas) en alternance, 4 fois par semaine : chaque séance revient 2 fois.',
     prog: 'Même logique de progression ; deux courtes séances valent une longue si la régularité est là.',
     seances: [
@@ -1229,7 +1229,7 @@ OBJ.sport = 'Préparation sportive';
 Object.entries(SPEC).forEach(([k, s]) => {
   const p = { id: 'sp_' + k, spec: k, nom: `Préparation ${s.nom}`, obj: 'sport', niv: 2, sem: 6, freq: 2, mat: 'aucun', ic: s.ic,
     desc: `Préparation physique spécifique : ${s.qual.toLowerCase()}. Prévention : ${s.risques.toLowerCase()}. 3 niveaux, ajustés à ton test.`,
-    prog: 'À faire 2 fois par semaine en plus de ta pratique, à distance des matchs. Change de niveau quand tout devient facile.' };
+    prog: 'À faire 2 fois par semaine en plus de ta pratique, à distance des grosses échéances. Change de niveau quand tout devient facile.' };
   Object.defineProperty(p, 'seances', { get: () => specSeances(k), enumerable: true });
   PROGRAMS.push(p);
 });

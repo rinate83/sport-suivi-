@@ -24,7 +24,7 @@ function bilanSheet(period = 'semaine') {
     <div class="tip" style="margin-top:12px">🎯 <b>${period === 'mois' ? 'À changer le mois prochain' : 'Pour la semaine prochaine'} :</b> ${esc(weekAdvice(B))}</div>
     ${bilanExtras(B)}
     ${B.prs.length ? `<h3 class="sec">🏅 Records</h3><div class="card">${B.prs.slice(0, 6).map(x => `<div class="small">${esc(x)}</div>`).join('')}</div>` : ''}
-    ${B.prog.length ? `<h3 class="sec">📈 Progrès (1RM estimé vs avant)</h3><div class="card">${B.prog.slice(0, 6).map(([n, p]) => `<div class="row" style="justify-content:space-between"><span class="small">${esc(n)}</span><b style="color:${p > 0 ? 'var(--ac2)' : p < 0 ? '#fb7185' : 'var(--mu)'}">${p > 0 ? '+' : ''}${p} %</b></div>`).join('')}</div>` : ''}
+    ${B.prog.length ? `<h3 class="sec">📈 Progrès (1RM estimé vs avant)</h3><div class="card">${B.prog.slice(0, 6).map(([n, p]) => `<div class="row" style="justify-content:space-between"><span class="small">${esc(n)}</span><b style="color:${p > 0 ? 'var(--acT2)' : p < 0 ? '#fb7185' : 'var(--mu)'}">${p > 0 ? '+' : ''}${p} %</b></div>`).join('')}</div>` : ''}
     ${B.stg.length ? `<h3 class="sec">📉 Stagnations</h3>${B.stg.slice(0, 4).map(mv => `<button class="li" onclick="stagnationSheet('${mv}')"><span class="em">📉</span><span class="t"><b>${esc(mvName({ mv }))}</b><small>Pas de progrès sur 3 séances · voir les solutions</small></span>${ic('right')}</button>`).join('')}` : ''}
     ${B.low.length ? `<h3 class="sec">💤 Peu travaillés</h3><div class="chips">${B.low.map(k => `<button class="chip" onclick="closeSheet();libFromZone('${k}')">${ZN[k]}</button>`).join('')}</div>` : ''}`);
   S.bilanSeen = today(); save();
@@ -67,7 +67,7 @@ function vCharges() {
     <h3 class="sec">Exercices affichés (jusqu’à 5)</h3><div class="chips" style="flex-wrap:wrap">${M.map(m => `<button class="chip ${CH.sel.includes(m) ? 'on' : ''}" onclick="chTog('${m}')">${esc(mvName({ mv: m }))}</button>`).join('')}</div>`;
   if (CH.sel.some(mvMixed)) h += `<p class="mu tiny" style="margin:6px 2px 0">🎵 ${CH.sel.filter(mvMixed).map(m => `${esc(mvName({ mv: m }))} : séries ${mvSlow(m) ? 'en tempo' : 'sans tempo'}`).join(' · ')} (comme ta dernière séance). Les deux se suivent à part.</p>`;
   h += `<h3 class="sec">Résumé</h3>${CH.sel.map((m, i) => { const S0 = liftSeries(m, CH.mode).filter(p => p[0] >= Date.now() - CH.per * 864e5); if (!S0.length) return ''; const a = S0[0][1], b = S0.at(-1)[1], p = a ? Math.round((b - a) / a * 100) : 0;
-    return `<button class="li" onclick="openMv('${m}')"><span class="em" style="color:${PAL[i]}">●</span><span class="t"><b>${esc(mvName({ mv: m }))}</b><small>${String(a).replace('.', ',')} → ${String(b).replace('.', ',')} ${CH.mode === 'vol' ? 'kg de volume' : 'kg'} · ${S0.length} séances</small></span><b style="color:${p >= 0 ? 'var(--ac2)' : '#fb7185'}">${p >= 0 ? '+' : ''}${p} %</b></button>`; }).join('')}`;
+    return `<button class="li" onclick="openMv('${m}')"><span class="em" style="color:${PAL[i]}">●</span><span class="t"><b>${esc(mvName({ mv: m }))}</b><small>${String(a).replace('.', ',')} → ${String(b).replace('.', ',')} ${CH.mode === 'vol' ? 'kg de volume' : 'kg'} · ${S0.length} séances</small></span><b style="color:${p >= 0 ? 'var(--acT2)' : '#fb7185'}">${p >= 0 ? '+' : ''}${p} %</b></button>`; }).join('')}`;
   $('#view').innerHTML = h;
   const lim = Date.now() - CH.per * 864e5, ser = CH.sel.map((m, i) => ({ n: mvName({ mv: m }), pts: liftSeries(m, CH.mode).filter(p => p[0] >= lim), col: PAL[i] }));
   setTimeout(() => { multiLine($('#liftChart'), ser); const l = $('#liftLeg'); if (l) l.innerHTML = legend(ser); }, 30);
@@ -170,7 +170,7 @@ function progList(days) { const c = {}; S.sessions.filter(s => daysSince(s.date)
 function progHtml(mini) {
   const L0 = progList(PG_W), sw = `<div class="seg" style="margin:4px 0 8px">${[[28, '4 semaines'], [84, '12 semaines']].map(([k, l]) => `<button class="${PG_W === k ? 'on' : ''}" onclick="PG_W=${k};render()">${l}</button>`).join('')}</div>`;
   if (!L0.length) return sw + '<div class="mu small" style="padding:24px 8px;text-align:center">Fais au moins 2 séances avec le même exercice : tu verras ici ce qui progresse, ce qui stagne et ce qui baisse.</div>';
-  const row = x => `<button class="li" style="padding:8px 4px" onclick="openMv('${x.mv}')"><span class="t"><b>${esc(mvName({ mv: x.mv }))}</b><small>${esc(x.a.t)} → ${esc(x.b.t)} · ${x.n} séances</small></span>${sparkSvg(x.pts, x.pc >= 2)}<b style="color:${x.pc >= 2 ? 'var(--ac2)' : x.pc <= -3 ? '#fb7185' : 'var(--mu)'}">${x.pc > 0 ? '+' : ''}${x.pc} %</b></button>`;
+  const row = x => `<button class="li" style="padding:8px 4px" onclick="openMv('${x.mv}')"><span class="t"><b>${esc(mvName({ mv: x.mv }))}</b><small>${esc(x.a.t)} → ${esc(x.b.t)} · ${x.n} séances</small></span>${sparkSvg(x.pts, x.pc >= 2)}<b style="color:${x.pc >= 2 ? 'var(--acT2)' : x.pc <= -3 ? '#fb7185' : 'var(--mu)'}">${x.pc > 0 ? '+' : ''}${x.pc} %</b></button>`;
   const up = L0.filter(x => x.pc >= 2), flat = L0.filter(x => x.pc > -3 && x.pc < 2), down = L0.filter(x => x.pc <= -3), g = (t, A) => A.length ? `<div class="mu tiny" style="margin:8px 0 2px;font-weight:700">${t}</div>${A.map(row).join('')}` : '';
   if (mini) { const top = [...up.sort((p, q) => q.pc - p.pc).slice(0, 2), ...flat.slice(0, 1), ...down.slice(0, 1)].slice(0, 3);
     return sw + `<div class="row" style="gap:6px;margin-bottom:4px"><span class="pill ok">📈 ${up.length}</span><span class="pill">➖ ${flat.length}</span><span class="pill dan">📉 ${down.length}</span></div>` + top.map(row).join('') + `<a class="mu small" style="display:block;text-align:center;margin-top:4px;cursor:pointer" onclick="go('sports',{t:'apercu'})">Voir tout (${L0.length}) ›</a>`; }
@@ -266,7 +266,7 @@ function cmpSheet(ida, idb) {
     const com = a.items.map(i => i.mv).filter((mv, i, A) => A.indexOf(mv) === i && b.items.some(j => j.mv === mv));
     ex = com.map(mv => { const x = cmpBest(a, mv), y = cmpBest(b, mv); if (!x || !y) return ''; const mix = x.slow !== y.slow, tm = q => mix ? (q.slow ? ' en tempo' : ' sans tempo') : '', dp = y.v ? Math.round((x.v / y.v - 1) * 100) : 0;
       if (mix) return `<div class="li" style="cursor:default;padding:8px 4px"><span class="t"><b>${esc(mvName({ mv }))}</b><small>${x.t}${tm(x)} ← ${y.t}${tm(y)}</small></span><span class="mu tiny">non comparable</span></div>`;
-      return `<div class="li" style="cursor:default;padding:8px 4px"><span class="t"><b>${esc(mvName({ mv }))}</b><small>${x.t} (${x.n} séries) ← ${y.t} (${y.n} séries)</small></span><b style="color:${dp > 0 ? 'var(--ac2)' : dp < 0 ? '#fb7185' : 'var(--mu)'}">${dp > 0 ? '+' : ''}${dp} %</b></div>`; }).join('');
+      return `<div class="li" style="cursor:default;padding:8px 4px"><span class="t"><b>${esc(mvName({ mv }))}</b><small>${x.t} (${x.n} séries) ← ${y.t} (${y.n} séries)</small></span><b style="color:${dp > 0 ? 'var(--acT2)' : dp < 0 ? '#fb7185' : 'var(--mu)'}">${dp > 0 ? '+' : ''}${dp} %</b></div>`; }).join('');
     const only = a.items.filter(i => !b.items.some(j => j.mv === i.mv)).map(i => mvName(i)), gone = b.items.filter(i => !a.items.some(j => j.mv === i.mv)).map(i => mvName(i));
     ex = (ex ? `<h3 class="sec">💪 Exercices en commun (meilleure série)</h3>${ex}` : '') + (only.length || gone.length ? `<p class="mu tiny" style="margin-top:8px">${only.length ? 'Nouveaux : ' + only.map(esc).join(', ') + '. ' : ''}${gone.length ? 'Absents cette fois : ' + gone.map(esc).join(', ') + '.' : ''}</p>` : '');
   }
@@ -283,7 +283,7 @@ async function cmpSplits(a, b) {
   let ca = 0, cb = 0;
   el.innerHTML = `<h3 class="sec">⏱️ Kilomètre par kilomètre</h3><div class="card" style="padding:8px 10px"><table class="cmp-t"><thead><tr><th>km</th><th>Récente</th><th>Avant</th><th>Écart cumulé</th></tr></thead><tbody>${[...Array(n)].map((_, i) => {
     ca += A[i].sec; cb += B[i].sec; const d = Math.round(ca - cb);
-    return `<tr><td class="mu">${i + 1}</td><td><b>${pace(A[i].sec / 60)}</b></td><td>${pace(B[i].sec / 60)}</td><td style="color:${d < 0 ? 'var(--ac2)' : d > 0 ? '#fb7185' : 'var(--mu)'}">${d < 0 ? '−' : d > 0 ? '+' : ''}${fmtClock(Math.abs(d))}</td></tr>`; }).join('')}</tbody></table></div>`;
+    return `<tr><td class="mu">${i + 1}</td><td><b>${pace(A[i].sec / 60)}</b></td><td>${pace(B[i].sec / 60)}</td><td style="color:${d < 0 ? 'var(--acT2)' : d > 0 ? '#fb7185' : 'var(--mu)'}">${d < 0 ? '−' : d > 0 ? '+' : ''}${fmtClock(Math.abs(d))}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
 function recovSheet() { sheet(`<h2>🔋 Récupération par muscle</h2>${recovHtml()}<button class="btn pri w" style="margin-top:12px" onclick="dayPlanSheet()">⚡ Séance du jour adaptée</button>`); }
 // ---------- Progrès : le mois en une phrase ----------
@@ -338,7 +338,7 @@ function weekStats0(off = 0) {
 function weeksOk() { const g = +S.profile.jours || 3; let n = 0; for (let w = 1; w <= 52; w++) { if (weekStats(-w).n >= g) n++; else break; } return n + (weekStats(0).n >= g ? 1 : 0); }
 function monthChallenge() {
   const d = new Date(), k = d.getMonth() % 3, g = +S.profile.jours || 3, pre = ymd(d).slice(0, 7), L = S.sessions.filter(x => x.date.startsWith(pre));
-  const C = [['séances', g * 4, L.length, '💥'], ['minutes d’entraînement', g * 4 * 40, L.reduce((a, x) => a + (+x.dur || 0), 0), '⏱'], ['jours actifs', g * 4, new Set(L.map(x => x.date)).size, '📅']][k];
+  const C = [['séances', g * 4, L.length, '💥'], ['minutes d’entraînement', g * 4 * 40, L.reduce((a, x) => a + (+x.dur || 0), 0), '⏱️'], ['jours actifs', g * 4, new Set(L.map(x => x.date)).size, '📅']][k];
   return { lab: C[0], target: C[1], cur: C[2], ic: C[3], month: d.toLocaleDateString('fr-FR', { month: 'long' }) };
 }
 // ===================== BILAN DU MOIS EN IMAGE =====================
@@ -429,7 +429,7 @@ function vSport() {
   const k = route.sp, sp = SPORTS[k], L = sessionsOf(k).sort((a, b) => b.date.localeCompare(a.date)), tpl = S.templates.filter(t => t.sport === k);
   const nLib = LIB.length;
   let h = (sportRisk(k) ? careTip(`${esc(sp.nom)} : déconseillé pour l’instant. Tes chiffres restent ici, et la reprise se fait par étapes.`, carePlanBtn()) : '') + `<div class="grid2"><button class="btn pri" onclick="startPicker('${k}')">${ic('play')}Démarrer</button><button class="btn" onclick="logForm('${k}')">${ic('plus')}Enregistrer</button></div>
-    <div class="seg">${[['suivi', 'Suivi'], ...(['course', 'velo'].includes(k) ? [['perf', '⚡ Entraînement']] : []), ['lib', `Mouvements (${nLib})`], ['tpl', `Séances types (${tpl.length})`]].map(([t, l]) => `<button class="${spTab === t ? 'on' : ''}" onclick="spTab='${t}';render()">${l}</button>`).join('')}</div>`;
+    <div class="seg">${[['suivi', 'Suivi'], ...(['course', 'velo'].includes(k) ? [['perf', '⚡ Entraînement']] : []), ['lib', `Mouvements (${nFr(nLib)})`], ['tpl', `Séances types (${tpl.length})`]].map(([t, l]) => `<button class="${spTab === t ? 'on' : ''}" onclick="spTab='${t}';render()">${l}</button>`).join('')}</div>`;
   if (spTab === 'suivi') {
     const tot = L.reduce((a, x) => a + (+x.dur || 0), 0), km = L.reduce((a, x) => a + distKm(x), 0);
     h += `<div class="grid3"><div class="kpi"><div class="l">Séances</div><div class="v">${L.length}</div></div><div class="kpi"><div class="l">Temps</div><div class="v" style="font-size:20px">${hmin(tot)}</div></div>

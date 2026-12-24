@@ -25,7 +25,7 @@ function restCheckLong(i, j) {
   if (taken > Math.max(240, rx * 2.5)) { L.longWarn = 1; toast(`⏳ Repos long (${restTxt(Math.round(taken / 15) * 15)}) : les muscles refroidissent et la séance s’allonge. Pour ton objectif, ${restTxt(rx)} suffisent ; garde ton téléphone pour le chrono 😉`, 6000); }
 }
 function quickTimer(sec) {
-  sheet(`<h2>⏱ Chrono de repos</h2><div class="bigclock" id="qtC">${mmss(sec || 90)}</div><div class="grid3">${[60, 90, 120, 180, 240, 300].map(s => `<button class="btn" onclick="quickTimerGo(${s})">${restTxt(s)}</button>`).join('')}</div><p class="mu tiny" style="text-align:center;margin-top:10px">Bip à 3 s de la fin, l’écran reste allumé.</p>`);
+  sheet(`<h2>⏱️ Chrono de repos</h2><div class="bigclock" id="qtC">${mmss(sec || 90)}</div><div class="grid3">${[60, 90, 120, 180, 240, 300].map(s => `<button class="btn" onclick="quickTimerGo(${s})">${restTxt(s)}</button>`).join('')}</div><p class="mu tiny" style="text-align:center;margin-top:10px">Bip à 3 s de la fin, l’écran reste allumé.</p>`);
 }
 function quickTimerGo(sec) { clearInterval(window.__qt); awakeOn(); let r = sec; window.__qtEnd = Date.now() + sec * 1000; beep(880, 120); window.__qt = setInterval(() => { r--; const c = $('#qtC'); if (!c) { clearInterval(window.__qt); return awakeOff(); } c.textContent = mmss(Math.max(0, r)); if (r <= 3 && r > 0) beep(660, 100); if (r <= 0) { clearInterval(window.__qt); beep(990, 500); haptic([40, 60, 40]); say('Repos terminé'); awakeOff(); } }, 1000); }
 function guideSheet() {
@@ -268,7 +268,7 @@ function lineSvg(vals, labs, opt = {}) {
 function durPick(title, sec, cb, opt = {}) {
   DP = { v: Math.max(0, Math.round(+sec || 0)), cb, go: opt.go, min: opt.min ?? 5, max: opt.max ?? 4 * 3600 };
   const B = (d, l) => `<button class="btn" style="padding:12px 0" onclick="dpAdd(${d})">${l}</button>`;
-  sheet(`<h2>⏱ ${esc(title)}</h2>
+  sheet(`<h2>⏱️ ${esc(title)}</h2>
     <div id="dpV" style="font-size:56px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0 2px">${mmss(DP.v)}</div><div class="mu tiny" id="dpT" style="text-align:center;margin-bottom:10px">${restTxt(DP.v)}</div>
     <div class="grid4" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${B(-1200, '−20 min')}${B(-600, '−10 min')}${B(-300, '−5 min')}${B(-60, '−1 min')}${B(60, '+1 min')}${B(300, '+5 min')}${B(600, '+10 min')}${B(1200, '+20 min')}</div>
     <div class="grid2" style="margin-top:6px">${B(-15, '−15 s')}${B(15, '+15 s')}</div>
@@ -294,7 +294,7 @@ function durBig(it, z) { return !!(CARD_U[it.mv] || +z.sec >= 120 || ['ergo', 'v
 function durSet(i, j) {
   const it = L.items[i], z = it.sets[j], old = z.sec;
   durPick(`Durée · ${mvName(it)} · série ${j + 1}`, z.sec || 600, v => {
-    it.sets.forEach((x, k) => { if (k === j || (k > j && !x.done && x.sec === old)) x.sec = v; }); livePersist(); renderLive(); toast(`⏱ ${restTxt(v)}`);
+    it.sets.forEach((x, k) => { if (k === j || (k > j && !x.done && x.sec === old)) x.sec = v; }); livePersist(); renderLive(); toast(`⏱️ ${restTxt(v)}`);
   }, z.done ? {} : { go: () => toggleSet(i, j), goLabel: 'Valider et lancer la série' });
 }
 function ctDur(k) {
@@ -439,7 +439,7 @@ function timerCheck() {
   if (Date.now() - t.at > 3 * 36e5 || (t.k === 'ct' && !L)) { try { localStorage.removeItem(TMKEY); } catch (e) {} return; }
   const ph = t.o.ph[t.o.i] || [], nm = t.k === 'gd' ? ph[0] : t.k === 'ab' ? (ph[0] === 'w' ? ABS8[ph[2]].n : 'Pause') : (ph[0] === 'w' ? 'Effort' : 'Récupération');
   const lab = { ct: '⏳ Minuteur du rameur', ab: '💪 Abdos 8 min', gd: '🎧 Cardio guidé' }[t.k];
-  sheet(`<h2>⏯ Chrono interrompu retrouvé</h2><p class="mu small">${lab} · étape ${t.o.i + 1}/${t.o.ph.length} : <b>${esc(nm || '')}</b>, ${mmss(t.rem / 1000)} restantes.</p>
+  sheet(`<h2>⏯️ Chrono interrompu retrouvé</h2><p class="mu small">${lab} · étape ${t.o.i + 1}/${t.o.ph.length} : <b>${esc(nm || '')}</b>, ${mmss(t.rem / 1000)} restantes.</p>
     <button class="btn pri w" style="margin-top:10px" onclick="timerResume()">${ic('play')}Reprendre là où j’en étais</button>
     <button class="btn ghost w" style="margin-top:8px" onclick="localStorage.removeItem('${TMKEY}');closeSheet()">Non merci</button>`);
 }
@@ -452,7 +452,7 @@ function timerResume() {
   else { GD = o; guideNext(); GD.iv = setInterval(guideTick, 250); }
   o.end = Date.now() + t.rem; o.left = t.rem; o.pause = true; TM_LIVE = true; // repris en pause : appuie sur lecture quand tu veux
   if (t.k === 'ct') renderLive(); else if (t.k === 'ab') abs8Draw(); else guideDraw();
-  toast('⏯ Repris en pause : appuie sur ▶ quand tu veux', 3500);
+  toast('⏯️ Repris en pause : appuie sur ▶ quand tu veux', 3500);
 }
 function ffNow() {
   const now = Date.now(), r = (end, k) => ({ rem: (end - now) / 1000, k });

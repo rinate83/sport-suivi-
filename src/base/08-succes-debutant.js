@@ -53,7 +53,7 @@ const BADGE_OF = { first: 'premiers', s10: 'regul', s50: 'regul', s100: 'regul',
 const BADGES2 = [
   // premiers pas
   ['b_3', '🌟', 'Bon début', '3 séances', () => [S.sessions.length, 3], 'premiers'], ['b_week', '📅', 'Première semaine', '3 séances en une semaine', () => [Math.max(weekStats(0).n, ...[1, 2, 3, 4].map(k => weekStats(-k).n)), 3], 'premiers'],
-  ['b_20min', '⏱', '20 minutes', 'Une séance de 20 min ou plus', () => [Math.max(0, ...S.sessions.map(s => +s.dur || 0)), 20], 'premiers'], ['b_month', '🗓️', 'Premier mois', '4 semaines avec au moins une séance', () => [[0, 1, 2, 3].filter(k => weekStats(-k).n).length, 4], 'premiers'],
+  ['b_20min', '⏱️', '20 minutes', 'Une séance de 20 min ou plus', () => [Math.max(0, ...S.sessions.map(s => +s.dur || 0)), 20], 'premiers'], ['b_month', '🗓️', 'Premier mois', '4 semaines avec au moins une séance', () => [[0, 1, 2, 3].filter(k => weekStats(-k).n).length, 4], 'premiers'],
   ['b_test', '🧪', 'Je me connais', 'Faire le test de capacités', () => [S.tests.length, 1], 'premiers'], ['b_body', '⚖️', 'Point de départ', 'Noter son poids ou une photo', () => [(S.body || []).length, 1], 'premiers'],
   ['b_run5', '👟', 'Je cours !', 'Courir 5 min d’affilée (programme ou séance)', () => [Math.max(0, ...S.sessions.filter(s => s.sport === 'course').map(s => +s.dur || 0)) >= 5 ? 1 : 0, 1], 'premiers'],
   ['b_run30', '🏃‍♀️', '30 minutes de course', 'Une course de 30 min', () => [Math.max(0, ...S.sessions.filter(s => s.sport === 'course').map(s => +s.dur || 0)), 30], 'premiers'],
