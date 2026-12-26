@@ -511,13 +511,14 @@ function setRest(it, j) { const z = (it.sets || [])[j] || {}; return it.rv && z.
 function say(t, o) { if (S.voice) voix(t, o); }
 function toggleVoice() { sndSheet(); }
 function setRestAdj(i, j, d) { const it = L.items[i], z = it.sets[j]; z.r = clamp(setRest(it, j) + d, 0, 600); const e = $('#sr' + i + '_' + j); if (e) e.textContent = restTxt(z.r); livePersist(); }
+const mss = s => mmss(s).replace(/^0(?=\d:)/, ''); // « 1:51 » : plus gros, plus lisible de loin
 function restStart(sec, i, j) {
   if (!sec) return; restStop(); const end = Date.now() + sec * 1000, tot = sec;
-  const b = document.createElement('div'); b.className = 'restbar'; b.id = 'restbar';
-  b.innerHTML = `<span class="big" id="restT">${mmss(sec)}</span><div style="flex:1;min-width:0"><b>Repos</b><div class="mu tiny" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ensuite : ${esc(nextLabel(i, j))}</div></div>
-    <button class="btn sm" onclick="rest.end+=15000">+15</button><button class="btn sm pri" onclick="restSkip()">Passer</button><span class="prog" id="restP"></span>`;
+  const b = document.createElement('div'); b.className = 'restbar rb'; b.id = 'restbar';
+  b.innerHTML = `<div class="rb-r"><span class="big" id="restT">${mss(sec)}</span><button class="rb-p" onclick="rest.end+=15000" aria-label="Ajouter 15 secondes">+15 s</button><button class="rb-s" onclick="restSkip()">Passer</button></div>
+    <div class="rb-n">Repos. Ensuite : ${esc(nextLabel(i, j))}</div><span class="rb-b"><span class="prog" id="restP"></span></span>`;
   document.body.appendChild(b); rest = { end, t: null, s10: false, start: Date.now(), i, j, tot: sec }; say('Repos ' + sayDur(sec));
-  rest.t = setInterval(() => { const r = Math.max(0, (rest.end - Date.now()) / 1000); $('#restT').textContent = mmss(Math.ceil(r)); $('#restP').style.width = (100 - r / tot * 100) + '%'; const rb = $('#restbar'); rb && rb.classList.toggle('last', r <= 3); if (r <= 3 && r > 2.8) beep(660, 120); if (r <= 10 && !rest.s10 && tot > 15) { rest.s10 = true; say('Dix secondes'); } if (r <= 0) { beep(990, 400); const ns = nextSet(i, j); restStop(); if (ns) { announce(ns[0], ns[1], 'C’est reparti. '); if (!(liveGo.touch > Date.now() - 4000)) liveGo(ns[0], ns[1]); } else say('Toutes les séries sont faites, bravo !'); } }, 200);
+  rest.t = setInterval(() => { const r = Math.max(0, (rest.end - Date.now()) / 1000); $('#restT').textContent = mss(Math.ceil(r)); $('#restP').style.width = (100 - r / tot * 100) + '%'; const rb = $('#restbar'); rb && rb.classList.toggle('last', r <= 3); if (r <= 3 && r > 2.8) beep(660, 120); if (r <= 10 && !rest.s10 && tot > 15) { rest.s10 = true; say('Dix secondes'); } if (r <= 0) { beep(990, 400); const ns = nextSet(i, j); restStop(); if (ns) { announce(ns[0], ns[1], 'C’est reparti. '); if (!(liveGo.touch > Date.now() - 4000)) liveGo(ns[0], ns[1]); } else say('Toutes les séries sont faites, bravo !'); } }, 200);
 }
 function restDone() { const d = rest && rest.done; restStop(); if (d) d(); }
 function restStop() { if (rest) clearInterval(rest.t); rest = null; const b = $('#restbar'); if (b) b.remove(); }

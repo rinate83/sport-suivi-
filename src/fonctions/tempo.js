@@ -38,9 +38,13 @@ function tempoPhases(it) {
   const p = tempoParse(it.tempo), K = tempoKind(it.mv), w = { 0: K.say[0], 1: K === TKS.push || K === TKS.hinge ? 'Tiens en bas' : 'Pause', 2: K.say[2], 3: K.first === 2 ? 'Serre' : 'En haut' }, o = K.first === 2 ? [2, 3, 0, 1] : [0, 1, 2, 3];
   return `<div class="tpb-p">${o.filter(k => p[k] > 0).map(k => `<span style="--c:${TPH[k][2]}"><b>${p[k] === .6 ? 'vite' : p[k] + ' s'}</b><small>${w[k]}</small></span>`).join('<i aria-hidden="true">›</i>')}</div>`;
 }
+function tempoAdd(i) {
+  const it = L.items[i]; if (!it || !it.sets || it.mv === 'alphabet' || it.sets.every(z => z.sec != null) || (it.tempo && tempoParse(it.tempo))) return '';
+  return `<button class="cb" onclick="tempoSet(${i})">${ic('note')}Ajouter un tempo</button>`;
+}
 function tempoRow(i) {
   const it = L.items[i]; if (!it || !it.sets || it.mv === 'alphabet' || it.sets.every(z => z.sec != null)) return '';
-  if (!it.tempo || !tempoParse(it.tempo)) return `<div class="tempo-row"><span class="mu tiny">Rythme libre, sans tempo</span><button class="btn sm ghost" onclick="tempoSet(${i})">🎵 Ajouter un tempo</button></div>`;
+  if (!it.tempo || !tempoParse(it.tempo)) return ''; // v23.0 : le bouton « Ajouter un tempo » est à côté du mode de repos (tempoAdd)
   const on = tpOn(it), c = tempoCode(it.tempo), left = it.sets.some(z => !z.done);
   if (L.tplMode) return `<div class="tpb on"><div class="tpb-h"><b>🎵 À faire en tempo</b><button class="btn sm ghost" onclick="tempoSet(${i})">${c} · changer</button></div>${tempoPhases(it)}</div>`;
   return `<div class="tpb ${on ? 'on' : ''}"><div class="tpb-h"><b>${on ? '🎵 À faire en tempo' : 'Sans tempo aujourd’hui'}</b><button class="btn sm ghost" onclick="tempoSet(${i})" aria-label="Changer le tempo, ${c}">${c}</button><button class="btn sm ghost" onclick="tempoHelp('${c}',${i})" aria-label="Comprendre le tempo">❓</button></div>
@@ -74,7 +78,7 @@ function liveRowEl(i, j) { const ex = $$('#live .ex')[i]; return ex ? [...ex.que
 // déplacement à faire (px) pour voir la carte entière, ou à défaut la série à faire, entre l’en-tête et la barre de repos
 function liveShift(top, bot, ex, row) {
   const y = ex.top - top - 10; if (ex.bottom - y <= bot - 8 || row.bottom - y <= bot - 64) return y;
-  return row.top - (top + (bot - top) * .45);
+  return row.top - Math.max(top + 8, Math.min(top + (bot - top) * .45, bot - (row.bottom - row.top) - 13)); // v23.0 : la série en cours est haute, elle doit tenir entière
 }
 function liveScroll(i, j) {
   const el = $('#live'), ex = $$('#live .ex')[i], row = liveRowEl(i, j); if (!el || !ex || !row) return; const lh = el.querySelector('.lh'), rb = $('#restbar'), vv = window.visualViewport;

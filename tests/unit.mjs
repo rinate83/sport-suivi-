@@ -1285,4 +1285,13 @@ await t('v22.5 planning : jamais deux jours de suite en reprise, quelles que soi
   } finally { Date.now = n0; __ctx.S = s0; }
 });
 await t('v22.5 WOD : une seule durée, carte du jour comprise', () => { WODS.forEach(w => ['deb', 'sc', 'rx'].forEach(l => { const x = wodTime(w, l); assert.ok(!/undefined|NaN/.test(x)); if (w.dur || w.cap) assert.ok(/min/.test(x), w.n); })); assert.equal((vWods.toString().match(/wodTime\(/g) || []).length >= 2, true); });
+await t('v23.0 : titre du grand bloc, largeur des nombres, « Ensuite » en clair', () => {
+  assert.equal(heroTx('Sem. 1 · 5 × 5 A · squat, rowing').join('|'), '5 × 5 A|Squat, rowing'); assert.equal(heroTx('Haut du corps').join('|'), 'Haut du corps|');
+  assert.equal(nLen('72,5'), 3.5); assert.equal(nLen('100'), 3); assert.equal(nLen(''), 1); assert.equal(nLen(null), 1);
+  assert.equal(setTx1({ reps: 8, kg: 72.5 }), ', 8 × 72,5 kg'); assert.equal(setTx1({ sec: 40 }), ', 40 s'); assert.equal(setTx1({ reps: 12, kg: '' }), ', 12 répétitions');
+});
+await t('v23.0 : encre lisible (4,5:1) sur le grand bloc, pour chaque couleur du thème', () => {
+  const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }, k = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
+  Object.entries(THEMES).forEach(([n, x]) => { const d = k('#03140a', x.ac) >= k('#ffffff', x.ac), b = k(d ? '#03140a' : '#ffffff', heroBg(x.ac, d)); assert.ok(b >= 4.5, n + ' ' + b.toFixed(2)); });
+});
 console.log(`\n${ok} tests réussis`);

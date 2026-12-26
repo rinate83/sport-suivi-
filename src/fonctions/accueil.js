@@ -258,29 +258,38 @@ function vHome() {
   const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'}` : tp && tp.express ? 'Aujourd’hui · journée chargée' : PPH && PPH.wait ? `Début du programme : ${ppJour(PPH.wait, today())}` : tp ? 'Prévue aujourd’hui' : nx ? 'Prochaine séance' : 'Aujourd’hui';
   const sub = doneToday.length ? todayDone(doneToday) : nx ? `${esc(nx.s.nom)}` : 'Une séance adaptée à ton temps et ton matériel';
   const meta = !doneToday.length && nx ? `${SPORTS[nx.s.sport].ic} ${esc(sessDesc(nx.s))}` : '';
-  const art = decoArt(doneToday.length ? null : nx ? nx.s : null);
-  const see = nx && !doneToday.length ? ' onclick="seanceApercu()" style="cursor:pointer"' : '';
-  h += `<div class="card today min">${art}<div class="t-k">${title}</div><div class="t-n"${see}>${sub}</div>${meta ? `<div class="t-m"${see}>${meta}</div>` : ''}${see ? `<button class="t-see" onclick="seanceApercu()">📋 Voir le détail de la séance ›</button>` : ''}
-    ${nx && !doneToday.length ? `<div class="t-p"${see}><div class="pbar"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><span>${esc(nx.p.nom)} · ${PPH ? `sem. ${PPH.wk + 1}/${PPH.nWk} · séance ${Math.min(PPH.doneWk + 1, PPH.inWk.length || PPH.perWk)}/${PPH.inWk.length || PPH.perWk}` : nx.done + '/' + nx.total}${ph ? ' · ' + PH[ph.k][1] : ''}</span></div>${PPH ? `<div class="today-al" style="cursor:pointer;background:rgba(129,140,248,.1);border-color:rgba(129,140,248,.35)" onclick="progPlanSheet()">${progPlanLine(PPH)}${PPH.st === 'repos' ? ' · touche pour ton planning' : ''}</div>` : ''}` : ''}
-    ${doneToday.length ? secondSession(doneToday, nx) : `${typeof seasonLine === 'function' ? seasonLine() : ''}${todayAlert(nx)}<button class="btn pri w today-go" onclick="${nx ? 'startAdapted()' : 'dayPlanSheet()'}">${ic('play')}${nx ? (r && r.mode !== 'go' ? 'Démarrer (adaptée)' : 'Démarrer') : 'Ma séance du jour'}</button>
-    <div class="t-l">${nx ? `<button onclick="dayPlanSheet()">Autre</button><button onclick="startProgSession(1)">Express</button>` : `<button onclick="go('programmes')">Programmes</button>`}<button onclick="expressLog()">Déjà faite</button></div>`}</div>`;
+  // v23.0 (maquette validée par Nat) : la séance à faire est le seul grand bloc plein de l’écran ; une fois faite, la carte redevient calme
+  h += doneToday.length ? `<div class="card today min">${decoArt(null)}<div class="t-k">${title}</div><div class="t-n">${sub}</div>${secondSession(doneToday, nx)}</div>` : homeHero(nx, PPH, title, sub, meta, r, ph);
   h += homeState() + remStrip();
   // ---- la semaine en une ligne
-  h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}"><div><b>${w.n}/${goal}</b></div></div>
-    <div class="t"><b>Cette semaine</b><small>${w.n} séance${w.n > 1 ? 's' : ''} · ${hmin(w.min) || '0 min'}${w.km ? ' · ' + fr(w.km, 1) + ' km' : ''}${streak() > 1 ? ` · 🔥 ${streak()} j` : ''}</small></div><span class="mu small">Mon suivi</span>${ic('right')}</button>`;
+  h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}" role="img" aria-label="${w.n} séance${w.n > 1 ? 's' : ''} sur ${goal}"><div><b>${w.n}/${goal}</b></div></div>
+    <div class="t"><b>Cette semaine</b><small>${w.n ? [hmin(w.min) || '', w.km ? fr(w.km, 1).replace(/,0$/, '') + ' km' : '', streak() > 1 ? streak() + ' jours d’affilée' : ''].filter(Boolean).join(', ') || `${w.n} séance${w.n > 1 ? 's' : ''}` : 'Pas encore de séance'}</small></div>${ic('right')}</button>`;
   h += homeCal(1); /* v21.3 : le calendrier du mois sur Aujourd’hui, à la demande de Nat (confirmé en v22.3) ; les analyses du carrousel restent dans Suivi › Historique */
   if (typeof lvlUpCard === 'function') h += lvlUpCard() || (typeof pbLvlCard === 'function' ? pbLvlCard() : '');
   // ---- un seul rappel affiché, les autres regroupés
   const N = homeNotices();
   if (N.length) h += N[0] + (N.length > 1 ? `<button class="notice-more" onclick="noticesSheet()">🔔 ${N.length - 1} autre${N.length > 2 ? 's' : ''} rappel${N.length > 2 ? 's' : ''} ›</button>` : '');
   if (!S.sessions.length) h += `<div class="mu small" style="text-align:center;margin-top:14px">Première fois ? Touche <b>Ma séance du jour</b> : elle est déjà prête.</div>`;
-  $('#view').innerHTML = h; hhInit(); hcarInit();
+  $('#view').innerHTML = `<div class="hm">${h}</div>`; hhInit(); hcarInit();
+}
+// grand bloc de la séance : « Sem. 1 · 5 × 5 A · squat, rowing » → titre court en grand, le reste en dessous
+function heroTx(nom) { const [a, ...b] = String(nom || '').replace(/^Sem\. \d+ · /, '').split(' · '), t = b.join(' · '); return [a, t ? t[0].toUpperCase() + t.slice(1) : '']; }
+function homeHero(nx, P, title, sub, meta, r, ph) {
+  const [big, rest] = nx ? heroTx(nx.s.nom) : ['Ma séance du jour', sub], see = nx ? ' onclick="seanceApercu()" style="cursor:pointer"' : '';
+  const dur = nx ? durLab(nx.s, { src: { type: 'prog' } }) : '', w = P ? P.inWk.length || P.perWk : 0;
+  return `<div class="hbl"><div class="hero-r"><span>${title}${P && P.st === 'go' && !P.wait && title === 'Prochaine séance' ? ', c’est le bon jour' : ''}</span><b>${dur}</b></div>
+    <div class="hero-r"><b class="hero-n${big.length > 22 ? ' s3' : big.length > 11 ? ' s2' : ''}"${see}>${esc(big)}</b>${nx ? `<button class="hero-d" onclick="seanceApercu()" aria-label="Voir le détail de la séance">Détail${ic('right')}</button>` : ''}</div>
+    <div class="hero-t"${see}>${esc(rest) || meta.replace(/^\S+ /, '')}</div>
+    ${nx ? `<button class="hero-p" onclick="${P ? 'progPlanSheet()' : 'seanceApercu()'}" aria-label="${P ? 'Voir mon planning' : 'Avancement'}"><span class="pbar"><i style="width:${Math.max(2, Math.round(nx.done / nx.total * 100))}%"></i></span><span>${P ? `Semaine ${P.wk + 1}/${P.nWk}, séance ${Math.min(P.doneWk + 1, w)}/${w}` : `${nx.done}/${nx.total}`}${ph ? ', ' + PH[ph.k][1] : ''}</span></button>` : ''}
+    <button class="hero-go today-go" onclick="${nx ? 'startAdapted()' : 'dayPlanSheet()'}">${ic('play')}${nx ? (r && r.mode !== 'go' ? 'Démarrer (adaptée)' : 'Démarrer') : 'C’est parti'}</button></div>
+    ${P && (P.st !== 'go' || P.wait) ? `<div class="today-al plan" onclick="progPlanSheet()">${progPlanLine(P)}${P.st === 'repos' ? ' · touche pour ton planning' : ''}</div>` : ''}${typeof seasonLine === 'function' ? seasonLine() : ''}${todayAlert(nx)}
+    <div class="t-l">${nx ? `<button onclick="dayPlanSheet()">Autre</button><button onclick="startProgSession(1)">Express</button>` : `<button onclick="go('programmes')">Programmes</button>`}<button onclick="expressLog()">Déjà faite</button></div>`;
 }
 // v22.3 : l’état du jour en deux touches (forme, douleur) ; récupération, articulations et série sont dans Suivi › En un coup d’œil
 function homeState() {
   const r = readyToday(), R = readiness().score, z = painZs(1).sort((a, b) => painLvl(b) - painLvl(a))[0], col = v => v >= 70 ? '#22c55e' : v >= 45 ? '#f59e0b' : '#f43f5e', seen = r || S.sessions.length;
-  const T = (e, v, l, c, a) => `<button class="hk" onclick="${a}"><span class="hk-i">${e}</span><b class="hc" style="--hc:${c || 'currentColor'}">${v}</b><small>${l}</small></button>`;
-  return `<div class="hk-row hk2">${T(r ? MODE[r.mode][0] : '📝', seen ? R + '/100' : 'À noter', 'forme du jour', seen ? col(R) : '', seen && r ? 'readinessSheet()' : 'readyForm()')}${T('🩹', z ? painLvl(z) + '/10' : 'Aucune', z ? 'douleur ' + esc(zNom(z).toLowerCase()) : 'douleur du jour', z ? (painLvl(z) >= 4 ? '#f43f5e' : '#f59e0b') : '', 'painForm()')}</div>`;
+  const T = (v, l, c, a) => `<button class="hk" onclick="${a}"><b class="hc" style="--hc:${c || 'currentColor'}">${v}</b><small>${l}</small></button>`, sm = x => `<i>/${x}</i>`;
+  return `<div class="hk-row hk2">${T(seen ? R + sm(100) : 'À noter', 'forme du jour', seen ? col(R) : '', seen && r ? 'readinessSheet()' : 'readyForm()')}${T(z ? painLvl(z) + sm(10) : 'Aucune', z ? 'douleur ' + esc(zNom(z).toLowerCase()) : 'douleur du jour', z ? (painLvl(z) >= 4 ? '#f43f5e' : '#f59e0b') : '', 'painForm()')}</div>`;
 }
 // image décorative de la carte du jour (style verre) : choisie selon le sport de la séance. Fichiers img/deco-*.
 function decoArt(sess) {
@@ -313,8 +322,8 @@ function remItems() {
 }
 function remStrip() {
   const R = remItems(); if (!R.length) return '';
-  const vis = R.slice(0, 2); /* v21.1 : une seule ligne, le reste derrière « +N » */
-  return `<div class="rem-strip rem-1l"><span class="rem-h">📌 À faire</span>${vis.map(x => `<button class="rem" onclick="${x.go}">${x.ic} ${x.n}${x.sub ? ` <small>${x.sub}</small>` : ''}</button>`).join('')}${R.length > 2 ? `<button class="rem more" onclick="remSheet()" aria-label="${R.length - 2} autres rappels">+${R.length - 2}</button>` : ''}${R.length > 2 ? '' : '<button class="rem gear" onclick="remSheet()" aria-label="Gérer les rappels">⋯</button>'}</div>`;
+  const x = R[0], n = R.length - 1; // v23.0 : le premier rappel en clair, les autres et les réglages à droite
+  return `<div class="rem-1"><button class="rem-go" onclick="${x.go}"><i></i>À faire : ${x.n.toLowerCase()}</button><button class="rem-o" onclick="remSheet()" aria-label="${n ? `Voir ${n} autre${n > 1 ? 's' : ''} rappel${n > 1 ? 's' : ''}` : 'Gérer les rappels'}">${n ? `et ${n} autre${n > 1 ? 's' : ''}` : 'Gérer'}${ic('right')}</button></div>`;
 }
 function remSheet() {
   const R = remItems(), all = [['poids', '⚖️ Pesée chaque semaine'], ['mes', '📏 Mensurations du mois'], ['photo', '📸 Photo du mois'], ['fc', '💓 Pouls au repos'], ['test', '🧪 Test de capacités (toutes les 6 semaines)'], ['save', '💾 Sauvegarde']], off = S.remOff || [];
@@ -342,7 +351,7 @@ function homeStrip() {
   const k = Math.floor(Date.now() / 864e5), done = S.sessions.some(x => x.date === today()), st = streak();
   if (done) return `<div class="strip ok"><b>Victoire</b><span>${st > 1 ? `${st} jours d’affilée. Rien ne peut t’arrêter.` : 'Séance faite. Bravo, bogatyr.'}</span></div>`;
   const P = BOG_PROV[k % BOG_PROV.length];
-  return `<div class="strip" onclick="this.querySelector('span').textContent=BOG_PROV[(++window.__pv||(window.__pv=${k}+1))%BOG_PROV.length][0]"><b>Proverbe</b><span>${esc(P[0])}</span></div>`;
+  return `<div class="strip" onclick="this.querySelector('span').textContent=BOG_PROV[(++window.__pv||(window.__pv=${k}+1))%BOG_PROV.length][0]"><span>${esc(P[0])}</span></div>`;
 }
 function weekChart(k = 1) {
   const c = $('#weekChart'); if (!c) return; const W = c.width = c.clientWidth * 2, H = c.height = 240, x = c.getContext('2d'), a = monday(new Date());

@@ -42,9 +42,9 @@ function typeQuick(i, timed, hasKg) {
   if (timed) return '';
   const it = L.items[i], hasE = it.sets.some(z => z.w === 'E'), work = it.sets.filter(z => !z.w || z.w === 'F'), top = Math.max(0, ...work.map(z => +z.kg || 0));
   const b = [];
-  if (hasKg && !hasE && top >= 20 && !it.sets.some(z => z.done)) b.push(`<button class="tq tq-E" onclick="addWarmups(${i})">🔥 Ajouter l’échauffement</button>`);
-  if (hasKg && work.length) b.push(`<button class="tq tq-D" onclick="addDrop(${i})">↘️ Dégressive</button>`);
-  b.push(`<button class="tq tq-H" onclick="setTypeHelp()" aria-label="Expliquer les types de série">?</button>`);
+  if (hasKg && !hasE && top >= 20 && !it.sets.some(z => z.done)) b.push(`<button class="tq tq-E" onclick="addWarmups(${i})">${ic('flame')}Échauffement</button>`);
+  if (hasKg && work.length) b.push(`<button class="tq tq-D" onclick="addDrop(${i})">${ic('downs')}Dégressive</button>`);
+  b.push(`<button class="tq tq-H" onclick="setTypeHelp()" aria-label="Expliquer les types de série">${ic('help')}</button>`);
   return `<div class="tq-row">${b.join('')}</div>`;
 }
 function addWarmups(i) {

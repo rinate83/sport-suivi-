@@ -69,6 +69,7 @@ function voixTel(t, o = {}) {
 function voixStop() { vxStop(); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* rien */ } }
 // ---------- réglages du son (touche 🔊 en séance, ou Moi › Séance) ----------
 const sndIcon = () => S.voice ? '🔊' : S.beepOff ? '🔇' : '🔔';
+const sndIc = () => ic(S.voice ? 'vol' : S.beepOff ? 'mute' : 'bell'); // en-tête de la séance
 function sndSheet() {
   const m = S.voice ? 'v' : S.beepOff ? 'n' : 'b', opt = (k, e, t, d) => `<button class="li${m === k ? ' on' : ''}" onclick="sndMode('${k}')" aria-pressed="${m === k}"><span class="em">${e}</span><span class="t"><b>${t}</b><small>${d}</small></span>${m === k ? ic('check') : ''}</button>`;
   sheet(`<h2>🔊 Son de la séance</h2><p class="mu small" style="margin:-4px 0 10px">Ta musique continue : les annonces se posent par-dessus.</p><div class="snd">
@@ -78,6 +79,6 @@ function sndSheet() {
     <label class="row small" style="gap:10px;margin-top:14px;align-items:flex-start"><input type="checkbox" ${S.voxTel ? 'checked' : ''} onchange="S.voxTel=this.checked;save();sndTest()" style="accent-color:var(--ac);margin-top:3px"><span><b>Utiliser la voix du téléphone</b><br><span class="mu tiny">Elle lit tous les noms, mais elle <b>coupe la musique</b> à chaque annonce sur iPhone.</span></span></label>
     <p class="mu tiny" style="margin-top:10px">Aucun son ? Vérifie que l’iPhone n’est pas en mode silencieux : il coupe aussi les annonces.</p>`);
 }
-function sndMode(k) { S.voice = k === 'v'; S.beepOff = k === 'n'; save(); if (k !== 'v') voixStop(); const b = $('#vBtn'); if (b) b.textContent = sndIcon(); sndSheet(); if (k !== 'n') sndTest(); }
+function sndMode(k) { S.voice = k === 'v'; S.beepOff = k === 'n'; save(); if (k !== 'v') voixStop(); const b = $('#vBtn'); if (b) b.innerHTML = sndIc(); sndSheet(); if (k !== 'n') sndTest(); }
 function sndTest() { beep(880, 180); if (S.voice) setTimeout(() => voix('Série 2 sur 4. 8 répétitions à 60 kilos.', { now: 1 }), 350); }
 function sndSetting() { return `<button class="li" style="margin-top:10px" onclick="sndSheet()"><span class="em">${sndIcon()}</span><span class="t"><b>Son de la séance</b><small>${S.voice ? 'Voix et bips' : S.beepOff ? 'Silence' : 'Bips seulement'} · volume ${['', 'doux', 'normal', 'fort'][S.sndVol || 2]}${S.voxTel ? ' · voix du téléphone' : ''}</small></span>${ic('right')}</button>`; }

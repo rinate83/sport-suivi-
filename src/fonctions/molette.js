@@ -9,14 +9,14 @@ function kgFmt(v) { return String(Math.round(v * 100) / 100).replace('.', ','); 
 function kgStepOf(i, v) { const it = L && L.items[i]; try { return it ? loadStep(it.mv, v) || 2.5 : 2.5; } catch (e) { return 2.5; } }
 function kgApply(i, j, v, el) {
   const z = L.items[i].sets[j]; const fake = { value: kgFmt(v) };
-  setIn(i, j, 'kg', fake); if (el) el.value = z.kg === '' || z.kg == null ? '' : kgFmt(z.kg);
+  setIn(i, j, 'kg', fake); if (el) { el.value = z.kg === '' || z.kg == null ? '' : kgFmt(z.kg); nFit(el); }
 }
 function kgBubble(v, d) {
   let b = $('#kgBub'); if (!b) { b = document.createElement('div'); b.id = 'kgBub'; b.setAttribute('aria-live', 'polite'); document.body.appendChild(b); }
   b.innerHTML = `<b>${kgFmt(v)}</b><span>kg</span>${d ? `<small>${d > 0 ? '+' : '−'}${kgFmt(Math.abs(d))}</small>` : ''}`; b.classList.add('on');
 }
 function kgDown(e) {
-  const el = e.target.closest && e.target.closest('input[data-kg]'); if (!el || (e.pointerType === 'mouse' && e.button)) return;
+  const cell = e.target.closest && e.target.closest('.sv-k'), el = cell ? cell.querySelector('input[data-kg]') : e.target.closest && e.target.closest('input[data-kg]'); if (!el /* v23.0 : toute la case (nombre et « kg ») se glisse */ || (e.pointerType === 'mouse' && e.button)) return;
   const [i, j] = el.dataset.kg.split(',').map(Number), v0 = +String(el.value || el.placeholder || '').replace(',', '.') || 0;
   KG_D = { el, i, j, x: e.clientX, y: e.clientY, v0, v: v0, mode: 0, last: e.clientX, t: performance.now(), lp: setTimeout(() => { if (KG_D && !KG_D.mode) { KG_D.mode = 3; haptic(20); el.blur(); kgWheel(i, j); } }, 520) };
 }
@@ -32,7 +32,7 @@ function kgMove(e) {
   const now = performance.now(), speed = Math.abs(e.clientX - D.last) / Math.max(1, now - D.t); D.last = e.clientX; D.t = now;
   const st = kgStepOf(D.i, D.v), px = speed > 1.2 ? 7 : 16; // plus on glisse vite, plus ça défile vite
   const n = Math.trunc((e.clientX - D.x) / px);
-  if (n) { const nv = clamp(Math.round((D.v + n * st) / st) * st, 0, 500); D.x += n * px; if (nv !== D.v) { D.v = nv; haptic(4); kgBubble(nv, nv - D.v0); D.el.value = kgFmt(nv); } }
+  if (n) { const nv = clamp(Math.round((D.v + n * st) / st) * st, 0, 500); D.x += n * px; if (nv !== D.v) { D.v = nv; haptic(4); kgBubble(nv, nv - D.v0); D.el.value = kgFmt(nv); nFit(D.el); } }
 }
 function kgUp() {
   const D = KG_D; if (!D) return; clearTimeout(D.lp); KG_D = null;
