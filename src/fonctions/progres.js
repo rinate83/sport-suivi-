@@ -111,7 +111,7 @@ function vProgres() {
   }
   else if (progT === 'histo') h += homeCal() + histHtml(); /* calendrier actuel, inchangé */
   else if (progT === 'corps') h += `<div class="grid2" style="margin:12px 0"><button class="btn" onclick="startTest()">🧪 Test de capacités</button><button class="btn" onclick="tmodHub()">🔬 Tests complémentaires</button><button class="btn" onclick="mesStart()">⚖️ Mensurations</button><button class="btn" onclick="photoMonthSheet()">📸 Photo du mois</button><button class="btn" onclick="fcRestSheet()">💓 Pouls au repos</button><button class="btn" onclick="openCoach()">❤️ Zones cardio</button></div>` + P.tests + P.corps;
-  else h += coachInbox() + amisHtml() + `<h3 class="sec">Profil et coach</h3>` + socialSection() + `<button class="li" style="margin-top:8px" onclick="go('defis')"><span class="em">🔗</span><span class="t"><b>Défis par lien</b><small>Sans compte : un lien qui circule entre amis</small></span>${ic('right')}</button>`;
+  else h += amisHtml() + `<div style="height:8px"></div>` + liRow('🎓', 'Coach', '« Mon coach » et « Espace coach » sont dans Moi', "go('profil')") + `<button class="li" style="margin-top:8px" onclick="go('defis')"><span class="em">🔗</span><span class="t"><b>Défis par lien</b><small>Sans compte : un lien qui circule entre amis</small></span>${ic('right')}</button>`;
   $('#view').innerHTML = h;
   if (progT === 'corps') { bodyChart(); drawTestEvo(); } if (progT === 'histo') hcarInit(); if (route.s === 'coup' && typeof hhInit === 'function') hhInit(); loadThumbs();
 }

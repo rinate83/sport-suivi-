@@ -25,7 +25,7 @@ function statsReport() {
     va: L.filter(s => (s.items || []).some(it => (it.sets || []).some(z => z.va))).length,
     // v20.0 : aucune donnée de santé dans la mesure d'audience (ni douleurs, ni budget articulaire, ni programme de rééducation)
     prog: S.prog ? (/^(reh_|inj|bless)/.test(S.prog.id) ? null : /^(custom|pb|bike|tri|coachp)/.test(S.prog.id) ? 'perso' : String(S.prog.id).slice(0, 20)) : null, adj: (S.prog && S.prog.adjLog || []).slice(-4).map(x => x.mode),
-    f: { amis: !!(S.social && S.social.uid), defis: (SO().chCache || []).filter(c => c.joined).length, obj: S.event ? S.event.type || 'compet' : null, saison: typeof seasonOn === 'function' && seasonOn() ? 1 : 0, strava: !!(S.strava && S.strava.on), rappels: !!S.pushOn, theme: S.theme || 'sombre' },
+    f: { amis: socOn(), defis: (SO().chCache || []).filter(c => c.joined).length, obj: S.event ? S.event.type || 'compet' : null, saison: typeof seasonOn === 'function' && seasonOn() ? 1 : 0, strava: !!(S.strava && S.strava.on), rappels: !!S.pushOn, theme: S.theme || 'sombre' },
     err: Object.entries(E).slice(0, 15).map(([m, c]) => ({ m, c }))
   };
 }

@@ -130,7 +130,7 @@ function vProfil() {
     dat: () => P.data + syncSection() + P.datend, aide: () => row('🧭', 'Où trouver quoi ?', 'Le plan de l’appli, en un écran', 'whereSheet()') + row('🛡️', 'Cadre médical et légal', 'Garde-fou, conditions, confidentialité, mentions', 'legalSheet()') + row('🆕', 'Nouveautés', 'Version ' + APP_VERSION, 'changelogSheet()') + row('🐞', 'Signaler un problème', 'Sans compte, avec capture si tu veux', 'bugReport()') };
   const k0 = route.s === 'inst' ? 'con' : route.s, k = k0 && SB[k0] ? k0 : null, M = MOI_IDX.find(x => x[0] === k);
   $('#view').innerHTML = k ? subHead('profil', 'Moi', M[1] + ' ' + M[2]) + SB[k]()
-    : P.head + (isNewbie() ? firstStepsCard() : beginnerCard()) + staleCard() + MOI_IDX.map(([kk, e, t, d]) => subRow('profil', kk, e, t, d)).join('') + row('⭐', 'Premium', PAY_OPEN ? 'Le suivi avancé' : 'Gratuit pendant la bêta', 'premOffer()');
+    : P.head + coachDoors() + (isNewbie() ? firstStepsCard() : beginnerCard()) + staleCard() + MOI_IDX.map(([kk, e, t, d]) => subRow('profil', kk, e, t, d)).join('') + row('⭐', 'Premium', PAY_OPEN ? 'Le suivi avancé' : 'Gratuit pendant la bêta', 'premOffer()');
   loadThumbs(); foldScroll();
 }
 // ouvre un menu replié du profil et y descend (utilisé par la recherche)
@@ -317,7 +317,7 @@ function profilRaw() {
     <label class="row tgl"><span style="flex:1">☀️ Écran toujours allumé pendant les séances et les tests</span><input type="checkbox" ${S.noAwake ? '' : 'checked'} onchange="S.noAwake=!this.checked;save();if(S.noAwake)awakeOff()"></label>
     <label class="row tgl"><span style="flex:1">☀️ Écran toujours allumé dès que l’appli est ouverte <small class="mu">(consomme un peu plus de batterie)</small></span><input type="checkbox" ${S.awakeAll ? 'checked' : ''} onchange="S.awakeAll=this.checked;save();S.awakeAll?awakeOn():awakeOff()"></label></div>`;
   if (typeof vaSettingsHtml === 'function') h += vaSettingsHtml();
-  { const nI = S.sessions.filter(x => x.ext).length; h += '<!--§connex-->' + `<h3 class="sec">Connexions</h3>${stravaCard()}<div style="height:8px"></div>` + liRow('⌚', 'Garmin et import de fichiers', nI ? `${nI} activité${nI > 1 ? 's' : ''} importée${nI > 1 ? 's' : ''}` : 'Fichiers .fit, .gpx, .tcx ou archive complète', 'openConnect()') + liRow('🎓', 'Mon coach me suit', S.myCoach ? 'Coach : ' + esc(S.myCoach.n) : 'Entrer le code donné par ton coach', "go('sports',{t:'amis'})"); }
+  { const nI = S.sessions.filter(x => x.ext).length; h += '<!--§connex-->' + `<h3 class="sec">Connexions</h3>${stravaCard()}<div style="height:8px"></div>` + liRow('⌚', 'Garmin et import de fichiers', nI ? `${nI} activité${nI > 1 ? 's' : ''} importée${nI > 1 ? 's' : ''}` : 'Fichiers .fit, .gpx, .tcx ou archive complète', 'openConnect()'); }
   h += '<!--§sante-->' + healthSection() + (typeof jbSettingsRow === 'function' ? jbSettingsRow() : '') + '<!--§corps-->' + bodySection() + '<!--§duo-->' + partnersHtml() + '<!--§rappels-->' + remindSection();
   h += '<!--§goals-->' + `<h3 class="sec">Objectifs de la semaine <a onclick="goalForm()">+ Ajouter</a></h3>`;
   h += S.goals.map(g => { const r = goalProgress(g); return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(g.titre)}</b><span><button class="btn sm ghost" onclick="goalForm('${g.id}')" aria-label="Modifier">✏️</button><button class="btn sm ghost" onclick="S.goals=S.goals.filter(x=>x.id!=='${g.id}');save();render()" aria-label="Supprimer">${ic('trash')}</button></span></div>

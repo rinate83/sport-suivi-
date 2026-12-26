@@ -195,4 +195,15 @@ await t('v5.2 coach : inscriptions rapprochées, personne n’est perdu ; ancien
   await call('/me', { m: 'DELETE', b: E[1] }); assert.deepEqual([...m.keys()].filter(k => k.includes(E[1].uid)), []);
   assert.equal((await call(`/coach/${id}/del`, { b: co })).status, 200); assert.deepEqual([...m.keys()].filter(k => k.includes(id) && !k.startsWith('u:')), []);
 });
+await t('v24.1 coach : nom changé par le coach seul ; profil d’amis supprimé sans détacher les clients', async () => {
+  const m = env.DB.m, co = U('coachr'), a = U('elr'), H = o => ({ 'X-Uid': o.uid, 'X-Key': o.key });
+  for (const [x, p] of [[co, 'Vrai pseudo'], [a, 'Sportif']]) assert.equal((await call('/me', { b: { ...x, pseudo: p, pub: true, st: { xp: 500 } } })).status, 200);
+  const { id } = await (await call('/coach', { b: { ...co, name: 'Coach R' } })).json(); assert.equal(JSON.parse(m.get('u:' + co.uid).v).p, 'Vrai pseudo', 'le nom de coach ne touche pas le pseudo');
+  await call(`/coach/${id}/join`, { b: a }); const put = async () => (await (await call(`/coach/${id}/data`, { m: 'PUT', raw: new Uint8Array(64).fill(5), h: H(a) })).json()).n;
+  assert.equal(await put(), 'Coach R'); assert.equal((await call(`/coach/${id}/name`, { b: { ...a, name: 'Pirate' } })).status, 403); assert.equal((await call(`/coach/${id}/name`, { b: { ...co, name: 'x' } })).status, 400);
+  assert.equal((await call(`/coach/${id}/name`, { b: { ...co, name: 'Coach Rémi' } })).status, 200); assert.equal(await put(), 'Coach Rémi');
+  assert.equal((await (await call('/me', { m: 'DELETE', b: { ...co, keep: 1 } })).json()).kept, 1); const u = JSON.parse(m.get('u:' + co.uid).v); assert.deepEqual([u.p, u.pub, u.st.xp, u.own], ['Sportif', false, 0, [id]]); assert.ok(!m.has('pub:' + co.uid));
+  assert.equal((await (await call(`/coach/${id}/list`, { b: co })).json()).list.length, 1, 'client gardé'); assert.equal((await call('/me', { m: 'DELETE', b: { ...a, keep: 1 } })).status, 200); assert.equal(await put(), 'Coach Rémi', 'client toujours lié');
+  await call('/me', { m: 'DELETE', b: a }); await call('/me', { m: 'DELETE', b: co }); assert.deepEqual([...m.keys()].filter(k => k.includes(id) || k.includes(co.uid) || k.includes(a.uid)), [], 'suppression complète');
+});
 console.log(`\n${ok} tests serveur réussis`);

@@ -143,17 +143,23 @@ async function api(path, body, method = 'POST') {
   const r = await srv(path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const o = await r.json().catch(() => ({})); if (!r.ok || o.ok === false) throw new Error(o.err || 'Erreur ' + r.status); return o;
 }
-async function socEnsure(pseudo, quiet) {
+// v24.1 : `tech` = identifiant demandé par le coach seulement. Pas de pseudo, pas de chiffres, rien de public ; un vrai profil d’amis se crée à part.
+const socOn = () => !!SO().uid && !SO().tech, coachAny = () => !!(S.myCoach || (S.coach && S.coach.space));
+async function socEnsure(pseudo, quiet, tech) {
   if (!SRV()) throw new Error('Services en ligne coupés : réactive-les dans Moi › Données');
-  S.social = S.social || {}; const O = S.social; if (!O.uid) { O.uid = rid(24); O.key = rid(40); }
+  S.social = S.social || {}; const O = S.social, neu = !O.uid; if (neu) { O.uid = rid(24); O.key = rid(40); }
+  if (tech && (neu || O.tech)) { O.tech = 1; try { await api('/me', { ...auth(), pseudo: 'Sportif', av: '💪', pub: false, find: false, feed: false, st: {} }); } catch (e) { if (neu) delete S.social; throw e; } O.pushedAt = Date.now(); save(); return O; }
+  delete O.tech;
   O.pseudo = pseudo || O.pseudo || (S.profile.prenom || 'Sportif'); O.av = O.av || '💪';
   const r = await api('/me', { ...auth(), pseudo: O.pseudo, av: O.av, pub: !!O.pub, find: !!O.find, feed: !!O.feed, st: socStats() }); O.groupsSrv = r.groups; O.rqN = r.rq || 0; O.pushedAt = Date.now(); O.pushedSt = JSON.stringify(socStats()); save(); if (!quiet) render(); return O;
 }
-function socSoon(now) { if (!SO().uid || !SRV()) return; if (typeof chSoon === 'function') chSoon(); clearTimeout(SOC_T); SOC_T = setTimeout(() => { if (JSON.stringify(socStats()) !== SO().pushedSt) socEnsure(null, true).catch(() => {}); }, now ? 1500 : 60000); }
+// l’identifiant du coach expire au bout de 13 mois côté serveur : renouvelé une fois par mois ; effacé quand il ne sert plus
+async function techEnd() { if (!SO().tech || coachAny()) return; try { await api('/me', auth(), 'DELETE'); delete S.social; save(); } catch (e) { if (/non autorisé/i.test(e.message || '')) { delete S.social; save(); } } }
+function socSoon(now) { if (!SO().uid || !SRV()) return; if (SO().tech) { if (!coachAny()) techEnd(); else if (Date.now() - (SO().pushedAt || 0) > 30 * 864e5) socEnsure(null, true, 1).catch(() => {}); return; } if (typeof chSoon === 'function') chSoon(); clearTimeout(SOC_T); SOC_T = setTimeout(() => { if (JSON.stringify(socStats()) !== SO().pushedSt) socEnsure(null, true).catch(() => {}); }, now ? 1500 : 60000); }
 function amisHtml() {
   const O = SO();
   if (!SRV()) return srvOff();
-  if (!O.uid) return `<div class="card"><b>🏆 Crée ton profil d’amis</b><p class="mu small" style="line-height:1.5">Obligatoire pour ajouter des amis, voir leur fil et participer aux défis : chacun a son propre profil, et personne ne devient ton ami sans que tu acceptes. Compare ta <b>régularité</b> de la semaine et ta progression. Seuls un pseudo et des chiffres d’entraînement sont partagés : jamais ta santé, ton poids ou ton nom.</p>${socForm()}</div>`;
+  if (!socOn()) return `<div class="card"><b>🏆 Crée ton profil d’amis</b><p class="mu small" style="line-height:1.5">Obligatoire pour ajouter des amis, voir leur fil et participer aux défis : chacun a son propre profil, et personne ne devient ton ami sans que tu acceptes. Compare ta <b>régularité</b> de la semaine et ta progression. Seuls un pseudo et des chiffres d’entraînement sont partagés : jamais ta santé, ton poids ou ton nom.</p>${socForm()}</div>`;
   let h = `<div class="card row" style="gap:12px"><span style="font-size:30px">${O.av}</span><div style="flex:1"><b>${esc(O.pseudo)}</b><div class="mu tiny">${O.pub ? 'Visible dans le classement général' : 'Visible par tes amis et tes groupes'}</div></div><button class="btn sm" onclick="socEdit()">Modifier</button></div>
     <div class="seg" style="margin-top:6px"><button class="${SOCT === 'fil' ? 'on' : ''}" onclick="SOCT='fil';render()">Fil d’amis</button><button class="${SOCT === 'grp' ? 'on' : ''}" onclick="SOCT='grp';render()">Groupes</button><button class="${SOCT === 'defis' ? 'on' : ''}" onclick="SOCT='defis';render()">Défis</button><button class="${SOCT === 'top' ? 'on' : ''}" onclick="SOCT='top';render()">Général</button></div>`;
   if (SOCT === 'fil') return h + filHtml();
@@ -198,12 +204,12 @@ async function socSave() {
 async function grpLoad(code) { try { const v = await api(`/grp/${code}/view`, auth()); GVIEW[code] = v; const g = (SO().groups || []).find(x => x.code === code); if (g) g.n = v.n; if (route.v === 'sports') render(); } catch (e) { GVIEW[code] = { rows: [] }; if (/introuvable|partie/.test(e.message)) { S.social.groups = SO().groups.filter(g => g.code !== code); save(); } } }
 async function topLoad() { try { TOP = await api('/top', null, 'GET'); } catch (e) { TOP = { week: [], xp: [], n: 0 }; } if (route.v === 'sports') render(); }
 async function grpCreate() {
-  const n = ($('#gN') || {}).value || ''; try { const o = SO().uid ? SO() : await socEnsure();
+  const n = ($('#gN') || {}).value || ''; try { const o = socOn() ? SO() : await socEnsure();
     const r = await api('/grp', { ...auth(), name: n.trim() || 'Mes amis' }); o.groups = [...(o.groups || []), { code: r.code, n: n.trim() || 'Mes amis' }]; save(); render(); grpInvite(r.code); } catch (e) { toast('⚠️ ' + e.message, 4000); }
 }
 async function grpJoin(code) {
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 6) return toast('Le code fait 6 caractères');
-  try { if (!SO().uid) { if (!(await consentOk('social'))) return; await socEnsure(null, true); }
+  try { if (!socOn()) { if (!(await consentOk('social'))) return; await socEnsure(null, true); }
     const r = await api(`/grp/${code}/join`, auth()); S.social.groups = [...(SO().groups || []).filter(g => g.code !== code), { code, n: r.n }]; save(); progT = 'amis'; SOCT = 'grp'; go('sports'); toast(`👥 Bienvenue dans « ${r.n} »`); } catch (e) { toast('⚠️ ' + e.message, 4000); }
 }
 async function grpLeave(code) { if (!await ask('Quitter ce groupe ?')) return; try { await api(`/grp/${code}/leave`, auth()); } catch (e) {} S.social.groups = SO().groups.filter(g => g.code !== code); delete GVIEW[code]; save(); render(); }
@@ -212,10 +218,10 @@ function grpInvite(code) {
   if (navigator.share) navigator.share({ title: 'Bogatyr', text: t, url }).catch(() => {}); else copyTxt(t + ' ' + url, 'Invitation copiée : ' + code);
 }
 async function socDelete() {
-  if (!await ask('Supprimer ton pseudo, tes groupes et ta place au classement sur le serveur ?')) return;
-  try { if (S.myCoach) await api(`/coach/${S.myCoach.id}/leave`, auth()).catch(e => { if (!/introuvable|inconnu|40[34]/i.test(e.message || '')) throw e; }); await api('/me', { ...auth(), coach: (S.myCoach || {}).id }, 'DELETE'); }
-  catch (e) { if (!/non autorisé/i.test(e.message || '')) return toast('⚠️ Rien n’a été effacé : ' + cErr(e) + '. Réessaie quand tu as du réseau.', 5000); }
-  delete S.social; delete S.myCoach; delete S.coach; save(); TOP = null; GVIEW = {}; render(); toast('Profil de classement supprimé');
+  const keep = coachAny(); if (!await ask(`Supprimer ton pseudo, tes groupes et ta place au classement sur le serveur ?${keep ? '\n\nTon lien avec ton coach ou tes clients est gardé : il se gère dans Moi.' : ''}`)) return;
+  try { await api('/me', { ...auth(), ...(keep ? { keep: 1 } : {}) }, 'DELETE'); }
+  catch (e) { if (keep || !/non autorisé/i.test(e.message || '')) return cWarn('Rien n’a été effacé : ' + cErr(e), socDelete); }
+  if (keep) S.social = { uid: SO().uid, key: SO().key, tech: 1, pushedAt: Date.now() }; else delete S.social; if (S.consent) delete S.consent.social; save(); TOP = null; GVIEW = {}; render(); toast('Profil d’amis supprimé');
 }
 async function coachKey(k) {
   if (CK[k]) return CK[k]; const enc = new TextEncoder(), base = await crypto.subtle.importKey('raw', enc.encode(k), 'PBKDF2', false, ['deriveKey']);
@@ -231,54 +237,31 @@ function cSan(o) {
   if (Array.isArray(o.body)) o.body = o.body.map(b => { const x = { d: D(b.d), kg: N(b.kg) }; Object.keys(MES).forEach(k => { if (b[k] != null) x[k] = N(b[k]); }); return x; });
   if ('sh' in o) o.sh = (Array.isArray(o.sh) ? o.sh : []).filter(k => SHARE.some(x => x[0] === k));
   if (o.prof) o.prof = { lvl: N(o.prof.lvl), jours: N(o.prof.jours), start: String(o.prof.start || '').slice(0, 80), obj: String(o.prof.obj || '').slice(0, 20), mat: (Array.isArray(o.prof.mat) ? o.prof.mat : []).slice(0, 10).map(m => String(m).slice(0, 20)) };
-  if ('start' in o) o.start = D(o.start); if ('edit' in o) o.edit = o.edit ? 1 : 0; if ('diff' in o) o.diff = o.diff == null ? null : N(o.diff);
+  if ('start' in o) o.start = D(o.start); if ('j' in o) o.j = D(o.j); if ('edit' in o) o.edit = o.edit ? 1 : 0; if ('diff' in o) o.diff = o.diff == null ? null : N(o.diff);
   return o;
 }
 async function cFetch(path, opt = {}, extra = {}) { return srv(path, { ...opt, headers: { 'X-Uid': SO().uid, 'X-Key': SO().key, ...extra, ...(opt.headers || {}) } }); }
 async function cPut(path, obj, k, extra, bye) { const body = await seal(obj, await coachKey(k)), r = await cFetch(path, { method: 'PUT', body, ...(bye && body.length < 6e4 ? { keepalive: true } : {}) }, extra); const o = await r.json().catch(() => ({})); if (!r.ok) throw new Error(o.err || 'Erreur ' + r.status); return o; }
 async function cGet(path, k, extra) { const r = await cFetch(path, {}, extra); if (r.status === 404) return null; if (!r.ok) throw new Error('Erreur ' + r.status); const o = await unseal(await r.arrayBuffer(), await coachKey(k)); cSan(o); o._t = +r.headers.get('X-Stamp') || 0; o._r = +r.headers.get('X-Read') || 0; o._rc = +r.headers.get('X-Recv') || 0; o._st = r.headers.get('X-State') || ''; return o; }
-// en tête de Suivi › Amis : l’envoi du coach + l’état de la vérification (avec Réessayer)
-function coachInbox() {
-  const M = S.myCoach; if (!M) return '';
-  if (!M.chk || Date.now() - M.chk > 20000) setTimeout(() => coachMsgCheck(), 0);
-  const chk = M.chkErr ? `<div class="card row" style="gap:8px;border-color:rgba(244,63,94,.5)"><span class="small" style="flex:1">⚠️ Impossible de vérifier les envois de ton coach (${esc(M.chkErr)}).</span><button class="btn sm" onclick="coachMsgCheck(1)">Réessayer</button></div>`
-    : `<div class="mu tiny" style="margin:-4px 0 8px 4px"><span id="cChk">${coachChkTxt()}</span> · <a onclick="coachMsgCheck(1)">vérifier</a></div>`;
-  return coachMsgCard('amis') + chk;
-}
 function coachToggle(k, on) {
   S.myCoach.share[k] = on; save(); coachShare(1); const l = (SHARE.find(x => x[0] === k) || [])[1] || k;
   toast(on ? `✅ Ton coach verra : ${l.replace(/^\S+ /, '').toLowerCase()}` : `🔒 Ton coach ne voit plus : ${l.replace(/^\S+ /, '').toLowerCase()}. C’est retiré de ce qu’il reçoit ; rien n’est effacé sur ton téléphone.`, 4500);
 }
-function myCoachHtml() {
-  const M = S.myCoach;
-  if (!M) return `<div class="card"><b>🎓 Mon coach me suit</b><p class="mu small">Entre le code qu’il t’a donné. Tu choisiras ensuite ce que tu partages.</p><div class="row" style="gap:8px"><input class="in" id="cJ" placeholder="XXXXXXXX-XXXXXXXXXXXXXXXXXXXX" autocapitalize="characters" style="flex:1;font-family:ui-monospace,monospace;font-size:13px"><button class="btn pri" onclick="coachJoinForm($('#cJ').value)">OK</button></div></div>`;
-  return `${M.gone ? `<div class="tip" style="border-color:rgba(244,63,94,.6)">⚠️ Tes données n’arrivent plus à ton coach : il a changé de code, fermé son espace, ou ton inscription s’est perdue. Essaie de te reconnecter ; sinon, demande-lui son nouveau code.<div style="margin-top:8px"><button class="btn sm pri" onclick="coachRejoin()">Me reconnecter</button></div></div>` : ''}<div class="card"><div class="row" style="justify-content:space-between"><b>🎓 Mon coach me suit : ${esc(M.n)}</b><span class="mu tiny" id="cSent">${coachSentTxt()}</span></div>
-    <div class="mu tiny" style="margin:4px 0 8px">Chiffré : seul ton coach peut lire ce que tu partages. Il est à jour quelques secondes après chaque changement.</div>
-    ${SHARE.map(([k, l]) => `<label class="row tgl"><span style="flex:1" class="small">${l}${k === 'prog' && M.prof ? '<br><span class="mu tiny">avec ton niveau, ton objectif et ton matériel</span>' : k === 'sessions' && M.det ? '<br><span class="mu tiny">avec le détail des séries (répétitions, charges)</span>' : ''}</span><input type="checkbox" ${M.share[k] ? 'checked' : ''} onchange="coachToggle('${k}',this.checked)"></label>`).join('')}
-    ${M.share.prog && M.prof == null ? `<div class="tip" style="margin-top:8px">Nouveau : avec ton programme, tu peux aussi montrer ton niveau, ton objectif et ton matériel à ton coach.<div class="row" style="gap:8px;margin-top:6px"><button class="btn sm pri" onclick="S.myCoach.prof=true;save();coachShare(1,1)">Partager aussi</button><button class="btn sm ghost" onclick="S.myCoach.prof=false;save();render()">Non merci</button></div></div>` : ''}
-    ${M.share.sessions && M.det == null ? `<div class="tip" style="margin-top:8px">Nouveau : ton coach peut voir tes séries, « prévu 4 × 8 à 60 kg, fait 8, 8, 6, 5 », pour ajuster tes charges.<div class="row" style="gap:8px;margin-top:6px"><button class="btn sm pri" onclick="S.myCoach.det=true;save();coachShare(1,1)">Partager aussi</button><button class="btn sm ghost" onclick="S.myCoach.det=false;save();render()">Non merci</button></div></div>` : ''}${coachWaHtml()}
-    <div class="grid2" style="margin-top:10px"><button class="btn" onclick="coachShare(1,1)">Partager maintenant</button><button class="btn ghost" onclick="coachQuit()">Quitter ce coach</button></div></div>`;
-}
 function coachJoinForm(code) {
-  code = normCoach(code); if (!CODE_RE.test(code)) return toast('Code coach incomplet (8 + 20 caractères)');
+  code = normCoach(code); if (!CODE_RE.test(code)) return cWarn('Code incomplet : il fait 28 caractères. Copie-le depuis le message de ton coach.');
   const [, cid0] = code.match(CODE_RE);
   setTimeout(async () => { const z = $('#cjN'); if (!z) return; try { const r = await srv(`/coach/${cid0}/info`, { method: "GET" }).then(x => x.json()); z.innerHTML = r.ok ? `Tu vas partager avec <b>${esc(r.n)}</b>.` : `⚠️ ${esc(r.err || 'Code coach inconnu')} : vérifie le code avec ton coach.`; if (!r.ok) { const bt = $('#cjGo'); if (bt) bt.disabled = true; } } catch (e) { z.textContent = 'Nom du coach indisponible (pas de connexion).'; } }, 0);
   sheet(`<h2>🎓 Rejoindre mon coach</h2><div class="card small" id="cjN" style="margin:6px 0 10px">Recherche du coach…</div><p class="mu small" style="line-height:1.5">Choisis ce que ton coach pourra voir. Tout est <b>chiffré sur ton téléphone</b> : le serveur ne peut pas le lire. Tu pourras changer d’avis ou quitter à tout moment.</p>
     ${SHARE.map(([k, l, d]) => `<label class="row tgl"><span style="flex:1" class="small">${l}${k === 'prog' ? '<br><span class="mu tiny">avec ton niveau, ton objectif et ton matériel</span>' : k === 'sessions' ? '<br><span class="mu tiny">avec le détail des séries (répétitions, charges)</span>' : ''}</span><input type="checkbox" data-sh="${k}" ${d ? 'checked' : ''}></label>`).join('')}
-    <label class="f" style="margin-top:8px">Nom affiché pour ton coach<input class="in" id="cNm" value="${esc(S.profile.prenom || '')}" maxlength="30"></label>
-    <button class="btn pri w" id="cjGo" style="margin-top:10px" onclick="coachJoin('${code}')">Rejoindre et partager</button>`);
-}
-async function coachJoin(code) {
-  if (!(await consentOk('coach'))) return; const [, id, k] = code.match(CODE_RE), share = {}; $$('[data-sh]').forEach(i => share[i.dataset.sh] = i.checked);
-  try { if (!SO().uid) await socEnsure(null, true); const r = await api(`/coach/${id}/join`, auth());
-    S.myCoach = { id, k, n: r.n, share, prof: !!share.prog, det: !!share.sessions, at: Date.now(), name: ($('#cNm') || {}).value.trim() || SO().pseudo }; save(); closeSheet(); await coachShare(1); render(); toast(`✅ Tu es suivi par ${r.n}`); } catch (e) { toast('⚠️ ' + e.message, 4000); }
+    <label class="f" style="margin-top:8px">Ton nom pour ton coach<input class="in" id="cNm" value="${esc((S.myCoach || {}).name || S.profile.prenom || '')}" maxlength="30"></label><div class="mu tiny">Seul ton coach le voit. Ton profil et ton pseudo ne changent pas.</div>
+    <div id="cjErr"></div><button class="btn pri w" id="cjGo" style="margin-top:10px" onclick="coachJoin('${code}')">Rejoindre et partager</button>`);
 }
 function coachPayload() {
   const M = S.myCoach, sh = M.share, since = ymd(new Date(Date.now() - 182 * 864e5)), p = S.prog && PROGRAMS.find(x => x.id === S.prog.id), o = { v: 1, name: M.name, t: Date.now(), week: socStats(), sh: SHARE.map(x => x[0]).filter(k => sh[k]) };
   if (sh.sessions) o.sessions = S.sessions.filter(s => s.date >= since && !(s.ext && s.ext.src === 'strava')).slice(-200).map(s => ({ d: s.date, sp: s.sport, n: s.nom, dur: s.dur, rpe: s.rpe, kg: Math.round(volKg(s)), feel: s.feel }));
   if (sh.sessions && M.det) { const D = S.sessions.filter(s => s.date >= since && !(s.ext && s.ext.src === 'strava')).slice(-200); o.sessions.forEach((x, i) => { if (i >= o.sessions.length - 20 && D[i].items) x.x = cDetail(D[i]); }); } // prévu et fait : 20 dernières séances
   if (sh.prog && p) { const nx = nextProgSession(), tot = progSessions(p).length; o.prog = { id: p.id, nom: p.nom, done: nx ? nx.done : Math.min(tot, (S.prog.done || []).length), total: tot, diff: diffOf(p.id), ...(nx ? {} : { end: 1 }) }; }
-  if (M.wa && waAge() >= 18) o.wa = M.wa;
+  if (M.wa && waAge() >= 18) o.wa = M.wa; if (M.at) o.j = ymd(new Date(M.at));
   if (sh.prog && M.prof) { const P = S.profile || {}; o.prof = { lvl: userLvl(), start: (STARTS[P.start] || [])[1] || '', obj: P.obj || '', mat: P.mat || ['aucun'], jours: +P.jours || 0 }; }
   if (sh.tests) o.tests = S.tests.slice(-10).map(t => ({ d: t.date, avg: t.avg, lvl: t.lvl, sc: t.sc }));
   if (sh.pain) o.pain = Object.entries(S.pain || {}).map(([z, p]) => ({ z: ZONES[z] || z, lvl: p.lvl, since: p.since }));
@@ -286,9 +269,9 @@ function coachPayload() {
   if (sh.health && S.health && S.health.done) o.health = { items: (S.health.items || []).map(h => ({ zone: H_ZONES()[h.zone], type: H_TYPES[h.type][1], date: h.date, etat: H_STATUS[h.status], niveau: ['aucune', 'vigilance', 'prudence', 'zone protégée'][hLevel(h)] })), conds: Object.keys(S.health.conds || {}).filter(k => S.health.conds[k]).map(k => H_CONDS[k][1]) };
   return o;
 }
-async function coachQuit() { if (!await ask('Ne plus être suivi par ce coach ? Tes données partagées seront effacées du serveur.')) return; try { await api(`/coach/${S.myCoach.id}/leave`, auth()); } catch (e) { if (!/introuvable|inconnu|40[34]/i.test(e.message || '')) return toast('⚠️ Rien n’a été effacé : ' + cErr(e) + '. Réessaie quand tu as du réseau.', 5000); } delete S.myCoach; CMSG = null; coachBadge(); save(); render(); toast('✅ Tu n’es plus suivi par ce coach, tes données partagées sont effacées', 3500); }
+async function coachQuit() { if (!await ask(`Quitter ${S.myCoach.n} ?\n\nCe que tu partages est effacé du serveur, et il ne te voit plus dans ses clients. Tes séances restent sur ton téléphone.`, { ok: 'Quitter', danger: true })) return; try { await api(`/coach/${S.myCoach.id}/leave`, auth()); } catch (e) { if (!/introuvable|inconnu|40[34]/i.test(e.message || '')) return cWarn('Rien n’a été effacé : ' + cErr(e), coachQuit); } delete S.myCoach; CMSG = null; save(); coachBadge(); render(); techEnd(); toast('✅ Tu n’es plus suivi par ce coach, tes données partagées sont effacées', 3500); }
 // ---------- v21.7 : réception des envois du coach (programme + message), statuts réels ----------
-// Vérifié à l’ouverture, au retour sur l’appli, toutes les 30 s, en ouvrant Suivi › Amis et après « Partager maintenant ».
+// Vérifié à l’ouverture, au retour sur l’appli, toutes les 30 s, en ouvrant Moi › Mon coach et après « Partager maintenant ».
 const CST = { recu: 'reçu', lu: 'lu', applique: 'appliqué', refuse: 'refusé', plus_tard: 'mis de côté', retire: 'retiré', remplace: 'remplacé par un envoi plus récent' };
 async function coachAck(st) { const M = S.myCoach; if (!M || !CMSG) return; M.st = M.st || {}; M.st[CMSG._t] = st; save(); try { await api(`/coach/${M.id}/msg`, { ...auth(), s: st, t: CMSG._t }); } catch (e) { M.ackErr = 1; save(); toast('⚠️ Statut non transmis à ton coach (réseau) : il sera renvoyé', 3500); } }
 async function coachMsgCheck(manual) {
@@ -303,19 +286,19 @@ async function coachMsgCheck(manual) {
       if (M.pendApply === m._t && S.prog && S.prog.id === m.pid) { M.pendApply = 0; M.st[m._t] = 'applique'; M.ackErr = 1; }
       if (!M.st[m._t] || M.ackErr) { M.ackErr = 0; M.st[m._t] = M.st[m._t] || 'recu'; await api(`/coach/${M.id}/msg`, { ...auth(), s: M.st[m._t], t: m._t }).catch(() => { M.ackErr = 1; }); if (isNew && !manual) toast(`🎓 Nouveau de ${M.n} : ${m.pid ? 'un programme' : 'un message'}`, 4000); }
     }
-  } catch (e) { M.chk = Date.now(); M.chkErr = cErr(e); if (manual) toast('⚠️ Impossible de vérifier les envois de ton coach : ' + M.chkErr, 4000); }
+  } catch (e) { M.chk = Date.now(); M.chkErr = cErr(e); if (manual) cWarn('Impossible de vérifier les envois de ton coach : ' + M.chkErr, () => coachMsgCheck(1)); }
   coachBadge(); const changed = sig() !== was; if (changed) save(); // v22.0 : rien n’est enregistré ni redessiné si rien n’a changé
   const T = $('#cChk'); if (T) T.textContent = coachChkTxt();
-  if ((changed || manual) && ['home', 'sports'].includes(route.v) && !$('#sheetBg')) coachRedraw();
+  if ((changed || manual) && ['home', 'moncoach'].includes(route.v) && !$('#sheetBg')) coachRedraw();
 }
 const coachChkTxt = () => { const M = S.myCoach || {}; return 'Envois du coach vérifiés ' + (M.chk ? 'à ' + new Date(M.chk).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '…'); };
 // ne jamais effacer un texte en cours de saisie : on attend que le champ soit quitté
 function coachRedraw() {
-  const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox' && $('#view').contains(a)) { a.addEventListener('blur', () => setTimeout(() => { if (['home', 'sports'].includes(route.v) && !$('#sheetBg')) coachRedraw(); }, 400), { once: true }); return; }
+  const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox' && $('#view').contains(a)) { a.addEventListener('blur', () => setTimeout(() => { if (['home', 'moncoach'].includes(route.v) && !$('#sheetBg')) coachRedraw(); }, 400), { once: true }); return; }
   render();
 }
 const coachPending = () => !!(CMSG && S.myCoach && !['applique', 'refuse', ...(CMSG.pid ? [] : ['lu'])].includes((S.myCoach.st || {})[CMSG._t]));
-function coachBadge() { const b = $('#nav [data-v="sports"]'); if (b) b.classList.toggle('dot', coachPending()); }
+function coachBadge() { const b = $('#top .moi-btn'); if (b) b.classList.toggle('dot', coachPending()); }
 let CMSG_I = 0;
 function coachMsgCard(where) {
   const m = CMSG, M = S.myCoach; if (!m || !M) return ''; const st = (M.st || {})[m._t], p = cMsgProg(m), pl = p && p.pl;
@@ -338,28 +321,21 @@ async function coachApply() {
   S.prog = { id: p.id, start: m.start && m.start > today() ? m.start : today(), done: [], v22: 1, coach: m._t, ...(p.pl ? { wkStd: 1 } : {}) }; if (m.diff) { S.diff = S.diff || {}; S.diff[p.id] = +m.diff; } S.profile.jours = Math.max(S.profile.jours || 0, p.freq); save();
   await coachAck('applique'); coachBadge(); go('home'); toast(`✅ Programme de ${S.myCoach.n} appliqué${m.start && m.start > today() ? ' (début le ' + fmtDate(m.start, { day: 'numeric', month: 'long' }) + ')' : ''}`);
 }
-async function coachLater() { S.myCoach.later = today(); save(); await coachAck('plus_tard'); render(); toast('Gardé dans Suivi › Amis'); }
+async function coachLater() { S.myCoach.later = today(); save(); await coachAck('plus_tard'); render(); toast('Gardé dans Moi › Mon coach'); }
 async function coachRefuse() { if (!(await ask('Refuser cet envoi de ton coach ? Il le verra.', { ok: 'Refuser', danger: true }))) return; await coachAck('refuse'); coachBadge(); render(); }
-async function coachGot() { const p = coachAck('lu'); coachBadge(); render(); toast('👍 Ton coach verra que tu l’as lu. Le message reste dans Suivi › Amis.', 3500); await p; }
+async function coachGot() { const p = coachAck('lu'); coachBadge(); render(); toast('👍 Ton coach verra que tu l’as lu. Le message reste dans Moi › Mon coach.', 3500); await p; }
 // seuils écrits à l’écran : douleur ≥ 4/10 et plus de 7 jours sans séance = à surveiller
 const CPAIN = 4, CDROP = 7;
 function cLastDays(d) { if (!d) return null; const last = (d.sessions || []).map(s => s.d).sort().at(-1); return last ? daysSince(last) : (d.week && d.week.s > 0 ? 0 : null); }
-function coachAlert(d) { if (!d) return 1; const ds = cLastDays(d), P = d.pain || []; return (P.some(p => p.lvl >= CPAIN) ? 3 : P.some(p => p.lvl > 0) ? 1 : 0) + (d.sessions && (ds == null || ds > CDROP) ? 2 : 0); }
+const cFresh = d => !!d.j && daysSince(d.j) <= CDROP; // inscrit depuis 7 jours au plus : pas encore de séance, ce n’est pas une alerte
+function coachAlert(d) { if (!d) return 1; const ds = cLastDays(d), P = d.pain || []; return (P.some(p => p.lvl >= CPAIN) ? 3 : P.some(p => p.lvl > 0) ? 1 : 0) + (d.sessions && (ds == null ? !cFresh(d) : ds > CDROP) ? 2 : 0); }
 // v22.3 : « 7 j » et « moy./semaine » se comptent de la même façon (jours glissants), la moyenne sur les semaines réellement couvertes (4 au plus)
 const cCount = d => { const D = (d.sessions || []).map(s => daysSince(s.d)).filter(n => n >= 0), span = Math.min(28, Math.max(0, ...D) + 1), n4 = D.filter(n => n < 28).length, n7 = D.filter(n => n < 7).length; return { n7, n4, days: span, avg: D.length ? n4 / Math.max(1, span / 7) : 0 }; };
 const cAvgTxt = c => c.days >= 28 ? 'sur 4 semaines' : `sur ${c.days} jour${c.days > 1 ? 's' : ''}`;
-function coachRow(c, d) {
-  if (!d) return `<div class="li" style="cursor:default"><span class="em">⏳</span><span class="t"><b>Client</b><small>${c.t ? 'données illisibles : le client utilise un ancien code' : 'inscrit, premier partage en attente (il part à la prochaine ouverture de son appli)'}</small></span><button class="btn sm ghost" aria-label="Retirer ce client" onclick="coachRemove('${c.id}')">${ic('trash')}</button></div>`;
-  const ds = cLastDays(d), P = (d.pain || []).filter(p => p.lvl > 0), hi = P.filter(p => p.lvl >= CPAIN);
-  const col = ds == null ? 'var(--mu)' : ds > CDROP ? '#fb7185' : ds > 4 ? '#f59e0b' : '#4ade80';
-  const K = cCount(d), reg = d.sessions ? ` · ${K.n7} séance${K.n7 > 1 ? 's' : ''} en 7 j · ${fr(K.avg, 1)}/semaine en moyenne (${cAvgTxt(K)})` : ' · séances non partagées';
-  return `<button class="li" onclick="coachClient('${c.id}')"><span class="em" style="font-size:24px">${hi.length ? '🤕' : ds != null && ds <= CDROP ? '💪' : '😴'}</span><span class="t"><b>${esc(d.name || 'Client')}</b>
-    <small><span class="hc" style="--hc:${col}">${ds == null ? (d.sessions ? 'aucune séance partagée' : '') : ds === 0 ? 'séance aujourd’hui' : `dernière séance il y a ${ds} j${ds > CDROP ? ' (décroche)' : ''}`}</span>${reg}${d.prog ? ` · ${esc(d.prog.nom)} ${d.prog.done}/${d.prog.total}` : ''}${P.length ? ` · <span class="hc" style="--hc:${hi.length ? '#fb7185' : '#f59e0b'}">douleur ${P.map(p => esc(p.z) + ' ' + p.lvl + '/10').join(', ')}</span>` : ''}${c.mt ? ` · ${coachStShort(c)}` : ''}</small></span>${ic('right')}</button>`;
-}
 async function coachDelete() {
   const C = S.coach.space; if (!(await ask('Supprimer définitivement ton espace coach ?\n\nTes clients sont détachés. Leurs données partagées et tes envois sont effacés du serveur, tes notes de ce téléphone. Impossible de revenir en arrière.', { ok: 'Supprimer', danger: true }))) return;
-  try { await api(`/coach/${C.id}/del`, auth()); } catch (e) { if (!/introuvable/i.test(e.message || '')) return toast('⚠️ Rien n’a été effacé : ' + cErr(e) + '. Réessaie.', 5000); }
-  delete S.coach; CLIST = null; CDATA = {}; save(); render(); toast('✅ Ton espace « Je suis coach » est supprimé');
+  try { await api(`/coach/${C.id}/del`, auth()); } catch (e) { if (!/introuvable/i.test(e.message || '')) return cWarn('Rien n’a été effacé : ' + cErr(e), coachDelete); }
+  delete S.coach; CLIST = null; CDATA = {}; save(); go('coach'); toast('✅ Espace coach supprimé'); techEnd();
 }
 function coachNote(id, v) { S.coach.notes = S.coach.notes || {}; v = v.trim().slice(0, 2000); if (v) S.coach.notes[id] = v; else delete S.coach.notes[id]; save(); toast('Note enregistrée'); }
 // résumé texte daté : seulement les catégories que le client partage
@@ -379,44 +355,8 @@ function coachExport(id) {
   try { const f = new File([txt], fn, { type: 'text/plain' }); if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: fn }).catch(() => {}); } catch (e) {}
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = fn; document.body.appendChild(a); a.click(); a.remove(); toast('📄 Résumé téléchargé : ' + fn);
 }
-// nouveau code : l’ancien ne marche plus, les clients liés doivent entrer le nouveau
-async function coachRegen() {
-  const C = S.coach.space, n = (CLIST || []).length;
-  if (!(await ask(`Changer de code ?\n\nL’ancien code ne marchera plus.${n ? ` Tes ${n} client${n > 1 ? 's' : ''} actuel${n > 1 ? 's' : ''} ser${n > 1 ? 'ont' : 'a'} détaché${n > 1 ? 's' : ''} : leurs données partagées et tes envois en cours sont effacés du serveur. Ils verront un message et devront entrer ton nouveau code.` : ''}\n\nTes notes privées restent sur ce téléphone.`, { ok: 'Changer de code', danger: true }))) return;
-  try { const r = await api('/coach', { ...auth(), name: C.n }); await api(`/coach/${C.id}/del`, auth()).catch(() => {}); S.coach.space = { id: r.id, k: [...crypto.getRandomValues(new Uint8Array(20))].map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join(''), n: C.n }; save(); CLIST = []; CDATA = {}; render(); toast('✅ Nouveau code créé'); coachInvite(); }
-  catch (e) { toast('⚠️ Code non changé : ' + cErr(e), 4000); }
-}
-async function coachCreate() {
-  const n = ($('#coN') || {}).value.trim(); if (n.length < 2) return toast('Indique un nom');
-  if (!(await consentOk('social'))) return;
-  try { if (!SO().uid) await socEnsure(n, true); const r = await api('/coach', { ...auth(), name: n }); S.coach = { space: { id: r.id, k: [...crypto.getRandomValues(new Uint8Array(20))].map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join(''), n } }; save(); CLIST = []; render(); coachInvite(); } catch (e) { toast('⚠️ ' + e.message, 4000); }
-}
-function coachInvite() {
-  const C = S.coach.space, code = `${C.id}-${C.k}`, url = `${location.origin}${location.pathname}?coach=${code}`, t = `Ton coach ${C.n} t’invite sur Bogatyr. Code : ${code}`;
-  if (navigator.share) navigator.share({ title: 'Bogatyr coach', text: t, url }).catch(() => {}); else copyTxt(t + '\n' + url, 'Invitation copiée');
-}
 const CMAT = { aucun: 'rien (maison)', halteres: 'haltères', kb: 'kettlebell', barre: 'barre de traction', salle: 'salle de sport', piscine: 'piscine', velo: 'vélo', elastique: 'élastique' };
 const cD = (d, y) => fmtDate(d, y ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
-function coachClient(id, all) {
-  const d = CDATA[id]; if (!d) return; const T = d.tests || [], P = (d.pain || []).filter(p => p.lvl > 0), B = d.body || [], L = (d.sessions || []).slice().sort((a, b) => a.d < b.d ? -1 : 1).reverse(); if (!CHIST[id] || !CHIST[id].h) setTimeout(() => coachHist(id), 0);
-  const off = [['sessions', 'séances'], ['prog', 'programme'], ['tests', 'tests'], ['pain', 'douleurs'], ['body', 'poids et mensurations'], ['health', 'antécédents']].filter(([k]) => (Array.isArray(d.sh) ? !d.sh.includes(k) : !(k in d))).map(x => x[1]), sc = document.querySelector('.sheet') && document.querySelector('.sheet').scrollTop;
-  const K = cCount(d), ds = cLastDays(d), pf = d.prof;
-  sheet(`<h2>${esc(d.name || 'Client')}</h2><p class="mu tiny">Partagé le ${new Date(d._t || d.t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}${off.length ? ` · non partagé : ${off.join(', ')}` : ''}</p>
-    <div class="cact"><button class="btn pri" onclick="coachSendForm('${id}',{mode:'mine'})">📋 Envoyer une séance</button>${d.wa ? waBtn(d.wa, cHi(d), 'WhatsApp') : `<button class="btn" onclick="coachSendForm('${id}',{mode:'msg'})">💬 Message</button>`}${cIn(d, 0, 7).length ? `<button class="btn" onclick="cBilan('${id}')">📝 Bilan de la semaine</button>` : ''}</div>${d.wa ? '' : '<div class="mu tiny" style="margin:6px 2px 0">WhatsApp : ton client peut donner son numéro dans Suivi › Amis.</div>'}
-    ${pf ? `<div class="card"><b>🧍 Profil sportif</b><div class="small" style="margin-top:4px;line-height:1.6">Niveau : <b>${NIV[pf.lvl] || '?'}</b>${pf.start ? ` · ${esc(pf.start.toLowerCase())}` : ''}<br>Objectif : <b>${esc(OBJ[pf.obj] || 'non précisé')}</b>${pf.jours ? ` · ${pf.jours} séance${pf.jours > 1 ? 's' : ''}/semaine visée${pf.jours > 1 ? 's' : ''}` : ''}<br>Matériel : ${esc((pf.mat || []).map(m => CMAT[m] || m).join(', ') || 'non précisé')}</div></div>` : ''}
-    ${d.sessions ? `<div class="card"><b>📅 Assiduité</b><div class="small" style="margin-top:4px;line-height:1.6">${ds == null ? 'Aucune séance partagée' : ds === 0 ? 'Dernière séance : aujourd’hui' : `Dernière séance : il y a ${ds} jour${ds > 1 ? 's' : ''}`}${ds != null && ds > CDROP ? ' <span class="hc" style="--hc:#fb7185">(plus de ' + CDROP + ' jours : décroche)</span>' : ''}<br>7 derniers jours : <b>${K.n7}</b> séance${K.n7 > 1 ? 's' : ''}${pf && pf.jours ? ', pour ' + pf.jours + ' visée' + (pf.jours > 1 ? 's' : '') + ' par semaine' : ''}<br>4 dernières semaines : <b>${K.n4}</b> séance${K.n4 > 1 ? 's' : ''}, soit <b>${fr(K.avg, 1)}</b> par semaine en moyenne (${cAvgTxt(K)})</div></div>` : ''}
-    ${!d.prog && Array.isArray(d.sh) && d.sh.includes('prog') ? '<div class="card mu small">📋 Pas de programme en cours</div>' : ''}${d.prog ? `<div class="card"><b>📋 ${esc(d.prog.nom)}</b><div class="pbar" style="margin-top:8px"><i style="width:${d.prog.total ? d.prog.done / d.prog.total * 100 : 0}%"></i></div><div class="mu tiny" style="margin-top:4px">${d.prog.done}/${d.prog.total} séances faites${d.prog.diff ? ' · difficulté ' + d.prog.diff + '/5' : ''}</div></div>` : ''}
-    ${'pain' in d ? `<div class="card" ${P.some(p => p.lvl >= CPAIN) ? 'style="border-color:rgba(244,63,94,.5)"' : ''}><b>🤕 Douleurs</b>${P.map(p => `<div class="small">${esc(p.z)} : <b>${p.lvl}/10</b>${p.lvl >= CPAIN ? ' (à surveiller)' : ' (légère)'} · depuis le ${cD(p.since)}</div>`).join('') || '<div class="mu small">Aucune douleur déclarée</div>'}<div class="mu tiny" style="margin-top:4px">À surveiller à partir de ${CPAIN}/10.</div></div>` : ''}
-    ${d.health ? `<div class="card"><b>🩺 Antécédents</b>${d.health.items.map(h => `<div class="small">${esc(h.type)} · ${esc(h.zone)} · ${esc(h.date || '?')} · ${esc(h.etat)} → <b>${esc(h.niveau)}</b></div>`).join('') || '<div class="mu small">Aucun antécédent</div>'}${d.health.conds.length ? `<div class="small" style="margin-top:4px">Conditions : ${d.health.conds.map(esc).join(', ')}</div>` : ''}</div>` : ''}
-    ${d.sessions ? `<h3 class="sec">Séances (${L.length} sur 6 mois)</h3>${L.length && !L.some(s => s.x) ? '<div class="mu tiny" style="margin:0 2px 6px">Séries non partagées : ton client peut les ajouter dans Suivi › Amis.</div>' : L.length ? '<div class="mu tiny" style="margin:0 2px 6px">Touche une séance : prévu et fait, série par série.</div>' : ''}${L.slice(0, all ? 200 : 10).map(cSessRow).join('') || '<div class="mu small">Aucune</div>'}${!all && L.length > 10 ? `<button class="btn ghost w" style="margin-top:6px" onclick="coachClient('${id}',1)">Voir les ${L.length} séances</button>` : ''}` : ''}
-    ${'tests' in d ? `<h3 class="sec">Tests</h3>${T.slice().reverse().map(t => `<div class="small">${cD(t.d, 1)} : niveau ${NIV[t.lvl] || '?'}${t.avg ? ' · moyenne ' + fr(+t.avg, 1) + '/5' : ''}</div>`).join('') || '<div class="mu small">Aucun test</div>'}` : ''}
-    ${'body' in d ? `<h3 class="sec">Poids et mensurations</h3>${B.slice().reverse().map(b => `<div class="small" style="padding:3px 0">${cD(b.d, 1)} : ${Object.keys(MES).filter(k => b[k] || (k === 'poids' && b.kg)).map(k => `${MES[k][0]} <b>${fr(+(b[k] || b.kg), 1)} ${MES[k][1]}</b>`).join(' · ')}</div>`).join('') || '<div class="mu small">Aucune mesure</div>'}` : ''}
-    <h3 class="sec">Tes notes privées</h3><textarea class="in" rows="3" maxlength="2000" aria-label="Notes privées sur ce client" placeholder="Visible seulement par toi (et dans ta sauvegarde en ligne chiffrée, si tu l’as activée)" onchange="coachNote('${id}',this.value)">${esc(((S.coach || {}).notes || {})[id] || '')}</textarea>
-    <h3 class="sec">Tes envois</h3><div id="cHist">${coachHistHtml(id)}</div>
-    <button class="btn ghost w" style="margin-top:10px" onclick="coachExport('${id}')">📄 Exporter un résumé daté</button>
-    <div class="grid2" style="margin-top:14px"><button class="btn pri" onclick="coachSendForm('${id}')">📋 Programme / message</button><button class="btn ghost" onclick="coachRemove('${id}')">Retirer</button></div>`);
-  if (all && sc) { const el = document.querySelector('.sheet'); if (el) el.scrollTop = sc; }
-}
 // v21.8 : choix du programme en 3 groupes (54 programmes · préparations · rééducation), recherche, filtres, aperçu
 // durée estimée = 1re séance + 8 min (échauffement, transitions)
 const CPK = { q: '', niv: '', mat: '', dur: '', obj: '', sel: '' }, CDUR = {};
@@ -445,7 +385,9 @@ function cPreview() {
 }
 function cFilt(k, v) { CPK[k] = v; const a = $('#csList'); if (a) a.innerHTML = cPickList(); }
 const CHIST = {};
-const cErr = e => (/fetch|load failed|network/i.test((e && e.message) || '') ? 'pas de connexion au serveur' : (e && e.message) || 'réseau');
+const cErr = e => { const m = (e && e.message) || ''; return /fetch|load failed|network/i.test(m) ? 'pas de connexion au serveur' : /^Erreur 5|erreur du serveur/i.test(m) ? 'le serveur ne répond pas bien, réessaie dans une minute' : /^Erreur 4(01|03)|non membre|non autorisé/i.test(m) ? 'ce lien avec le coach n’est plus actif' : m || 'réseau'; };
+// message d’erreur du coach : cause + action, jamais dans l’en-tête (toastAction se place au-dessus de la barre)
+const cWarn = (t, retry) => toastAction('⚠️ ' + t.replace(/[.\s]+$/, '') + '.', retry ? 'Réessayer' : 'OK', retry || (() => {}), 8000);
 const cWhen = t => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 function coachStatus(h) {
   if (!h || !h.t) return '';
@@ -454,7 +396,6 @@ function coachStatus(h) {
   if (h.st === 'plus_tard') return `⏸️ mis de côté le ${cWhen(h.sa)} (lu)`;
   if (h.r) return `👀 lu le ${cWhen(h.r)}`; if (h.rc) return `📥 reçu le ${cWhen(h.rc)}, pas encore ouvert`; return `📤 envoyé le ${cWhen(h.t)}, pas encore reçu`;
 }
-const coachStShort = c => !c.mt ? '' : c.mst === 'applique' ? 'programme appliqué ✅' : c.mst === 'refuse' ? 'envoi refusé' : c.mst === 'plus_tard' ? 'envoi mis de côté' : c.mr ? 'envoi lu' : c.mrc ? 'envoi reçu' : 'envoi pas encore reçu';
 async function coachHist(id) {
   const C = S.coach.space; CHIST[id] = { load: 1 };
   try { const [h, m] = await Promise.all([cFetch(`/coach/${C.id}/msg/hist`, {}, { 'X-Member': id }).then(r => r.json()).catch(() => null), cGet(`/coach/${C.id}/msg`, C.k, { 'X-Member': id })]); CHIST[id] = { h: (h && h.hist) || [], m }; }
@@ -467,23 +408,24 @@ function coachHistHtml(id) {
   const m = H.m, p = cMsgProg(m), cur = H.h.find(h => m && h.t === m._t) || (m ? { t: m._t, r: m._r, rc: m._rc, st: m._st } : null);
   return `${m ? `<div class="card" style="margin:6px 0"><b>${p ? '📋 ' + esc(p.nom) : m.bil ? '📝 Bilan de la semaine' : '💬 Message'}</b>${m.start && p ? `<span class="mu tiny"> · début ${fmtDate(m.start, { day: 'numeric', month: 'short' })}</span>` : ''}${m.note ? `<div class="small mu" style="margin-top:4px;white-space:pre-wrap">${esc(m.note.slice(0, 200))}${m.note.length > 200 ? '…' : ''}</div>` : ''}<div class="small" style="margin-top:6px">${coachStatus(cur)}</div>
     <div class="row" style="gap:12px;margin-top:6px"><a class="tiny" onclick="coachHist('${id}')">Actualiser</a><a class="tiny" onclick="coachSendForm('${id}',{...CHIST['${id}'].m,edit:1})">Modifier</a><a class="tiny" onclick="coachWithdraw('${id}')">Retirer cet envoi</a></div></div>` : '<div class="mu small">Aucun envoi en cours.</div>'}
-    ${H.h.filter(h => !m || h.t !== m._t).reverse().slice(0, 10).map(h => `<div class="small mu" style="padding:4px 0;border-bottom:1px solid var(--line)">${cWhen(h.t)} · ${coachStatus(h)}</div>`).join('')}`;
+    ${(P => P.length ? `<details class="fin-more" style="margin-top:6px"><summary>Envois précédents (${P.length})</summary>${P.map(h => `<div class="small mu" style="padding:4px 0;border-bottom:1px solid var(--line)">${cWhen(h.t)} · ${coachStatus(h)}</div>`).join('')}</details>` : '')(H.h.filter(h => !m || h.t !== m._t).reverse().slice(0, 10))}`;
 }
 async function coachWithdraw(id) {
   if (!(await ask('Retirer cet envoi ? Ton client ne le verra plus (s’il l’a déjà appliqué, son programme reste en place).', { ok: 'Retirer' }))) return;
-  const C = S.coach.space; try { const r = await cFetch(`/coach/${C.id}/msg`, { method: 'DELETE' }, { 'X-Member': id }); if (!r.ok) throw new Error('Erreur ' + r.status); toast('Envoi retiré'); coachHist(id); CLIST = null; } catch (e) { toast('⚠️ ' + e.message + ' · réessaie', 4000); }
+  const C = S.coach.space; try { const r = await cFetch(`/coach/${C.id}/msg`, { method: 'DELETE' }, { 'X-Member': id }); if (!r.ok) throw new Error('Erreur ' + r.status); toast('Envoi retiré'); coachHist(id); CLIST = null; } catch (e) { cWarn('Envoi non retiré : ' + cErr(e), () => coachWithdraw(id)); }
 }
-async function coachRemove(id) { if (!await ask('Retirer ce client de ton espace ? Ses données partagées seront effacées.')) return; try { await api(`/coach/${S.coach.space.id}/leave`, { ...auth(), member: id }); } catch (e) { return toast('⚠️ Client non retiré : ' + cErr(e) + '. Réessaie avec du réseau.', 5000); } closeSheet(); CLIST = null; if (S.coach.vu) delete S.coach.vu[id]; if (S.coach.bil) delete S.coach.bil[id]; save(); delete CDATA[id]; render(); }
-// ---------- section Profil : amis et coach ----------
-function socialSection() {
-  return `${myCoachHtml()}
-    <button class="li" onclick="go('coach')"><span class="em">🎓</span><span class="t"><b>Je suis coach</b><small>${(S.coach || {}).space ? 'Ouvrir mon espace : ' + esc(S.coach.space.n) : 'Suivre mes clients et leur envoyer des programmes'}</small></span>${ic('right')}</button>`;
-}
-// liens d’invitation : ?g=CODE (groupe) et ?coach=CODE
+async function coachRemove(id) { if (!await ask('Retirer ce client de ton espace ? Ses données partagées seront effacées.')) return; try { await api(`/coach/${S.coach.space.id}/leave`, { ...auth(), member: id }); } catch (e) { return cWarn('Client non retiré : ' + cErr(e), () => coachRemove(id)); } closeSheet(); CLIST = null; if (S.coach.vu) delete S.coach.vu[id]; if (S.coach.bil) delete S.coach.bil[id]; save(); delete CDATA[id]; render(); }
+// liens d’invitation : ?g=CODE (groupe), ?ami=… et #coach=CODE. La clé du coach est après le # : le navigateur ne l’envoie jamais au serveur
+// (avant la v24.1 elle était dans ?coach=…, donc transmise ; ces anciens liens marchent encore).
 function inviteLinks() {
-  const q = new URLSearchParams(location.search), g = q.get('g'), c = q.get('coach'), am = q.get('ami'); if (!g && !c && !am) return;
-  history.replaceState(null, '', location.pathname);
-  setTimeout(async () => { if (g && await ask(`Rejoindre le groupe d’amis ${g.toUpperCase()} ?`)) grpJoin(g); if (c) coachJoinForm(c); if (am && /^[a-z0-9]{16,40}$/.test(am)) amiFromLink(am); }, 1200);
+  const q = new URLSearchParams(location.search), g = q.get('g'), hc = location.hash.match(/^#coach=([\w-]+)/i), c = normCoach(hc ? hc[1] : q.get('coach') || ''), am = q.get('ami'); if (!g && !hc && !q.get('coach') && !am) { setTimeout(coachPendOpen, 1500); return; }
+  history.replaceState(null, '', location.pathname); if (CODE_RE.test(c)) { S.pendCoach = c; save(); }
+  setTimeout(async () => { if (g && await ask(`Rejoindre le groupe d’amis ${g.toUpperCase()} ?`)) grpJoin(g); if (am && /^[a-z0-9]{16,40}$/.test(am)) amiFromLink(am); coachPendOpen(); }, 1200);
+}
+// invitation reçue avant la création du profil : gardée, et ouverte dès que l’écran est libre
+function coachPendOpen() {
+  if (!S.pendCoach) return; const neu = !(S.health || {}).done && !S.sessions.length && !S.profile.start; if (neu || document.querySelector('#land,#onb,#igate,#live,#guide,#gps,#sheetBg,#askBg,.bog-splash')) { clearTimeout(window.__cpT); window.__cpT = setTimeout(coachPendOpen, 1500); return; }
+  const c = S.pendCoach; delete S.pendCoach; save(); coachJoinForm(c);
 }
 function copyTxt(t, ok) { try { navigator.clipboard.writeText(t).then(() => toast(ok, 3500), () => sheet(`<h2>Copie ce texte</h2><textarea class="in" rows="4" readonly onclick="this.select()">${esc(t)}</textarea>`)); } catch (e) { sheet(`<h2>Copie ce texte</h2><textarea class="in" rows="4" readonly>${esc(t)}</textarea>`); } }
 function shareSheet(id) {
@@ -864,11 +806,11 @@ function amiMenu(id, p) {
     <button class="li" style="margin-top:8px" onclick="socReport('${id}','${p}')"><span class="em">⚠️</span><span class="t"><b>Signaler le pseudo</b><small>Pseudo injurieux ou inapproprié</small></span></button>`);
 }
 function amiInvite() {
-  const O = SO(); if (!O.uid) return toast('Crée d’abord ton profil'); const url = `${location.origin}${location.pathname}?ami=${O.uid}`, t = `Ajoute-moi en ami sur Bogatyr : ${O.pseudo} #${O.uid.slice(0, 4).toUpperCase()}`;
+  const O = SO(); if (!socOn()) return toast('Crée d’abord ton profil'); const url = `${location.origin}${location.pathname}?ami=${O.uid}`, t = `Ajoute-moi en ami sur Bogatyr : ${O.pseudo} #${O.uid.slice(0, 4).toUpperCase()}`;
   if (navigator.share) navigator.share({ title: 'Bogatyr', text: t, url }).catch(() => {}); else copyTxt(t + ' ' + url, 'Lien copié');
 }
 async function amiFromLink(id) {
   const O = SO(); if (id === O.uid) return;
-  if (!O.uid) { S.pendingAmi = id; save(); toast('Crée ton profil d’amis (onglet Amis) pour accepter l’invitation', 5000); return; }
+  if (!socOn()) { S.pendingAmi = id; save(); toast('Crée ton profil d’amis (onglet Amis) pour accepter l’invitation', 5000); return; }
   if (await ask('Envoyer une demande d’ami à la personne qui t’a invité ?', { ok: 'Envoyer' })) amiAct('req', id);
 }

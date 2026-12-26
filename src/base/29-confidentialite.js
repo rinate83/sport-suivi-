@@ -8,8 +8,9 @@ const PRIV_V = '2026-12-04b'; /* version de la politique : en cas de changement 
 const PRIV_KINDS = [
   ['sync', '☁️ Sauvegarde en ligne chiffrée', () => !!S.syncCode],
   ['push', '🔔 Rappels (notifications)', () => !!S.pushOn],
-  ['social', '🏆 Groupes et classement', () => !!(S.social && S.social.uid)],
-  ['coach', '🎓 Coach', () => !!(S.myCoach || (S.coach && S.coach.space))],
+  ['social', '🏆 Amis, groupes et classement', () => socOn()],
+  ['coach', '🎓 Mon coach', () => !!S.myCoach],
+  ['coachpro', '📋 Mon espace coach', () => !!(S.coach && S.coach.space)],
   ['strava', '🟧 Strava', () => !!(S.strava && S.strava.k)],
   ['stats', '📊 Aider à améliorer Bogatyr', () => !!(S.consent || {}).stats]];
 

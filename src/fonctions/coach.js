@@ -12,18 +12,23 @@ async function coachFlush(bye) {
   CSH_B = 1; try { await coachPut(o, g, bye); } catch (e) { coachPutErr(M, e); if (!M.gone) coachSoon(Math.min(6e5, 15000 * 2 ** CSH_F++)); }
   finally { CSH_B = 0; if (CSH_A) { CSH_A = 0; coachSoon(1000); } }
 }
-async function coachPut(o, g, bye) { const M = S.myCoach; await cPut(`/coach/${M.id}/data`, o, M.k, undefined, bye); M.sig = g || coachSig(o); M.sent = Date.now(); M.gone = 0; CSH_F = 0; save(); const e = $('#cSent'); if (e) e.textContent = coachSentTxt(); }
+async function coachPut(o, g, bye) { const M = S.myCoach, r = await cPut(`/coach/${M.id}/data`, o, M.k, undefined, bye); if (r.n) M.n = String(r.n).slice(0, 20); CSH_E = ''; M.sig = g || coachSig(o); M.sent = Date.now(); M.gone = 0; CSH_F = 0; save(); cLinkDraw(); }
 // refusé par le serveur : coach parti ou client retiré. Juste après l’inscription, le serveur peut mettre une minute à le savoir : on réessaie sans alarmer.
-function coachPutErr(M, e) { if (/40[34]|inconnu|introuvable|membre|autoris/i.test(e.message || '') && Date.now() - (M.at || 0) > 18e4) { M.gone = 1; save(); } }
+function coachPutErr(M, e) { CSH_E = cErr(e); if (/40[34]|inconnu|introuvable|membre|autoris/i.test(e.message || '') && Date.now() - (M.at || 0) > 18e4) { M.gone = 1; save(); } cLinkDraw(); }
 async function coachShare(now, manual) {
   const M = S.myCoach; if (!M || !SRV()) return; if (!now) return coachSoon(1000);
   try { await coachPut(coachPayload()); if (manual) { toast('✅ Partagé avec ton coach'); coachMsgCheck(1); render(); } }
-  catch (e) { coachPutErr(M, e); if (!M.gone) coachSoon(20000); if (manual || M.gone) toast('⚠️ Partage avec ton coach impossible : ' + cErr(e), 4000); }
+  catch (e) { coachPutErr(M, e); if (!M.gone) coachSoon(20000); if (manual || M.gone) { if (M.gone) cWarn('Lien coupé avec ton coach : demande-lui son nouveau code', coachRejoin); else cWarn('Partage avec ton coach impossible : ' + cErr(e), () => coachShare(1, 1)); } }
 }
-const coachSentTxt = () => { const M = S.myCoach || {}; return 'partagé ' + (M.sent ? new Date(M.sent).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais'); };
 async function coachRejoin() {
-  const M = S.myCoach; if (!M) return; try { const r = await api(`/coach/${M.id}/join`, auth()); M.n = r.n; M.gone = 0; M.at = Date.now(); save(); await coachShare(1, 1); render(); } catch (e) { toast('⚠️ ' + (/introuvable/i.test(e.message || '') ? 'Cet espace n’existe plus : demande son nouveau code à ton coach.' : cErr(e)), 5000); }
+  const M = S.myCoach; if (!M) return; try { const r = await coachApi(`/coach/${M.id}/join`); M.n = r.n; M.gone = 0; M.at = Date.now(); save(); await coachShare(1, 1); render(); } catch (e) { cWarn(/introuvable/i.test(e.message || '') ? 'Cet espace n’existe plus : demande son nouveau code à ton coach' : cErr(e), /introuvable/i.test(e.message || '') ? null : coachRejoin); }
 }
+// appel au serveur avec l’identifiant du téléphone ; créé (ou recréé s’il a expiré) sans toucher au profil d’amis
+async function coachApi(path, body = {}) {
+  if (!SO().uid || !SO().pushedAt) await socEnsure(null, true, 1);
+  try { return await api(path, { ...auth(), ...body }); } catch (e) { if (!/profil inconnu/i.test(e.message || '')) throw e; await socEnsure(null, true, 1); return api(path, { ...auth(), ...body }); }
+}
+const cFail = (id, t) => { const z = $('#' + id); if (z) z.innerHTML = `<div class="tip" role="alert" style="border-color:rgba(244,63,94,.6);margin:10px 0 0">⚠️ ${esc(t)}</div>`; else cWarn(t); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { if (CSH_T) coachFlush(1); } else coachSoon(1500); });
 window.addEventListener('online', () => coachSoon(1000));
 
@@ -100,38 +105,14 @@ function cTodoHtml() {
   return `<h3 class="sec">À faire aujourd’hui${n ? ` <span class="mu tiny">${n}</span>` : ''}</h3>${n ? T.slice(0, max).map(cTodoCard).join('') : `<div class="card small">✅ Rien à faire pour l’instant. Un client revient ici dès que sa situation change.</div>`}${n > max ? `<button class="btn ghost w" onclick="OPEN.ctd=1;render()">Voir les ${n - max} autres</button>` : ''}
     ${B.length ? `<button class="li" style="margin-top:8px" onclick="cBilans()"><span class="em">📝</span><span class="t"><b>${B.length} bilan${B.length > 1 ? 's' : ''} de la semaine à envoyer</b><small>${B.slice(0, 3).map(x => esc(cName(x.d))).join(', ')}${B.length > 3 ? '…' : ''} : déjà ${B.length > 1 ? 'rédigés' : 'rédigé'}, à relire</small></span>${ic('right')}</button>` : ''}`;
 }
-function vCoach() {
-  const K = S.coach || {}, C = K.closed ? null : K.space;
-  let h = '<h1 class="vt">🎓 Je suis coach</h1>';
-  if (!SRV()) h += srvOff();
-  else if (K.closed && K.space) h += `<div class="card"><b>Espace « ${esc(K.space.n)} » fermé sur ce téléphone</b><p class="mu small" style="line-height:1.5">Tes clients, ton code et tes notes sont gardés.</p><button class="btn pri w" onclick="delete S.coach.closed;CLIST=null;save();render()">Rouvrir mon espace</button><button class="btn dan w" style="margin-top:8px" onclick="coachDelete()">Supprimer définitivement</button></div>`;
-  else if (!C) h += `<div class="card"><b>Suis tes clients dans Bogatyr</b><p class="mu small" style="line-height:1.5">Tu reçois un code à donner à tes clients. Chacun choisit ce qu’il partage (séances, tests, douleurs…), <b>chiffré</b> : toi seul peux le lire.</p><p class="mu small" style="line-height:1.6">✓ Chaque jour, qui a besoin de toi<br>✓ Tes propres séances, envoyées à un ou plusieurs clients<br>✓ Prévu et fait, série par série<br>✓ Le bilan de la semaine déjà rédigé</p>
-    <label class="f">Nom affiché à tes clients<input class="in" id="coN" maxlength="20" value="" placeholder="ex. Coach Marc"></label><button class="btn pri w" style="margin-top:12px" onclick="coachCreate()">Créer mon espace</button></div>`;
-  else {
-    const code = C.id + '-' + C.k, codeCard = `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(C.n)}</b><button class="btn sm${CLIST && CLIST.length ? '' : ' pri'}" onclick="coachInvite()">📨 Inviter un client</button></div><div class="mu tiny" style="margin-top:6px">Code client : <b style="font-family:ui-monospace,monospace;user-select:all;word-break:break-all">${code}</b></div><div class="mu tiny" style="margin-top:4px">⚠️ Ce code contient la clé de lecture : ne le donne qu’à tes clients.</div><a class="tiny" style="display:inline-block;margin-top:6px" onclick="coachRegen()">Changer de code</a></div>`;
-    if (CLERR && !CLIST) h += codeCard + `<div class="card row" style="gap:8px;border-color:rgba(244,63,94,.5)"><span class="small" style="flex:1">⚠️ Clients non chargés : ${esc(CLERR)}.</span><button class="btn sm" onclick="coachLoad()">Réessayer</button></div>`;
-    else if (!CLIST) { h += codeCard + '<div class="mu small" style="padding:12px">Chargement des clients…</div>'; setTimeout(coachLoad, 0); }
-    else if (!CLIST.length) h += codeCard + '<div class="card mu small">Aucun client pour l’instant. Donne-leur ton code : ils l’entrent dans Suivi › Amis. Un nouveau client peut mettre une minute à apparaître.</div>';
-    else {
-      const rows = CLIST.map(c => ({ c, d: CDATA[c.id] })).sort((a, b) => coachAlert(b.d) - coachAlert(a.d) || cName(a.d).localeCompare(cName(b.d)));
-      const act = rows.filter(r => cLastDays(r.d) != null && cLastDays(r.d) <= CDROP).length, watch = rows.filter(r => coachAlert(r.d) >= 2).length, n = rows.length;
-      const tile = (v, l, c) => `<div class="card" style="text-align:center;margin:0"><b style="font-size:22px${c ? ';color:' + c : ''}">${v}</b><div class="mu tiny">${l}</div></div>`;
-      h += (CLERR ? `<div class="mu tiny" style="margin:0 4px 8px">⚠️ Pas de connexion : dernières données lues à ${new Date(CLT).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}.</div>` : '') + cTodoHtml();
-      h += `<h3 class="sec">Mes clients</h3><div class="grid3" style="margin:0 0 10px">${tile(n, n > 1 ? 'clients' : 'client')}${tile(act, act > 1 ? 'actifs' : 'actif', 'var(--acT2)')}${tile(watch, 'à surveiller', '#f59e0b')}</div>`;
-      h += rows.map(({ c, d }) => coachRow(c, d)).join('');
-      h += `<div class="mu tiny" style="margin:8px 4px 10px;line-height:1.5">Actif = au moins une séance ces ${CDROP} derniers jours. À surveiller = douleur ≥ ${CPAIN}/10 ou plus de ${CDROP} jours sans séance partagée. Les douleurs plus légères sont signalées en jaune sur la ligne du client.</div>${codeCard}`;
-      if (Date.now() - CLT > 3e5 && !CLB) setTimeout(coachLoad, 0);
-    }
-    h += `<div class="mu tiny" style="text-align:center;margin:16px 0"><a onclick="coachLoad()">Actualiser</a> · <a onclick="ask('Fermer ton espace coach sur ce téléphone ?\\n\\nTes clients restent inscrits. Tu pourras le rouvrir ici, avec le même code.',{ok:'Fermer'}).then(o=>{if(o){S.coach.closed=1;save();render()}})">Fermer l’espace</a> · <a onclick="coachDelete()">Supprimer l’espace</a></div>`;
-  }
-  $('#view').innerHTML = h;
-}
 // hors ligne : la dernière liste lue reste affichée (jamais « aucun client » à tort)
 async function coachLoad() {
-  const C = S.coach && S.coach.space; if (!C || CLB) return; CLB = 1; const redraw = () => { if (route.v === 'coach' && !$('#sheetBg')) render(); };
+  const C = S.coach && S.coach.space; if (!C || CLB) return; CLB = 1; const redraw = () => { if (route.v === 'coach' && !route.s && !$('#sheetBg')) render(); };
   try {
     const r = await api(`/coach/${C.id}/list`, auth()); CLERR = ''; CLT = Date.now(); CLIST = r.list; redraw();
-    await Promise.all(r.list.map(async c => { try { CDATA[c.id] = await cGet(`/coach/${C.id}/data`, C.k, { 'X-Member': c.id }); } catch (e) { if (!CDATA[c.id]) CDATA[c.id] = null; } }));
+    await Promise.all(r.list.map(async c => { try { CDATA[c.id] = await cGet(`/coach/${C.id}/data`, C.k, { 'X-Member': c.id }); delete CDERR[c.id]; } catch (e) { CDERR[c.id] = /fetch|load failed|network|^Erreur/i.test(e.message || '') ? 'net' : 'key'; if (!CDATA[c.id]) CDATA[c.id] = null; } }));
+    const nb = `${CLIST.length}|${cWatch().length}`; if (S.coach && S.coach.nb !== nb) { S.coach.nb = nb; save(); }
+    if (S.coach && S.coach.old) { const D = S.coach.old; for (const o of D.slice()) await api(`/coach/${o}/del`, auth()).catch(e => { if (!/introuvable/i.test(e.message || '')) throw e; }).then(() => D.splice(D.indexOf(o), 1)).catch(() => {}); if (!D.length) delete S.coach.old; save(); }
   } catch (e) { CLERR = cErr(e); CLT = CLT || Date.now(); }
   CLB = 0; redraw();
 }
@@ -285,3 +266,168 @@ function cBilanTxt(d) {
 function cBilanDue() { return (CLIST || []).map(c => ({ c, d: CDATA[c.id] })).filter(({ c, d }) => d && cIn(d, 0, 7).length && Math.max(...d.sessions.map(s => daysSince(s.d))) >= 5 && !(((S.coach || {}).bil || {})[c.id] && daysSince(S.coach.bil[c.id]) < 7)); }
 function cBilan(id) { const d = CDATA[id]; if (d) coachSendForm(id, { mode: 'msg', bil: 1, note: cBilanTxt(d) }); }
 function cBilans() { const B = cBilanDue(); sheet(`<h2>📝 Bilans de la semaine</h2><p class="mu small" style="line-height:1.5">Chaque bilan est rédigé à partir de ce que ton client partage. Relis-le, ajoute ton conseil, envoie.</p>${B.map(({ c, d }) => `<button class="li" onclick="cBilan('${c.id}')"><span class="em">📝</span><span class="t"><b>${esc(cName(d))}</b><small>${cIn(d, 0, 7).length} séance${cIn(d, 0, 7).length > 1 ? 's' : ''} cette semaine${cGains(d).length ? ` · ${cGains(d).length} progrès` : ''}</small></span>${ic('right')}</button>`).join('') || '<div class="mu small">Tout est envoyé ✅</div>'}`); }
+
+// ===================== v24.1 : les deux portes dans « Moi » (Mon coach, Espace coach), accueil « Mes clients », code masqué, fiche en 4 blocs =====================
+function coachDoors() {
+  const M = S.myCoach, K = S.coach || {}, [n, w] = String(K.nb || '').split('|').map(Number);
+  return liRow('🎓', 'Mon coach', M ? (M.gone ? '⚠️ Le lien ne marche plus : touche pour réparer' : coachPending() ? `🔵 Nouvel envoi de ${esc(M.n)}` : `Suivi par ${esc(M.n)}`) : 'Entrer le code reçu, choisir ce que tu partages', "go('moncoach')")
+    + liRow('📋', 'Espace coach', K.space && !K.closed ? (n ? `${n} client${n > 1 ? 's' : ''}${w ? `, ${w} à surveiller` : ''}` : 'Inviter ton premier client') : 'Suivre des clients et leur envoyer des programmes', "go('coach')");
+}
+
+// ---------- client : « Mon coach » ----------
+// état du lien, écrit en clair : lié, dernier partage daté, dernier envoi du coach
+function cLinkHtml() {
+  const M = S.myCoach || {}, m = CMSG, st = m && (M.st || {})[m._t], W = t => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const L = (ok, t) => `<div class="cst"><span aria-hidden="true">${ok}</span><span>${t}</span></div>`;
+  return L(M.gone ? '⚠️' : '✅', M.gone ? '<b>Lien coupé</b> : ton coach a changé de code, fermé son espace, ou t’a retiré de ses clients.' : `<b>Lié à ${esc(M.n)}</b>`)
+    + (M.gone ? '<div class="grid2" style="margin:8px 0"><button class="btn sm pri" onclick="coachRejoin()">Me reconnecter</button><button class="btn sm" onclick="coachCodeForm()">Entrer un nouveau code</button></div>' : '')
+    + (CSH_E && !M.gone ? L('⚠️', `Dernier partage non envoyé : ${esc(CSH_E)}. Il repart tout seul. <button class="lnk" onclick="coachShare(1,1)">Réessayer maintenant</button>`) : '')
+    + L('📤', M.sent ? `Dernier partage : ${W(M.sent)}` : 'Premier partage pas encore envoyé')
+    + (M.chkErr ? L('⚠️', `Envois de ton coach non vérifiés : ${esc(M.chkErr)}. <button class="lnk" onclick="coachMsgCheck(1)">Réessayer</button>`)
+      : L('📥', `${m ? `Dernier envoi de ton coach : ${W(m._t)}, ${CST[st] || 'reçu'}` : 'Aucun envoi de ton coach pour l’instant'}<br><span class="mu tiny"><span id="cChk">${coachChkTxt()}</span> · <button class="lnk" onclick="coachMsgCheck(1)">vérifier</button></span>`));
+}
+function cLinkDraw() { const e = $('#cLink'); if (e) e.innerHTML = cLinkHtml(); }
+const cSubTxt = (k, p, d) => (k === 'prog' && p ? '<br><span class="mu tiny">avec ton niveau, ton objectif et ton matériel</span>' : k === 'sessions' && d ? '<br><span class="mu tiny">avec le détail des séries (répétitions, charges)</span>' : '');
+function vMonCoach() {
+  const M = S.myCoach; let h = subHead('profil', 'Moi', '🎓 Mon coach');
+  if (!SRV()) h += srvOff();
+  else if (!M) h += `<div class="card"><b>Ton coach te suit dans Bogatyr</b><p class="mu small" style="line-height:1.55">Tu choisis ce qu’il voit : tes séances, ton programme, tes tests, tes douleurs. Il peut t’envoyer un programme, que tu appliques d’un geste.</p>${cCodeField()}</div>
+    <div class="mu small" style="margin:10px 4px;line-height:1.55">🔒 Tout est chiffré sur ton téléphone : seul ton coach peut le lire. Tu peux arrêter à tout moment.</div>`;
+  else {
+    if (!M.chk || Date.now() - M.chk > 20000) setTimeout(() => coachMsgCheck(), 0);
+    h += coachMsgCard('amis') + `<div class="card" id="cLink" aria-live="polite">${cLinkHtml()}</div>
+    <h3 class="sec">Ce que ${esc(M.n)} voit</h3><div class="card">
+    ${SHARE.map(([k, l]) => `<label class="row tgl"><span style="flex:1" class="small">${l}${cSubTxt(k, M.prof, M.det)}</span><input type="checkbox" ${M.share[k] ? 'checked' : ''} onchange="coachToggle('${k}',this.checked)"></label>`).join('')}
+    ${M.share.prog && M.prof == null ? `<div class="tip" style="margin-top:8px">Avec ton programme, tu peux aussi montrer ton niveau, ton objectif et ton matériel à ton coach.<div class="row" style="gap:8px;margin-top:6px"><button class="btn sm pri" onclick="S.myCoach.prof=true;save();coachShare(1,1)">Partager aussi</button><button class="btn sm ghost" onclick="S.myCoach.prof=false;save();render()">Non merci</button></div></div>` : ''}
+    ${M.share.sessions && M.det == null ? `<div class="tip" style="margin-top:8px">Ton coach peut voir tes séries, « prévu 4 × 8 à 60 kg, fait 8, 8, 6, 5 », pour ajuster tes charges.<div class="row" style="gap:8px;margin-top:6px"><button class="btn sm pri" onclick="S.myCoach.det=true;save();coachShare(1,1)">Partager aussi</button><button class="btn sm ghost" onclick="S.myCoach.det=false;save();render()">Non merci</button></div></div>` : ''}
+    <label class="f" style="margin-top:12px">Ton nom pour ton coach<input class="in" id="cNm2" maxlength="30" value="${esc(M.name || '')}" onchange="coachMyName(this.value)"></label><div class="mu tiny">Seul ton coach le voit. Ton profil et ton pseudo ne changent pas.</div>
+    ${coachWaHtml()}<div class="mu tiny" style="margin-top:12px;line-height:1.5">🔒 Chiffré : seul ton coach peut le lire. Il est à jour quelques secondes après chaque changement.</div></div>
+    <button class="btn w" style="margin-top:12px" onclick="coachShare(1,1)">Partager maintenant</button><button class="btn dan w" style="margin-top:21px" onclick="coachQuit()">Quitter ce coach</button>`;
+  }
+  $('#view').innerHTML = h;
+}
+const cCodeField = () => '<label class="f">Code reçu de ton coach<input class="in" id="cJ" placeholder="XXXXXXXX-XXXXXXXXXXXXXXXXXXXX" autocapitalize="characters" autocorrect="off" spellcheck="false" style="font-family:ui-monospace,monospace;font-size:13px"></label><button class="btn pri w" style="margin-top:12px" onclick="coachJoinForm($(\'#cJ\').value)">Continuer</button>';
+function coachCodeForm() { sheet(`<h2>🎓 Nouveau code</h2><p class="mu small" style="line-height:1.5">Entre le nouveau code donné par ton coach.</p>${cCodeField()}`); }
+function coachMyName(v) { v = v.trim().slice(0, 30); if (v.length < 2) { toast('Écris au moins 2 lettres'); return render(); } if (v === S.myCoach.name) return; S.myCoach.name = v; save(); toast(`✅ Ton coach te verra sous le nom « ${v} »`, 3000); }
+async function coachJoin(code) {
+  if (!(await consentOk('coach'))) return; const [, id, k] = code.match(CODE_RE), share = {}, old = S.myCoach, nm = ($('#cNm') || {}).value; $$('[data-sh]').forEach(i => share[i.dataset.sh] = i.checked);
+  if (old && old.id !== id && !(await ask(`Tu es déjà suivi par ${old.n}. Le quitter pour ce nouveau coach ?\n\nCe que tu partageais avec lui est effacé du serveur.`, { ok: 'Changer de coach' }))) return;
+  const b = $('#cjGo'); if (b) { b.disabled = true; b.textContent = 'Connexion…'; }
+  try {
+    if (old && old.id !== id) await api(`/coach/${old.id}/leave`, auth()).catch(e => { if (!/introuvable|inconnu|40[34]/i.test(e.message || '')) throw e; });
+    const r = await coachApi(`/coach/${id}/join`); if (old && old.id !== id) CMSG = null;
+    S.myCoach = { id, k, n: r.n, share, prof: !!share.prog, det: !!share.sessions, at: Date.now(), name: (nm || '').trim() || S.profile.prenom || 'Client' }; delete S.pendCoach; save(); closeSheet(); await coachShare(1); go('moncoach'); toast(`✅ Tu es suivi par ${r.n}`);
+  } catch (e) { if (b) { b.disabled = false; b.textContent = 'Réessayer'; } cFail('cjErr', /propre espace/i.test(e.message || '') ? 'C’est ton propre espace coach : entre le code d’une autre personne.' : /introuvable|inconnu/i.test(e.message || '') ? 'Ce code n’existe plus : demande le nouveau à ton coach.' : /complet/i.test(e.message || '') ? 'Cet espace coach est complet (200 clients) : préviens ton coach.' : `Tu n’es pas encore lié : ${cErr(e)}.`); }
+}
+
+// ---------- coach : « Mes clients » ----------
+const cWatch = () => (CLIST || []).filter(c => CDATA[c.id] && coachAlert(CDATA[c.id]) >= 2), cKeyNew = () => [...crypto.getRandomValues(new Uint8Array(20))].map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+// statut en mots simples ; `o` = ordre d’affichage
+function cState(c, d) {
+  if (d) return coachAlert(d) >= 2 ? { k: 'watch', o: 0, t: 'À surveiller', c: '#f59e0b' } : d.sessions && cLastDays(d) == null ? { k: 'ok', o: 1, t: 'Nouveau', c: '#4ade80' } : d.sessions ? { k: 'ok', o: 2, t: 'Actif', c: '#4ade80' } : { k: 'ok', o: 2, t: 'Séances non partagées', c: '#94a3b8' };
+  if (!(c.id in CDATA)) return { k: 'load', o: 3, t: 'Lecture…', c: '#94a3b8' }; if (CDERR[c.id] === 'net') return { k: 'net', o: 1, t: 'Pas chargé', c: '#fb7185' };
+  return CDERR[c.id] === 'key' ? { k: 'key', o: 1, t: 'Illisible', c: '#fb7185' } : { k: 'wait', o: 1, t: 'En attente du premier partage', c: '#94a3b8' };
+}
+function coachRow(c, d) {
+  const s = cState(c, d), ds = d && cLastDays(d), P = ((d && d.pain) || []).filter(p => p.lvl > 0);
+  const L = d ? [d.sessions ? (ds == null ? 'Pas encore de séance partagée' : ds === 0 ? 'Dernière séance aujourd’hui' : ds === 1 ? 'Dernière séance hier' : `Dernière séance il y a ${ds} jours`) : '', P.length ? `<span class="hc" style="--hc:${P.some(p => p.lvl >= CPAIN) ? '#fb7185' : '#f59e0b'}">Douleur : ${P.map(p => `${esc(p.z.toLowerCase())} ${p.lvl}/10`).join(', ')}</span>` : '', c.mt ? `<span class="mu">Dernier envoi : ${{ applique: 'appliqué', refuse: 'refusé', plus_tard: 'mis de côté' }[c.mst] || (c.mr ? 'lu' : c.mrc ? 'reçu' : 'pas encore reçu')}</span>` : '']
+    : [{ wait: 'Inscrit. Ses données arrivent quand il ouvre son appli.', net: 'Touche pour réessayer.', key: 'Il utilise un ancien code. Touche pour voir quoi faire.', load: '' }[s.k]];
+  return `<button class="li ccl ${s.k}" onclick="${d ? `coachClient('${c.id}')` : `coachClientWait('${c.id}')`}"><span class="t"><span class="ccl-h"><b>${esc(d ? cName(d) : 'Client')}</b><span class="hc ccl-s" style="--hc:${s.c}">${s.t}</span></span>${L.filter(Boolean).map(x => `<small>${x}</small>`).join('')}</span>${ic('right')}</button>`;
+}
+function coachClientWait(id) {
+  const c = (CLIST || []).find(x => x.id === id); if (!c) return; const k = cState(c, null).k; if (k === 'net' || k === 'load') return coachLoad();
+  sheet(`<h2>${k === 'key' ? 'Client illisible' : 'En attente du premier partage'}</h2><p class="small" style="line-height:1.55">${k === 'key' ? 'Ses données sont chiffrées avec un autre code que le tien. Renvoie-lui ton invitation : il doit entrer ton code actuel dans Moi › Mon coach.' : 'Il a entré ton code, mais son téléphone n’a encore rien envoyé. Demande-lui d’ouvrir Bogatyr avec du réseau : il apparaîtra ici en une minute environ.'}</p>
+    <button class="btn pri w" onclick="closeSheet();coachInvite()">Renvoyer l’invitation</button><button class="btn dan w" style="margin-top:21px" onclick="coachRemove('${id}')">Retirer de mes clients</button>`);
+}
+const cDaily = () => `<div class="card"><b>Ce que tu verras ici chaque jour</b><div class="cst"><span aria-hidden="true">👀</span><span><b>Qui est à surveiller</b> : une douleur d’au moins ${CPAIN}/10, ou plus de ${CDROP} jours sans séance partagée.</span></div><div class="cst"><span aria-hidden="true">📋</span><span><b>À qui envoyer un programme</b> : un du catalogue, ou des séances écrites par toi. Ton client l’applique d’un geste.</span></div><div class="cst"><span aria-hidden="true">📈</span><span><b>Ce qui a été fait</b>, série par série, comparé à ce que tu avais prévu.</span></div></div>`;
+function vCoach() {
+  const K = S.coach || {}, C = K.closed ? null : K.space;
+  if (C && route.s === 'reg') return vCoachReg(C);
+  let h = subHead('profil', 'Moi', 'Mes clients');
+  if (!SRV()) h += srvOff();
+  else if (K.closed && K.space) h += `<div class="card"><b>Espace « ${esc(K.space.n)} » fermé sur ce téléphone</b><p class="mu small" style="line-height:1.5">Tes clients, ton code et tes notes sont gardés.</p><button class="btn pri w" onclick="delete S.coach.closed;CLIST=null;save();render()">Rouvrir mon espace</button><button class="btn dan w" style="margin-top:21px" onclick="coachDelete()">Supprimer définitivement</button></div>`;
+  else if (!C) h += `<div class="card"><b>Suis tes clients dans Bogatyr</b><p class="mu small" style="line-height:1.55">Tu reçois un code à donner à tes clients. Chacun choisit ce qu’il te montre, et tout est <b>chiffré</b> : toi seul peux le lire.</p>
+    <label class="f">Ton nom de coach<input class="in" id="coN" maxlength="20" placeholder="ex. Coach Marc"></label><div class="mu tiny">C’est le nom que tes clients verront. Ton prénom et ton pseudo d’amis ne changent pas.</div><div id="coErr"></div><button class="btn pri w" id="coGo" style="margin-top:12px" onclick="coachCreate()">Créer mon espace coach</button></div>${cDaily()}`;
+  else {
+    const n = (CLIST || []).length, w = cWatch().length, upd = `<div class="mu tiny" style="text-align:center;margin:16px 0 8px">${CLT && !CLERR ? `À jour à ${new Date(CLT).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ` : ''}<button class="lnk" onclick="coachLoad()">Actualiser</button></div>`;
+    h += `<div class="csum">${!CLIST ? (CLERR ? 'Clients non chargés' : 'Chargement…') : n ? `<b>${n}</b> client${n > 1 ? 's' : ''} · <b${w ? ' class="hc" style="--hc:#f59e0b"' : ''}>${w}</b> à surveiller` : 'Aucun client pour l’instant'}</div><button class="btn pri w" onclick="coachInvite()">Inviter un client</button>`;
+    if (!C.v) h += `<div class="tip" style="margin-top:12px;border-color:rgba(245,158,11,.55);line-height:1.5"><b>Sécurité de ton code</b><br>Avant aujourd’hui, ouvrir ton <b>lien</b> d’invitation transmettait ta clé à notre serveur. C’est corrigé. Si tu as envoyé ce lien, change de code ; si tes clients ont recopié le code à la main, il n’y a rien à faire.<div class="grid2" style="margin-top:8px"><button class="btn sm" onclick="coachRegen()">Changer de code</button><button class="btn sm ghost" onclick="S.coach.space.v=1;save();render()">Rien à changer</button></div></div>`;
+    if (CLERR) h += `<div class="card row" role="alert" style="gap:8px;margin-top:12px;border-color:rgba(244,63,94,.5)"><span class="small" style="flex:1">⚠️ ${CLIST ? `Pas à jour (${esc(CLERR)}) : dernière lecture à ${new Date(CLT).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}.` : `Clients non chargés : ${esc(CLERR)}.`}</span><button class="btn sm" onclick="coachLoad()">Réessayer</button></div>`;
+    if (!CLIST) { if (!CLERR) setTimeout(coachLoad, 0); }
+    else if (!n) h += `<div style="height:12px"></div>${cDaily()}<div class="mu small" style="margin:10px 4px;line-height:1.55">Pour commencer : invite un client. Il ouvre ton lien ou entre ton code dans <b>Moi › Mon coach</b>, puis il apparaît ici en une minute environ.</div>${upd}`;
+    else {
+      const rows = CLIST.map(c => ({ c, d: CDATA[c.id] })).sort((a, b) => cState(a.c, a.d).o - cState(b.c, b.d).o || coachAlert(b.d) - coachAlert(a.d) || cName(a.d).localeCompare(cName(b.d)));
+      h += cTodoHtml() + `<h3 class="sec">Tous mes clients</h3>${rows.map(({ c, d }) => coachRow(c, d)).join('')}<div class="mu tiny" style="margin:8px 4px;line-height:1.5">À surveiller = douleur d’au moins ${CPAIN}/10, ou plus de ${CDROP} jours sans séance partagée.</div>${upd}`;
+      if (Date.now() - CLT > 3e5 && !CLB) setTimeout(coachLoad, 0);
+    }
+    h += `<div style="height:8px"></div>` + subRow('coach', 'reg', '⚙️', 'Réglages de l’espace coach', 'Ton nom de coach, ton code, fermer ou supprimer');
+  }
+  $('#view').innerHTML = h;
+}
+function vCoachReg(C) {
+  const same = socOn() && SO().pseudo === C.n;
+  $('#view').innerHTML = subHead('coach', 'Mes clients', 'Réglages') + `<div class="card"><label class="f" style="margin-top:0">Ton nom de coach<input class="in" id="crN" maxlength="20" value="${esc(C.n)}"></label><div class="mu tiny">Affiché à tes clients seulement.</div><div id="crErr"></div><button class="btn w" style="margin-top:12px" onclick="coachRename()">Enregistrer le nom</button></div>
+    ${same ? `<div class="tip" style="margin-top:8px">Ton pseudo d’amis est aussi « ${esc(C.n)} » : avant, créer l’espace coach le remplaçait. <button class="lnk" onclick="socEdit()">Changer mon pseudo</button></div>` : ''}
+    ${liRow('🔑', 'Code et invitation', 'Voir, copier ou changer le code', 'coachInvite()')}
+    <h3 class="sec">Zone sensible</h3><div class="card"><button class="btn dan w" onclick="coachClose()">Fermer l’espace sur ce téléphone</button><div class="mu tiny" style="margin:6px 2px 21px;line-height:1.5">Tes clients restent inscrits. Tu le rouvres quand tu veux, avec le même code.</div>
+    <button class="btn dan w" onclick="coachDelete()">Supprimer l’espace</button><div class="mu tiny" style="margin:6px 2px 0;line-height:1.5">Définitif : clients détachés, données partagées, envois et notes effacés.</div></div>`;
+}
+async function coachClose() { if (!(await ask('Fermer ton espace coach sur ce téléphone ?\n\nTes clients restent inscrits. Tu pourras le rouvrir ici, avec le même code.', { ok: 'Fermer', danger: true }))) return; S.coach.closed = 1; save(); go('coach'); }
+async function coachRename() {
+  const v = ($('#crN') || {}).value.trim(), C = S.coach.space; if (v.length < 2) return cFail('crErr', 'Écris au moins 2 caractères.'); if (v === C.n) return toast('C’est déjà ton nom de coach');
+  try { const r = await coachApi(`/coach/${C.id}/name`, { name: v }); C.n = r.n; save(); render(); toast('✅ Nom changé : tes clients le verront à leur prochain partage', 3500); } catch (e) { cFail('crErr', `Nom pas changé : ${cErr(e)}.`); }
+}
+async function coachCreate() {
+  const n = ($('#coN') || {}).value.trim(); if (n.length < 2) return cFail('coErr', 'Écris ton nom de coach (2 caractères au moins).');
+  if (!(await consentOk('coachpro'))) return; const b = $('#coGo'); if (b) { b.disabled = true; b.textContent = 'Création…'; }
+  try { const r = await coachApi('/coach', { name: n }); S.coach = { ...(S.coach && S.coach.notes ? { notes: S.coach.notes } : {}), space: { id: r.id, k: cKeyNew(), n, v: 1 } }; save(); CLIST = []; CLERR = ''; CLT = Date.now(); render(); window.scrollTo(0, 0); coachInvite(); }
+  catch (e) { if (b) { b.disabled = false; b.textContent = 'Réessayer'; } cFail('coErr', `Espace pas créé : ${cErr(e)}.`); }
+}
+// invitation : le code reste masqué, sauf si le coach touche « Afficher »
+const cCode = () => S.coach.space.id + '-' + S.coach.space.k, cInvUrl = () => `${location.origin}${location.pathname}#coach=${cCode()}`;
+const cInvTxt = () => `${S.coach.space.n} t’invite sur Bogatyr pour suivre ton entraînement.\n\nSi tu as déjà l’appli : Moi › Mon coach, puis entre ce code :\n${cCode()}\n\nSinon, ouvre ce lien :`;
+function coachInvite() {
+  sheet(`<h2>Inviter un client</h2><p class="mu small" style="line-height:1.55">Il choisit ce qu’il te montre, puis il apparaît dans « Mes clients ».</p>
+    <button class="btn pri w" onclick="cInvSend(this)">Envoyer l’invitation</button><button class="btn w" style="margin-top:8px" onclick="cCopy(this,cInvUrl(),'✅ Lien copié')">Copier le lien</button>
+    <div class="card" style="margin-top:13px"><b>Ou donne-lui le code</b><div class="ccode" id="cCodeV">${'•'.repeat(8)}-${'•'.repeat(20)}</div>
+    <div class="grid2"><button class="btn sm" id="cCodeB" aria-pressed="false" onclick="cCodeTog()">Afficher</button><button class="btn sm" onclick="cCopy(this,cCode(),'✅ Code copié')">Copier</button></div>
+    <div class="mu tiny" style="margin-top:8px;line-height:1.5">⚠️ Ce code contient la clé qui permet de lire les données de tes clients : ne le donne qu’à eux.</div><button class="lnk small" style="margin-top:8px" onclick="coachRegen()">Changer de code</button></div>`);
+}
+function cCodeTog() { const e = $('#cCodeV'), b = $('#cCodeB'), on = b.getAttribute('aria-pressed') !== 'true'; e.textContent = on ? cCode() : '•'.repeat(8) + '-' + '•'.repeat(20); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Masquer' : 'Afficher'; }
+async function cCopy(b, t, ok) { const was = b.dataset.l || (b.dataset.l = b.textContent); try { await navigator.clipboard.writeText(t); b.textContent = ok; clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = was; }, 2500); } catch (e) { copyTxt(t, ok); } }
+function cInvSend(b) { if (navigator.share) navigator.share({ title: 'Bogatyr', text: cInvTxt(), url: cInvUrl() }).catch(e => { if (e.name !== 'AbortError') cCopy(b, cInvTxt() + '\n' + cInvUrl(), '✅ Invitation copiée'); }); else cCopy(b, cInvTxt() + '\n' + cInvUrl(), '✅ Invitation copiée'); }
+// nouveau code : l’ancien ne marche plus, les clients liés doivent entrer le nouveau
+async function coachRegen() {
+  const C = S.coach.space, n = (CLIST || []).length;
+  if (!(await ask(`Changer de code ?\n\nL’ancien code ne marchera plus.${n ? ` ${n > 1 ? `Tes ${n} clients sont détachés` : 'Ton client est détaché'} : ce qui est partagé et tes envois en cours sont effacés du serveur. Il faudra entrer ton nouveau code.` : ''}\n\nTes notes privées restent sur ce téléphone.`, { ok: 'Changer de code', danger: true }))) return;
+  try { const r = await coachApi('/coach', { name: C.n }); await api(`/coach/${C.id}/del`, auth()).catch(e => { if (!/introuvable/i.test(e.message || '')) (S.coach.old = S.coach.old || []).push(C.id); }); S.coach.space = { id: r.id, k: cKeyNew(), n: C.n, v: 1 }; delete S.coach.nb; save(); CLIST = []; CDATA = {}; CLERR = ''; CLT = Date.now(); closeSheet(); render(); coachInvite(); toast('✅ Nouveau code créé'); }
+  catch (e) { cWarn('Code pas changé : ' + cErr(e), coachRegen); }
+}
+
+// ---------- coach : fiche d’un client, quatre blocs ----------
+const cNo = t => `<div class="mu small">${t}</div>`;
+function coachClient(id, all) {
+  const d = CDATA[id]; if (!d) return coachClientWait(id); if (!CHIST[id] || !CHIST[id].h) setTimeout(() => coachHist(id), 0);
+  const c = (CLIST || []).find(x => x.id === id) || { id }, s = cState(c, d), T = d.tests || [], P = (d.pain || []).filter(p => p.lvl > 0), B = (d.body || []).slice().reverse(), L = (d.sessions || []).slice().sort((a, b) => (a.d < b.d ? 1 : -1)), W = L.filter(x => daysSince(x.d) < 7), O = L.filter(x => daysSince(x.d) >= 7), K = cCount(d), ds = cLastDays(d), pf = d.prof, sc = document.querySelector('.sheet') && document.querySelector('.sheet').scrollTop;
+  const off = [['sessions', 'séances'], ['prog', 'programme'], ['tests', 'tests'], ['pain', 'douleurs'], ['body', 'poids et mensurations'], ['health', 'antécédents']].filter(([k]) => (Array.isArray(d.sh) ? !d.sh.includes(k) : !(k in d))).map(x => x[1]);
+  const mes = b => Object.keys(MES).filter(k => b[k] || (k === 'poids' && b.kg)).map(k => `${MES[k][0]} <b>${fr(+(b[k] || b.kg), 1)} ${MES[k][1]}</b>`).join(' · ');
+  sheet(`<h2>${esc(cName(d))}</h2><p class="small" style="margin:-4px 0 10px;line-height:1.5"><span class="hc" style="--hc:${s.c}"><b>${s.t}</b></span> <span class="mu">· partagé le ${new Date(d._t || d.t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</span>${off.length ? `<br><span class="mu tiny">Non partagé : ${off.join(', ')}</span>` : ''}</p>
+    <button class="btn pri w" onclick="coachSendForm('${id}')">Envoyer un programme</button>
+    <div class="cact" style="margin:8px 0 0">${d.wa ? waBtn(d.wa, cHi(d), 'WhatsApp') : ''}<button class="btn" onclick="coachSendForm('${id}',{mode:'msg'})">Message</button>${cIn(d, 0, 7).length ? `<button class="btn" onclick="cBilan('${id}')">Bilan de la semaine</button>` : ''}</div>
+
+    <h3 class="sec">Cette semaine</h3>${d.sessions ? `<div class="card small" style="line-height:1.6"><b>${K.n7} séance${K.n7 > 1 ? 's' : ''}</b> en 7 jours${pf && pf.jours ? `, pour ${pf.jours} visée${pf.jours > 1 ? 's' : ''}` : ''}<br>${ds == null ? 'Aucune séance partagée' : ds === 0 ? 'Dernière séance : aujourd’hui' : `Dernière séance : il y a ${ds} jour${ds > 1 ? 's' : ''}`}${ds != null && ds > CDROP ? ` <span class="hc" style="--hc:#fb7185">(plus de ${CDROP} jours)</span>` : ''}<br><span class="mu">En moyenne ${fr(K.avg, 1)} par semaine, ${cAvgTxt(K)}</span></div>
+      ${W.map(cSessRow).join('')}${L.length && !L.some(x => x.x) ? cNo('Séries non partagées : ton client peut les ajouter dans Moi › Mon coach.') : W.some(x => x.x) ? '<div class="mu tiny" style="margin:6px 2px 0">Touche une séance : prévu et fait, série par série.</div>' : ''}
+      ${O.length ? `<details class="fin-more" ${all ? 'open' : ''} style="margin-top:8px"><summary>Séances d’avant (${O.length} sur 6 mois)</summary>${O.slice(0, all ? 200 : 10).map(cSessRow).join('')}${!all && O.length > 10 ? `<button class="btn ghost w" style="margin-top:6px" onclick="coachClient('${id}',1)">Voir les ${O.length} séances</button>` : ''}</details>` : ''}` : cNo('Séances non partagées par ton client.')}
+      ${'body' in d ? `<details class="fin-more" style="margin-top:8px"><summary>Poids et mensurations${B[0] ? ` : ${mes(B[0])}` : ''}</summary>${B.map(b => `<div class="small" style="padding:3px 0">${cD(b.d, 1)} : ${mes(b)}</div>`).join('') || cNo('Aucune mesure')}</details>` : ''}
+
+    <h3 class="sec">Douleurs</h3>${'pain' in d ? `<div class="card small" style="line-height:1.6${P.some(p => p.lvl >= CPAIN) ? ';border-color:rgba(244,63,94,.5)' : ''}">${P.map(p => `<div>${esc(p.z)} : <b>${p.lvl}/10</b>${p.lvl >= CPAIN ? ' (à surveiller)' : ' (légère)'}${p.since ? ` · depuis le ${cD(p.since)}` : ''}</div>`).join('') || 'Aucune douleur déclarée'}<div class="mu tiny" style="margin-top:4px">À surveiller à partir de ${CPAIN}/10.</div></div>` : cNo('Douleurs non partagées par ton client.')}
+      ${d.health ? `<details class="fin-more" style="margin-top:8px"><summary>Antécédents (${d.health.items.length + d.health.conds.length})</summary>${d.health.items.map(h => `<div class="small">${esc(h.type)} · ${esc(h.zone)} · ${esc(h.date || '?')} · ${esc(h.etat)} → <b>${esc(h.niveau)}</b></div>`).join('') || cNo('Aucun antécédent')}${d.health.conds.length ? `<div class="small" style="margin-top:4px">Conditions : ${d.health.conds.map(esc).join(', ')}</div>` : ''}</details>` : ''}
+
+    <h3 class="sec">Programme envoyé</h3><div id="cHist">${coachHistHtml(id)}</div>
+      ${d.prog ? `<div class="card small" style="margin-top:8px"><span class="mu">En cours chez ce client</span><br><b>${esc(d.prog.nom)}</b><div class="pbar" style="margin-top:8px"><i style="width:${d.prog.total ? d.prog.done / d.prog.total * 100 : 0}%"></i></div><div class="mu tiny" style="margin-top:4px">${d.prog.done}/${d.prog.total} séances faites${d.prog.diff ? ' · difficulté ' + d.prog.diff + '/5' : ''}</div></div>` : Array.isArray(d.sh) && d.sh.includes('prog') ? cNo('Pas de programme en cours.') : cNo('Programme en cours non partagé par ton client.')}
+      ${pf || 'tests' in d ? `<details class="fin-more" style="margin-top:8px"><summary>Pour bien choisir : ${[pf ? 'niveau, matériel' : '', 'tests' in d ? 'tests' : ''].filter(Boolean).join(', ')}</summary>${pf ? `<div class="small" style="line-height:1.6">Niveau : <b>${NIV[pf.lvl] || '?'}</b>${pf.start ? ` · ${esc(pf.start.toLowerCase())}` : ''}<br>Objectif : <b>${esc(OBJ[pf.obj] || 'non précisé')}</b><br>Matériel : ${esc((pf.mat || []).map(m => CMAT[m] || m).join(', ') || 'non précisé')}</div>` : ''}${'tests' in d ? `<div class="small" style="margin-top:8px"><b>Tests</b></div>${T.slice().reverse().map(t => `<div class="small">${cD(t.d, 1)} : niveau ${NIV[t.lvl] || '?'}${t.avg ? ' · moyenne ' + fr(+t.avg, 1) + '/5' : ''}</div>`).join('') || cNo('Aucun test')}` : ''}</details>` : ''}
+
+    <h3 class="sec">Notes privées</h3><textarea class="in" rows="3" maxlength="2000" aria-label="Notes privées sur ce client" placeholder="Visible seulement par toi (et dans ta sauvegarde en ligne chiffrée, si tu l’as activée)" onchange="coachNote('${id}',this.value)">${esc(((S.coach || {}).notes || {})[id] || '')}</textarea>
+    <details class="fin-more" style="margin-top:21px"><summary>Plus</summary><button class="btn w" style="margin-top:8px" onclick="coachExport('${id}')">Exporter un résumé daté</button>${d.wa ? '' : '<div class="mu tiny" style="margin:8px 2px 0;line-height:1.5">WhatsApp : ton client peut donner son numéro dans Moi › Mon coach.</div>'}<button class="btn dan w" style="margin-top:21px" onclick="coachRemove('${id}')">Retirer de mes clients</button></details>`);
+  if (all && sc) { const el = document.querySelector('.sheet'); if (el) el.scrollTop = sc; }
+}

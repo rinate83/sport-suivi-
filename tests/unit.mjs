@@ -1093,7 +1093,7 @@ await t('v22.3 mode débutant : amis, défis et badges attendent la première s�
 });
 await t('v22.3 doublons : une porte par fonction, coach nommé partout pareil, premium sans promesse', () => {
   const src = fs.readdirSync(new URL('../src/fonctions/', import.meta.url)).map(f => fs.readFileSync(new URL('../src/fonctions/' + f, import.meta.url), 'utf8')).join('\n');
-  assert.ok(!/Espace coach|Notifications et rappels\)/.test(src)); const F = searchHits('coach').filter(r => r.d === 'Fonction').map(r => r.n); assert.ok(F.includes('Mon coach me suit') && F.includes('Je suis coach') && !F.includes('Mon coach') && !F.includes('Espace coach'), F.join());
+  assert.ok(!/Je suis coach|Mon coach me suit|Suivi › Amis|Notifications et rappels\)/.test(src)); const F = searchHits('coach').filter(r => r.d === 'Fonction').map(r => r.n); assert.deepEqual(F.slice(0, 2), ['Mon coach', 'Espace coach'], F.join()); assert.ok(!F.includes('Bilan PDF'));
   assert.ok(!/réécrit|rojection|kiné'/.test(premOffer.toString()) && /Gratuit pendant la bêta, aucun paiement demandé/.test(premOffer.toString())); assert.equal(PREM_TAG, '');
   assert.ok(!/srvU/.test(pushSection() + syncSection())); assert.ok(/data-set/.test(rpeField('x', 'E', 6)) && !/type="range"/.test(rpeField('x'))); assert.ok(!/bugReport/.test(versionFooter()));
 });
@@ -1333,5 +1333,17 @@ await t('v24.0 coach : ce qui part (Strava et soins exclus), empreinte stable, �
   assert.deepEqual(R({}, { name: 'L', pain: [{ z: 'Genou', lvl: 6 }], sessions: [{ d: D(9) }] }), ['pain', 'drop']); assert.deepEqual(R({ mst: 'refuse' }, { sessions: [{ d: D(1) }] }), ['refus']); assert.deepEqual(R({ mt: 0 }, { sessions: [] }), ['new']); assert.deepEqual(R({}, { prog: { nom: 'P', end: 1 } }), ['end']); assert.deepEqual(R({ mt: Date.now() - 4 * 864e5, mrc: 0 }, {}), ['late']); assert.deepEqual(R({}, { pain: [{ z: 'Genou', lvl: 3 }], sessions: [{ d: D(2) }] }), []);
   CLIST = [{ id: 'c1', mt: 1, mrc: 1 }]; CDATA = { c1: { name: 'L', pain: [{ z: 'Genou', lvl: 6 }] } }; assert.equal(cTodo().length, 1); cDone('c1', 1); assert.equal(cTodo().length, 0, 'vu'); CDATA.c1.pain[0].lvl = 8; assert.equal(cTodo().length, 1, 'revient si ça s’aggrave');
   CLIST = null; CDATA = {}; S().coach = sc; delete S().myCoach; S().sessions = sv;
+});
+await t('v24.1 coach : lien sans clé transmise, code masqué, recherche, statuts, accords séparés', () => {
+  const all = fs.readdirSync(new URL('../src/fonctions/', import.meta.url)).map(f => fs.readFileSync(new URL('../src/fonctions/' + f, import.meta.url), 'utf8')).join('\n');
+  assert.ok(!/pathname\}\?coach=/.test(all), 'la clé ne doit jamais être dans la partie de l’adresse envoyée au serveur'); assert.ok(/pathname\}#coach=/.test(all));
+  const sc = S().coach, ss = S().social; S().coach = { space: { id: 'ABCDEFGH', k: 'K'.repeat(20), n: 'Marc', v: 1 } };
+  const F = q => searchHits(q).filter(r => r.d === 'Fonction'); assert.equal(F('coach')[0].n, 'Espace coach', 'un coach arrive d’abord sur son espace'); assert.equal(F('coach')[0].a, "go('coach')"); delete S().coach; assert.equal(F('coach')[0].a, "go('moncoach')"); assert.equal(F('clients')[0].n, 'Espace coach');
+  assert.ok(/clients/.test(consentOk.toString()) && !/amis|groupes|classement/.test(consentOk.toString().match(/coachpro: '((?:[^'\\]|\\.)*)'/)[1]), 'accord de création : ni amis ni groupes');
+  S().social = { uid: 'u', key: 'k', tech: 1 }; assert.equal(socOn(), false); assert.ok(amisHtml().includes('Crée ton profil d’amis')); S().social = { uid: 'u', key: 'k', pseudo: 'Nat' }; assert.equal(socOn(), true); S().social = ss; if (!ss) delete S().social; if (sc) S().coach = sc;
+  const D = n => ymd(new Date(Date.now() - n * 864e5)), st = (c, d) => { CDATA = 'd' in c ? {} : { c1: d || null }; return cState({ id: 'c1', ...c }, d).t; };
+  assert.equal(st({}, null), 'En attente du premier partage'); assert.equal(st({}, { sessions: [{ d: D(2) }], pain: [] }), 'Actif'); assert.equal(st({}, { sessions: [{ d: D(7) }] }), 'Actif'); assert.equal(st({}, { sessions: [{ d: D(8) }] }), 'À surveiller'); assert.equal(st({}, { sessions: [{ d: D(0) }], pain: [{ z: 'Genou', lvl: 4 }] }), 'À surveiller'); assert.equal(st({}, { sessions: [{ d: D(0) }], pain: [{ z: 'Genou', lvl: 3 }] }), 'Actif'); assert.equal(st({}, { pain: [] }), 'Séances non partagées');
+  CDERR.c1 = 'net'; assert.equal(st({}, null), 'Pas chargé'); CDERR.c1 = 'key'; assert.equal(st({}, null), 'Illisible'); delete CDERR.c1; CDATA = {};
+  assert.equal(cErr(new Error('Failed to fetch')), 'pas de connexion au serveur'); assert.ok(!/Erreur|403/.test(cErr(new Error('Erreur 403'))));
 });
 console.log(`\n${ok} tests réussis`);

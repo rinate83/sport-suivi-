@@ -24,6 +24,7 @@ function searchHits(q) {
   // v22.4 : un mot doit commencer comme ce qui est tapé (« test » ne trouve plus « protester »), et la description d’un programme ne sert que si son nom ou une fonction n’a rien donné
   const w = srchNorm(q).split(/\s+/).filter(Boolean); if (!w.length) return null; const ok = t => { const n = ' ' + srchNorm(t).replace(/[^a-z0-9.]+/g, ' '); return w.every(x => n.includes(' ' + x)); }, R = [];
   FEAT.forEach(([e, n, k, a]) => { if (ok(n + ' ' + k)) R.push({ e, n, d: 'Fonction', a }); });
+  if (w.some(x => x.length > 2 && 'coach'.startsWith(x))) { const rk = r => (r.n === 'Espace coach' ? (S.coach || {}).space ? 3 : 1 : r.n === 'Mon coach' ? 2 : 0); R.sort((a, b) => rk(b) - rk(a)); } // « coach » : les deux écrans du coach d’abord, le tien en tête
   Object.entries(SPORTS).forEach(([k, sp]) => { if (ok(sp.nom + ' ' + (sp.sub || []).join(' '))) R.push({ e: sp.ic, n: sp.nom, d: 'Mes séances de ce sport', a: `go('sport',{sp:'${k}'})` }); });
   const PN = PROGRAMS.filter(p => ok(p.nom)); (PN.length || R.length ? PN : PROGRAMS.filter(p => ok(p.nom + ' ' + (p.desc || '')))).slice(0, 6).forEach(p => R.push({ e: p.ic || '📋', n: p.nom, d: 'Programme · ' + (NIV[p.niv] || ''), a: `openProg('${p.id}')` }));
   (typeof WODS !== 'undefined' ? WODS : []).filter(x => ok(x.n)).slice(0, 4).forEach(x => R.push({ e: '🔥', n: x.n, d: 'WOD', a: `wodSheet('${x.id}')` }));
@@ -44,7 +45,7 @@ function whereSheet() {
     <h3 class="sec">▶ Démarrer (au centre)</h3>${R('▶️', 'Séance du jour, séance libre, GPS, noter', 'Et dans « Plus » : WOD, test, chrono, planifier, programme, exercice, sport, rééducation, outils, défi', 'plusMenu()')}
     <h3 class="sec">🩺 Santé</h3>${R('🩹', 'Douleur, blessures, rééducation, tests, récupération', 'Mode reprise, antécédents, articulations, test de capacités, pouls au repos', "go('sante')")}
     <h3 class="sec">📈 Suivi</h3>${R('📊', 'Aperçu', 'Progrès, records, récupération, badges, série', "progT='apercu';go('sports')")}${R('📅', 'Historique', 'Le calendrier, toutes mes séances', "go('sports',{t:'histo'})")}${R('🧪', 'Corps et tests', 'Test de capacités, mensurations, zones cardio', "go('sports',{t:'corps'})")}${R('👥', 'Amis et classement', 'Facultatif : défis, groupes, classement', "go('sports',{t:'amis'})")}
-    <h3 class="sec">👤 Moi (l’avatar en haut)</h3>${R('⚙️', 'Profil et réglages', 'Connexions, installation, notifications, thème, séance, données, aide, mise à jour', "go('profil')")}`);
+    <h3 class="sec">👤 Moi (l’avatar en haut)</h3>${R('🎓', 'Mon coach', 'Entrer son code, choisir ce que tu partages, ses envois', "go('moncoach')")}${R('📋', 'Espace coach', 'Suivre tes clients et leur envoyer des programmes', "go('coach')")}${R('⚙️', 'Profil et réglages', 'Connexions, installation, notifications, thème, séance, données, aide, mise à jour', "go('profil')")}`);
 }
 // ---------- menu ＋ : recherche + démarrer + enregistrer ----------
 function plusRun() { const q = SRCH.trim(), b = $('#plusBody'), r = $('#srchR'); if (!b || !r) return; b.hidden = !!q; if (q) searchRun(); else r.innerHTML = ''; }
@@ -118,12 +119,12 @@ function render() {
   rtKeep();
   if (route.v === 'lib') { route = { v: 'programmes' }; trT = 'ex'; } /* v21.0 : la bibliothèque est l’onglet Exercices de S’entraîner */
   const v = route.v; document.body.classList.toggle('calm', !!S.calm); document.body.classList.toggle('orig', !!S.imgOrig); ageSync();
-  $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || ((v === 'sport' || v === 'charges') && b.dataset.v === 'sports') || ((v === 'lib' || v === 'wods') && b.dataset.v === 'programmes') || ((v === 'defis' || v === 'coach') && b.dataset.v === 'sports')));
+  $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || ((v === 'sport' || v === 'charges') && b.dataset.v === 'sports') || ((v === 'lib' || v === 'wods') && b.dataset.v === 'programmes') || (v === 'defis' && b.dataset.v === 'sports')));
   const back = ['sport', 'lib', 'defis', 'charges'].includes(v), bT = v === 'lib' ? '📚 Exercices' : v === 'defis' ? '🏆 Défis' : v === 'charges' ? '📈 Charges' : '';
-  $('#top').innerHTML = `${back ? `<button class="back" aria-label="Retour" onclick="route.v === 'defis' || route.v === 'coach' ? go('sports', { t: 'amis' }) : go(route.v === 'sport' || route.v === 'charges' ? 'sports' : route.v === 'lib' || route.v === 'wods' ? 'programmes' : 'home')">${ic('left')}</button>` : helmIcon(40)}
+  $('#top').innerHTML = `${back ? `<button class="back" aria-label="Retour" onclick="route.v === 'defis' ? go('sports', { t: 'amis' }) : go(route.v === 'sport' || route.v === 'charges' ? 'sports' : route.v === 'lib' || route.v === 'wods' ? 'programmes' : 'home')">${ic('left')}</button>` : helmIcon(40)}
     <div><b>${back ? esc(bT || SPORTS[route.sp].ic + ' ' + SPORTS[route.sp].nom) : WORDMARK}</b><small>${back ? (bT ? 'Bogatyr' : 'Suivi, mouvements, séances types') : greeting()}</small></div>
-    <button class="srch" onclick="searchSheet()" aria-label="Rechercher">${ic('search')}</button><button class="streak moi-btn ${v === 'profil' ? 'on' : ''}" onclick="go('profil')" aria-label="Moi : profil, réglages et données">${avatarHtml(24)}<span>Moi</span></button>`;
-  try { ({ home: vHome, sante: vSante, sports: vProgres, sport: vSport, programmes: vProgrammes, profil: vProfil, coach: vCoach, wods: vWods, lib: vLib, defis: vDefis, charges: vCharges })[v](); if (v === 'profil' && route.s === 'aide') $('#view').insertAdjacentHTML('beforeend', versionFooter()); /* v22.3 : version et mise à jour seulement dans Moi › Aide */
+    <button class="srch" onclick="searchSheet()" aria-label="Rechercher">${ic('search')}</button><button class="streak moi-btn ${['profil', 'coach', 'moncoach'].includes(v) ? 'on' : ''}" onclick="go('profil')" aria-label="Moi : profil, réglages et données">${avatarHtml(24)}<span>Moi</span></button>`; coachBadge();
+  try { ({ home: vHome, sante: vSante, sports: vProgres, sport: vSport, programmes: vProgrammes, profil: vProfil, coach: vCoach, moncoach: vMonCoach, wods: vWods, lib: vLib, defis: vDefis, charges: vCharges })[v](); if (v === 'profil' && route.s === 'aide') $('#view').insertAdjacentHTML('beforeend', versionFooter()); /* v22.3 : version et mise à jour seulement dans Moi › Aide */
   enhance(); if ($('#svSt')) saveStatusHtml().then(h => { const e = $('#svSt'); if (e) e.innerHTML = h; });
   }
   catch (e) { console.error(e); $('#view').innerHTML = `<div class="card empty"><div class="e">⚠️</div>Un problème d’affichage est survenu.<br><small class="mu">${esc(e.message)}</small></div>`; }

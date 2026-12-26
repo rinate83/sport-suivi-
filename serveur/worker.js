@@ -7,7 +7,7 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '5.2';
+const VERSION = '5.3';
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
@@ -399,6 +399,9 @@ async function social(req, env, a, b, c, c2) {
     for (const f of u.fr || []) await frUnlink(env, f, body.uid); for (const r of [...(u.rq || []), ...(u.sq || [])]) await frUnlink(env, r, body.uid);
     if (u.fk) await env.DB.delete(u.fk); const A = await env.DB.list({ prefix: 'a:' + body.uid + ':' }); await Promise.all(A.keys.map(k => env.DB.delete(k.name)));
     for (const id of u.chj || []) { await env.DB.delete('cs:' + id + ':' + body.uid); const C = CHID.test(id) && await env.DB.get('ch:' + id, 'json'); if (C) { C.m = (C.m || []).filter(x => x !== body.uid); C.m.length ? await env.DB.put('ch:' + id, JSON.stringify(C), chTtl(C)) : await env.DB.delete('ch:' + id); } }
+    if (body.keep && ((u.own || []).length || (u.cj || []).length)) { // v5.3 : le profil d’amis disparaît, le lien avec un coach ou des clients reste (identifiant sans pseudo ni chiffres)
+      await env.DB.put('u:' + body.uid, JSON.stringify({ th: u.th, p: 'Sportif', a: '💪', g: [], c: [], c0: u.c0, pub: false, st: cleanStats({}), own: u.own, cj: u.cj, t: Date.now() }), KEEP); await env.DB.delete('pub:' + body.uid); return json({ ok: true, kept: 1 });
+    }
     for (const id of u.own || []) { const C = await env.DB.get('cs:' + id, 'json'); if (C && C.o === body.uid) { for (const pre of CKEYS) { const K = await env.DB.list({ prefix: pre + id + ':' }); await Promise.all(K.keys.map(k => env.DB.delete(k.name))); } await env.DB.delete('cs:' + id); } } // espace coach possédé : effacé avec le profil
     for (const id of new Set([...(u.cj || []), CID.test(body.coach || '') ? body.coach : ''].filter(Boolean))) { const C = await env.DB.get('cs:' + id, 'json'); if (C && C.m.includes(body.uid)) { C.m = C.m.filter(x => x !== body.uid); await env.DB.put('cs:' + id, JSON.stringify(C), KEEP); } await coachWipe(env, id, body.uid); } // v5.0 : données partagées avec un coach, effacées avec le profil
     await env.DB.delete('u:' + body.uid); await env.DB.delete('pub:' + body.uid); return json({ ok: true });
@@ -456,7 +459,7 @@ async function social(req, env, a, b, c, c2) {
     // v4.3 : nom du coach montré au client AVANT son accord de partage (seulement le nom affiché)
     if (c === 'info' && req.method === 'GET') { if (limited(req, 'coachi', 30)) return json({ ok: false, err: 'trop de demandes' }, 429); const C = /^[A-Z0-9]{8}$/.test(b || '') && await env.DB.get('cs:' + b, 'json'); return C ? json({ ok: true, n: C.n }) : json({ ok: false, err: 'code coach inconnu ou changé' }, 404); }
     const uid = body.uid || req.headers.get('X-Uid'), key = body.key || req.headers.get('X-Key'), u = await auth(env, uid, key);
-    if (!u) return json({ ok: false, err: 'profil inconnu : enregistre d’abord un pseudo' }, 403);
+    if (!u) return json({ ok: false, err: 'profil inconnu' }, 403);
     if (!b && req.method === 'POST') { // créer un espace coach
       if (limited(req, 'coachc', 3)) return json({ ok: false, err: 'trop de demandes' }, 429);
       let id; do { id = rcode(8); } while (await env.DB.get('cs:' + id));
@@ -476,6 +479,7 @@ async function social(req, env, a, b, c, c2) {
       if ((C.m || []).includes(who)) { C.m = C.m.filter(x => x !== who); await env.DB.put('cs:' + b, JSON.stringify(C), KEEP); } await coachWipe(env, b, who); return json({ ok: true });
     }
     if (c === 'del' && owner) { for (const m of await coachAll(env, C, b)) await coachWipe(env, b, m); await env.DB.delete('cs:' + b); return json({ ok: true }); } // effacement de l’espace coach et de tout ce qu’il contient
+    if (c === 'name' && owner && req.method === 'POST') { const n = pseudoBad(body.name) ? '' : PSEUDO(body.name); if (n.length < 2) return json({ ok: false, err: 'nom refusé : 2 à 20 caractères, respectueux' }, 400); if (n !== C.n) { C.n = n; await env.DB.put('cs:' + b, JSON.stringify(C), KEEP); } return json({ ok: true, n }); }
     if (c === 'list' && owner) {
       if (Date.now() - (C.r || C.t || 0) > 60 * 864e5) { C.r = Date.now(); await env.DB.put('cs:' + b, JSON.stringify(C), KEEP); } // espace utilisé : la conservation (13 mois) repart
       const L = await Promise.all((await coachAll(env, C, b)).map(async id => { const r = await env.DB.getWithMetadata(`cd:${b}:${id}`, 'stream'); if (r.value) r.value.cancel && r.value.cancel(); const m = await env.DB.getWithMetadata(`cm:${b}:${id}`, 'stream'); if (m.value) m.value.cancel && m.value.cancel(); const m0 = m.metadata || {}, mm = m0.t ? { ...m0, ...(((await env.DB.get(`cms:${b}:${id}`, 'json')) || {})[m0.t] || {}) } : {}; return { id, t: (r.metadata || {}).t || 0, mt: mm.t || 0, mr: mm.r || 0, mrc: mm.rc || 0, mst: mm.st || '', msa: mm.sa || 0 }; })); return json({ ok: true, n: C.n, list: L }); }
@@ -483,7 +487,7 @@ async function social(req, env, a, b, c, c2) {
     if (c === 'data') {
       const who = owner ? d : uid; if (!owner && !member) return json({ ok: false, err: 'non membre' }, 403); if (!UID.test(who || '')) return json({ ok: false }, 400);
       if (req.method === 'PUT' && who === uid && !owner) { const J = (C.m || []).includes(uid) ? null : await env.DB.getWithMetadata(`cj:${b}:${uid}`); if (J && J.metadata && Date.now() - J.metadata.t > 60 * 864e5) await env.DB.put(`cj:${b}:${uid}`, '1', { ...KEEP, metadata: { t: Date.now() } });
-        const buf = await req.arrayBuffer(); if (buf.byteLength > 512 * 1024 || buf.byteLength < 29) return json({ ok: false, err: 'taille invalide' }, 413); await env.DB.put(`cd:${b}:${uid}`, buf, { ...KEEP, metadata: { t: Date.now() } }); return json({ ok: true }); }
+        const buf = await req.arrayBuffer(); if (buf.byteLength > 512 * 1024 || buf.byteLength < 29) return json({ ok: false, err: 'taille invalide' }, 413); await env.DB.put(`cd:${b}:${uid}`, buf, { ...KEEP, metadata: { t: Date.now() } }); return json({ ok: true, n: C.n }); }
       if (req.method === 'GET') { const r = await env.DB.getWithMetadata(`cd:${b}:${who}`, 'arrayBuffer'); return r.value ? new Response(r.value, { headers: { ...CORS, ...SEC, 'Content-Type': 'application/octet-stream', 'X-Stamp': String((r.metadata || {}).t || 0) } }) : json({ ok: false }, 404); }
     }
     // message / programme du coach (chiffré) : le coach écrit, le client lit puis confirme la lecture

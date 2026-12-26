@@ -37,11 +37,12 @@ async function privRevokeRaw(k) {
   let fail = false; const q = p => Promise.race([Promise.resolve(p).then(() => true), new Promise(r => setTimeout(() => r(false), 6000))]).catch(() => false).then(ok => { if (!ok) fail = true; return ok; });
   if (k === 'sync' && S.syncCode) { if (await q(syncKey().then(x => srv('/sync/' + x.sid, { method: 'DELETE' })))) delete S.syncCode; }
   if (k === 'push') { await q((async () => { try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {} if (S.pushId) await srv('/sub/' + S.pushId, { method: 'DELETE' }); })()); S.pushOn = 0; }
-  if (k === 'coach' || k === 'social') {
-    if (S.myCoach) await q(api(`/coach/${S.myCoach.id}/leave`, auth())); if (S.coach && S.coach.space) await q(api(`/coach/${S.coach.space.id}/del`, auth()));
-    if (!fail) { delete S.myCoach; delete S.coach; }
-  }
-  if (k === 'social' && S.social && S.social.uid) { if (S.coach && S.coach.space && !fail) await q(api(`/coach/${S.coach.space.id}/del`, auth())); if (await q(api('/me', auth(), 'DELETE'))) delete S.social; }
+  // v24.1 : chaque accord n’efface que ce qu’il couvre. Retirer « Amis » ne détache plus d’un coach ni de ses clients.
+  const gone = e => { if (!/introuvable|inconnu|non membre|40[34]/i.test(e.message || '')) throw e; };
+  if (k === 'coach' && S.myCoach && await q(api(`/coach/${S.myCoach.id}/leave`, auth()).catch(gone))) { delete S.myCoach; CMSG = null; }
+  if (k === 'coachpro' && S.coach && (!S.coach.space || await q(api(`/coach/${S.coach.space.id}/del`, auth()).catch(gone)))) { delete S.coach; CLIST = null; CDATA = {}; }
+  if (k === 'social' && socOn()) { const keep = coachAny(); if (await q(api('/me', { ...auth(), ...(keep ? { keep: 1 } : {}) }, 'DELETE'))) { if (keep) S.social = { uid: SO().uid, key: SO().key, tech: 1, pushedAt: Date.now() }; else delete S.social; } }
+  if ((k === 'coach' || k === 'coachpro') && !fail && SO().tech && !coachAny() && await q(api('/me', auth(), 'DELETE'))) delete S.social;
   if (k === 'strava' && S.strava && S.strava.k) { if (await q(api('/strava/off', { k: S.strava.k }))) delete S.strava; }
   if (k === 'stats' && (S.statsIds || []).length) { if (await q(api('/stats', { ids: S.statsIds }, 'DELETE'))) { delete S.statsIds; delete S.statsSent; } }
   if (k === 'ai') { try { localStorage.removeItem(AIK); } catch (e) {} delete S.aiChat; delete S.aiLast; delete S.aiWeek; }

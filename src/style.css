@@ -1339,3 +1339,8 @@ body .hm .wk-line,body .hm .cal-solo{background:none!important;box-shadow:none!i
 .cms{padding:0 6px 0 0;cursor:default}.cms-b{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:12px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .cms-n{width:26px;height:26px;border-radius:8px;border:2px solid var(--line2);display:grid;place-items:center;font-weight:800;font-size:14px;flex:none}.cms.sel .cms-n{background:var(--hb);border-color:var(--hb);color:var(--ink)}
 .cplan summary b{font-size:15.5px}
+/* v24.1 : Mes clients, Mon coach */
+.csum{font-size:16px;margin:-4px 2px 13px}.cst{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:14.5px;line-height:1.5}.cst>span:first-child{flex:none;width:22px;text-align:center}.cst>span+span{flex:1;min-width:0}
+.ccl .t{min-width:0}.ccl-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px}.ccl-s{font-size:13px;font-weight:700}.ccl small{display:block;line-height:1.5}.ccl.watch{border-left:3px solid #f59e0b}
+.ccode{font-family:ui-monospace,Menlo,monospace;font-size:15px;line-height:1.6;word-break:break-all;user-select:all;-webkit-user-select:all;margin:8px 0 10px}
+.moi-btn.dot{position:relative}.moi-btn.dot::after{content:'';position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#818cf8;box-shadow:0 0 0 2px var(--bg)}
