@@ -1344,3 +1344,8 @@ body .hm .wk-line,body .hm .cal-solo{background:none!important;box-shadow:none!i
 .ccl .t{min-width:0}.ccl-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px}.ccl-s{font-size:13px;font-weight:700}.ccl small{display:block;line-height:1.5}.ccl.watch{border-left:3px solid #f59e0b}
 .ccode{font-family:ui-monospace,Menlo,monospace;font-size:15px;line-height:1.6;word-break:break-all;user-select:all;-webkit-user-select:all;margin:8px 0 10px}
 .moi-btn.dot{position:relative}.moi-btn.dot::after{content:'';position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#818cf8;box-shadow:0 0 0 2px var(--bg)}
+/* v25.0 : groupes et calendrier du coach */
+.gcal b,.gcal small{display:block;line-height:1.45}.gcal b{font-size:17px}.gcal small{font-size:14px}
+.gev{padding:9px 0;border-bottom:1px solid var(--line);gap:8px}.gev:last-child{border:0}.ccl .em{font-size:24px}
+.ccl.gr-ada{border-left:3px solid #fb7185}.ccl.gr-ask{border-left:3px solid #f59e0b}
+.li.ccl .t small b{display:inline;font-size:inherit}

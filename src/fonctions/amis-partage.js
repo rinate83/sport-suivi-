@@ -237,6 +237,7 @@ function cSan(o) {
   if (Array.isArray(o.body)) o.body = o.body.map(b => { const x = { d: D(b.d), kg: N(b.kg) }; Object.keys(MES).forEach(k => { if (b[k] != null) x[k] = N(b[k]); }); return x; });
   if ('sh' in o) o.sh = (Array.isArray(o.sh) ? o.sh : []).filter(k => SHARE.some(x => x[0] === k));
   if (o.prof) o.prof = { lvl: N(o.prof.lvl), jours: N(o.prof.jours), start: String(o.prof.start || '').slice(0, 80), obj: String(o.prof.obj || '').slice(0, 20), mat: (Array.isArray(o.prof.mat) ? o.prof.mat : []).slice(0, 10).map(m => String(m).slice(0, 20)) };
+  if ('sea' in o) o.sea = seaClean(o.sea); if ('cal' in o) o.cal = { t: N((o.cal || {}).t), no: (o.cal || {}).no ? 1 : 0, abs: (Array.isArray((o.cal || {}).abs) ? o.cal.abs : []).map(evYmd).filter(Boolean).slice(0, 60) };
   if ('start' in o) o.start = D(o.start); if ('j' in o) o.j = D(o.j); if ('edit' in o) o.edit = o.edit ? 1 : 0; if ('diff' in o) o.diff = o.diff == null ? null : N(o.diff);
   return o;
 }
@@ -263,6 +264,7 @@ function coachPayload() {
   if (sh.prog && p) { const nx = nextProgSession(), tot = progSessions(p).length; o.prog = { id: p.id, nom: p.nom, done: nx ? nx.done : Math.min(tot, (S.prog.done || []).length), total: tot, diff: diffOf(p.id), ...(nx ? {} : { end: 1 }) }; }
   if (M.wa && waAge() >= 18) o.wa = M.wa; if (M.at) o.j = ymd(new Date(M.at));
   if (sh.prog && M.prof) { const P = S.profile || {}; o.prof = { lvl: userLvl(), start: (STARTS[P.start] || [])[1] || '', obj: P.obj || '', mat: P.mat || ['aucun'], jours: +P.jours || 0 }; }
+  if (M.seaOn && M.sea) { const A = (M.seaAbs || []).filter(d => d >= today()); o.cal = { t: M.sea.t, ...(A.length ? { abs: A } : {}) }; } else if (M.seaNo) o.cal = { no: 1 }; // calendrier suivi, et absences signalées
   if (sh.tests) o.tests = S.tests.slice(-10).map(t => ({ d: t.date, avg: t.avg, lvl: t.lvl, sc: t.sc }));
   if (sh.pain) o.pain = Object.entries(S.pain || {}).map(([z, p]) => ({ z: ZONES[z] || z, lvl: p.lvl, since: p.since }));
   if (sh.body) o.body = (S.body || []).filter(b => Object.keys(MES).some(k => b[k])).slice(-12).map(b => { const x = { d: b.date }; Object.keys(MES).forEach(k => { if (b[k]) x[k] = b[k]; }); if (b.poids) x.kg = b.poids; return x; });
@@ -278,13 +280,13 @@ async function coachMsgCheck(manual) {
   const M = S.myCoach; if (!M || !SRV()) return;
   // toutes les 30 s pendant les 5 premières minutes, puis toutes les 60 s (moins de batterie, moins d’appels au serveur)
   if (!CMSG_I) { let k = 0; CMSG_I = setInterval(() => { k++; if (S.myCoach && document.visibilityState === 'visible' && (k <= 10 || k % 2 === 0)) coachMsgCheck(); }, 30000); }
-  const sig = () => JSON.stringify([CMSG && CMSG._t, M.st, M.ackErr, M.pendApply, M.chkErr, M.gone]), was = sig();
+  const sig = () => JSON.stringify([CMSG && CMSG._t, M.st, M.ackErr, M.pendApply, M.chkErr, M.gone, M.sea && M.sea.t, !!seaAsk()]), was = sig();
   try {
     const m = await cGet(`/coach/${M.id}/msg`, M.k); M.chk = Date.now(); M.chkErr = ''; M.st = M.st || {};
     if (!m) { if (CMSG && !M.st[CMSG._t]) toast('🎓 Ton coach a retiré son dernier envoi'); CMSG = null; }
-    else { const isNew = !CMSG || CMSG._t !== m._t; CMSG = m;
+    else { const isNew = !CMSG || CMSG._t !== m._t; CMSG = m; seaSync();
       if (M.pendApply === m._t && S.prog && S.prog.id === m.pid) { M.pendApply = 0; M.st[m._t] = 'applique'; M.ackErr = 1; }
-      if (!M.st[m._t] || M.ackErr) { M.ackErr = 0; M.st[m._t] = M.st[m._t] || 'recu'; await api(`/coach/${M.id}/msg`, { ...auth(), s: M.st[m._t], t: m._t }).catch(() => { M.ackErr = 1; }); if (isNew && !manual) toast(`🎓 Nouveau de ${M.n} : ${m.pid ? 'un programme' : 'un message'}`, 4000); }
+      if (!M.st[m._t] || M.ackErr) { M.ackErr = 0; M.st[m._t] = M.st[m._t] || 'recu'; await api(`/coach/${M.id}/msg`, { ...auth(), s: M.st[m._t], t: m._t }).catch(() => { M.ackErr = 1; }); if (isNew && !manual && !(seaOnly(m) && (M.seaOn || M.seaNo))) toast(`🎓 Nouveau de ${M.n} : ${m.pid ? 'un programme' : seaOnly(m) ? 'un calendrier' : 'un message'}`, 4000); }
     }
   } catch (e) { M.chk = Date.now(); M.chkErr = cErr(e); if (manual) cWarn('Impossible de vérifier les envois de ton coach : ' + M.chkErr, () => coachMsgCheck(1)); }
   coachBadge(); const changed = sig() !== was; if (changed) save(); // v22.0 : rien n’est enregistré ni redessiné si rien n’a changé
@@ -297,11 +299,11 @@ function coachRedraw() {
   const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox' && $('#view').contains(a)) { a.addEventListener('blur', () => setTimeout(() => { if (['home', 'moncoach'].includes(route.v) && !$('#sheetBg')) coachRedraw(); }, 400), { once: true }); return; }
   render();
 }
-const coachPending = () => !!(CMSG && S.myCoach && !['applique', 'refuse', ...(CMSG.pid ? [] : ['lu'])].includes((S.myCoach.st || {})[CMSG._t]));
+const coachPending = () => !!(CMSG && S.myCoach && (seaAsk() || !seaOnly(CMSG)) && (seaAsk() || !['applique', 'refuse', ...(CMSG.pid ? [] : ['lu'])].includes((S.myCoach.st || {})[CMSG._t])));
 function coachBadge() { const b = $('#top .moi-btn'); if (b) b.classList.toggle('dot', coachPending()); }
 let CMSG_I = 0;
 function coachMsgCard(where) {
-  const m = CMSG, M = S.myCoach; if (!m || !M) return ''; const st = (M.st || {})[m._t], p = cMsgProg(m), pl = p && p.pl;
+  const m = CMSG, M = S.myCoach; if (!m || !M || seaOnly(m)) return ''; const st = (M.st || {})[m._t], p = cMsgProg(m), pl = p && p.pl;
   if (where !== 'amis' && (['applique', 'refuse'].includes(st) || (st === 'lu' && !m.pid) || (st === 'plus_tard' && M.later === today()))) return '';
   const when = new Date(m._t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return `<div class="card coach-in" style="border-color:rgba(129,140,248,.7)"><div class="row" style="justify-content:space-between;gap:8px"><b>🎓 ${p ? 'Programme de ton coach' : m.bil ? 'Bilan de ta semaine' : 'Message de ton coach'}</b><span class="mu tiny">${when}</span></div>
@@ -406,7 +408,7 @@ function coachHistHtml(id) {
   const H = CHIST[id]; if (!H || H.load) return '<div class="mu small">Chargement des envois…</div>';
   if (H.err) return `<div class="row" style="gap:8px"><span class="small" style="flex:1">⚠️ Envois illisibles (${esc(H.err)})</span><button class="btn sm" onclick="coachHist('${id}')">Réessayer</button></div>`;
   const m = H.m, p = cMsgProg(m), cur = H.h.find(h => m && h.t === m._t) || (m ? { t: m._t, r: m._r, rc: m._rc, st: m._st } : null);
-  return `${m ? `<div class="card" style="margin:6px 0"><b>${p ? '📋 ' + esc(p.nom) : m.bil ? '📝 Bilan de la semaine' : '💬 Message'}</b>${m.start && p ? `<span class="mu tiny"> · début ${fmtDate(m.start, { day: 'numeric', month: 'short' })}</span>` : ''}${m.note ? `<div class="small mu" style="margin-top:4px;white-space:pre-wrap">${esc(m.note.slice(0, 200))}${m.note.length > 200 ? '…' : ''}</div>` : ''}<div class="small" style="margin-top:6px">${coachStatus(cur)}</div>
+  return `${m ? `<div class="card" style="margin:6px 0"><b>${p ? '📋 ' + esc(p.nom) : m.bil ? '📝 Bilan de la semaine' : seaOnly(m) ? '📅 Calendrier' : '💬 Message'}</b>${m.start && p ? `<span class="mu tiny"> · début ${fmtDate(m.start, { day: 'numeric', month: 'short' })}</span>` : ''}${m.note ? `<div class="small mu" style="margin-top:4px;white-space:pre-wrap">${esc(m.note.slice(0, 200))}${m.note.length > 200 ? '…' : ''}</div>` : ''}<div class="small" style="margin-top:6px">${coachStatus(cur)}</div>
     <div class="row" style="gap:12px;margin-top:6px"><a class="tiny" onclick="coachHist('${id}')">Actualiser</a><a class="tiny" onclick="coachSendForm('${id}',{...CHIST['${id}'].m,edit:1})">Modifier</a><a class="tiny" onclick="coachWithdraw('${id}')">Retirer cet envoi</a></div></div>` : '<div class="mu small">Aucun envoi en cours.</div>'}
     ${(P => P.length ? `<details class="fin-more" style="margin-top:6px"><summary>Envois précédents (${P.length})</summary>${P.map(h => `<div class="small mu" style="padding:4px 0;border-bottom:1px solid var(--line)">${cWhen(h.t)} · ${coachStatus(h)}</div>`).join('')}</details>` : '')(H.h.filter(h => !m || h.t !== m._t).reverse().slice(0, 10))}`;
 }
@@ -414,7 +416,7 @@ async function coachWithdraw(id) {
   if (!(await ask('Retirer cet envoi ? Ton client ne le verra plus (s’il l’a déjà appliqué, son programme reste en place).', { ok: 'Retirer' }))) return;
   const C = S.coach.space; try { const r = await cFetch(`/coach/${C.id}/msg`, { method: 'DELETE' }, { 'X-Member': id }); if (!r.ok) throw new Error('Erreur ' + r.status); toast('Envoi retiré'); coachHist(id); CLIST = null; } catch (e) { cWarn('Envoi non retiré : ' + cErr(e), () => coachWithdraw(id)); }
 }
-async function coachRemove(id) { if (!await ask('Retirer ce client de ton espace ? Ses données partagées seront effacées.')) return; try { await api(`/coach/${S.coach.space.id}/leave`, { ...auth(), member: id }); } catch (e) { return cWarn('Client non retiré : ' + cErr(e), () => coachRemove(id)); } closeSheet(); CLIST = null; if (S.coach.vu) delete S.coach.vu[id]; if (S.coach.bil) delete S.coach.bil[id]; save(); delete CDATA[id]; render(); }
+async function coachRemove(id) { if (!await ask('Retirer ce client de ton espace ? Ses données partagées seront effacées.')) return; try { await api(`/coach/${S.coach.space.id}/leave`, { ...auth(), member: id }); } catch (e) { return cWarn('Client non retiré : ' + cErr(e), () => coachRemove(id)); } closeSheet(); CLIST = null; cGrpForget(id); if (S.coach.vu) delete S.coach.vu[id]; if (S.coach.bil) delete S.coach.bil[id]; save(); delete CDATA[id]; render(); }
 // liens d’invitation : ?g=CODE (groupe), ?ami=… et #coach=CODE. La clé du coach est après le # : le navigateur ne l’envoie jamais au serveur
 // (avant la v24.1 elle était dans ?coach=…, donc transmise ; ces anciens liens marchent encore).
 function inviteLinks() {

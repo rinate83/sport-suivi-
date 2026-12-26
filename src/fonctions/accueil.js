@@ -245,7 +245,7 @@ function vHome() {
   // 4. un seul rappel à la fois (les autres derrière « N rappels »). Le carrousel, la forme, les plateaux… sont dans Progrès.
   const w = weekStats(), goal = +S.profile.jours || 3, p = clamp(Math.round(w.n / goal * 100), 0, 100); // un seul compteur partout : le nombre de séances de la semaine
   const nx = nextProgSession(), r = readyToday(), tp = plannedMap().get(today()), doneToday = S.sessions.filter(x => x.date === today()), ph = phase(), PPH = nx ? progPlan(nx) : null;
-  let h = liveResumeCard() + homeStrip() + coachMsgCard();
+  let h = liveResumeCard() + homeStrip() + coachMsgCard() + coachSeaCard();
   // ---- la séance du jour
   const title = doneToday.length ? `✅ ${doneToday.length > 1 ? doneToday.length + ' séances faites' : 'Séance faite'}` : tp && tp.express ? 'Aujourd’hui · journée chargée' : PPH && PPH.wait ? `Début du programme : ${ppJour(PPH.wait, today())}` : tp ? 'Prévue aujourd’hui' : nx ? 'Prochaine séance' : 'Aujourd’hui';
   const sub = doneToday.length ? todayDone(doneToday) : nx ? `${esc(nx.s.nom)}` : 'Une séance adaptée à ton temps et ton matériel';

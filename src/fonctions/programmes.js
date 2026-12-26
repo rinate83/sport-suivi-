@@ -727,10 +727,10 @@ function progPlan(nx) {
   if (careGap() && !p.reh && !wait) { const all1 = S.sessions.filter(countable).map(s => s.date); for (let k = 0; k < 14 && (careNear(next, all1) && !all1.includes(next) || S.avail[next] === 'off'); k++) next = ppAdd(next, 1); }
   const doneToday = hist.some(s => s.date === t), late = last ? ppDays(last.date, t) - gap : 0;
   // saison : pas de séance du programme le jour du match, la veille ni le lendemain
-  const MC = typeof matchCtx === 'function' ? matchCtx : () => null; for (let k = 0; k < 6 && ['match', 'veille', 'lendemain'].includes(MC(next)); k++) next = ppAdd(next, 1);
+  if (!p.reh) for (let k = 0; k < 10 && evBusy(next); k++) next = ppAdd(next, 1);
   const st = doneToday ? 'fait' : next > t ? 'repos' : late >= 4 ? 'retard' : 'go';
   const why = wait ? `Ton programme commence le ${fmtDate(wait, { weekday: 'long', day: 'numeric', month: 'long' })}. Tu peux aussi commencer plus tôt.` : !last ? 'Première séance du programme : lance-la quand tu veux.' : careGap() && !p.reh ? `${repOn() ? 'Mode reprise' : 'Douleur signalée'} : un jour de repos entre deux séances, le temps que la zone récupère.` : soft ? 'Séances courtes ou douces : un jour d’écart suffit, sans dépasser 2 jours d’affilée.' : same ? `Ta dernière séance (${esc(last.nom.replace(/^Sem\. \d+ · /, ''))}) a travaillé les mêmes muscles : laisse-leur 48 h.` : `Ta dernière séance (${esc(last.nom.replace(/^Sem\. \d+ · /, ''))}) a travaillé d’autres muscles : tu peux enchaîner dès le lendemain.`;
-  const mct = MC(t); return { p, all, perWk, nWk, wk, inWk, doneWk, last, next, wait, soft, st, why: ['match', 'veille', 'lendemain'].includes(mct) && st === 'repos' ? MC_TXT[mct][0] + ' ' + MC_TXT[mct][1] + ' : ' + MC_TXT[mct][2] : why, same, pat, late, G };
+  const mct = p.reh ? null : matchCtx(t); return { p, all, perWk, nWk, wk, inWk, doneWk, last, next, wait, soft, st, why: ['match', 'veille', 'lendemain'].includes(mct) && st === 'repos' ? MC_TXT[mct][0] + ' ' + MC_TXT[mct][1] + ' : ' + MC_TXT[mct][2] : why, same, pat, late, G };
 }
 const PP_ST = { go: ['🟢', 'C’est le bon jour'], repos: ['🛌', 'Repos conseillé aujourd’hui'], fait: ['✅', 'Séance du programme faite aujourd’hui'], retard: ['🔁', 'On reprend où tu en étais'] };
 function progPlanLine(P) {
@@ -764,7 +764,7 @@ function ppSchedule(P) {
   rest.concat(P.all.filter(s => s.wk === P.wk + 1)).slice(0, Math.max(rest.length, 2)).forEach((s, i) => {
     if (i) { const g = ppGroups(s), sm = g.some(x => prevG.includes(x)) || g.includes('corps'); d = ppAdd(d, (sm && !P.soft) || P.perWk <= 2 || (careGap() && !P.p.reh) ? 2 : 1);
       // pas plus de `perWk` séances sur 7 jours, et pas plus de 2 jours d'affilée (sauf 5 séances ou plus par semaine)
-      for (let k = 0; k < 14; k++) { if (typeof matchCtx === 'function' && ['match', 'veille', 'lendemain'].includes(matchCtx(d))) { d = ppAdd(d, 1); continue; } if (S.avail[d] === 'off' || (careGap() && !P.p.reh && careNear(d, H))) { d = ppAdd(d, 1); continue; } const in7 = H.filter(x => ppDays(x, d) < 7 && ppDays(x, d) > 0).length, run = H.includes(ppAdd(d, -1)) && H.includes(ppAdd(d, -2)); if (in7 < P.perWk && (P.perWk >= 5 || !run)) break; d = ppAdd(d, 1); } }
+      for (let k = 0; k < 14; k++) { if (!P.p.reh && evBusy(d)) { d = ppAdd(d, 1); continue; } if (S.avail[d] === 'off' || (careGap() && !P.p.reh && careNear(d, H))) { d = ppAdd(d, 1); continue; } const in7 = H.filter(x => ppDays(x, d) < 7 && ppDays(x, d) > 0).length, run = H.includes(ppAdd(d, -1)) && H.includes(ppAdd(d, -2)); if (in7 < P.perWk && (P.perWk >= 5 || !run)) break; d = ppAdd(d, 1); } }
     sched.push([d, s]); H.push(d); prevG = ppGroups(s);
   });
   return sched;

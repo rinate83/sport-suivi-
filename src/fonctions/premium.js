@@ -185,30 +185,35 @@ function objTestSave() { const r = {}; $$('[data-tb]').forEach(i => { const v = 
 
 // ---------- 4. SAISON SPORTIVE ----------
 // jours de match (réguliers ou datés) : la préparation physique s'organise autour
-function seasonOn() { const s = S.season; return !!(s && s.phase && s.phase !== 'off' && ((s.wd || []).length || (s.dates || []).length)); }
-function isMatch(d) { const s = S.season; if (!seasonOn() || s.phase === 'treve') return false; return (s.dates || []).includes(d) || ((s.wd || []).includes((new Date(d + 'T12:00:00').getDay() + 6) % 7) && !(s.skip || []).includes(d)); }
-function matchCtx(d) { d = d || today(); if (!seasonOn()) return null; if (isMatch(d)) return 'match'; if (isMatch(ymdAdd(d, 1))) return 'veille'; if (isMatch(ymdAdd(d, -1))) return 'lendemain'; if (isMatch(ymdAdd(d, 2))) return 'j2'; return null; }
+// (v25.0 : les règles par sport, et le calendrier envoyé par un coach, sont dans equipes.js : seaList, evAt, evCtx, evRule)
+function seasonOn() { return seaList().length > 0; }
+function isMatch(d) { return !!evAt(d); }
+function matchCtx(d) { const c = evCtx(d); return c ? c.k : null; }
 // v22.4 : le bon mot selon le sport (match, course, combat, compétition)
 const EVW = { match: ['match', 'matchs', 'Match', '⚽', 'coupe, tournoi…'], course: ['course', 'courses', 'Course', '🏁', 'trail, triathlon, 10 km…'], combat: ['combat', 'combats', 'Combat', '🥊', 'gala, tournoi…'], compet: ['compétition', 'compétitions', 'Compétition', '🏆', 'concours, tournoi…'] };
 function evW(k) { const s = k || (S.season || {}).sport, c = (SPEC[s] || {}).cat; return EVW[!SPEC[s] ? 'match' : ['trail', 'sprint'].includes(s) || c === 'endurance' ? 'course' : c === 'combat' ? 'combat' : ['collectif', 'raquette'].includes(c) ? 'match' : 'compet']; }
-const MC_TXT = { get match() { const w = evW(); return [w[3], 'Jour de ' + w[0], `Pas de séance : échauffement complet avant ${w[0] === 'match' ? 'le match' : w[0] === 'combat' ? 'le combat' : 'la ' + w[0]}.`]; }, get veille() { return ['🔋', 'Veille de ' + evW()[0], 'Repos ou 20 min de mobilité et d’activation légère, rien de lourd.']; }, get lendemain() { return ['🧘', 'Lendemain de ' + evW()[0], 'Récupération : marche, vélo léger, mobilité. Séance de force demain.']; }, get j2() { return ['🦵', evW()[2] + ' dans 2 jours', 'Haut du corps ou séance courte : pas de jambes lourdes ni de sauts.']; } };
+// textes du jour : MC_TXT.match, .veille, .lendemain, .j2, .p2, .sem (selon le sport du rendez-vous le plus proche)
+const MC_TXT = Object.defineProperties({}, Object.fromEntries(['match', 'veille', 'lendemain', 'j2', 'p2', 'sem'].map(k => [k, { get: () => evTxt() || ['📅', '', ''] }])));
 function seasonSheet() {
   const s = S.season || { phase: 'saison', wd: [], dates: [] }, J = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
   S.__se = S.__se || JSON.parse(JSON.stringify(s)); const x = S.__se, W = evW(x.sport);
-  sheet(`<h2>📅 Ma saison sportive ${PREM_TAG}</h2><p class="mu small">Indique tes ${W[1]} : la séance du jour, le planning du programme et les rappels s’organisent autour (veille légère, lendemain récup, pas de jambes lourdes 2 jours avant).</p>
-    <label class="f">Sport</label><select class="in" onchange="S.__se.sport=this.value;seasonSheet()">${[...new Set([...(S.profile.pratique || []), ...(x.sport ? [x.sport] : []), ...Object.keys(SPEC)])].map(k => SPEC[k] ? `<option value="${k}" ${x.sport === k ? 'selected' : ''}>${SPEC[k].ic} ${esc(SPEC[k].nom)}</option>` : '').join('')}</select>
+  sheet(`<h2>📅 Ma saison sportive ${PREM_TAG}</h2><p class="mu small">Indique tes ${W[1]} : la séance du jour, le planning du programme et les rappels s’organisent autour.</p>${(S.myCoach || {}).seaOn && (S.myCoach.sea || { L: [] }).L.length ? `<div class="tip" style="margin-bottom:8px">📅 Ton coach t’envoie déjà un calendrier : inutile de recopier ses dates ici. <button class="lnk" onclick="delete S.__se;closeSheet();go('moncoach')">Voir</button></div>` : ''}<details class="fin-more"><summary>Ce que l’appli fait pour ce sport</summary><div class="small" style="line-height:1.6">${evRuleLines(SPEC[x.sport] ? x.sport : '').map(l => `<div>• ${l}</div>`).join('')}</div></details>
+    <label class="f">Sport</label><select class="in" aria-label="Sport" onchange="S.__se.sport=this.value;seasonSheet()">${[...new Set([...(S.profile.pratique || []), ...(x.sport ? [x.sport] : []), ...Object.keys(SPEC)])].map(k => SPEC[k] ? `<option value="${k}" ${x.sport === k ? 'selected' : ''}>${SPEC[k].ic} ${esc(SPEC[k].nom)}</option>` : '').join('')}</select>
     <label class="f">Période</label><div class="chips" style="flex-wrap:wrap">${[['pre', 'Présaison'], ['saison', 'En saison'], ['treve', 'Trêve'], ['off', 'Désactivé']].map(([k, l]) => `<button class="chip ${x.phase === k ? 'on' : ''}" onclick="S.__se.phase='${k}';seasonSheet()">${l}</button>`).join('')}</div>
     <label class="f">Jour de ${W[0]} habituel</label><div class="chips" style="flex-wrap:wrap">${J.map((l, i) => `<button class="chip ${(x.wd || []).includes(i) ? 'on' : ''}" onclick="S.__se.wd=(S.__se.wd||[]).includes(${i})?S.__se.wd.filter(v=>v!==${i}):[...(S.__se.wd||[]),${i}];seasonSheet()">${l}</button>`).join('')}</div>
-    <label class="f">${W[2]}s à une date précise (${W[4]})</label><div class="row" style="gap:8px"><input class="in" type="date" id="seD" min="${today()}" style="flex:1"><button class="btn sm" onclick="const v=$('#seD').value;if(v){S.__se.dates=[...new Set([...(S.__se.dates||[]),v])].sort();seasonSheet()}">Ajouter</button></div>
+    <label class="f">${W[2]}s à une date précise (${W[4]})</label><div class="row" style="gap:8px"><input class="in" type="date" id="seD" aria-label="Date à ajouter" min="${today()}" style="flex:1"><button class="btn sm" onclick="const v=$('#seD').value;if(v){S.__se.dates=[...new Set([...(S.__se.dates||[]),v])].sort();seasonSheet()}">Ajouter</button></div>
     ${(x.dates || []).filter(d => d >= today()).map(d => `<span class="pill" style="margin:6px 4px 0 0;display:inline-block">${fmtDate(d, { day: 'numeric', month: 'short' })} <a onclick="S.__se.dates=S.__se.dates.filter(v=>v!=='${d}');seasonSheet()">✕</a></span>`).join('')}
     ${x.phase === 'pre' ? `<div class="tip" style="margin-top:10px">Présaison : on construit (volume et force), les ${W[1]} de préparation sont ${['course', 'compétition'].includes(W[0]) ? 'gérées' : 'gérés'} pareil.</div>` : x.phase === 'treve' ? `<div class="tip" style="margin-top:10px">Trêve : programme normal, tes ${W[1]} ne comptent pas.</div>` : ''}
     <button class="btn pri w" style="margin-top:14px" onclick="S.season=S.__se;delete S.__se;save();closeSheet();render();toast('📅 Saison enregistrée')">Enregistrer</button>`);
 }
-function seasonLine() { const c = matchCtx(); if (!c) return ''; const T = MC_TXT[c]; return `<div class="today-al" style="background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.35)" onclick="seasonSheet()">${T[0]} <b>${T[1]}</b> : ${T[2]}</div>`; }
-// en saison : jambes allégées à J-2, et pas de séance lourde la veille
+function seasonLine() { const c = evCtx(), T = evTxt(); if (!c) return ''; return `<div class="today-al" style="background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.35)" onclick="${c.e.co ? "go('moncoach')" : 'seasonSheet()'}">${T[0]} <b>${T[1]}</b> : ${T[2]}</div>`; }
+// autour d’un match : les muscles qui servent dans ce sport sont allégés (−15 %, une série de moins). Dernière semaine avant une épreuve datée : une série de moins partout, mêmes charges.
+// Une séance écrite par le coach n’est pas touchée : c’est lui qui a prévu le match.
 function applySeason(items) {
-  const c = matchCtx(); if (!c || !items) return; const legs = ['quadris', 'fessiers', 'ischios', 'mollets'];
-  items.forEach(it => { const m = mvById(it.mv); if (!m || !(m.pk || []).some(k => legs.includes(k))) return; if (c === 'j2' || c === 'veille' || c === 'match') { const W = it.sets.filter(z => z.w !== 'E'); if (W.length > 2) it.sets.splice(it.sets.lastIndexOf(W.at(-1)), 1); W.forEach(z => { if (+z.kg) z.kg = roundStep(it.mv, +z.kg * .85); }); it.sug = { ...(it.sug || {}), why: `${MC_TXT[c][0]} ${MC_TXT[c][1]} : jambes allégées (−15 %, une série de moins)` }; } });
+  const c = evCtx(); if (!c || !items || c.k === 'lendemain') return; const R = evRule(c.e.sp), T = evTxt(), soft = c.k === 'sem', ph = soft && typeof phase === 'function' && phase(); if (ph && ph.k === 'affutage') return;
+  items.forEach(it => { const m = mvById(it.mv); if (!m || it.co || it.cp || it.soin || !Array.isArray(it.sets) || (!soft && R.g.k && !(m.pk || []).some(k => R.g.k.includes(k)))) return;
+    const W = it.sets.filter(z => z.w !== 'E'); if (W.length > 2) it.sets.splice(it.sets.lastIndexOf(W.at(-1)), 1); else if (soft) return; if (!soft) W.forEach(z => { if (+z.kg) z.kg = roundStep(it.mv, +z.kg * .85); });
+    it.sug = { ...(it.sug || {}), why: `${T[0]} ${T[1]} : ${soft ? 'une série de moins, même charge' : 'allégé (−15 %, une série de moins)'}` }; });
 }
 
 // ---------- 5. RETOUR DE BLESSURE PAR ÉTAPES ----------
