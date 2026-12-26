@@ -30,31 +30,23 @@ function firstStepsCard() {
 // ---------- page de présentation ----------
 function landingShow(fromProfile) {
   let el = $('#land'); if (!el) { el = document.createElement('div'); el.id = 'land'; document.body.appendChild(el); }
-  const C = catCount(), nEx = C.ex, nProg = C.prog, nReh = C.reh;
-  const F = [['🩺', 'Adapté à ta santé', 'Antécédents datés, opérations, douleurs : les exercices déconseillés sont remplacés, et des soins ajoutés. Ne remplace pas l’avis d’un kiné.'],
-    ['🧪', 'Un vrai test de départ', 'Force, gainage, souplesse, cardio : ton niveau réel, refait toutes les 6 semaines.'],
-    ['📋', `${nProg} programmes + ${C.sp} préparations par sport`, 'Du tout premier pas à l’élite : musculation, maison, course, vélo, natation, mobilité.'],
-    ['🩹', `${nReh} programmes de rééducation`, 'Genou, épaule, dos, cheville, césarienne… par phases, avec l’accord de ton kiné.'],
-    ['📚', `${nFr(nEx)} exercices`, 'Photos de départ et d’arrivée, consignes, erreurs à éviter.'],
-    ['🏆', 'Entre amis', 'Groupes et classements qui récompensent la régularité, pas l’excès.'],
-    ['🎓', 'Avec un coach', 'Ton coach suit tes séances et t’envoie ton programme.'],
-    ['🔒', 'Privé par défaut', 'Pas de compte, pas de pub, pas de pistage. Sauvegarde en ligne chiffrée si tu le veux.']];
-  el.innerHTML = `<div class="land">
-    <div class="land-hero"><div class="land-objs" aria-hidden="true">${objArt('haltere-menthe', 'lo1')}${objArt('ballon', 'lo2')}${objArt('kettlebell-peche', 'lo3')}</div><div class="land-logo"><img class="land-logo-img" src="icons/logo.svg" alt="Bogatyr" draggable="false"></div><div class="land-brand land-wm">${WORDMARK}</div>
-      <h1>${SLOGAN}</h1><p>${SUB}</p>
-      <button class="btn pri land-cta" onclick="landStart()">Commencer gratuitement</button>
-      ${!STANDALONE() && (IOS || ANDROID) ? `<button class="btn w" style="margin-top:8px" onclick="installGate()">📲 Installer sur mon ${IOS ? 'iPhone' : 'téléphone'}</button>` : ''}
-      <button class="btn ghost w" style="margin-top:8px" onclick="landClose();syncRestoreForm()">J’ai déjà mes données (code de sauvegarde)</button>
-      <div class="land-proof"><span>✅ Gratuit</span><span>✅ Sans compte</span><span>✅ iPhone et Android</span></div></div>
-    <h2 class="land-h">Comment ça marche</h2>
-    <div class="land-steps">${[['1', 'Ton profil', 'Niveau, objectif, matériel, et tes antécédents de santé.'], ['2', 'Le test', '25 minutes pour connaître ton vrai point de départ.'], ['3', 'Ton programme', 'Des séances guidées à la voix, qui s’adaptent à ta forme du jour.']].map(([n, t, d]) => `<div class="land-step"><b>${n}</b><div><strong>${t}</strong><p>${d}</p></div></div>`).join('')}</div>
-    <h2 class="land-h">Ce qui change tout</h2><div class="land-grid">${F.map(([e, t, d]) => `<div class="land-f"><span>${e}</span><strong>${t}</strong><p>${d}</p></div>`).join('')}</div>
-    <div class="land-demo">${['squat', 'pompe', 'fentes'].map(id => mvImg(id, 'big')).join('')}</div>
-    <h2 class="land-h">L’installer sur ton téléphone</h2>
-    <div class="land-f" style="text-align:left"><p><b>iPhone</b> : dans Safari, bouton Partager › <b>Sur l’écran d’accueil</b>.<br><b>Android</b> : menu ⋮ › <b>Installer l’application</b>.<br>Elle s’ouvre ensuite comme une vraie appli, même sans réseau.</p></div>
-    <button class="btn pri land-cta" style="margin-top:18px" onclick="landStart()">Créer mon profil</button>
-    <p class="land-foot">Bogatyr donne des conseils sportifs généraux et ne remplace pas un avis médical. · <a onclick="privacySheet()">Tes données</a>${fromProfile ? ` · <a onclick="landShare()">Partager</a>` : ''}</p>
-    ${fromProfile || S.landSeen ? `<button class="btn sm ghost land-x" onclick="landClose()">${ic('x')}</button>` : ''}</div>`;
+  // v23.1 (maquette A validée par Nat) : la promesse, l’appli en vrai, un seul bouton, trois arguments. Toujours en sombre, quel que soit le thème.
+  const C = catCount(), mob = !STANDALONE() && (IOS || ANDROID), go1 = `<button class="ld-go" onclick="landStart()">Commencer gratuitement</button>`;
+  const step = (n, t, d) => `<li><b aria-hidden="true">${n}</b><div><strong>${t}</strong><p>${d}</p></div></li>`;
+  el.innerHTML = `<div class="ld">
+    <div class="ld-top">${WORDMARK}${fromProfile || S.landSeen ? `<button class="ld-x" onclick="landClose()" aria-label="Fermer">${ic('x')}</button>` : '<button class="ld-re" onclick="landClose();syncRestoreForm()">Reprendre mes données</button>'}</div>
+    <div class="ld-hero"><div class="ld-tx"><h1>${SLOGAN}</h1><p>Quelques questions, et ta première séance est prête.</p>${go1}<small>Sans compte, sans pub. iPhone et Android.</small></div>
+      <div class="ld-vis"><img class="ld-helm" src="icons/logo.svg" alt="" draggable="false"><div class="ld-ph"><img src="vitrine/seance.webp" width="612" height="1324" alt="Une séance en cours dans Bogatyr : la série à faire en grand, avec les répétitions et le poids" draggable="false"></div></div></div>
+    <section><h2>Mal au genou&nbsp;? Ta&nbsp;séance change.</h2><p>Tu notes ta douleur, les exercices déconseillés sont remplacés.</p>
+      <div class="ld-demo"><div class="ld-pain"><span><small>Douleur du jour</small><strong>Genou</strong></span><b>6<i>/10</i></b></div>
+        <div class="ld-sw off">${ic('x')}<s>Squat barre</s></div><div class="ld-sw on">${ic('check')}Hip thrust</div><div class="ld-sw">${ic('plus')}Un soin pour le genou</div></div>
+      <small>Bogatyr ne remplace pas l’avis d’un médecin ou d’un kiné.</small></section>
+    <section><h2>Tu vois chaque semaine réussie.</h2><p>Une pastille par séance, une coche par semaine tenue.</p><img class="ld-cal" src="vitrine/calendrier.webp" width="716" height="432" loading="lazy" alt="Un mois de séances dans le calendrier : une pastille de couleur par séance et une coche par semaine tenue" draggable="false"></section>
+    <section class="ld-lock">${ic('lock')}<div><h2>Tout reste sur ton téléphone.</h2><p>Rien n’est envoyé sans ton accord.</p></div></section>
+    <section><h2>Pour commencer</h2><ol class="ld-st">${step(1, 'Réponds à quelques questions', 'Niveau, matériel, douleurs et blessures.')}${step(2, 'Fais ta première séance', 'Guidée à la voix, exercice par exercice.')}${step(3, 'La suite s’ajuste', 'Selon ta forme et ce que tu as réussi.')}</ol><p class="ld-s">Le test complet de 25&nbsp;minutes vient quand tu veux.</p></section>
+    <p class="ld-s ld-in">Dedans : ${C.prog} programmes, ${C.sp} préparations par sport, ${C.reh} rééducations et ${nFr(C.ex)} exercices. Avec tes amis ou ton coach, si tu veux.</p>
+    <div class="ld-end"><div><h2>Ta première séance t’attend.</h2>${go1}${mob ? '<button class="ld-lk" onclick="installGate()">Comment l’installer sur ton téléphone</button>' : STANDALONE() ? '' : '<p>Ouvre ce lien sur ton téléphone pour l’installer comme une vraie appli.</p>'}
+      <p>Conseils sportifs généraux, sans remplacer un avis médical.</p><div class="ld-ft"><button class="ld-lk" onclick="privacySheet()">Tes données</button>${fromProfile ? '<button class="ld-lk" onclick="landShare()">Partager</button>' : ''}${fromProfile || S.landSeen ? '<button class="ld-lk" onclick="landClose();syncRestoreForm()">Reprendre mes données</button>' : ''}</div></div></div></div>`;
   document.body.style.overflow = 'hidden'; el.scrollTop = 0;
 }
 function landClose() { const el = $('#land'); if (el) el.remove(); S.landSeen = 1; save(); document.body.style.overflow = ''; }

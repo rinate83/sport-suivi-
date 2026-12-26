@@ -1294,4 +1294,9 @@ await t('v23.0 : encre lisible (4,5:1) sur le grand bloc, pour chaque couleur du
   const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }, k = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
   Object.entries(THEMES).forEach(([n, x]) => { const d = k('#03140a', x.ac) >= k('#ffffff', x.ac), b = k(d ? '#03140a' : '#ffffff', heroBg(x.ac, d)); assert.ok(b >= 4.5, n + ' ' + b.toFixed(2)); });
 });
+await t('v23.1 : image du lien partagé et images de la page de présentation présentes', () => {
+  const root = new URL('..', import.meta.url), h = fs.readFileSync(new URL('src/head.html', root), 'utf8'), og = (h.match(/og:image" content="https:\/\/[^/]+\/([^"?]+)/) || [])[1];
+  assert.ok(og && fs.statSync(new URL(og, root)).size < 300000, 'image de partage absente ou trop lourde (300 Ko maximum)');
+  const L = [...fs.readFileSync(new URL('src/fonctions/accueil.js', root), 'utf8').matchAll(/src="(vitrine\/[^"]+)"/g)].map(m => m[1]); assert.ok(L.length >= 2); L.forEach(f => assert.ok(fs.existsSync(new URL(f, root)), f));
+});
 console.log(`\n${ok} tests réussis`);

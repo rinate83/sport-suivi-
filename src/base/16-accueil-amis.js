@@ -5,7 +5,6 @@
 //  • Mode coach : un coach invite ses clients ; le client choisit ce qu’il partage, chiffré de bout en bout
 // =====================================================================
 const SLOGAN = 'Le coach qui s’adapte à ton corps, blessures comprises.';
-const SUB = 'Programmes, test de capacités et rééducation, sans compte et sans pub. Tes données restent à toi.';
 
 const nExFmt = n => Math.floor(n / 50) * 50 + '+';
 
