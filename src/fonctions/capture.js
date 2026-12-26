@@ -20,7 +20,13 @@ async function capRead(file) {
   for (const m of ['3', '11']) { await T.setParameters({ tessedit_pageseg_mode: m, user_defined_dpi: '300' }); const r = await T.recognize(c, {}, { text: false, blocks: true }), L = []; (r.data.blocks || []).forEach(b => b.paragraphs.forEach(p => p.lines.forEach(l => l.words.forEach(x => { if (x.text.trim() && x.confidence > 20) L.push({ t: x.text.trim(), c: x.confidence, x0: x.bbox.x0, y0: x.bbox.y0, x1: x.bbox.x1, y1: x.bbox.y1 }); })))); all.push(L); }
   // deux lectures (page, puis mots épars) : la seconde complète la première là où elle n’a rien vu, ou la remplace si elle est plus sûre
   const W = all[0].slice(); all[1].forEach(b => { const hit = W.filter(a => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > .4 * Math.min(a.y1 - a.y0, b.y1 - b.y0)); if (!hit.length) W.push(b); else if (hit.length === 1 && b.c > hit[0].c + 8) W[W.indexOf(hit[0])] = b; });
-  return { img, W, w, h, thumb: capThumb(im) };
+  return { img, W, w, h, c, thumb: capThumb(im) };
+}
+// échelle de gauche mal lue : seconde lecture de cette seule bande, agrandie, chiffres uniquement
+async function capStrip(x, [y0, y1, x1]) {
+  const k = 2, c = document.createElement('canvas'); c.width = x1 * k + 40; c.height = (y1 - y0) * k; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(x.c, 0, y0, x1, y1 - y0, 20, 0, x1 * k, c.height);
+  const T = await capWorker(); await T.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: '0123456789' }); const r = await T.recognize(c, {}, { text: false, blocks: true }), L = []; await T.setParameters({ tessedit_char_whitelist: '' });
+  (r.data.blocks || []).forEach(b => b.paragraphs.forEach(p => p.lines.forEach(l => l.words.forEach(m => { if (/^\d{2,3}$/.test(m.text.trim())) L.push({ t: m.text.trim(), c: m.confidence, x0: (m.bbox.x0 - 20) / k, x1: (m.bbox.x1 - 20) / k, y0: m.bbox.y0 / k + y0, y1: m.bbox.y1 / k + y0 }); })))); return L;
 }
 function capThumb(im) { const c = document.createElement('canvas'), w = 90, h = Math.min(150, Math.round(im.naturalHeight / im.naturalWidth * w)); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, im.naturalWidth, im.naturalWidth * h / w, 0, 0, w, h); return c.toDataURL('image/jpeg', .7); }
 // mots → morceaux de texte alignés (un libellé ou une valeur), triés de haut en bas
@@ -90,10 +96,10 @@ function capCurve(img, W, w, F) {
   for (let x = 0; x < w; x++) for (let y = Math.round(an.y0) - 1; y > top; y--) if (red(x, y) && red(x, y - 2)) { base = Math.max(base, y); break; }
   if (!base) return { why: '' }; let xa = w, xb = 0; for (let x = 0; x < w; x++) { let y = top; while (y < base && !(red(x, y) && red(x, Math.min(base, y + 2)))) y++; if (y < base - 1) { cols[x] = y; xa = Math.min(xa, x); xb = Math.max(xb, x); } }
   if (xb - xa < w * .4) return { why: '' };
-  const Y = W.filter(m => /^\d{2,3}$/.test(m.t) && m.x1 <= xa + 8 && m.y0 > top && m.y1 < base + 40 && +m.t >= 40 && +m.t <= 230).map(m => [(m.y0 + m.y1) / 2, +m.t]), fit = P => { const n = P.length, a = P.reduce((s, p) => s + p[0], 0) / n, b = P.reduce((s, p) => s + p[1], 0) / n, q = P.reduce((s, p) => s + (p[0] - a) ** 2, 0), k = q ? P.reduce((s, p) => s + (p[0] - a) * (p[1] - b), 0) / q : 0; return v => b + k * (v - a); };
+  const Y = W.map(m => ({ ...m, t: m.t.replace(/^[^\d]+|[^\d]+$/g, '') })).filter(m => /^\d{2,3}$/.test(m.t) && m.x0 < xa && m.x1 <= xa + w * .02 && m.y0 > top && m.y1 < base + 40 && +m.t >= 40 && +m.t <= 230).map(m => [(m.y0 + m.y1) / 2, +m.t]), fit = P => { const n = P.length, a = P.reduce((s, p) => s + p[0], 0) / n, b = P.reduce((s, p) => s + p[1], 0) / n, q = P.reduce((s, p) => s + (p[0] - a) ** 2, 0), k = q ? P.reduce((s, p) => s + (p[0] - a) * (p[1] - b), 0) / q : 0; return v => b + k * (v - a); };
   // droite d’échelle : un nombre mal lu ne compte pas, si au moins deux tiers des autres s’accordent
   const fitR = (P, tol) => { let B = []; P.forEach((p, i) => P.slice(i + 1).forEach(q => { if (Math.abs(p[0] - q[0]) < 8) return; const f = fit([p, q]), I = P.filter(r => Math.abs(f(r[0]) - r[1]) <= tol); if (I.length > B.length) B = I; })); return B.length >= 2 && B.length >= P.length * .66 ? fit(B) : null; };
-  if (Y.length < 2) return { why: 'l’échelle du pouls n’est pas visible' }; const fy = fitR(Y, 1.5); if (!fy || fy(0) < fy(base)) return { why: 'l’échelle du pouls est mal lue' };
+  if (Y.length < 2) return { why: 'l’échelle du pouls n’est pas visible', strip: [Math.max(0, top - 10), Math.min(img.height, base + 30), Math.round(xa + w * .015)] }; const fy = fitR(Y, 1.5); if (!fy || fy(0) < fy(base)) return { why: 'l’échelle du pouls est mal lue' };
   const V = []; for (let x = xa; x <= xb; x++) if (cols[x] >= 0) V.push([x, fy(cols[x])]); const mx = Math.max(...V.map(v => v[1])), av = V.reduce((s, v) => s + v[1], 0) / V.length, flat = V.filter(v => v[1] > mx - .3).length;
   if ((F.hrmax && mx < F.hrmax - 8) || flat > V.length * .2) return { why: 'le haut de la courbe est coupé sur la capture' }; if (F.hrmax && mx > F.hrmax + 5) return { why: 'la courbe ne correspond pas au maximum écrit' };
   if (F.hr && Math.abs(av - F.hr) > 7) return { why: 'la courbe ne correspond pas à la moyenne écrite' };
@@ -123,7 +129,7 @@ async function capFiles(files, sid) {
   try { say('Chargement de l’outil de lecture…', .08); await capWorker(); } catch (e) { capStop(); return sheet(`<h2>📸 Lecture impossible</h2><p class="small">L’outil de lecture n’a pas pu se charger. Vérifie ta connexion : il ne se télécharge qu’une fois, ensuite il marche hors ligne.</p><button class="btn pri w" onclick="openConnect()">Retour</button>`); }
   for (let i = 0; i < L.length; i++) {
     if (!$('#capMsg')) { capStop(); return; } say(`Capture ${i + 1} sur ${L.length}…`, .1 + .9 * i / L.length);
-    try { const x = await capRead(L[i]), F = capFacts(x.W, x.w), C = capCurve(x.img, x.W, x.w, F); if (C.pts) { F.pts = C.pts; F.tot = C.tot; F.ptkm = C.km; } else if (C.why) F.cwhy = C.why; const at = F._at; delete F._at; if (!Object.keys(at).length && !F.date && !F.kmt) { bad++; continue; } R.push({ F, th: x.thumb }); } catch (e) { bad++; }
+    try { const x = await capRead(L[i]), F = capFacts(x.W, x.w); let C = capCurve(x.img, x.W, x.w, F); if (C.strip) C = capCurve(x.img, x.W.concat(await capStrip(x, C.strip)), x.w, F); if (C.pts) { F.pts = C.pts; F.tot = C.tot; F.ptkm = C.km; } else if (C.why) F.cwhy = C.why; const at = F._at; delete F._at; if (!Object.keys(at).length && !F.date && !F.kmt) { bad++; continue; } R.push({ F, th: x.thumb }); } catch (e) { bad++; }
   }
   setTimeout(() => { if (!$('#capMsg')) capStop(); }, 60000); if (!$('#capMsg')) return;
   if (!R.length) return sheet(`<h2>📸 Rien de lisible</h2><p class="small" style="line-height:1.5">Je n’ai reconnu aucun chiffre d’activité. Capture l’écran où l’on voit la distance, la durée ou le pouls avec leur nom, sans zoomer.</p><button class="btn pri w" onclick="openConnect()">Retour</button>`);

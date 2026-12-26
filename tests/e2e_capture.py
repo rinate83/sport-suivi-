@@ -41,6 +41,7 @@ try:
                 if g.evaluate("!!document.querySelector('#cpTo') || /Rien de lisible|Lecture impossible/.test(document.querySelector('#sheetBg')?.innerText || '')"): break
                 time.sleep(.2)
             g.wait_for_timeout(350); return g.evaluate("CAP ? CAP.G.map(x => ({ n: x.X.length, ...x.F })) : null")
+        def J2(n): import base64; return g.evaluate("async b => { const x = await capRead(await (await fetch('data:image/png;base64,' + b)).blob()); return x.W.map(m => m.t + '@' + [m.x0, m.y0, m.x1, m.y1].map(Math.round)); }", base64.b64encode(open(f'{T}/{n}.png', 'rb').read()).decode())
         def shot(n):
             if OUT: g.wait_for_timeout(300); g.screenshot(path=f'{OUT}/{n}.png')
         save = lambda: (g.click("#sheetBg button:has-text('Enregistrer')"), g.wait_for_timeout(900))
@@ -55,7 +56,7 @@ try:
         check('Séance enregistrée avec ses chiffres', g.evaluate('S.sessions.length') == n0 + 1 and (s['date'], s['sport'], s['sec'], s['dist'], s['deniv'], s['hrd']['avg'], len(s['kmt'])) == ('2026-11-17', 'course', 1741, 5.2, 63, 152, 6), s)
         check('Effort ressenti jamais inventé', not s['rpe'], s['rpe']); check('Marquée Strava', s['ext']['src'] == 'strava')
         # 2. la courbe seule : pas de date → refus clair, puis ajout à une séance existante
-        c = G[1]; check('Courbe reprise', c.get('pts'), c); P = c['pts']; er = sum(abs(v - HR[min(299, round(t / P[-1][0] * 299))]) for t, v in P) / len(P)
+        c = G[1]; check('Courbe reprise', c.get('pts'), [c, J2('pouls') if not c.get('pts') else '']); P = c['pts']; er = sum(abs(v - HR[min(299, round(t / P[-1][0] * 299))]) for t, v in P) / len(P)
         check('Courbe du pouls relue (écart moyen < 2 bpm)', er < 2, er); check('Durée lue sur l’axe (55 min ± 1)', abs(c['sec'] - 3300) < 60, c['sec'])
         save(); check('Sans date : demandée, rien d’enregistré', 'date' in g.inner_text('#cpE') and g.evaluate('S.sessions.length') == n0 + 1)
         sid = g.evaluate("(() => { const s = { id: 'muscu-1', date: today(), sport: 'muscu', nom: 'Haut du corps', dur: 55, sec: 3300, rpe: 7, items: [], notes: '' }; S.sessions.push(s); save(); return s.id; })()")
