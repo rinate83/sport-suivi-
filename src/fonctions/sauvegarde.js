@@ -11,7 +11,7 @@ function saveNow() {
     catch (e2) { SV.err = 'plein'; toast('⚠️ Mémoire du navigateur pleine : la copie de secours garde tes données, mais fais une sauvegarde (Moi › Données).', 6000); }
   }
   clearTimeout(SV.t); SV.t = setTimeout(svMirror, 800);
-  if (typeof syncSoon === 'function') { syncSoon(); pushRefresh(); } // copie de secours un peu après (regroupe les enregistrements rapprochés)
+  if (typeof syncSoon === 'function') { syncSoon(); pushRefresh(); coachSoon(); } // copie de secours un peu après (regroupe les enregistrements rapprochés)
 }
 // au démarrage : récupère la copie de secours si elle est plus complète ou plus récente
 async function storageBoot() {
@@ -302,7 +302,7 @@ function loadStep(mv, kg) {
 function saveLive() {
   const s = { id: uid(), date: today(), ts: Date.now(), sport: L.sport, nom: L.nom, dur: +String($('#fiT').value).replace(',', '.') || 0, ...(L.secR && $('#fiT').value === $('#fiT').dataset.v0 ? { secR: L.secR } : {}), rpe: $('#fiR').dataset.set ? +$('#fiR').value : undefined, notes: $('#fiN').value.trim() };
   if ($('#fiD') && +$('#fiD').value) s.dist = +$('#fiD').value; if ($('#fiE') && +$('#fiE').value) s.deniv = +$('#fiE').value;
-  if (L.items) s.items = L.items.map(it => ({ mv: it.mv, n: it.n || mvName(it), rest: it.rest, ...(it.ss ? { ss: true } : {}), target: it.target || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.rv ? { rv: 1 } : {}), sets: it.sets.map(z => ({ reps: z.reps, kg: z.kg, sec: z.sec, done: !!z.done, ...(z.rir != null ? { rir: z.rir } : {}), ...(z.r != null ? { r: z.r } : {}), ...(z.cnt != null ? { cnt: z.cnt } : {}), ...(z.spm ? { spm: z.spm } : {}), ...(z.m ? { m: z.m } : {}), ...(z.feel ? { feel: z.feel } : {}), ...(z.t ? { t: z.t } : {}), ...(z.w ? { w: z.w } : {}), ...(z.tp != null && z.done ? { tp: z.tp } : {}) })) }));
+  if (L.items) s.items = L.items.map(it => ({ mv: it.mv, n: it.n || mvName(it), rest: it.rest, ...(it.ss ? { ss: true } : {}), ...(it.pl ? { pl: it.pl, pm: it.pm } : {}), target: it.target || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.rv ? { rv: 1 } : {}), sets: it.sets.map(z => ({ reps: z.reps, kg: z.kg, sec: z.sec, done: !!z.done, ...(z.rir != null ? { rir: z.rir } : {}), ...(z.r != null ? { r: z.r } : {}), ...(z.cnt != null ? { cnt: z.cnt } : {}), ...(z.spm ? { spm: z.spm } : {}), ...(z.m ? { m: z.m } : {}), ...(z.feel ? { feel: z.feel } : {}), ...(z.t ? { t: z.t } : {}), ...(z.w ? { w: z.w } : {}), ...(z.tp != null && z.done ? { tp: z.tp } : {}) })) }));
   if (L.blocks) s.blocks = L.blocks.map(b => ({ t: b.t, d: b.d, done: b.done }));
   if (!s.items && !(s.blocks || []).some(b => b.done)) miniTag(s);
   if (L.cardio && L.cardio.length) s.cardio = L.cardio.map(x => ({ ...x }));

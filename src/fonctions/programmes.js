@@ -11,7 +11,7 @@ function updTap() {
 // v20.1 : UNE seule source pour tous les chiffres affichés (présentation, accueil, S’entraîner, catalogue, bibliothèque, WOD).
 // « programmes » = exactement ceux rangés dans les familles du catalogue (la somme des familles = le total affiché).
 function progFamRows() { const seen = new Set(), rows = PFAM.map(([k, t, ids]) => { const L = ids.map(id => PROGRAMS.find(p => p.id === id)).filter(p => p && !seen.has(p.id)); L.forEach(p => seen.add(p.id)); return [k, t, L]; });
-  const rest = PROGRAMS.filter(p => !seen.has(p.id) && !p.reh && !p.spec && (p.seances || p.weeks)); if (rest.length) rows.push(['autres', '📦 Autres', rest]); return rows.filter(r => r[2].length); }
+  const rest = PROGRAMS.filter(p => !seen.has(p.id) && !p.reh && !p.spec && !p.coach && (p.seances || p.weeks)); if (rest.length) rows.push(['autres', '📦 Autres', rest]); return rows.filter(r => r[2].length); }
 function catCount() { const R = progFamRows(); return { prog: R.reduce((a, r) => a + r[2].length, 0), fam: R.length, sp: Object.keys(SPEC).length, reh: PROGRAMS.filter(p => p.reh).length, ex: LIB.filter(m => !m.own).length, wod: WODS.length }; }
 function progCount() { const c = catCount(); return { gen: c.prog, sp: c.sp, reh: c.reh }; }
 const nFr = n => Number(n).toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0'); // espace insécable large : l’espace fine disparaît sur certains téléphones (« 1058 »)
@@ -256,9 +256,9 @@ async function diffAI(pid) {
   try { const txt = await aiCall(AI_SYS, `Données (JSON) :\n${aiContext()}\n\nProgramme suivi : ${p.nom} (niveau ${NIV[p.niv]}${p.reh ? ', rééducation ' + p.reh : ''}), réglage de difficulté actuel : ${DIFF[diffOf(pid)][1]}. Analyse du coach intégré : ${c.why.join(' ')}\n\nDemande : ce programme est-il adapté à mon niveau (trop facile, trop dur, bien) ? Dis s’il faut monter, garder ou baisser la difficulté, pourquoi, et donne 3 conseils concrets pour les prochaines séances.`);
     out.innerHTML = `<div class="aibox" style="margin-top:10px">${mdLite(txt)}</div>`; } catch (e) { out.innerHTML = `<div class="tip">⚠️ ${esc(e.message)}</div>`; }
 }
-function diffChip() { if (!S.prog) return ''; const p = PROGRAMS.find(x => x.id === S.prog.id); if (!p) return ''; const d = diffOf(p.id), c = coachDiff(p.id); return `<button class="chipb ${c.dir ? 'warn' : ''}" onclick="diffSheet()">🎚️ ${DIFF[d][1]}${c.dir ? (c.dir > 0 ? ' · ⬆️' : ' · ⬇️') : ''}</button>`; }
+function diffChip() { if (!S.prog) return ''; const p = PROGRAMS.find(x => x.id === S.prog.id); if (!p || p.coach) return ''; const d = diffOf(p.id), c = coachDiff(p.id); return `<button class="chipb ${c.dir ? 'warn' : ''}" onclick="diffSheet()">🎚️ ${DIFF[d][1]}${c.dir ? (c.dir > 0 ? ' · ⬆️' : ' · ⬇️') : ''}</button>`; }
 function diffAfterSave(s) {
-  if (!s.prog) return; const c = coachDiff(s.prog); if (!c.dir || S.diffNote === s.prog + c.dir + c.n) return; S.diffNote = s.prog + c.dir + c.n; save();
+  if (!s.prog || s.prog === CPID) return; const c = coachDiff(s.prog); if (!c.dir || S.diffNote === s.prog + c.dir + c.n) return; S.diffNote = s.prog + c.dir + c.n; save();
   setTimeout(() => toast(c.dir > 0 ? '🤖 Coach : ce programme a l’air trop facile pour toi. Touche « 🎚️ » sur l’accueil pour monter d’un cran.' : '🤖 Coach : ce programme semble trop dur en ce moment. Touche « 🎚️ » sur l’accueil pour l’alléger.', 6000), 2200);
 }
 function progFamilies() {
@@ -636,7 +636,7 @@ async function pbLaunch() {
 function progAdapt(s, p) {
   if (!s || !s.items || !p) return s;
   const sw = (S.swaps || {})[p.id]; if (sw) s.items = s.items.map(it => sw[it.mv] && mvById(sw[it.mv]) ? { ...it, mv: sw[it.mv], n: undefined } : it);
-  if (p.id === 'pb' || p.reh || s.sport !== 'muscu' || !Array.isArray(s.items) || s.items.some(it => Array.isArray(it.sets))) return s;
+  if (p.id === 'pb' || p.reh || p.coach || s.sport !== 'muscu' || !Array.isArray(s.items) || s.items.some(it => Array.isArray(it.sets))) return s;
   const lvl = (S.pb && S.pb.A && S.pb.A.lvl) || userLvl(), target = +S.profile.min || 0, its = s.items, notes = [];
   const poly = it => { const m = mvById(it.mv); return m && isPoly(m); };
   // confirmé / avancé : une série de plus sur les mouvements de base (sans dépasser 5)
@@ -694,8 +694,8 @@ function planPrompt() {
 function nextProgSession() {
   if (!S.prog) return null; progFix(); const p = PROGRAMS.find(x => x.id === S.prog.id); if (!p) return null;
   const all = progSessions(p).map((s, i) => ({ ...s, key: s.key || String(i) })), s = all.find(x => !S.prog.done.includes(x.key));
-  H_SKIP = !!p.reh; const ps = s ? applyDiff(personalize(JSON.parse(JSON.stringify(s))), diffOf(p.id)) : null; H_SKIP = false; // rééducation : exercices choisis pour la zone, validés par le kiné
-  return s ? { p, s: guardSession(p.reh ? ps : levelGuard(progAdapt(healthFilter(ps), p)), { src: { type: 'prog' } }), /* v22.2 : l’aperçu, l’accueil et le lancement montrent exactement la même séance */ done: S.prog.done.length, total: all.length } : null;
+  H_SKIP = !!p.reh; const ps = !s ? null : p.coach ? JSON.parse(JSON.stringify(s)) : applyDiff(personalize(JSON.parse(JSON.stringify(s))), diffOf(p.id)); H_SKIP = false; // rééducation : exercices choisis pour la zone, validés par le kiné
+  return s ? { p, s: guardSession(p.reh ? ps : p.coach ? progAdapt(ps, p) : levelGuard(progAdapt(healthFilter(ps), p)), { src: { type: 'prog' } }), /* v22.2 : l’aperçu, l’accueil et le lancement montrent exactement la même séance */ done: S.prog.done.length, total: all.length } : null;
 }
 
 // ===================== v18.1 : où j'en suis dans mon programme, et quand faire la prochaine séance =====================
@@ -807,7 +807,7 @@ function progRaw() {
     if (R3.length) h += `<h3 class="sec">Recommandés pour toi</h3>${R3.map((p, i) => IR[i] ? `<button class="li" style="border-color:rgba(56,189,248,.55)" onclick="openProg('${p.id}')"><span class="em" style="font-size:24px">${p.ic}</span><span class="t"><b>⭐ ${esc(p.nom)}</b><small>🩹 ${esc(IR[i].why)}</small></span>${ic('right')}</button>` : progRow(p, true)).join('')}`; }
   h += '<!--§tous-->' + `<h3 class="sec">Tous les programmes</h3><div class="chips" style="margin-bottom:10px">${[['tous', 'Tous'], ['pdc', '🏠 Sans matériel'], ['kb', '🛎️ Kettlebell'], ...Object.entries(OBJ)].map(([k, v]) => `<button class="chip ${progF === k ? 'on' : ''}" onclick="progF='${k}';render()">${v}</button>`).join('')}</div>`;
   h += `<button class="li" style="border-color:rgba(56,189,248,.45)" onclick="rehSheet()"><span class="em" style="font-size:26px">🩹</span><span class="t"><b>Rééducation : se reconstruire</b><small>${catCount().reh} programmes : ligament croisé, genou, cheville, Achille, épaule, dos, césarienne, coude, fractures</small></span>${ic('right')}</button>`;
-  h += PROGRAMS.filter(p => !p.reh).filter(p => (progF === 'tous' && !p.spec) || (progF === 'pdc' && p.mat === 'aucun' && !p.bar && !p.spec && !p.gen && (p.seances || p.weeks.flat()).some(x => x.items)) || (progF === 'kb' && p.mat === 'kb') || p.obj === progF).map(p => progRow(p)).join('');
+  h += PROGRAMS.filter(p => !p.reh && !p.coach).filter(p => (progF === 'tous' && !p.spec) || (progF === 'pdc' && p.mat === 'aucun' && !p.bar && !p.spec && !p.gen && (p.seances || p.weeks.flat()).some(x => x.items)) || (progF === 'kb' && p.mat === 'kb') || p.obj === progF).map(p => progRow(p)).join('');
   return h;
 }
 function progRow(p, star) { const no = careOn() && progHealthWhy(p); return `<button class="li" onclick="openProg('${p.id}')"><span class="em" style="font-size:24px">${p.ic}</span><span class="t"><b>${star ? '⭐ ' : ''}${esc(p.nom)}${no ? ' ⚠️' : ''}</b><small>${no ? 'Déconseillé pour l’instant · ' : ''}${NIV[p.niv]} · ${p.sem} sem. · ${p.freq}×/sem · ${OBJ[p.obj]}</small></span>${ic('right')}</button>`; }
@@ -815,7 +815,7 @@ function progRow(p, star) { const no = careOn() && progHealthWhy(p); return `<bu
 function progItemName(it) { const m = mvById(it.mv); if (!m || matOk(m)) return mvName(it); const a = typeof matSwap === 'function' ? matSwap(it.mv) : null; if (a && a !== it.mv) return `${mvById(a).n} (au lieu de ${m.n})`; return `${m.n} (matériel optionnel : ${m.mat.toLowerCase()})`; }
 function openProg(id) {
   const p = PROGRAMS.find(x => x.id === id); if (!p) return toast('Programme introuvable');
-  const S0 = (p.weeks ? p.weeks[0] : p.seances).map(s => { const q = JSON.parse(JSON.stringify(s)); if (p.reh) { H_SKIP = true; try { return personalize(q); } finally { H_SKIP = false; } } return guardSession(personalize(q)); });
+  const S0 = (p.weeks ? p.weeks[0] : p.seances).map(s => { const q = JSON.parse(JSON.stringify(s)); if (p.reh) { H_SKIP = true; try { return personalize(q); } finally { H_SKIP = false; } } return guardSession(p.coach ? q : personalize(q)); });
   sheet(`<div style="font-size:40px">${p.ic}</div><h2 class="fav-h">${esc(p.nom)}${favBtn('prog', p.id)}</h2><div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0"><span class="pill">${NIV[p.niv]}</span><span class="pill">${p.sem} semaines</span><span class="pill">${p.freq} séances / sem.</span><span class="pill">${{ aucun: 'Sans matériel', salle: 'Salle', piscine: 'Piscine', velo: 'Vélo', kb: 'Kettlebell', barre: 'Barre de traction' }[p.bar ? 'barre' : p.mat] || 'Matériel'}</span></div>
     ${typeof progHealthWhy === 'function' && progHealthWhy(p) ? `<div class="tip" style="border-color:rgba(244,63,94,.55)">🛡️ <b>Déconseillé pour toi en ce moment</b> : ${esc(progHealthWhy(p))}. Vois plutôt les programmes « Recommandés pour toi ».</div>` : ''}
     <p>${esc(p.desc)}</p><div class="tip">📈 Progression : ${esc(p.prog)}</div>${typeof planCfgHtml === 'function' ? planCfgHtml(p) : ''}

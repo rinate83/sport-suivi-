@@ -642,7 +642,7 @@ function warmup(mv, kg) {
 function applySuggestions(items) {
   if (L && L.tplMode) return items;
   items.forEach(it => {
-    if (it.pyr || it.test) return;
+    if (it.pyr || it.test || it.cp) return;
     const timed = it.sets.some(z => z.sec != null), tg = it.target || (timed ? 0 : Math.max(...it.sets.map(z => +z.reps || 0)));
     it.target = tg || it.target; let sg = suggest(it.mv, tg, timed, tpOn(it) ? it.tempo : '');
     // v17.7 : jamais fait cet exercice → charge de départ estimée (1RM de l'historique ou d'après ton test, ton poids et ton niveau)
@@ -651,7 +651,7 @@ function applySuggestions(items) {
       if (kg) sg = { kg, why: E.src === 'hist' ? `🎯 ${tg} répétitions en gardant ${rir} en réserve, d’après ton 1RM estimé (${Math.round(E.e1)} kg) : ${kgTxt(kg)} kg` : `🎯 1re fois : ${kgTxt(kg)} kg estimés d’après ton poids, ton niveau (${NIV[userLvl()].toLowerCase()}) et ton objectif. Fais la 1re série prudemment et ajuste : la suite progressera toute seule.`, first: 1 };
     }
     if (!sg) return; it.sug = sg;
-    it.sets.forEach(z => { if (z.w === 'E') return; if (sg.kg != null) z.kg = sg.kg; if (sg.sec != null && z.sec != null) z.sec = sg.sec; if (sg.reps != null && !timed) z.reps = sg.kg != null ? sg.reps : Math.max(+z.reps || 0, sg.reps); });
+    it.sets.forEach(z => { if (z.w === 'E') return; if (sg.kg != null) z.kg = sg.kg; if (sg.sec != null && z.sec != null) z.sec = sg.sec; if (sg.reps != null && !timed && !it.co) z.reps = sg.kg != null ? sg.reps : Math.max(+z.reps || 0, sg.reps); });
   });
   return items;
 }
@@ -752,7 +752,7 @@ function statsHtml(s, st) {
 function liveItems(sess, opt = {}) {
   const progItems = sess.items && sess.items.some(it => typeof it.sets === 'number');
   let items = sess.items && !progItems ? sess.items.map(it => ({ mv: it.mv, n: it.n, rest: it.rest ?? 90, ...(it.ss ? { ss: true } : {}), ...(it.rv ? { rv: 1 } : {}), ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.matNote ? { matNote: it.matNote } : {}), ...(it.iso ? { iso: 1 } : {}), sets: (it.sets || []).map(z => { const q = { ...z, done: false }; delete q.tp; return q; }) })) : null;
-  if (progItems) items = sess.items.map(it => ({ mv: it.mv, rest: it.rest ?? 90, target: it.test ? 0 : it.reps || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.matNote ? { matNote: it.matNote } : {}), ...(it.pyrReps ? { pyr: 1 } : {}), ...(it.test ? { test: 1 } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.rm ? { rm: it.rm } : {}), ...(it.rx ? { rx: it.rx } : {}), ...(it.amrap ? { amrap: 1 } : {}), sets: Array.from({ length: it.sets }, (_, k) => it.sec ? { sec: it.sec, done: false } : { reps: it.pyrReps ? it.pyrReps[k] ?? it.reps : it.reps, kg: '', done: false }) }));
+  if (progItems) items = sess.items.map(it => ({ mv: it.mv, ...(coachSets(it) ? { co: 1, ...(it.ss ? { ss: true } : {}), ...(it.cs.some(c => c.kg) ? { cp: 1, sug: { why: '🎓 Charge choisie par ton coach' } } : {}) } : {}), rest: it.rest ?? 90, target: it.test ? 0 : it.reps || 0, ...(it.tempo ? { tempo: it.tempo } : {}), ...(it.iso ? { iso: 1 } : {}), ...(it.soin ? { soin: it.soin } : {}), ...(it.matNote ? { matNote: it.matNote } : {}), ...(it.pyrReps ? { pyr: 1 } : {}), ...(it.test ? { test: 1 } : {}), ...(it.rir != null ? { rir: it.rir } : {}), ...(it.rm ? { rm: it.rm } : {}), ...(it.rx ? { rx: it.rx } : {}), ...(it.amrap ? { amrap: 1 } : {}), sets: coachSets(it) || Array.from({ length: it.sets }, (_, k) => it.sec ? { sec: it.sec, done: false } : { reps: it.pyrReps ? it.pyrReps[k] ?? it.reps : it.reps, kg: '', done: false }) }));
   if (items && !opt.tplMode) liveTune(items, opt.src);
   return items;
 }
@@ -765,6 +765,7 @@ function startLive(sess, opt = {}) {
   closeSheet();
   L = { sport: sess.sport, nom: sess.nom, items: liveItems(sess, opt),
     blocks: sess.blocks ? sess.blocks.map(b => ({ ...b, done: false })) : null, start: Date.now(), src: opt.src || null, warm: sess.items ? warmMin(sess.items.length ? asLive(sess, opt) : { ...sess, items: [] }) : null, tplMode: !!opt.tplMode, dist: sess.dist || '', gw: sess.gw || null };
+  if (L.items && L.src && L.src.type === 'prog') L.items.forEach(it => { it.pl = plOf(it); it.pm = it.mv; }); // prévu, gardé pour comparer avec ce qui est fait
   document.body.style.overflow = 'hidden'; renderLive(); if (!L.tplMode) { bogSplash('AU COMBAT !', (L.nom || SPORTS[L.sport].nom) + ' · c’est parti', 1300); if (S.voice) { vxLoad('base'); vxLoad('noms'); } say('C’est parti : ' + (L.nom || SPORTS[L.sport].nom)); } if (sess.painRemoved && sess.painRemoved.length) setTimeout(() => toast(`🛡️ Adapté pour protéger : ${(sess.painZones || []).map(z => (typeof H_ZONES === 'function' && H_ZONES()[z] || z).toLowerCase()).join(', ')} — ` + sess.painRemoved.slice(0, 3).join(' · '), 5000), 1500); if (sess.healthSwap && sess.healthSwap.length) setTimeout(() => toast(`🛡️ ${sess.healthSwap.length} adaptation${sess.healthSwap.length > 1 ? 's' : ''} pour toi : ${fem(sess.healthSwap[0])}${sess.healthSwap.length > 1 ? '…' : ''}`, 4500), 2300); if (sess.healthWarn && sess.healthWarn.length) setTimeout(() => toast(`⚠️ Déconseillé avec ta blessure ou ta douleur : ${sess.healthWarn.slice(0, 3).join(', ')}. Touche ⇄ pour remplacer.`, 6000), 1500); if (sess.phase && PH[sess.phase]) setTimeout(() => toast(PH[sess.phase][0] + ' Phase ' + PH[sess.phase][1] + ' : séance ajustée', 3000), 3200); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss(liveMs() / 1000); }, 1000);
   awakeOn(); // l’écran ne se verrouille pas pendant la séance
 }
@@ -865,7 +866,7 @@ function pickExo(at) {
     <button class="li" style="margin-top:10px" onclick="myExoForm(null, LX.q, 1)"><span class="em">✍️</span><span class="t"><b>Créer mon exercice</b><small>Introuvable dans la bibliothèque ? Ajoute-le, il sera gardé pour les prochaines fois</small></span>${ic('plus')}</button>`);
 }
 async function quitLive() {
-  if (!L) return; if (L.tplMode) { PEN_GO = null; endLive(); return; }
+  if (!L) return; if (L.tplMode) { const cb = L.coachBack; PEN_GO = null; endLive(); if (cb) cBuilt(); return; }
   const n = L.items ? L.items.reduce((a, it) => a + it.sets.filter(z => z.done).length, 0) : (L.blocks || []).filter(b => b.done).length;
   const ok = await ask(n ? `Quitter sans enregistrer ?
 
@@ -900,7 +901,7 @@ async function shortOk(sec) { if (!(sec < 120)) return true; return ask(`Séance
 async function finishLive() {
   if (CT) ctStop();
   const sp = SPORTS[L.sport], dur = exactDur(liveMs() / 1000); L.secR = Math.round(liveMs() / 1000);
-  if (L.tplMode) { const nom = L.nom.trim() || sp.nom, t = toTemplate({ sport: L.sport, items: L.items, blocks: L.blocks, dist: +L.dist || null }, nom), k = L.editId ? S.templates.findIndex(x => x.id === L.editId) : -1; if (k >= 0) { t.id = L.editId; S.templates[k] = t; } else S.templates.push(t); save(); endLive(); render(); toast(k >= 0 ? 'Séance type modifiée ✏️' : 'Séance type enregistrée 💾'); if ((t.items || []).length) setTimeout(() => anaSheet(t.id), 500); return; } // analyse automatique de la séance créée
+  if (L.tplMode) { const nom = L.nom.trim() || sp.nom, t = toTemplate({ sport: L.sport, items: L.items, blocks: L.blocks, dist: +L.dist || null }, nom), k = L.editId ? S.templates.findIndex(x => x.id === L.editId) : -1; const cb = L.coachBack; if (cb || (k >= 0 && S.templates[k].co)) t.co = 1; if (cb && !(t.items || []).length && !(t.blocks || []).length) return toast('Ajoute au moins un exercice, ou quitte avec ✕'); if (k >= 0) { t.id = L.editId; S.templates[k] = t; } else S.templates.push(t); save(); endLive(); render(); if (cb) return cBuilt(t.id); toast(k >= 0 ? 'Séance type modifiée ✏️' : 'Séance type enregistrée 💾'); if ((t.items || []).length) setTimeout(() => anaSheet(t.id), 500); return; } // analyse automatique de la séance créée
   const doneSets = L.items ? L.items.reduce((a, it) => a + it.sets.filter(z => z.done).length, 0) : 1;
   if (!L.items && !L.tplMode && !(L.blocks || []).some(b => b.done) && !(await shortOk(liveMs() / 1000))) { PEN_GO = null; endLive(); return toast('Séance non enregistrée'); }
   if (L.items && !doneSets) {

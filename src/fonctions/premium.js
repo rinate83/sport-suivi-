@@ -69,7 +69,7 @@ async function progSkipTo() {
 function weekAdjBehind(b) { return `<div class="pp-next" style="margin-top:8px"><div class="small">⏳ <b>${b} semaine${b > 1 ? 's' : ''} de retard</b> sur le calendrier</div><div class="mu tiny" style="margin-top:3px">Tu peux continuer dans l’ordre, ou passer à la semaine en cours sans rattraper.</div><button class="btn sm" style="margin-top:6px" onclick="progSkipTo()">Passer à la semaine en cours</button></div>`; }
 // v21.5 : au choix, réécriture automatique (premium) ou semaine standard (le programme tel qu’écrit)
 function wkModeSet(std) { S.prog.wkStd = std ? 1 : 0; save(); render(); toast(std ? '📋 Semaines standard : le programme tel qu’il est écrit' : '⭐ Réécriture automatique activée'); }
-function wkModeHtml() { const std = !!S.prog.wkStd; return `<div class="seg" role="group" aria-label="Mode des semaines" style="margin-top:8px"><button class="${std ? '' : 'on'}" aria-pressed="${!std}" onclick="wkModeSet(0)">⭐ Réécriture auto</button><button class="${std ? 'on' : ''}" aria-pressed="${std}" onclick="wkModeSet(1)">📋 Semaine standard</button></div><div class="mu tiny" style="margin:4px 2px 0">${std ? 'Les séances restent celles du programme, sans ajustement.' : 'Automatique, rien à cocher : chaque semaine s’ajuste à tes séances de la semaine d’avant (séries ratées, effort, forme).'}</div>`; }
+function wkModeHtml() { if (S.prog.id === CPID) return ''; const std = !!S.prog.wkStd; return `<div class="seg" role="group" aria-label="Mode des semaines" style="margin-top:8px"><button class="${std ? '' : 'on'}" aria-pressed="${!std}" onclick="wkModeSet(0)">⭐ Réécriture auto</button><button class="${std ? 'on' : ''}" aria-pressed="${std}" onclick="wkModeSet(1)">📋 Semaine standard</button></div><div class="mu tiny" style="margin:4px 2px 0">${std ? 'Les séances restent celles du programme, sans ajustement.' : 'Automatique, rien à cocher : chaque semaine s’ajuste à tes séances de la semaine d’avant (séries ratées, effort, forme).'}</div>`; }
 function weekAdjHtml(P) {
   if (S.prog && S.prog.wkStd) { const b0 = progBehind(P); return wkModeHtml() + (b0 ? weekAdjBehind(b0) : ''); }
   const A = weekReview(P), b = progBehind(P);
@@ -111,7 +111,7 @@ function stagFix(mv, k) {
 }
 // changement de répétitions demandé : appliqué aux séances lancées
 function applyRepShift(items) {
-  const R = S.repShift || {}; (items || []).forEach(it => { const x = R[it.mv]; if (!x || x.until < today()) return; const e = planSlow(it) ? bestE1m(it) || estE1(it.mv).e1 : estE1(it.mv).e1;
+  const R = S.repShift || {}; (items || []).forEach(it => { const x = R[it.mv]; if (!x || x.until < today() || it.co) return; const e = planSlow(it) ? bestE1m(it) || estE1(it.mv).e1 : estE1(it.mv).e1;
     it.target = x.r; it.sets.filter(z => z.w !== 'E').forEach(z => { z.reps = x.r; if (e) z.kg = kgFor(it.mv, e, x.r, 2); }); it.sug = { ...(it.sug || {}), why: `🔄 Nouveau stimulus : séries de ${x.r} jusqu’au ${fmtDate(x.until, { day: 'numeric', month: 'short' })}` }; });
   // fin de la variante temporaire : on remet l'exercice d'origine dans le programme
   Object.entries(S.altUntil || {}).forEach(([mv, x]) => { if (x.until < today()) { if (S.prog && S.swaps && S.swaps[S.prog.id] && S.swaps[S.prog.id][mv] === x.id) delete S.swaps[S.prog.id][mv]; delete S.altUntil[mv]; } });

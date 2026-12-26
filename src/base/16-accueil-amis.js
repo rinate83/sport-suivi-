@@ -25,7 +25,8 @@ const normCoach = c => { const s = String(c || '').toUpperCase().replace(/[^A-Z0
 
 // ---------- côté client : rejoindre son coach ----------
 const SHARE = [['sessions', '🏋️ Mes séances (date, durée, effort ressenti)', 1], ['prog', '📋 Mon programme et ma progression', 1], ['tests', '🧪 Mes tests de capacités', 1], ['pain', '🤕 Mes douleurs déclarées', 1], ['body', '⚖️ Mon poids et mes mensurations', 0], ['health', '🩺 Mes antécédents de santé', 0]];
-let CSH_T = null;
+let CSH_T = null, CSH_B = 0, CSH_A = 0, CSH_F = 0; // envoi vers le coach : minuteur, envoi en cours, à refaire, échecs
+let CLERR = '', CLT = 0, CLB = 0;
 // message / programme envoyé par le coach
 let CMSG = null;
 

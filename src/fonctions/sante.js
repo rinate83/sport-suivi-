@@ -161,7 +161,7 @@ function guardSession(s, opt = {}) {
   const reh = !!(opt.src && opt.src.type === 'prog' && S.prog && /^reh_/.test(S.prog.id));
   H_SKIP = reh; if (!reh) s = prevDrop(s); try { s = healthFilter(filterPain(s)); } finally { H_SKIP = false; }
   if (reh) return matPass(s, true);
-  s = repCap(levelGuard(matPass(s)));
+  s = repCap(s.coach ? matPass(s, true) : levelGuard(matPass(s))); // v24.0 : séance écrite par ton coach, il connaît ton niveau
   // course ou marche rapide avec une jambe douloureuse aujourd’hui → vélo, même durée et même intensité
   const rb = s.sport === 'course' ? runBlock() : '';
   if (rb) { s = { ...s, sport: 'velo', nom: `${s.nom} · 🚴 vélo à la place`, blocks: (s.blocks || []).map(b => ({ ...b, d: sansCourse(b.d).replace(/course|courir|footing|foulée/gi, 'pédalage').replace(/(\d+ min) de marche/g, '$1 de pédalage très facile') })) }; s.healthSwap = [...(s.healthSwap || []), `Course → vélo : ${rb}`]; }

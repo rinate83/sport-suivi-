@@ -7,7 +7,7 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '5.1';
+const VERSION = '5.2';
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
@@ -369,7 +369,11 @@ async function stats(req, env, b) {
 }
 
 // espace coach : cd = données du client, cm = envoi du coach, cmh = historique (écrit par le coach seul), cms = statuts (écrits par le client seul)
-const CKEYS = ['cd:', 'cm:', 'cmh:', 'cms:'], coachWipe = (env, id, who) => Promise.all(CKEYS.map(p => env.DB.delete(`${p}${id}:${who}`)));
+// v5.2 : cj = inscription d’un client, une clé par personne. Avant, tous les clients réécrivaient la même liste (cs.m) : avec le délai de lecture
+// de Cloudflare KV (60 s), deux inscriptions rapprochées s’effaçaient. cs.m reste lu pour les clients inscrits avant.
+const CKEYS = ['cd:', 'cm:', 'cmh:', 'cms:', 'cj:'], coachWipe = (env, id, who) => Promise.all(CKEYS.map(p => env.DB.delete(`${p}${id}:${who}`)));
+const coachIn = async (env, C, id, who) => !!who && ((C.m || []).includes(who) || !!(await env.DB.get(`cj:${id}:${who}`)));
+const coachAll = async (env, C, id) => { const K = await env.DB.list({ prefix: `cj:${id}:` }); return [...new Set([...(C.m || []), ...K.keys.map(k => k.name.slice(4 + id.length))])]; };
 async function social(req, env, a, b, c, c2) {
   const body = ['POST', 'PUT', 'DELETE'].includes(req.method) ? await req.clone().json().catch(() => ({})) : {};
   // ----- profil public (pseudo + chiffres) -----
@@ -460,24 +464,32 @@ async function social(req, env, a, b, c, c2) {
     }
     if (!CID.test(b || '')) return json({ ok: false, err: 'code coach invalide' }, 400);
     const C = await env.DB.get('cs:' + b, 'json'); if (!C) return json({ ok: false, err: 'espace coach introuvable' }, 404);
-    const owner = C.o === uid, member = C.m.includes(uid), d = req.headers.get('X-Member') || body.member;
-    if (c === 'join') { if (!member) { if (C.m.length >= 200) return json({ ok: false, err: 'espace complet' }, 400); C.m.push(uid); await env.DB.put('cs:' + b, JSON.stringify(C), KEEP); } if (!(u.cj || []).includes(b)) { u.cj = [...(u.cj || []), b].slice(-10); await env.DB.put('u:' + uid, JSON.stringify(u), KEEP); } return json({ ok: true, n: C.n }); }
+    const owner = C.o === uid, member = !owner && await coachIn(env, C, b, uid), d = req.headers.get('X-Member') || body.member;
+    if (c === 'join') {
+      if (owner) return json({ ok: false, err: 'c’est ton propre espace coach' }, 400);
+      if (!member && (await coachAll(env, C, b)).length >= 200) return json({ ok: false, err: 'espace complet' }, 400);
+      if (!(C.m || []).includes(uid)) await env.DB.put(`cj:${b}:${uid}`, '1', { ...KEEP, metadata: { t: Date.now() } });
+      if (!(u.cj || []).includes(b)) { u.cj = [...(u.cj || []), b].slice(-10); await env.DB.put('u:' + uid, JSON.stringify(u), KEEP); } return json({ ok: true, n: C.n });
+    }
     if (c === 'leave') {
       const who = owner && d ? d : uid; if (!owner && who !== uid) return json({ ok: false }, 403);
-      C.m = C.m.filter(x => x !== who); await env.DB.put('cs:' + b, JSON.stringify(C), KEEP); await coachWipe(env, b, who); return json({ ok: true });
+      if ((C.m || []).includes(who)) { C.m = C.m.filter(x => x !== who); await env.DB.put('cs:' + b, JSON.stringify(C), KEEP); } await coachWipe(env, b, who); return json({ ok: true });
     }
-    if (c === 'del' && owner) { for (const m of C.m) await coachWipe(env, b, m); await env.DB.delete('cs:' + b); return json({ ok: true }); } // effacement de l’espace coach et de tout ce qu’il contient
-    if (c === 'list' && owner) { const L = await Promise.all(C.m.map(async id => { const r = await env.DB.getWithMetadata(`cd:${b}:${id}`, 'stream'); if (r.value) r.value.cancel && r.value.cancel(); const m = await env.DB.getWithMetadata(`cm:${b}:${id}`, 'stream'); if (m.value) m.value.cancel && m.value.cancel(); const m0 = m.metadata || {}, mm = m0.t ? { ...m0, ...(((await env.DB.get(`cms:${b}:${id}`, 'json')) || {})[m0.t] || {}) } : {}; return { id, t: (r.metadata || {}).t || 0, mt: mm.t || 0, mr: mm.r || 0, mrc: mm.rc || 0, mst: mm.st || '', msa: mm.sa || 0 }; })); return json({ ok: true, n: C.n, list: L }); }
+    if (c === 'del' && owner) { for (const m of await coachAll(env, C, b)) await coachWipe(env, b, m); await env.DB.delete('cs:' + b); return json({ ok: true }); } // effacement de l’espace coach et de tout ce qu’il contient
+    if (c === 'list' && owner) {
+      if (Date.now() - (C.r || C.t || 0) > 60 * 864e5) { C.r = Date.now(); await env.DB.put('cs:' + b, JSON.stringify(C), KEEP); } // espace utilisé : la conservation (13 mois) repart
+      const L = await Promise.all((await coachAll(env, C, b)).map(async id => { const r = await env.DB.getWithMetadata(`cd:${b}:${id}`, 'stream'); if (r.value) r.value.cancel && r.value.cancel(); const m = await env.DB.getWithMetadata(`cm:${b}:${id}`, 'stream'); if (m.value) m.value.cancel && m.value.cancel(); const m0 = m.metadata || {}, mm = m0.t ? { ...m0, ...(((await env.DB.get(`cms:${b}:${id}`, 'json')) || {})[m0.t] || {}) } : {}; return { id, t: (r.metadata || {}).t || 0, mt: mm.t || 0, mr: mm.r || 0, mrc: mm.rc || 0, mst: mm.st || '', msa: mm.sa || 0 }; })); return json({ ok: true, n: C.n, list: L }); }
     // données du client (chiffrées) : le client écrit les siennes, le coach les lit
     if (c === 'data') {
       const who = owner ? d : uid; if (!owner && !member) return json({ ok: false, err: 'non membre' }, 403); if (!UID.test(who || '')) return json({ ok: false }, 400);
-      if (req.method === 'PUT' && who === uid) { const buf = await req.arrayBuffer(); if (buf.byteLength > 512 * 1024 || buf.byteLength < 29) return json({ ok: false, err: 'taille invalide' }, 413); await env.DB.put(`cd:${b}:${uid}`, buf, { ...KEEP, metadata: { t: Date.now() } }); return json({ ok: true }); }
+      if (req.method === 'PUT' && who === uid && !owner) { const J = (C.m || []).includes(uid) ? null : await env.DB.getWithMetadata(`cj:${b}:${uid}`); if (J && J.metadata && Date.now() - J.metadata.t > 60 * 864e5) await env.DB.put(`cj:${b}:${uid}`, '1', { ...KEEP, metadata: { t: Date.now() } });
+        const buf = await req.arrayBuffer(); if (buf.byteLength > 512 * 1024 || buf.byteLength < 29) return json({ ok: false, err: 'taille invalide' }, 413); await env.DB.put(`cd:${b}:${uid}`, buf, { ...KEEP, metadata: { t: Date.now() } }); return json({ ok: true }); }
       if (req.method === 'GET') { const r = await env.DB.getWithMetadata(`cd:${b}:${who}`, 'arrayBuffer'); return r.value ? new Response(r.value, { headers: { ...CORS, ...SEC, 'Content-Type': 'application/octet-stream', 'X-Stamp': String((r.metadata || {}).t || 0) } }) : json({ ok: false }, 404); }
     }
     // message / programme du coach (chiffré) : le coach écrit, le client lit puis confirme la lecture
     if (c === 'msg') {
       const who = owner ? d : uid; if (!owner && !member) return json({ ok: false }, 403); if (!UID.test(who || '')) return json({ ok: false }, 400);
-      if (req.method === 'PUT' && owner && !(C.m || []).includes(who)) return json({ ok: false, err: 'pas membre de cet espace' }, 403);
+      if (req.method === 'PUT' && owner && !(await coachIn(env, C, b, who))) return json({ ok: false, err: 'pas membre de cet espace' }, 403);
       // v5.0 : chaque donnée n’a qu’un seul auteur. Le coach écrit l’envoi (cm) et l’historique (cmh) ; le client écrit seulement ses statuts (cms).
       // Avant, la réponse du client réécrivait l’envoi : avec le délai de lecture de Cloudflare KV (60 s), un nouvel envoi pouvait être écrasé.
       const ST = async () => (await env.DB.get(`cms:${b}:${who}`, 'json')) || {}, H = async () => (await env.DB.get(`cmh:${b}:${who}`, 'json')) || [], HS = L => env.DB.put(`cmh:${b}:${who}`, JSON.stringify(L.slice(-20)), KEEP);

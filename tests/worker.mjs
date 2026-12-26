@@ -176,4 +176,23 @@ await t('v5.0 coach : une réponse sur un envoi lu en retard n’écrase jamais 
   assert.deepEqual([...m.keys()].filter(k => k.includes(cl.uid)), [], 'plus aucune trace du client'); assert.ok(!JSON.parse(m.get('cs:' + id).v).m.includes(cl.uid));
   await call('/me', { m: 'DELETE', b: co }); assert.deepEqual([...m.keys()].filter(k => k.includes(id)), [], 'plus aucune trace de l’espace coach');
 });
+await t('v5.2 coach : inscriptions rapprochées, personne n’est perdu ; anciens clients gardés ; retrait et suppression sans trace', async () => {
+  // une seule région, mais chaque lecture reste 60 s en mémoire, y compris « clé absente » (pire cas de Cloudflare KV)
+  const m = env.DB.m, seen = new Map(); let now = 0; const G = k => { const x = seen.get(k); if (x && now - x.at < 60) return x.v; const v = m.get(k); seen.set(k, { at: now, v }); return v; };
+  const late = { ...env, DB: { ...env.DB, async get(k, ty) { const x = G(k); return !x ? null : ty === 'json' ? JSON.parse(x.v) : x.v; }, async getWithMetadata(k) { const x = G(k); return x ? { value: x.v, metadata: x.md || null } : { value: null, metadata: null }; } } };
+  let ip2 = 0; const slow = (p, b, o = {}) => W.fetch(new Request('https://x.workers.dev/api' + p, { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '9.9.9.' + (++ip2) }, body: JSON.stringify(b), ...o }), late, { waitUntil() {} });
+  const co = U('coachq'), E = ['elq', 'emq', 'enq', 'eoq'].map(U), H = (o, x = {}) => ({ 'X-Uid': o.uid, 'X-Key': o.key, ...x });
+  for (const [i, x] of [co, ...E].entries()) assert.equal((await call('/me', { b: { ...x, pseudo: 'Sportif' + 'abcde'[i] } })).status, 200);
+  const { id } = await (await call('/coach', { b: { ...co, name: 'Coach Q' } })).json();
+  const C = JSON.parse(m.get('cs:' + id).v); C.m = [E[3].uid]; m.get('cs:' + id).v = JSON.stringify(C); // client inscrit avant la v5.2
+  for (const x of E.slice(0, 3)) { assert.equal((await slow(`/coach/${id}/join`, x)).status, 200); now += 5; } now += 90;
+  for (const x of E) assert.equal((await slow(`/coach/${id}/data`, null, { method: 'PUT', headers: H(x, { 'CF-Connecting-IP': '9.9.8.1' }), body: new Uint8Array(64).fill(5) })).status, 200, 'partage accepté');
+  const L = async () => (await (await call(`/coach/${id}/list`, { b: co })).json()).list.map(x => x.id).sort(); assert.deepEqual(await L(), E.map(x => x.uid).sort());
+  assert.equal((await call(`/coach/${id}/join`, { b: co })).status, 400, 'le coach ne se suit pas lui-même');
+  const msg = w => call(`/coach/${id}/msg`, { m: 'PUT', raw: new Uint8Array(64).fill(1), h: H(co, { 'X-Member': w.uid }) }); assert.equal((await msg(E[0])).status, 200); assert.equal((await msg(U('inconnu'))).status, 403);
+  assert.equal((await call(`/coach/${id}/leave`, { b: { ...co, member: E[0].uid } })).status, 200); assert.equal((await call(`/coach/${id}/leave`, { b: E[3] })).status, 200); assert.deepEqual(await L(), [E[1].uid, E[2].uid].sort());
+  assert.equal((await call(`/coach/${id}/data`, { m: 'PUT', raw: new Uint8Array(64), h: H(E[0]) })).status, 403, 'client retiré : partage refusé');
+  await call('/me', { m: 'DELETE', b: E[1] }); assert.deepEqual([...m.keys()].filter(k => k.includes(E[1].uid)), []);
+  assert.equal((await call(`/coach/${id}/del`, { b: co })).status, 200); assert.deepEqual([...m.keys()].filter(k => k.includes(id) && !k.startsWith('u:')), []);
+});
 console.log(`\n${ok} tests serveur réussis`);
