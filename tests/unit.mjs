@@ -1410,6 +1410,8 @@ await t('v25.2 sécurité : barrière HTML, gestes de l’appli intacts, sauvega
   // page publiée : empreintes des deux scripts à jour, version lisible par « Vérifier la mise à jour »
   const pg = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), csp = pg.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1], H = [...pg.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => "'sha256-" + createHash('sha256').update(m[1]).digest('base64') + "'");
   assert.equal(H.length, 2); H.forEach(h => assert.ok(csp.includes(h), 'empreinte périmée : relancer build.sh')); assert.ok(!/script-src-elem[^;]*unsafe-inline/.test(csp));
-  const re = checkUpdate.toString().match(/txt\.match\(\/(.+?)\/\)/)[1]; assert.equal((pg.match(new RegExp(re)) || [])[1], APP_VERSION);
+  // « Vérifier la mise à jour » lit version.json ; les versions jusqu’à la 25.2 cherchent encore le numéro dans la page
+  assert.equal(JSON.parse(fs.readFileSync(new URL('../version.json', import.meta.url), 'utf8')).v, APP_VERSION); assert.ok(checkUpdate.toString().includes("'version.json'") && (pg.match(/APP_VERSION ?= ?["']([\d.]+)["']/) || [])[1] === APP_VERSION);
+  const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'); assert.ok(/const CACHE = 'apexfit-[0-9a-f]{10}'/.test(sw));
 });
 console.log(`\n${ok} tests réussis`);

@@ -22,7 +22,7 @@ async function checkUpdate(manual) {
   const b = $('#updBtn'); if (manual && b) b.textContent = '⏳ Vérification…'; // bouton laissé actif : les 6 appuis rapides doivent tous compter
   try {
     const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) reg.update().catch(() => {});
-    const txt = await (await fetch('index.html?v=' + Date.now(), { cache: 'no-store' })).text(), m = txt.match(/APP_VERSION ?= ?["']([\d.]+)["']/), v = m ? m[1] : null;
+    const { v } = await (await fetch('version.json', { cache: 'no-store' })).json();
     if (v && v !== APP_VERSION) {
       sheet(`<h2>🆕 Nouvelle version ${v} disponible</h2><p class="mu small">Tu as la ${APP_VERSION}. Tes données restent sur le téléphone : la mise à jour ne change que l’appli.</p><button class="btn pri w" onclick="applyUpdate()">⬇️ Installer maintenant</button>`);
     } else if (manual) toast(navigator.onLine === false ? '📶 Pas de connexion : réessaie avec Internet' : `✅ Tu as la dernière version (${APP_VERSION})`);
@@ -32,9 +32,9 @@ async function checkUpdate(manual) {
 async function applyUpdate() {
   try { flushAll(); } catch (e) {}
   toast('⬇️ Installation…');
-  try { const ks = await caches.keys(); await Promise.all(ks.filter(k => !/img/.test(k)).map(k => caches.delete(k))); } catch (e) {} // on garde les photos hors ligne
-  try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) { await reg.update(); if (reg.waiting) reg.waiting.postMessage('skip'); } } catch (e) {}
-  setTimeout(() => location.replace(location.pathname + '?maj=' + Date.now()), 600);
+  // v25.3 : attendre que la nouvelle version soit entièrement sur le téléphone (20 s au plus), puis l’ouvrir ; cartes hors ligne, voix et photos sont gardées
+  try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) { await reg.update(); const w = reg.installing || reg.waiting; if (w) await new Promise(r => { const f = () => /^(activated|redundant)$/.test(w.state) && r(); w.addEventListener('statechange', f); f(); setTimeout(r, 20000); }); } } catch (e) {}
+  setTimeout(() => location.replace(location.pathname + '?maj=' + Date.now()), 300);
 }
 // v20.2 : nouveautés lisibles — version installée en tête, points séparés, anciennes versions repliées
 function clPoints(t) { const P = String(t).split(/\s*;\s+|\.\s+(?=[A-ZÀ-ÖÉÈ«0-9])/).map(x => x.replace(/\.$/, '').trim()).filter(Boolean); return P.length > 1 ? `<ul class="cl-ul">${P.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="small" style="margin:4px 0 0;line-height:1.5">${esc(t)}</p>`; }

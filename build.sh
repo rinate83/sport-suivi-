@@ -15,7 +15,7 @@ s=s.replace('/*CSS*/',open('src/style.css').read()).replace('/*DATA*/','\n'.join
 open('index.html','w').write(s)
 import shutil; shutil.copy('src/donnees/libx-consignes.json','libx-consignes.json')  # consignes de la grande bibliothèque, chargées à la demande
 imgs=sorted('img/'+f for f in os.listdir('img') if not f.startswith('.') and os.path.isfile('img/'+f))
-h=hashlib.sha1((s+''.join(imgs)).encode()).hexdigest()[:10]
+h=hashlib.sha1((s+''.join(imgs)).encode()).hexdigest()[:10]  # provisoire : l’empreinte définitive est posée à la fin
 open('sw.js','w').write(open('src/sw.js').read().replace('/*HASH*/',h).replace('/*IMGS*/',json.dumps(imgs)))
 PY
 python3 -c "import re;s=open('index.html').read();open('/tmp/apexfit-bundle.js','w').write('\\n'.join(re.findall(r'<script>(.*?)</script>',s,re.S)))" && node --check /tmp/apexfit-bundle.js && python3 -c "import re,collections,sys;s=open('/tmp/apexfit-bundle.js').read();d=[k for k,v in collections.Counter(re.findall(r'^\\s*(?:async\\s+)?function\\s+([A-Za-z_\$][\\w\$]*)\\s*\\(',s,re.M)).items() if v>1];d and sys.exit('Fonctions déclarées deux fois : '+', '.join(d))" && for f in $(cat /tmp/bog-files.txt); do node --check "$f" || exit 1; done && node --check serveur/worker.js && node --check sw.js && echo "BUILD OK"
@@ -47,5 +47,11 @@ python3 - <<'PY'
 import re, hashlib, base64
 s = open('index.html', encoding='utf8', newline='').read(); L = re.findall(r'<script>(.*?)</script>', s, re.S); assert len(L) == 2 and s.count('/*CSP*/') == 1
 open('index.html', 'w', encoding='utf8', newline='').write(s.replace('/*CSP*/', ' '.join("'sha256-" + base64.b64encode(hashlib.sha256(x.encode()).digest()).decode() + "'" for x in L)))
+# version du cache du téléphone = empreinte de TOUS les fichiers servis depuis ce cache : un seul fichier changé → nouvelle version préparée en arrière-plan
+v = re.search(r'APP_VERSION ?= ?["\']([\d.]+)', s).group(1); open('version.json', 'w').write('{"v":"%s"}\n' % v)
+import os
+F = sorted(f for f in os.listdir('.') if f.endswith(('.html', '.json', '.webmanifest'))) + sorted(os.path.join(d, f) for r in ('vendor', 'legal', 'fonts', 'icons', 'vitrine') for d, _, L in os.walk(r) for f in L if not f.startswith('.'))
+H = hashlib.sha1(open('src/sw.js', 'rb').read()); [H.update(f.encode() + open(f, 'rb').read()) for f in F]
+w = open('sw.js', encoding='utf8').read(); open('sw.js', 'w', encoding='utf8').write(re.sub(r"const CACHE = 'apexfit-[^']*'", "const CACHE = 'apexfit-" + H.hexdigest()[:10] + "'", w, count=1))
 print('EMPREINTES OK')
 PY

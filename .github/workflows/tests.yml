@@ -23,7 +23,7 @@ jobs:
           cp index.html /tmp/index.committed.html
           NOMIN=1 sh build.sh
           echo "Construction OK"
-          git checkout -- index.html sw.js
+          git checkout -- index.html sw.js version.json
       - name: Parcours dans le navigateur
         run: |
           pip install playwright==1.* --quiet
@@ -31,3 +31,4 @@ jobs:
           python tests/e2e_smoke.py
           python tests/e2e_coach.py
           python tests/e2e_securite.py
+          python tests/e2e_ouverture.py

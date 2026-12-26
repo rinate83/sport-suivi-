@@ -1,10 +1,15 @@
-// Cache hors ligne (généré par build.sh) : page en « réseau d'abord », images en « cache d'abord ».
+// Cache hors ligne (généré par build.sh) : tout s’ouvre depuis le téléphone d’abord ; la version suivante se prépare en arrière-plan.
 // Les photos vont dans un cache permanent (gardé d'une version à l'autre) ; seules les photos de base sont préchargées,
 // (préchargement des ~5 Mo d’images de base seulement en Wi-Fi) les 1 400 photos de la bibliothèque complète s'enregistrent à la consultation ou via « Télécharger toutes les photos ».
 const CACHE = 'apexfit-/*HASH*/', IMGC = 'apexfit-img-v1', MPC = 'apexfit-mp-0.10.35-lite1', VOXC = 'apexfit-voix'; // MPC : moteur d'analyse vidéo (téléchargé à la première utilisation seulement)
-const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg?v=bog4', 'icons/icon-192.png?v=bog4', 'icons/apple-touch-icon.png?v=bog4', 'fonts/RussoOne.ttf', 'confidentialite.html', 'mentions-legales.html', 'cgu.html', 'legal/style.css', 'libx-consignes.json'];
+const CORE = ['./', 'manifest.webmanifest', 'icons/icon.svg?v=bog4', 'icons/icon-192.png?v=bog4', 'icons/apple-touch-icon.png?v=bog4', 'fonts/RussoOne.ttf', 'confidentialite.html', 'mentions-legales.html', 'cgu.html', 'legal/style.css', 'libx-consignes.json'];
 const IMGS = /*IMGS*/;
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE))); self.skipWaiting(); });
+// v25.3 : une page « redirigée » (l’hébergeur renvoie index.html vers /) est refusée par les téléphones quand elle sort du cache → on en garde une copie simple
+const plain = async r => { if (!r.redirected) return r; const h = new Headers(r.headers); h.delete('content-encoding'); h.delete('content-length'); return new Response(await r.blob(), { status: r.status, statusText: r.statusText, headers: h }); };
+self.addEventListener('install', e => {
+  // tout ou rien : la nouvelle version ne remplace l’ancienne que si tous ses fichiers sont arrivés
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(async u => { const r = await fetch(new Request(u, { cache: 'reload' })); if (!r.ok) throw new Error(u + ' ' + r.status); return c.put(u, await plain(r)); })))); self.skipWaiting();
+});
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE && x !== IMGC && x !== MPC && x !== VOXC && x !== 'apexfit-cfg' && x !== 'apexfit-map').map(x => caches.delete(x)))).then(() => self.clients.claim()));
   const cn = self.navigator && navigator.connection; if (cn && (cn.saveData || cn.type === 'cellular' || /2g/.test(cn.effectiveType || ''))) return; /* pas de préchargement des photos en 4G ou économie de données */
@@ -23,6 +28,15 @@ self.addEventListener('notificationclick', e => {
   e.notification.close(); const url = new URL((e.notification.data || {}).url || './', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(L => { const w = L.find(c => c.url.startsWith(self.registration.scope)); return w ? w.navigate(url).then(x => (x || w).focus()) : self.clients.openWindow(url); }));
 });
+// v25.3 : ouverture depuis le téléphone, sans attendre le réseau. Chaque version a son propre cache, rempli en entier à l’installation (en arrière-plan) :
+// une nouvelle version publiée change sw.js, le navigateur la prépare, et elle s’affiche à l’ouverture suivante.
+// Toujours par le réseau : « ?maj= » (bouton Installer) et tout ce que l’appli demande en « no-store » (vérifier la version).
+async function fromPhone(req, u) {
+  const c = await caches.open(CACHE), dir = new URL(self.registration.scope).pathname, p = u.pathname.slice(dir.length), app = req.mode === 'navigate' && /^(index(\.html)?)?$/.test(p);
+  if (req.cache === 'no-store') return fetch(req);
+  const key = app ? './' : req.mode === 'navigate' && /^[a-z-]+$/.test(p) ? p + '.html' : req, force = app && u.searchParams.has('maj'), hit = force ? null : await c.match(key, { ignoreSearch: req.mode === 'navigate' }); if (hit) return hit;
+  try { const r = await fetch(req); if (r.ok) { const k = await plain(r.clone()); await c.put(key, k).catch(() => {}); } return r; } catch (x) { return (await c.match(key, { ignoreSearch: true })) || Response.error(); }
+}
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   // cartes hors ligne : tuiles, polices et relief déjà téléchargés servis depuis le cache
@@ -37,5 +51,5 @@ self.addEventListener('fetch', e => {
   if (u.pathname.includes('/mp/')) { e.respondWith(caches.open(MPC).then(c => c.match(e.request, { ignoreSearch: true }).then(m => m || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; })))); return; }
   if (u.pathname.includes('/voix/')) { e.respondWith(caches.open(VOXC).then(c => c.match(e.request).then(m => m || fetch(e.request).then(async r => { if (r.ok) { const p = u.pathname.split('/').pop().split('-')[0] + '-'; for (const k of await c.keys()) if (new URL(k.url).pathname.split('/').pop().startsWith(p)) await c.delete(k); c.put(e.request, r.clone()); } return r; })))); return; }
   if (u.pathname.includes('/img/')) { e.respondWith(caches.open(IMGC).then(c => c.match(e.request).then(m => m || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; })))); return; }
-  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+  e.respondWith(fromPhone(e.request, u));
 });

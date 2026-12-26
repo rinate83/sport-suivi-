@@ -93,7 +93,9 @@ function vProgres() {
   const soc = !socHid(); // mode débutant, première semaine : amis, défis et badges attendent la première séance
   const T = [['apercu', 'Aperçu'], ['histo', 'Historique'], ['corps', 'Corps et tests'], ...(soc || progT === 'amis' ? [['amis', 'Amis']] : [])]; const V = (t, b) => `<h3 class="sec">${t}</h3>${b}`; // v21.0 : sections visibles, plus d’accordéon fermé
   let h = `${objSpot('disque', 'os-t')}<h1 class="vt">Suivi</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" aria-pressed="${progT === k}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
-  const P = progT === 'histo' || progT === 'amis' ? null : profilSegs();
+  let P0; const P = new Proxy({}, { get: (_, k) => (P0 = P0 || profilSegs())[k] }); // v25.3 : calculé seulement par la page qui s’en sert
+  // badges hors séance (tests, mensurations…) : vérifiés une fois après l’affichage, seulement si les données ont changé
+  if (window.__bdgT !== S._ts) { window.__bdgT = S._ts; setTimeout(() => checkBadges(1), 600); }
   // Aperçu : l’essentiel visible (carrousel du mois, phrase du mois, forme, objectifs), le détail replié
   if (progT === 'apercu') { // v21.1 : un résumé, puis une ligne par rubrique (chaque ligne ouvre sa page)
     const SB = { coup: ['👀', 'En un coup d’œil', () => homeKpis() + homeGlance() || '<div class="card empty">Pas encore de séance.</div>'], charge: ['⚖️', 'Charge de la semaine', () => (typeof chargeCard === 'function' ? chargeCard() : overloadCard())],
