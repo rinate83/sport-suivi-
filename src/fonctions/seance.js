@@ -384,7 +384,7 @@ function penChips(cur) { return `<div class="chips" style="margin-top:6px">${PEN
 // zone réellement visible (visualViewport) et on la cache pendant que le clavier est ouvert.
 function navFix() {
   const v = window.visualViewport, n = document.getElementById('nav'); if (!v || !n) return;
-  const kb = window.innerHeight - v.height > 150;
+  if (wideNav()) { n.style.transform = ''; n.classList.remove('kb'); return; } const kb = window.innerHeight - v.height > 150;
   n.classList.toggle('kb', kb);
   const d = kb ? 0 : Math.round(v.offsetTop + v.height - window.innerHeight);
   n.style.transform = d ? `translateY(${d}px)` : '';
@@ -866,7 +866,7 @@ function pickExo(at) {
     <button class="li" style="margin-top:10px" onclick="myExoForm(null, LX.q, 1)"><span class="em">✍️</span><span class="t"><b>Créer mon exercice</b><small>Introuvable dans la bibliothèque ? Ajoute-le, il sera gardé pour les prochaines fois</small></span>${ic('plus')}</button>`);
 }
 async function quitLive() {
-  if (!L) return; if (L.tplMode) { const cb = L.coachBack; PEN_GO = null; endLive(); if (cb) cBuilt(); return; }
+  if (!L) return; if (L.tplMode) { PEN_GO = null; endLive(); return; }
   const n = L.items ? L.items.reduce((a, it) => a + it.sets.filter(z => z.done).length, 0) : (L.blocks || []).filter(b => b.done).length;
   const ok = await ask(n ? `Quitter sans enregistrer ?
 
@@ -901,7 +901,7 @@ async function shortOk(sec) { if (!(sec < 120)) return true; return ask(`Séance
 async function finishLive() {
   if (CT) ctStop();
   const sp = SPORTS[L.sport], dur = exactDur(liveMs() / 1000); L.secR = Math.round(liveMs() / 1000);
-  if (L.tplMode) { const nom = L.nom.trim() || sp.nom, t = toTemplate({ sport: L.sport, items: L.items, blocks: L.blocks, dist: +L.dist || null }, nom), k = L.editId ? S.templates.findIndex(x => x.id === L.editId) : -1; const cb = L.coachBack; if (cb || (k >= 0 && S.templates[k].co)) t.co = 1; if (cb && !(t.items || []).length && !(t.blocks || []).length) return toast('Ajoute au moins un exercice, ou quitte avec ✕'); if (k >= 0) { t.id = L.editId; S.templates[k] = t; } else S.templates.push(t); save(); endLive(); render(); if (cb) return cBuilt(t.id); toast(k >= 0 ? 'Séance type modifiée ✏️' : 'Séance type enregistrée 💾'); if ((t.items || []).length) setTimeout(() => anaSheet(t.id), 500); return; } // analyse automatique de la séance créée
+  if (L.tplMode) { const nom = L.nom.trim() || sp.nom, t = toTemplate({ sport: L.sport, items: L.items, blocks: L.blocks, dist: +L.dist || null }, nom), k = L.editId ? S.templates.findIndex(x => x.id === L.editId) : -1; if (k >= 0 && S.templates[k].co) t.co = 1; if (k >= 0) { t.id = L.editId; S.templates[k] = t; } else S.templates.push(t); save(); endLive(); render(); toast(k >= 0 ? 'Séance type modifiée ✏️' : 'Séance type enregistrée 💾'); if ((t.items || []).length) setTimeout(() => anaSheet(t.id), 500); return; } // analyse automatique de la séance créée
   const doneSets = L.items ? L.items.reduce((a, it) => a + it.sets.filter(z => z.done).length, 0) : 1;
   if (!L.items && !L.tplMode && !(L.blocks || []).some(b => b.done) && !(await shortOk(liveMs() / 1000))) { PEN_GO = null; endLive(); return toast('Séance non enregistrée'); }
   if (L.items && !doneSets) {

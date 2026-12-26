@@ -70,7 +70,7 @@ function exlSave(min) {
   setTimeout(() => toast(`✅ ${SPORTS[sp].nom} · ${hmin(min)} enregistré — touche la séance dans l’historique pour ajouter des détails`, 4000), 400);
 }
 function toast(t, ms = 2200) { try { toast0(t, ms); } catch (e) {} }
-function toastAction(t, label, fn, ms = 6000) { try { const bx = document.querySelector('#toasts'), c0 = bx && bx.firstChild; if (c0) { clearTimeout(c0._to); c0.remove(); } toast0(t, ms); const box = document.querySelector('#toasts'), d = box && box.lastChild; if (!d) return; d.classList.add('act'); const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = label; b.onclick = () => { d.remove(); fn(); }; d.appendChild(b); toastPlace(box, d); } catch (e) {} }
+function toastAction(t, label, fn, ms = 6000) { try { TQ.length = 0; const bx = document.querySelector('#toasts'), c0 = bx && bx.firstChild; if (c0) { clearTimeout(c0._to); c0.remove(); } toast0(t, ms); const box = document.querySelector('#toasts'), d = box && box.lastChild; if (!d) return; d.classList.add('act'); const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = label; b.onclick = () => { d.remove(); fn(); }; d.appendChild(b); toastPlace(box, d); } catch (e) {} }
 function toast0(t, ms) { /* v15 : file d'attente — un seul message à la fois, jamais superposés, sans doublon */
   let box = document.querySelector('#toasts'); if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
   const cur = box.firstChild; if ((cur && cur.textContent === t) || TQ.some(q => q[0] === t)) return;
@@ -89,7 +89,7 @@ function toastFree(box) { box.classList.remove('in-top'); ['top', 'bottom', 'lef
 function toastPlace(box, d) {
   try {
     toastFree(box); if ($('#sheetBg') || $('#askBg')) return;
-    const H = innerHeight, full = document.querySelector('#live,#onb,#guide,#gps,#bkL,#wodT,#vid,#vrp,#land,#igate'), nav = $('#nav'), navT = !full && nav ? nav.getBoundingClientRect().top - 24 : H - 6;
+    const H = innerHeight, full = document.querySelector('#live,#ced,#onb,#guide,#gps,#bkL,#wodT,#vid,#vrp,#land,#igate'), nav = $('#nav'), navT = !full && nav && !wideNav() ? nav.getBoundingClientRect().top - 24 : H - 6;
     // écran normal : dans l’en-tête, à gauche de la loupe, donc ni sur le contenu ni en bas ; trop long ou avec bouton : juste au-dessus de la barre
     const sb = !full && !d.classList.contains('act') && $('#top .srch'), bk = $('#top .back');
     if (sb) {
@@ -115,8 +115,17 @@ function go(v, p = {}) {
 }
 // v21.9 : l’écran en cours est gardé si la page est rechargée (même onglet)
 function rtKeep() { try { sessionStorage.setItem('bgRt', JSON.stringify({ route, progT, trT, SOCT })); } catch (e) {} }
+// ---------- barre de navigation : en bas sur téléphone, à gauche sur tablette et ordinateur (style.css) ----------
+// v25.1 : raccourci « Coach » dès que l’espace coach est ouvert, avec un point quand un client attend quelque chose. « Démarrer » reste au centre.
+const isCoach = () => !!(S.coach && S.coach.space && !S.coach.closed); let NAV_C = null;
+function navDraw() {
+  const n = $('#nav'), c = isCoach(); if (!n) return; if (NAV_C !== c) { NAV_C = c; const B = (v, i, t, a) => `<button data-v="${v}" onclick="${a || `go('${v}')`}">${ic(i)}<span>${t}</span></button>`; n.classList.toggle('six', c);
+    n.innerHTML = B('home', 'home', 'Aujourd’hui') + B('programmes', 'dumb', 'S’entraîner', "trT='prog';go('programmes')") + `<button class="plus" onclick="plusMenu()" aria-label="${startLab()}">${ic('play')}<span>Démarrer</span></button>` + B('sante', 'heart', 'Santé') + B('sports', 'trend', 'Suivi', "progT='apercu';go('sports')") + (c ? B('coach', 'users', 'Coach') : ''); }
+  const b = n.querySelector('[data-v="coach"]'); if (b) b.classList.toggle('dot', !!CLIST && CLIST.every(x => x.id in CDATA) && cTodo().length > 0);
+}
+const wideNav = () => { const n = document.getElementById('nav'), r = n && n.getBoundingClientRect(); return !!r && r.height > r.width; };
 function render() {
-  rtKeep();
+  rtKeep(); navDraw();
   if (route.v === 'lib') { route = { v: 'programmes' }; trT = 'ex'; } /* v21.0 : la bibliothèque est l’onglet Exercices de S’entraîner */
   const v = route.v; document.body.classList.toggle('calm', !!S.calm); document.body.classList.toggle('orig', !!S.imgOrig); ageSync();
   $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || ((v === 'sport' || v === 'charges') && b.dataset.v === 'sports') || ((v === 'lib' || v === 'wods') && b.dataset.v === 'programmes') || (v === 'defis' && b.dataset.v === 'sports')));

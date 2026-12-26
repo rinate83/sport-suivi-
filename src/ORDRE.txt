@@ -48,6 +48,7 @@ fonctions/accueil-plus.js
 fonctions/amis-partage.js
 fonctions/coach.js
 fonctions/equipes.js
+fonctions/composer.js
 fonctions/defis-amis.js
 fonctions/premium.js
 fonctions/stats-anonymes.js

@@ -155,7 +155,7 @@ const FREE_SP = [[/\b(yoga|pilates|stretching|etirements?)\b/, 'mobilite'], [/\b
 let QLR = null;
 
 // ---- planning de la semaine : jours préférés, indisponibilités, séances « express » les jours chargés
-const pref = () => S.remind && S.remind.days.length ? S.remind.days : defaultDays();
+const pref = () => dayProg() ? dayProg().days : S.remind && S.remind.days.length ? S.remind.days : defaultDays();
 const wantPerWeek = () => { const p = S.prog && PROGRAMS.find(x => x.id === S.prog.id); return p ? p.freq : (+S.profile.jours || 3); };
 const AV = { ok: ['✅', 'Disponible'], court: ['⏱️', 'Peu de temps'], off: ['❌', 'Indisponible'] };
 let planOff = 0;
@@ -233,8 +233,7 @@ document.addEventListener('pointerdown', e => { if (e.target.closest('button, .l
 // ===================== DÉMARRAGE =====================
 if (!window.__TEST__) {
 
-$('#nav').innerHTML = `<button data-v="home" onclick="go('home')">${ic('home')}Aujourd’hui</button><button data-v="programmes" onclick="trT='prog';go('programmes')">${ic('dumb')}S’entraîner</button>
-  <button class="plus" onclick="plusMenu()" aria-label="${startLab()}">${ic('play')}<span>Démarrer</span></button><button data-v="sante" onclick="go('sante')">${ic('heart')}Santé</button><button data-v="sports" onclick="progT='apercu';go('sports')">${ic('trend')}Suivi</button>`;
+navDraw();
 try { const r = JSON.parse(sessionStorage.getItem('bgRt') || 'null'); if (r && r.route && /^[a-z]+$/.test(r.route.v || '') && r.route.v !== 'live') { route = r.route; progT = r.progT || progT; trT = r.trT || trT; SOCT = r.SOCT || SOCT; } } catch (e) {}
 coachProgInstall(); save(); ageSync(true); render(); checkBadges(true); addBadges(); ZRE.ventre = /crunch|sit-up|relevé|roue abdo|v-up|jackknife|portefeuille|dragon|hollow/; mvZoneCacheReset(); rescoreTests(); if (S.awakeAll) awakeOn(); if (!SHARED_IN && !S.sessions.length && !(S.health || {}).done && (S.obStep > 0 || S.obDraft)) setTimeout(() => onboardStart(), 600); else if (!S.health && !S.sessions.length && !S.profile.start) { if (!SHARED_IN) setTimeout(() => (!STANDALONE() && !S.landSeen ? landingShow() : onboardStart()), 600); } inviteLinks(); setTimeout(() => { coachMsgCheck(); socSoon(); if (S.myCoach) { if (S.myCoach.gone || Date.now() - (S.myCoach.sent || 0) > 20 * 36e5) S.myCoach.sig = ''; coachSoon(0, 1); } }, 3000); urlAction(); storageBoot(); setTimeout(friendHash, 900); window.addEventListener('hashchange', friendHash); gpsResumeCheck(); setTimeout(stravaBoot, 2000); setTimeout(() => { syncCheck(); pushRefresh(); }, 2500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncCheck(); coachMsgCheck(); if (STV().on && Date.now() - (STV().at || 0) > 9e5) stravaSync(); } else if (S.syncCode && S.syncT !== S._ts) syncUp(); }); setTimeout(() => checkUpdate(0), 4000); if (/[?&]maj=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(`✅ Bogatyr mise à jour : version ${APP_VERSION}`, 3500), 800); } if (S.customProg || (S.prog && S.prog.id === 'custom')) customProgInstall(); runPlanInstall(); bikePlanInstall(); triPlanInstall(); render(); checkDefi().then(d => d || checkShared()); window.addEventListener('hashchange', () => checkDefi().then(d => d || checkShared()));
 window.addEventListener('resize', () => { if (route.v === 'home') weekChart(); });

@@ -256,13 +256,13 @@ function vHome() {
   // ---- la semaine en une ligne
   h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}" role="img" aria-label="${w.n} séance${w.n > 1 ? 's' : ''} sur ${goal}"><div><b>${w.n}/${goal}</b></div></div>
     <div class="t"><b>Cette semaine</b><small>${w.n ? [hmin(w.min) || '', w.km ? fr(w.km, 1).replace(/,0$/, '') + ' km' : '', streak() > 1 ? streak() + ' jours d’affilée' : ''].filter(Boolean).join(', ') || `${w.n} séance${w.n > 1 ? 's' : ''}` : 'Pas encore de séance'}</small></div>${ic('right')}</button>`;
-  h += homeCal(1); /* v21.3 : le calendrier du mois sur Aujourd’hui, à la demande de Nat (confirmé en v22.3) ; les analyses du carrousel restent dans Suivi › Historique */
+  const hA = h; h = homeCal(1); /* v21.3 : le calendrier du mois sur Aujourd’hui, à la demande de Nat (confirmé en v22.3) ; les analyses du carrousel restent dans Suivi › Historique */
   if (typeof lvlUpCard === 'function') h += lvlUpCard() || (typeof pbLvlCard === 'function' ? pbLvlCard() : '');
   // ---- un seul rappel affiché, les autres regroupés
   const N = homeNotices();
   if (N.length) h += N[0] + (N.length > 1 ? `<button class="notice-more" onclick="noticesSheet()">🔔 ${N.length - 1} autre${N.length > 2 ? 's' : ''} rappel${N.length > 2 ? 's' : ''} ›</button>` : '');
   if (!S.sessions.length) h += `<div class="mu small" style="text-align:center;margin-top:14px">Première fois ? Touche <b>Ma séance du jour</b> : elle est déjà prête.</div>`;
-  $('#view').innerHTML = `<div class="hm">${h}</div>`; hhInit(); hcarInit();
+  $('#view').innerHTML = `<div class="hm"><div class="hm-a">${hA}</div><div class="hm-b">${h}</div></div>`; hhInit(); hcarInit();
 }
 // grand bloc de la séance : « Sem. 1 · 5 × 5 A · squat, rowing » → titre court en grand, le reste en dessous
 function heroTx(nom) { const [a, ...b] = String(nom || '').replace(/^Sem\. \d+ · /, '').split(' · '), t = b.join(' · '); return [a, t ? t[0].toUpperCase() + t.slice(1) : '']; }
