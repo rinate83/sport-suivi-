@@ -13,7 +13,7 @@ export default [{
     Element: 'readonly', HTMLElement: 'readonly', HTMLCanvasElement: 'readonly', CustomEvent: 'readonly', Event: 'readonly', PointerEvent: 'readonly', KeyboardEvent: 'readonly', ImageData: 'readonly', OffscreenCanvas: 'readonly', createImageBitmap: 'readonly',
     devicePixelRatio: 'readonly', visualViewport: 'readonly', origin: 'readonly', self: 'readonly', globalThis: 'readonly', queueMicrotask: 'readonly', structuredClone: 'readonly', Intl: 'readonly', WebAssembly: 'readonly', NDEFReader: 'readonly', SpeechRecognition: 'readonly', webkitSpeechRecognition: 'readonly',
     // bibliothèques chargées à la demande
-    qrcode: 'readonly', jsQR: 'readonly', maplibregl: 'readonly', mlcontour: 'readonly', jspdf: 'readonly', Chart: 'readonly',
+    qrcode: 'readonly', jsQR: 'readonly', maplibregl: 'readonly', mlcontour: 'readonly', jspdf: 'readonly', Tesseract: 'readonly', Chart: 'readonly',
   } },
   rules: { 'no-undef': 'error', 'no-dupe-keys': 'error', 'no-redeclare': 'error', 'no-const-assign': 'error', 'no-func-assign': 'error', 'no-dupe-else-if': 'error', 'use-isnan': 'error', 'valid-typeof': 'error', 'no-unsafe-negation': 'error', 'no-unreachable': 'warn', 'no-self-assign': 'warn' },
 }];

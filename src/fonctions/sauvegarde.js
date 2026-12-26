@@ -176,9 +176,11 @@ async function importFiles(files) {
 function openConnect() {
   const imp = S.sessions.filter(x => x.ext), bySrc = s => imp.filter(x => x.ext.src === s).length;
   sheet(`<h2>⌚ Garmin & Strava</h2><p class="mu small">Importe tes activités : elles comptent dans tes statistiques, ton calendrier et la charge suivie par le coach.</p>
+    <div class="card"><b>📸 Depuis des captures d’écran</b><p class="mu small" style="margin:6px 0 10px;line-height:1.5">Le plus simple : capture le résumé de l’activité (distance, durée, date), et la courbe du pouls si tu veux. Tout est lu sur ton téléphone.</p>
+      <label class="btn pri w">${ic('plus')}Choisir les captures${capInput()}</label></div>
     <div class="card"><b>Importer des fichiers</b><p class="mu small" style="margin:6px 0 10px">Formats : .fit, .gpx, .tcx, .zip, .gz. Plusieurs fichiers ou une archive complète d’un coup.</p>
       <label class="f">Provenance</label><select class="in" id="impSrc"><option value="garmin">Garmin</option><option value="strava">Strava</option><option value="fichier">Autre (montre, appli…)</option></select>
-      <label class="btn pri w" style="margin-top:12px">${ic('plus')}Choisir les fichiers<input type="file" multiple accept=".fit,.gpx,.tcx,.zip,.gz,application/zip,application/gzip,application/octet-stream" style="display:none" onchange="importFiles([...this.files]);this.value=''"></label>
+      <label class="btn w" style="margin-top:12px">${ic('plus')}Choisir les fichiers<input type="file" multiple accept=".fit,.gpx,.tcx,.zip,.gz,application/zip,application/gzip,application/octet-stream" style="display:none" onchange="importFiles([...this.files]);this.value=''"></label>
       <div id="impOut" style="margin-top:10px"></div>
       ${imp.length ? `<p class="mu tiny" style="margin-top:8px">Déjà importées : ${imp.length} (Garmin ${bySrc('garmin')}, Strava ${bySrc('strava')}, autres ${bySrc('fichier')}). <a style="color:#fda4af" onclick="ask('Supprimer les ${imp.length} activités importées ?').then(o=>{if(o){S.sessions=S.sessions.filter(x=>!x.ext);save();closeSheet();render();toast('Activités importées supprimées')}})">Tout supprimer</a></p>` : ''}</div>
     <details class="card"><summary><b>🟦 Depuis Garmin Connect</b></summary><ol class="small" style="padding-left:18px;line-height:1.6;margin-top:8px">
@@ -188,7 +190,7 @@ function openConnect() {
     <details class="card"><summary><b>🟧 Depuis Strava</b></summary><ol class="small" style="padding-left:18px;line-height:1.6;margin-top:8px">
       <li><b>Une activité</b> : sur strava.com (navigateur), ouvre l’activité → menu « ⋯ » → « Exporter l’original » ou « Exporter GPX ».</li>
       <li><b>Tout l’historique</b> : Paramètres → Mon compte → « Télécharger ou supprimer votre compte » → « Demander votre archive ». Importe le .zip reçu par e-mail.</li></ol></details>
-    <details class="card"><summary><b>Pourquoi pas une connexion automatique ?</b></summary><p class="small" style="line-height:1.55;margin-top:8px">Tes données restent sur ton téléphone (sauvegarde en ligne chiffrée seulement si tu l’actives). Une connexion directe Strava demande un serveur, un abonnement développeur, et les conditions de Strava interdisent d’utiliser ses données dans une IA. Garmin réserve son API complète aux entreprises ; l’accès personnel ouvert en 2026 n’est pas prévu pour une appli web sans serveur comme celle-ci. L’import de tes propres fichiers évite tout cela.</p></details>`);
+    <details class="card"><summary><b>Pourquoi pas une connexion automatique ?</b></summary><p class="small" style="line-height:1.55;margin-top:8px">Strava : la connexion existe (Moi › Connexions), mais Strava la limite à quelques comptes par appli et demande un abonnement payant au propriétaire de l’appli. Garmin réserve la sienne aux entreprises. Les captures et les fichiers marchent toujours, sans compte à relier.</p></details>`);
 }
 // ===================== SAUVEGARDE (fichier, sans service extérieur) =====================
 // sécurité : les identifiants finissent dans des onclick="…('id')" → on retire tout caractère qui pourrait en sortir

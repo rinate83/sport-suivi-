@@ -86,6 +86,7 @@ fonctions/wod.js
 fonctions/analyse.js
 fonctions/articulations.js
 fonctions/onglets.js
+fonctions/capture.js
 video/va-moteur.js
 video/va-ui.js
 # [app] : second <script>

@@ -122,9 +122,10 @@ async function hrAttach(id, files) {
 }
 function hrHtml(s) {
   if (!s.hrd) return s.items ? `<label class="btn sm w" style="margin-top:10px;cursor:pointer">⌚ Ajouter le pouls de ma montre (.fit, .tcx, .gpx)<input type="file" hidden multiple accept=".fit,.tcx,.gpx,.zip,application/octet-stream" onchange="hrAttach('${s.id}',this.files)"></label>
+    <label class="btn sm w" style="margin-top:6px;cursor:pointer">📸 Ou depuis une capture d’écran${capInput(s.id)}</label>
     <p class="mu tiny" style="margin:4px 2px 0;line-height:1.45">Garmin Connect : activité › ⚙️ › Exporter le fichier d’origine. Apple Watch : exporte la séance en .fit avec une appli comme HealthFit ou RunGap (l’export Santé complet est trop lourd). Les calories et l’analyse du repos deviennent plus justes.</p>` : '';
   const H = s.hrd, mx = 220 - (+S.profile.age || 30);
-  return `<div class="card" style="margin-top:10px"><b>⌚ Pouls de la montre</b><div class="grid3" style="margin-top:8px"><div class="kpi"><div class="l">Moyen</div><div class="v">${H.avg || '—'}</div></div><div class="kpi"><div class="l">Max</div><div class="v">${H.max || '—'}</div></div><div class="kpi"><div class="l">Kcal</div><div class="v">${H.kcal}</div></div></div>
+  return `<div class="card" style="margin-top:10px"><b>⌚ Pouls de la montre</b><div class="grid3" style="margin-top:8px"><div class="kpi"><div class="l">Moyen</div><div class="v">${H.avg || '—'}</div></div><div class="kpi"><div class="l">Max</div><div class="v">${H.max || '—'}</div></div><div class="kpi"><div class="l">Kcal</div><div class="v">${H.kcal || '—'}</div></div></div>
     ${H.pts ? `<canvas class="ch" id="hrChart" height="150" style="margin-top:8px"></canvas>` : ''}
     <div class="mu small" style="margin-top:6px;line-height:1.5">Zone moyenne : ${Math.round(H.avg / mx * 100)} % de ta FC max théorique (${mx}).${H.rec != null ? ` Récupération pendant les repos : <b>-${H.rec} bpm en 60 s</b> ${H.rec >= 25 ? '(très bonne : tu pourrais raccourcir un peu les repos si l’objectif est l’endurance ou la perte de poids)' : H.rec >= 15 ? '(correcte)' : '(lente : garde des repos complets, le cardio est à travailler)'}.` : ''}
     ${H.src === 'pouls' ? ' Calories calculées à partir du pouls (formule de Keytel), plus justes qu’une estimation au ressenti.' : ''}</div></div>`;
