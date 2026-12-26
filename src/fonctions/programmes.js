@@ -105,7 +105,7 @@ function customProgSheet() {
     <div class="phases">${W.map((w, i) => `<span class="ph ${w[0].ph}" title="Semaine ${i + 1}">${i + 1}</span>`).join('')}</div><div class="legend" style="justify-content:flex-start"><span><i style="background:#818cf8"></i>Volume</span><span><i style="background:#f59e0b"></i>Force</span><span><i style="background:#64748b"></i>Allégée</span></div>
     <h3 class="sec">Semaine 1</h3>${W[0].map(s => `<div class="kpi" style="margin-top:8px"><b>${esc(s.nom.replace(/^Sem\. 1 · /, ''))}</b><div class="mu small" style="margin-top:4px">${s.items.map(it => `${esc(mvName(it))} ${esc(itPlan(it))}`).join(' · ')}</div></div>`).join('')}
     <p class="mu tiny" style="margin-top:8px">Basé sur : ${S.tests.length ? 'ton dernier test' : 'niveau débutant (fais le test pour l’ajuster)'}, objectif « ${OBJ[S.profile.obj]} », ${p.freq} jours/semaine, matériel du profil.</p>
-    <button class="btn pri w" style="margin-top:12px" onclick="S.prog={id:'custom',start:today(),done:[]};S.customProg=1;save();closeSheet();go('home');toast('🧬 Programme sur mesure lancé !')">${ic('play')}Lancer ce programme</button>`);
+    <button class="btn pri w" style="margin-top:12px" onclick="progGo('custom',{id:'custom'},{set:()=>{S.customProg=1},after:()=>{go('home');toast('🧬 Programme sur mesure lancé !')}})">${ic('play')}Lancer ce programme</button>`);
 }
 // ---------- 2. objectifs datés avec prévision ----------
 function goalVal(g) { const pts = g.kind === 'kg' ? liftSeries(g.mv, 'rm') : S.sessions.flatMap(s => (s.items || []).filter(it => it.mv === g.mv).map(it => [parseD(s.date).getTime(), Math.max(0, ...it.sets.filter(z => z.done).map(z => g.kind === 'sec' ? +z.sec || 0 : +z.reps || 0))])).filter(p => p[1] > 0).sort((a, b) => a[0] - b[0]); return pts; }
@@ -319,7 +319,7 @@ function bikePlanForm(goal) {
     <div id="bpPv"></div><button class="btn pri w" onclick="bikePlanSave()">${ic('check')}Construire mon plan</button>`);
   bpSci();
 }
-function bikePlanSave() { S.bikePlan = { goal: $('#bpG').value, weeks: +$('#bpW').value, days: +$('#bpD').value, lvl: +$('#bpL').value }; bikePlanInstall(); save(); closeSheet(); openProg('bikeplan'); }
+function bikePlanSave() { if (S.prog && S.prog.id === 'bikeplan') progPark(); S.bikePlan = { goal: $('#bpG').value, weeks: +$('#bpW').value, days: +$('#bpD').value, lvl: +$('#bpL').value }; bikePlanInstall(); save(); closeSheet(); openProg('bikeplan'); }
 /* niveau par discipline d’après les temps, puis niveau global et point faible */
 function triLevels(t) {
   const L = {}, w = bodyKg();
@@ -342,7 +342,7 @@ function triPlanForm(dist) {
     <div id="tpPv"></div><button class="btn pri w" style="margin-top:10px" onclick="triPlanSave()">${ic('check')}Construire ma préparation</button>`);
   window.__td = c.dist; tpPv();
 }
-function triPlanSave() { S.triPlan = tpCfg(); if (S.triPlan.ftp && !ftpW()) { S.perf = S.perf || {}; S.perf.ftp = S.triPlan.ftp; } triPlanInstall(); save(); closeSheet(); openProg('triplan'); }
+function triPlanSave() { if (S.prog && S.prog.id === 'triplan') progPark(); S.triPlan = tpCfg(); if (S.triPlan.ftp && !ftpW()) { S.perf = S.perf || {}; S.perf.ftp = S.triPlan.ftp; } triPlanInstall(); save(); closeSheet(); openProg('triplan'); }
 /* catalogue : les 8 programmes vélo (niveau intermédiaire par défaut, adaptables) */
 function bikeCatalog() {
   Object.keys(TRI).forEach(d => { const p = buildTriPlan({ id: 'tri_' + d, dist: d, lvl: 2, sess: d === 'IM' || d === 'H' ? 8 : 7 }), i = PROGRAMS.findIndex(x => x.id === p.id); if (i >= 0) PROGRAMS[i] = p; else PROGRAMS.push(p); }); Object.keys(BIKE_GOAL).forEach(g => { const p = buildBikePlan({ id: 'v_' + g, goal: g, lvl: g === 'block' ? 3 : 2, weeks: 8, days: 4 }), i = PROGRAMS.findIndex(x => x.id === p.id); if (i >= 0) PROGRAMS[i] = p; else PROGRAMS.push(p); }); }
@@ -627,9 +627,11 @@ function pbAdd(ti) {
   const v = String($('#pbAddIn').value || '').trim().toLowerCase(), m = LIB.find(x => x.n.toLowerCase() === v) || LIB.find(x => x.n.toLowerCase().startsWith(v)); if (!m) return toast('Exercice introuvable');
   const poly = isPoly(m), timed = !!m.t; PB_DRAFT.T[ti].items.push({ slot: 'x', role: poly ? 'S' : 'A', mv: m.id, sets: 3, ...(timed ? { sec: 40 } : { reps: poly ? 8 : 12 }), rest: timed ? 40 : poly ? 120 : 75 }); pbPreview();
 }
-async function pbLaunch() {
-  if (S.prog && S.prog.id !== 'pb' && S.prog.done.length && !await ask('Remplacer le programme en cours ? Tes séances déjà faites restent dans l’historique.')) return;
-  S.pb = PB_DRAFT; S.profile.jours = S.pb.A.days.length; S.remind = { time: '18:30', alert: 0, ...(S.remind || {}), days: S.pb.A.days.slice() }; pbInstall(); S.prog = { id: 'pb', start: today(), done: [] }; save(); go('home'); confetti(80);
+function pbLaunch() {
+  const d = PB_DRAFT; progGo('pb', { id: 'pb' }, { def: d, nom: d.A.nom || 'Mon programme', set: () => { S.pb = d; S.profile.jours = d.A.days.length; S.remind = { time: '18:30', alert: 0, ...(S.remind || {}), days: d.A.days.slice() }; }, after: pbLaunched });
+}
+function pbLaunched() {
+  go('home'); confetti(80);
   const nx = nextProgSession(); sheet(`<h2>🛠️ Programme prêt !</h2><p class="mu small">Première séance : <b>${esc(nx ? nx.s.nom : '')}</b>${nx ? ` · ${durLab(nx.s, { src: { type: 'prog' } })}` : ''}. Elle t’attend aussi sur l’accueil.</p><button class="btn pri w" style="min-height:54px;font-size:17px;margin-top:10px" onclick="closeSheet();startProgSession()">${ic('play')}Démarrer la séance maintenant</button><button class="btn ghost w" style="margin-top:8px" onclick="closeSheet()">Plus tard</button>`);
 }
 // ---------- programmes existants : remplacements permanents, temps par séance et volume selon le niveau ----------
@@ -755,7 +757,7 @@ function progCard(nx) {
     <div class="pp-dots">${dots}</div>
     <div class="pp-next"><div class="small">${progPlanLine(P)}</div><div class="mu tiny" style="margin-top:4px">${P.why}</div>${P.st === 'repos' || P.st === 'fait' ? `<div class="mu tiny" style="margin-top:4px">💡 ${ppRestTip(P)}</div>` : ''}</div>${typeof weekAdjHtml === 'function' ? weekAdjHtml(P) : ''}
     <div class="grid2" style="margin-top:12px"><button class="btn ${P.st === 'repos' || P.st === 'fait' ? '' : 'pri'}" onclick="startProgSession()">${ic('play')}${P.st === 'repos' || P.st === 'fait' ? 'Faire quand même' : 'Démarrer'}</button><button class="btn" onclick="progPlanSheet()">📅 Mon planning</button></div>
-    <div style="text-align:center;margin-top:12px"><a class="mu tiny" onclick="ask('Arrêter ce programme ?\\n\\nTes séances déjà faites restent dans ton historique.',{ok:'Arrêter',danger:1}).then(o=>{if(o){S.prog=null;save();render()}})">Arrêter le programme</a></div></div>`;
+    <div style="text-align:center;margin-top:12px"><a class="mu tiny" onclick="progStop()">Arrêter le programme</a></div></div>`;
 }
 // jours conseillés pour les séances restantes de la semaine (+ début de la suivante), en respectant les règles du programme
 function ppSchedule(P) {
@@ -800,6 +802,7 @@ function progRaw() {
   const nx = nextProgSession(); h += '<!--§encours-->';
   if (S.prog && !PROGRAMS.find(x => x.id === S.prog.id)) progReinstall(); if (S.prog && !PROGRAMS.find(x => x.id === S.prog.id)) { S.prog = null; save(); }
   if (S.prog) { const p = PROGRAMS.find(x => x.id === S.prog.id); h += nx ? progCard(nx) : `<h3 class="sec">En cours</h3><div class="card"><div class="row"><div class="em" style="font-size:28px">${p.ic}</div><div style="flex:1"><b>${esc(p.nom)}</b><div class="mu small">Terminé 🏆 Refais le test pour mesurer tes progrès.</div></div></div><button class="btn dan w" style="margin-top:12px" onclick="S.prog=null;save();render()">Fermer ce programme</button></div>`; }
+  h += progPaused();
   const pr = S.profile.pratique || [];
   h += '<!--§sports-->' + `<h3 class="sec">Préparation pour tes sports <span class="mu tiny">(${catCount().sp} au choix)</span> <a onclick="sportsPicker()">${pr.length ? 'Modifier' : '+ Ajouter'}</a></h3>`;
   h += pr.length ? pr.map(k => `<button class="li" onclick="openSpec('${k}')"><span class="em" style="font-size:24px">${SPEC[k].ic}</span><span class="t"><b>Préparation ${esc(SPEC[k].nom)}</b><small>Niveau ${LV[specLevel(k)]} · ${esc(SPEC[k].qual)}</small></span>${ic('right')}</button>`).join('')
@@ -826,7 +829,7 @@ function openProg(id) {
 }
 async function progFollow(id) {
   const p = PROGRAMS.find(x => x.id === id), why = p && !p.reh ? progHealthWhy(p) : ''; if (!p || (why && !(await careAsk(p.nom, why)))) return;
-  S.prog = { id: p.id, start: today(), done: [] }; S.profile.jours = Math.max(S.profile.jours, p.freq); save(); closeSheet(); go('home'); toast('Programme lancé : bonne séance ! 💪');
+  progGo(p.id, { id: p.id }, { set: () => { S.profile.jours = Math.max(S.profile.jours, p.freq); }, after: () => { go('home'); toast('Programme lancé : bonne séance ! 💪'); } });
 }
 // ---- sports pratiqués : choix groupé par catégorie
 function sportChips(sel, id) {
@@ -863,7 +866,7 @@ function openSpec(k, re) {
     <div class="kpi" style="border-color:rgba(244,63,94,.35)"><div class="l" style="color:#fda4af">Zones à protéger</div><div class="small" style="margin-top:4px">${esc(s.risques)}</div></div></div>
     <h3 class="sec">Séances · ${LV[L]}</h3>${S0.map((x, i) => `<div class="kpi" style="margin-top:8px"><div class="row" style="justify-content:space-between"><b>${SPORTS[x.sport].ic} ${esc(x.nom)}</b><span class="row" style="gap:6px"><button class="btn sm" onclick="shareSession(READY[${i}].s)" aria-label="Partager">🔗</button><button class="btn sm pri" onclick="closeSheet();startReady(${i})">${ic('play')}</button></span></div>
       <div class="spl">${x.items.map(it => `<div class="spi" onclick="openMv('${it.mv}',1)">${mvImg(it.mv, 'thumb')}<span><b>${esc(mvName(it))}</b><small>${typeof it.sets === 'number' ? it.sets + ' × ' + (it.sec ? secTxt(it.sec) : it.reps) + (repHint(it.mv) ? ' ' + repHint(it.mv) : '') : ''}${it.rest ? ' · repos ' + it.rest + ' s' : ''}</small></span>${it.fix ? '<em class="b fix">point faible</em>' : it.adj === 'up' ? '<em class="b up">▲ plus dur</em>' : it.adj === 'down' ? '<em class="b down">▼ plus facile</em>' : ''}</div>`).join('')}</div></div>`).join('')}
-    ${S.prog && S.prog.id === 'sp_' + k ? `<div class="tip" style="margin-top:14px">✅ Préparation suivie : ${S.prog.done.length} séance(s) faite(s). Le niveau choisi s’applique aux prochaines séances.</div>` : `<button class="btn pri w" style="margin-top:14px" onclick="S.prog={id:'sp_${k}',start:today(),done:[]};save();closeSheet();go('home');toast('Préparation ${esc(s.nom)} lancée 💪')">Suivre la préparation (6 semaines, 2×/sem.)</button>`}
+    ${S.prog && S.prog.id === 'sp_' + k ? `<div class="tip" style="margin-top:14px">✅ Préparation suivie : ${S.prog.done.length} séance(s) faite(s). Le niveau choisi s’applique aux prochaines séances.</div>` : `<button class="btn pri w" style="margin-top:14px" onclick="progGo('sp_${k}',{id:'sp_${k}'},{after:()=>{go('home');toast('Préparation ${esc(s.nom)} lancée 💪')}})">Suivre la préparation (6 semaines, 2×/sem.)</button>`}
     <h3 class="sec">Conseils</h3><ul class="small" style="padding-left:18px;line-height:1.5">${s.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     ${s.src && s.src.length ? `<p class="mu tiny" style="margin-top:12px">Sources : ${s.src.map(([a, u]) => `<a href="${u}" target="_blank" rel="noopener" style="color:var(--acT2)">${esc(a)}</a>`).join(' · ')}</p>` : ''}
     <p class="mu tiny">En cas de douleur ou de blessure, demande l’avis d’un kiné ou d’un médecin. Les exercices avancés (pont de lutte, équilibre sur les mains…) se pratiquent idéalement avec un encadrement.</p>`;

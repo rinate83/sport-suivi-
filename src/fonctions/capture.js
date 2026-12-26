@@ -91,13 +91,15 @@ function capCurve(img, W, w, F) {
   if (!base) return { why: '' }; let xa = w, xb = 0; for (let x = 0; x < w; x++) { let y = top; while (y < base && !(red(x, y) && red(x, Math.min(base, y + 2)))) y++; if (y < base - 1) { cols[x] = y; xa = Math.min(xa, x); xb = Math.max(xb, x); } }
   if (xb - xa < w * .4) return { why: '' };
   const Y = W.filter(m => /^\d{2,3}$/.test(m.t) && m.x1 <= xa + 8 && m.y0 > top && m.y1 < base + 40 && +m.t >= 40 && +m.t <= 230).map(m => [(m.y0 + m.y1) / 2, +m.t]), fit = P => { const n = P.length, a = P.reduce((s, p) => s + p[0], 0) / n, b = P.reduce((s, p) => s + p[1], 0) / n, q = P.reduce((s, p) => s + (p[0] - a) ** 2, 0), k = q ? P.reduce((s, p) => s + (p[0] - a) * (p[1] - b), 0) / q : 0; return v => b + k * (v - a); };
-  if (Y.length < 2) return { why: 'l’échelle du pouls n’est pas visible' }; const fy = fit(Y); if (Y.some(p => Math.abs(fy(p[0]) - p[1]) > 1.5) || fy(0) < fy(base)) return { why: 'l’échelle du pouls est mal lue' };
+  // droite d’échelle : un nombre mal lu ne compte pas, si au moins deux tiers des autres s’accordent
+  const fitR = (P, tol) => { let B = []; P.forEach((p, i) => P.slice(i + 1).forEach(q => { if (Math.abs(p[0] - q[0]) < 8) return; const f = fit([p, q]), I = P.filter(r => Math.abs(f(r[0]) - r[1]) <= tol); if (I.length > B.length) B = I; })); return B.length >= 2 && B.length >= P.length * .66 ? fit(B) : null; };
+  if (Y.length < 2) return { why: 'l’échelle du pouls n’est pas visible' }; const fy = fitR(Y, 1.5); if (!fy || fy(0) < fy(base)) return { why: 'l’échelle du pouls est mal lue' };
   const V = []; for (let x = xa; x <= xb; x++) if (cols[x] >= 0) V.push([x, fy(cols[x])]); const mx = Math.max(...V.map(v => v[1])), av = V.reduce((s, v) => s + v[1], 0) / V.length, flat = V.filter(v => v[1] > mx - .3).length;
   if ((F.hrmax && mx < F.hrmax - 8) || flat > V.length * .2) return { why: 'le haut de la courbe est coupé sur la capture' }; if (F.hrmax && mx > F.hrmax + 5) return { why: 'la courbe ne correspond pas au maximum écrit' };
   if (F.hr && Math.abs(av - F.hr) > 7) return { why: 'la courbe ne correspond pas à la moyenne écrite' };
   // axe du bas : temps (0:10 = heures:minutes, 10:00 = minutes:secondes) ou kilomètres
   const A = W.filter(m => m.y0 > base - 6 && m.y1 < Math.min(an.y0, base + 110)), TT = A.filter(m => /^\d{1,2}:\d{2}(:\d{2})?$/.test(m.t)), hm = TT.some(m => /^0:\d{2}$/.test(m.t)), T = TT.map(m => { const p = m.t.split(':').map(Number); return [(m.x0 + m.x1) / 2, p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : hm ? p[0] * 3600 + p[1] * 60 : p[0] * 60 + p[1]]; });
-  let fx, tot = 0; if (T.length >= 2) { fx = fit(T); if (T.some(p => Math.abs(fx(p[0]) - p[1]) > 40) || Math.abs(fx(xa)) > 60) return { why: 'l’axe du temps est mal lu' }; tot = Math.round(fx(xb)); } else if (F.sec) fx = x => (x - xa) / (xb - xa) * F.sec; else return { why: 'l’axe du temps n’est pas visible' };
+  let fx, tot = 0; if (T.length >= 2) { fx = fitR(T, 40); if (!fx || Math.abs(fx(xa)) > 60) return { why: 'l’axe du temps est mal lu' }; tot = Math.round(fx(xb)); } else if (F.sec) fx = x => (x - xa) / (xb - xa) * F.sec; else return { why: 'l’axe du temps n’est pas visible' };
   const n = Math.min(300, V.length), pts = []; for (let i = 0; i < n; i++) { const v = V[Math.round(i * (V.length - 1) / Math.max(1, n - 1))]; pts.push([Math.max(0, Math.round(fx(v[0]))), Math.round(v[1])]); } return { pts, tot, km: T.length < 2 };
 }
 // ---------- captures → activités ----------

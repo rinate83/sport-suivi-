@@ -316,10 +316,10 @@ function coachMsgCard(where) {
 }
 async function coachApply() {
   const m = CMSG, p = cMsgProg(m); if (!p) return;
-  if (S.prog && (S.prog.id !== p.id || p.pl) && nextProgSession() && !(await ask(`Remplacer ton programme en cours par « ${p.nom} » ?`, { ok: 'Appliquer' }))) return;
+  if (S.prog && (S.prog.id !== p.id || p.pl) && nextProgSession() && !(await ask(`Suivre « ${p.nom} » ?\n\nTon programme en cours passe en pause, avec sa progression.`, { ok: 'Appliquer' }))) return;
   if (p.reh) { S.myCoach.pendApply = m._t; save(); toast('🩹 Rééducation : coche l’accord de ton kiné pour commencer'); return openProg(p.id); }
   const why = progHealthWhy(p); if (why && !(await careAsk(p.nom, why))) return; // même porte que tout programme : une séance déconseillée se confirme (bloquée en mode reprise)
-  if (p.pl) { S.coachProg = { ...p.pl, from: S.myCoach.n, t: m._t }; const N = p.pl.exo.filter(x => !(S.myExo || []).some(e => e.id === x.id)); if (N.length) { S.myExo = (S.myExo || []).concat(N); myExoSync(); } coachProgInstall(); }
+  progPark(); if (p.pl) { S.coachProg = { ...p.pl, from: S.myCoach.n, t: m._t }; const N = p.pl.exo.filter(x => !(S.myExo || []).some(e => e.id === x.id)); if (N.length) { S.myExo = (S.myExo || []).concat(N); myExoSync(); } coachProgInstall(); }
   S.prog = { id: p.id, start: m.start && m.start > today() ? m.start : today(), done: [], v22: 1, coach: m._t, ...(p.pl ? { wkStd: 1 } : {}) }; if (m.diff) { S.diff = S.diff || {}; S.diff[p.id] = +m.diff; } S.profile.jours = Math.max(S.profile.jours || 0, p.freq); save();
   await coachAck('applique'); coachBadge(); go('home'); toast(`✅ Programme de ${S.myCoach.n} appliqué${m.start && m.start > today() ? ' (début le ' + fmtDate(m.start, { day: 'numeric', month: 'long' }) + ')' : ''}`);
 }

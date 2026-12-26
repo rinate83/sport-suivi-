@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '25.4', APP_DATE = '2026-12-26';
+const APP_VERSION = '25.5', APP_DATE = '2026-12-26';
 const CHANGELOG = [
+  ['25.5', '26/12/2026', 'Changer de programme ne remet plus rien à zéro : l’ancien passe « En pause » avec ses séances faites, et tu le reprends au même endroit dans S’entraîner › Programmes. Modifier un programme que tu as créé peut garder ta progression. Si une progression avait déjà été perdue, l’appli la retrouve dans les copies de secours ou dans ton historique et te propose de la reprendre.'],
   ['25.4', '26/12/2026', 'Importe une activité depuis des captures d’écran de Strava ou de Garmin : l’appli lit la date, la distance, la durée, le dénivelé, les calories, le pouls, les temps au kilomètre et la courbe du pouls. Tu vérifies et corriges avant d’enregistrer, ou tu complètes une séance déjà faite. Tout est lu sur ton téléphone : les captures ne sont ni envoyées ni gardées. Dans Moi › Connexions, « Garmin & Strava ».'],
   ['25.3', '26/12/2026', 'Ouverture instantanée : l’appli s’ouvre depuis ton téléphone sans attendre le réseau, même en salle avec une mauvaise connexion. Les nouvelles versions se préparent en arrière-plan et s’affichent à l’ouverture suivante. Suivi et Moi s’affichent plus vite. Installer une mise à jour ne supprime plus tes cartes hors ligne ni les voix.'],
   ['25.2', '26/12/2026', 'Sécurité renforcée. Carte GPS : moteur mis à jour. Sauvegarde sans mot de passe : le fichier ne contient plus aucune clé de tes comptes (amis, coach, Strava). Une protection de plus empêche un texte piégé d’agir dans l’appli. Corrigé : « Vérifier la mise à jour » détecte de nouveau les nouvelles versions.'],
