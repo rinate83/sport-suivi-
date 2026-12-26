@@ -76,6 +76,7 @@ Appli web installable (PWA) de suivi sportif, en JavaScript sans framework. Prop
 - **Rythme des programmes (v22.0)** : `progSessions(p)` donne `freq` séances par semaine en faisant tourner les séances types (`p.seances`) ; `rehProg` fait pareil. Ne jamais compter une séance type pour une semaine. Anciennes progressions : `progFix()` (une fois, `S.prog.v22`). Début différé : `progPlan().wait`. Rééducation : pas de saut de semaine, pas de semaine renforcée.
 - **Boutons** : dans un `onclick` d’un gabarit, écrire `\\n` (jamais `\n` : le bouton devient muet ; testé). Nom d’une zone : `zNom(z)` (le ventre n’est pas dans `ZONES`).
 - **Textes venus d’un lien ou du serveur** : nettoyer à l’entrée (`wodClean`, `cSan`) et échapper à l’affichage.
+- **Sécurité v25.2 (demandée par Nat le 26/12/2026)**. *Règle de la page (CSP)* : `src/head.html`, empreintes des deux scripts ajoutées en dernier par `build.sh` (ne jamais modifier `index.html` après) ; nouvelle adresse appelée par l’appli (serveur, tuiles, image) → l’ajouter dans `connect-src` / `img-src`, sinon elle est bloquée. `script-src` garde `unsafe-inline` pour les `onclick` ; c’est `script-src-elem` qui bloque les scripts étrangers. *Barrière HTML* : `base/00-garde-html.js` filtre `innerHTML`, `outerHTML`, `insertAdjacentHTML` ; gestes permis dans un gabarit = `onclick`, `onchange`, `oninput`, `onkeydown` (+ `ontoggle="OPEN…"`, `onscroll` exacts) ; un autre événement doit être posé par le code. `esc()` reste obligatoire. *Sauvegarde* : sans mot de passe = `bkNoKeys()` (aucune clé) ; toute nouvelle clé rangée dans `S` doit y être ajoutée. *Carte* : MapLibre 6.23.1, `vendor/maplibre-gl.js` + `maplibre-gl-worker.js` construits avec esbuild (`--format=iife --global-name=maplibregl --target=es2020,safari15`) depuis les fichiers `.mjs` du paquet npm. Parcours : `python3 tests/e2e_securite.py`.
 - **Suppressions** : ne jamais annoncer un effacement si le serveur n’a pas répondu.
 - **KV Cloudflare** : lectures en retard jusqu’à 60 s → une clé = un seul auteur. Coach : `cm` + `cmh` écrits par le coach, `cms` (statuts) et `cd` par le client. Offre gratuite : 1 000 écritures par jour, donc n’écrire que ce qui a changé.
 - **Parcours coach** : `python3 tests/e2e_coach.py` (deux navigateurs, serveur local `tests/dev-server.mjs`).
@@ -88,7 +89,7 @@ Appli web installable (PWA) de suivi sportif, en JavaScript sans framework. Prop
 
 ## Avant chaque mise en ligne
 1. `sh build.sh`
-2. `node tests/unit.mjs` · `node tests/worker.mjs` · `node tests/video.mjs` · `python3 tests/e2e_smoke.py` · `python3 tests/e2e_coach.py` · `python3 tests/e2e_equipe.py` · `python3 tests/e2e_semaine.py` (tout doit passer ; Cloudflare relance unit + worker et bloque le déploiement en cas d’échec)
+2. `node tests/unit.mjs` · `node tests/worker.mjs` · `node tests/video.mjs` · `python3 tests/e2e_smoke.py` · `python3 tests/e2e_coach.py` · `python3 tests/e2e_equipe.py` · `python3 tests/e2e_semaine.py` · `python3 tests/e2e_securite.py` (tout doit passer ; Cloudflare relance unit + worker et bloque le déploiement en cas d’échec)
 3. Captures d’écran si le visuel change
 4. Commit en français, terminé par :
    ```

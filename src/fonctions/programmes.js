@@ -22,7 +22,7 @@ async function checkUpdate(manual) {
   const b = $('#updBtn'); if (manual && b) b.textContent = '⏳ Vérification…'; // bouton laissé actif : les 6 appuis rapides doivent tous compter
   try {
     const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) reg.update().catch(() => {});
-    const txt = await (await fetch('index.html?v=' + Date.now(), { cache: 'no-store' })).text(), m = txt.match(/APP_VERSION = '([\d.]+)'/), v = m ? m[1] : null;
+    const txt = await (await fetch('index.html?v=' + Date.now(), { cache: 'no-store' })).text(), m = txt.match(/APP_VERSION ?= ?["']([\d.]+)["']/), v = m ? m[1] : null;
     if (v && v !== APP_VERSION) {
       sheet(`<h2>🆕 Nouvelle version ${v} disponible</h2><p class="mu small">Tu as la ${APP_VERSION}. Tes données restent sur le téléphone : la mise à jour ne change que l’appli.</p><button class="btn pri w" onclick="applyUpdate()">⬇️ Installer maintenant</button>`);
     } else if (manual) toast(navigator.onLine === false ? '📶 Pas de connexion : réessaie avec Internet' : `✅ Tu as la dernière version (${APP_VERSION})`);

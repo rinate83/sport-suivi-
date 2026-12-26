@@ -1,5 +1,5 @@
 // Tests des calculs d'Bogatyr (sans navigateur) : node tests/unit.mjs
-import fs from 'fs'; import assert from 'assert/strict';
+import fs from 'fs'; import { createHash } from 'crypto'; import assert from 'assert/strict';
 const store = {};
 const el = () => ({ innerHTML: '', style: {}, classList: { toggle() {}, add() {}, remove() {} }, appendChild() {}, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] });
 globalThis.window = globalThis; globalThis.__TEST__ = true;
@@ -1394,5 +1394,22 @@ await t('v24.1 coach : lien sans clé transmise, code masqué, recherche, statut
   assert.equal(st({}, null), 'En attente du premier partage'); assert.equal(st({}, { sessions: [{ d: D(2) }], pain: [] }), 'Actif'); assert.equal(st({}, { sessions: [{ d: D(7) }] }), 'Actif'); assert.equal(st({}, { sessions: [{ d: D(8) }] }), 'À surveiller'); assert.equal(st({}, { sessions: [{ d: D(0) }], pain: [{ z: 'Genou', lvl: 4 }] }), 'À surveiller'); assert.equal(st({}, { sessions: [{ d: D(0) }], pain: [{ z: 'Genou', lvl: 3 }] }), 'Actif'); assert.equal(st({}, { pain: [] }), 'Séances non partagées');
   CDERR.c1 = 'net'; assert.equal(st({}, null), 'Pas chargé'); CDERR.c1 = 'key'; assert.equal(st({}, null), 'Illisible'); delete CDERR.c1; CDATA = {};
   assert.equal(cErr(new Error('Failed to fetch')), 'pas de connexion au serveur'); assert.ok(!/Erreur|403/.test(cErr(new Error('Erreur 403'))));
+});
+await t('v25.2 sécurité : barrière HTML, gestes de l’appli intacts, sauvegarde sans clés, mise à jour détectée', () => {
+  // un texte piégé est repéré, quelle que soit l’écriture
+  for (const h of ['<img src=x onerror=a()>', '<img/onerror=a() src=x>', '<b a="1"onload=a()>', '<svg onLoad = a()>', '<script>a()</script>', '<iframe src=x>', '<a href="javascript:a()">', '<details open ontoggle="a()">', '<div onscroll="a()">', '<svg><animate attributeName=href>']) assert.ok(htmlSuspect(h), h);
+  // aucun gabarit de l’appli n’utilise un événement que la barrière retirerait
+  const evs = [...src.matchAll(/\bon([a-z]+)="([^"]*)"/g)]; assert.ok(evs.length > 1000);
+  for (const [, n, v] of evs) assert.ok(htmlAttrOk('on' + n, v.replace(/\$\{\w+\}/, 'x')), 'événement refusé : on' + n + '="' + v.slice(0, 60));
+  assert.ok(!htmlSuspect('<button onclick="go(1)">Bouton</button><details ontoggle="OPEN[\'a-b\']=this.open"><div onscroll="hhDot(this)">à fond, on = oui</div>'));
+  assert.ok(!htmlAttrOk('href', 'java\nscript:a()') && !htmlAttrOk('onerror', 'a()') && htmlAttrOk('href', 'https://a.fr'));
+  // fichier sans mot de passe : aucune clé, tout le reste
+  const o = { sessions: [1], adminKey: 'SECRET', social: { uid: 'u', key: 'SECRET' }, strava: { k: 'SECRET' }, myCoach: { k: 'SECRET' }, pendCoach: 'SECRET', pushId: 'SECRET', coach: { space: { id: 'a', k: 'SECRET' }, notes: { a: 'n' }, wk: { b: 1 } } }, f = JSON.parse(JSON.stringify(bkNoKeys(o)));
+  assert.ok(!JSON.stringify(f).includes('SECRET') && f.sessions.length === 1 && f.coach.notes.a === 'n' && f.coach.wk.b === 1 && o.coach.space.k === 'SECRET');
+  const r = bkKeepKeys(f, o); assert.ok(r.social.key === 'SECRET' && r.coach.space.k === 'SECRET' && r.coach.notes.a === 'n' && !('_nokeys' in r)); // même téléphone : liens gardés
+  // page publiée : empreintes des deux scripts à jour, version lisible par « Vérifier la mise à jour »
+  const pg = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), csp = pg.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1], H = [...pg.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => "'sha256-" + createHash('sha256').update(m[1]).digest('base64') + "'");
+  assert.equal(H.length, 2); H.forEach(h => assert.ok(csp.includes(h), 'empreinte périmée : relancer build.sh')); assert.ok(!/script-src-elem[^;]*unsafe-inline/.test(csp));
+  const re = checkUpdate.toString().match(/txt\.match\(\/(.+?)\/\)/)[1]; assert.equal((pg.match(new RegExp(re)) || [])[1], APP_VERSION);
 });
 console.log(`\n${ok} tests réussis`);

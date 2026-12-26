@@ -1,6 +1,7 @@
 # Ordre de chargement (build.sh et tests/unit.mjs lisent ce fichier).
 # [donnees] : premier <script> — déclarations dans l’ordre d’origine, puis toutes les fonctions rangées par thème.
 [donnees]
+base/00-garde-html.js
 base/00-donnees.js
 base/01-bibliotheque-complete.js
 base/02-bibliotheque.js

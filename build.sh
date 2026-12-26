@@ -42,3 +42,10 @@ print(f'MINIFIÉ {n0 // 1024} Ko → {len(s) // 1024} Ko')
 PY
 node -e "const s=require('fs').readFileSync('index.html','utf8');for(const m of s.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(m[1]);" && echo "MINIFIÉ OK"
 fi
+# Empreintes des scripts de la page (sécurité) : calculées en dernier, sur le contenu exact d’index.html. Un script ajouté par un texte piégé n’a pas d’empreinte : le navigateur le refuse.
+python3 - <<'PY'
+import re, hashlib, base64
+s = open('index.html', encoding='utf8', newline='').read(); L = re.findall(r'<script>(.*?)</script>', s, re.S); assert len(L) == 2 and s.count('/*CSP*/') == 1
+open('index.html', 'w', encoding='utf8', newline='').write(s.replace('/*CSP*/', ' '.join("'sha256-" + base64.b64encode(hashlib.sha256(x.encode()).digest()).decode() + "'" for x in L)))
+print('EMPREINTES OK')
+PY

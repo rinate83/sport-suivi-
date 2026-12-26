@@ -472,11 +472,14 @@ async function bkKey(pw, salt, it) {
 }
 async function bkSeal(obj, pw) { const salt = crypto.getRandomValues(new Uint8Array(16)), it = 310000; return { _enc: 'bogatyr-1', app: 'Bogatyr', it, s: b64e(salt), d: b64e(await seal(obj, await bkKey(pw, salt, it))) }; }
 async function bkOpen(f, pw) { return unseal(b64d(f.d), await bkKey(pw, b64d(f.s), +f.it || 310000)); }
+// liens qui ont une clé secrète sur ce téléphone (absents d’un fichier sans mot de passe)
+const bkLinks = () => [S.social && S.social.key && 'ton profil d’amis', S.myCoach && S.myCoach.k && 'le lien avec ton coach', S.coach && S.coach.space && 'ton espace coach', S.strava && S.strava.k && 'Strava'].filter(Boolean);
 function bkChoose() {
   sheet(`<h2>💾 Tout sauvegarder</h2><p class="mu small">Un seul fichier avec tout : séances, programmes, tests, pesées, photos, tracés GPS, réglages.</p>
     <label class="f">Mot de passe (facultatif, conseillé)<input class="in" id="bkP" type="password" autocomplete="new-password" placeholder="8 caractères minimum"></label>
     <label class="f">Confirmer le mot de passe<input class="in" id="bkP2" type="password" autocomplete="new-password"></label>
     <p class="mu tiny" style="margin:0 0 10px">🔐 Avec un mot de passe, le fichier est <b>chiffré</b> : tu peux le ranger dans iCloud Drive, Google Drive ou l’envoyer par mail, il reste illisible sans lui. ⚠️ Mot de passe perdu = sauvegarde perdue : personne ne peut le retrouver.</p>
+    ${bkLinks().length ? `<p class="mu tiny" style="margin:0 0 10px">Sans mot de passe, tes séances et réglages sont tous là, mais pas ${bkLinks().join(', ')} : sur un nouveau téléphone, ${S.coach && S.coach.space ? 'il faudra créer un nouvel espace coach et renvoyer ton code à tes clients' : 'il faudra les reconnecter'}.</p>` : ''}
     <div class="grid2"><button class="btn pri" onclick="bkupGo(true)">🔐 Chiffrer et sauvegarder</button><button class="btn" onclick="bkupGo(false)">Sans mot de passe</button></div>`);
 }
 function bkupGo(enc) {

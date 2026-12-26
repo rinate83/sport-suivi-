@@ -42,6 +42,7 @@ function srvForm() { return `<details class="card"><summary><b>📡 Adresse du s
     <div class="grid2"><button class="btn" onclick="srvSave()">Enregistrer</button><button class="btn" onclick="srvTest()">Tester</button></div></details>`; }
 function srvSave() {
   let u = $('#srvU').value.trim(); if (u && !/^https:\/\//.test(u)) u = 'https://' + u.replace(/^http:\/\//, '');
+  if (u && ![location.origin, SRV_DEF].includes(new URL(u).origin)) return toast('🔒 Par sécurité, l’appli ne parle qu’au serveur Bogatyr officiel.', 4500);
   S.server = u; save(); render(); toast(u ? 'Serveur enregistré' : 'Serveur retiré'); if (u) srvTest();
 }
 async function srvTest() { try { const o = await (await srv('/')).json(); toast(o.ok ? `✅ Serveur Bogatyr joignable (v${o.v})` : '⚠️ ' + (o.err || 'réponse inattendue'), 4000); } catch (e) { toast('⚠️ Serveur injoignable : ' + e.message, 5000); } }

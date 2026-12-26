@@ -10,7 +10,7 @@ export default [{
     getComputedStyle: 'readonly', innerWidth: 'readonly', innerHeight: 'readonly', scrollX: 'readonly', scrollY: 'readonly', matchMedia: 'readonly', addEventListener: 'readonly', removeEventListener: 'readonly', history: 'readonly', screen: 'readonly',
     Notification: 'readonly', DOMParser: 'readonly', XMLSerializer: 'readonly', MutationObserver: 'readonly', IntersectionObserver: 'readonly', ResizeObserver: 'readonly', Worker: 'readonly', ClipboardItem: 'readonly', DataView: 'readonly',
     CompressionStream: 'readonly', DecompressionStream: 'readonly', Response: 'readonly', Request: 'readonly', Headers: 'readonly', FormData: 'readonly', AbortController: 'readonly', BroadcastChannel: 'readonly', caches: 'readonly',
-    HTMLElement: 'readonly', HTMLCanvasElement: 'readonly', CustomEvent: 'readonly', Event: 'readonly', PointerEvent: 'readonly', KeyboardEvent: 'readonly', ImageData: 'readonly', OffscreenCanvas: 'readonly', createImageBitmap: 'readonly',
+    Element: 'readonly', HTMLElement: 'readonly', HTMLCanvasElement: 'readonly', CustomEvent: 'readonly', Event: 'readonly', PointerEvent: 'readonly', KeyboardEvent: 'readonly', ImageData: 'readonly', OffscreenCanvas: 'readonly', createImageBitmap: 'readonly',
     devicePixelRatio: 'readonly', visualViewport: 'readonly', origin: 'readonly', self: 'readonly', globalThis: 'readonly', queueMicrotask: 'readonly', structuredClone: 'readonly', Intl: 'readonly', WebAssembly: 'readonly', NDEFReader: 'readonly', SpeechRecognition: 'readonly', webkitSpeechRecognition: 'readonly',
     // bibliothèques chargées à la demande
     qrcode: 'readonly', jsQR: 'readonly', maplibregl: 'readonly', mlcontour: 'readonly', jspdf: 'readonly', Chart: 'readonly',

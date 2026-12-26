@@ -220,6 +220,13 @@ function migrate(o) {
 }
 async function idbAll() { const d = await idb(); return new Promise(r => { const out = {}, q = d.transaction('ph').objectStore('ph').openCursor(); q.onsuccess = () => { const c = q.result; if (c) { out[c.key] = c.value; c.continue(); } else r(out); }; q.onerror = () => r(out); }); }
 async function exportData() { bkChoose(); }
+// v25.2 : un fichier sans mot de passe ne contient aucune clé (amis, coach, Strava, admin). Le reste est complet.
+const bkNoKeys = o => { const c = { ...o, _nokeys: 1 }; ['adminKey', 'social', 'strava', 'myCoach', 'pendCoach', 'pushId', 'syncCode'].forEach(k => delete c[k]); c.pushOn = 0; if (c.coach) { c.coach = { ...c.coach }; delete c.coach.space; delete c.coach.old; } return c; };
+// restauration d’un tel fichier : les liens déjà présents sur ce téléphone sont gardés
+function bkKeepKeys(d, cur) {
+  if (!d._nokeys) return d; delete d._nokeys; ['adminKey', 'social', 'strava', 'myCoach', 'pushId', 'pushOn', 'syncCode'].forEach(k => { if (cur[k] != null) d[k] = cur[k]; });
+  if (cur.coach && cur.coach.space) d.coach = { ...(d.coach || {}), space: cur.coach.space, ...(cur.coach.old ? { old: cur.coach.old } : {}) }; return d;
+}
 async function exportGo(pw) {
   /* TOUT dans un seul fichier : séances, programmes, tests, pesées, réglages + photos + tracés GPS */
   const ph = {}, raw = {}; let all = {}; try { all = await idbAll(); } catch (e) {}
@@ -227,7 +234,7 @@ async function exportGo(pw) {
   S.lastBackup = today(); save();
   const name = `bogatyr_${(S.profile.prenom || 'sauvegarde').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_')}_${today()}${pw ? '_chiffre' : ''}.json`;
   const obj = { ...S, syncCode: undefined, _photos: ph, _idb: raw, _exported: new Date().toISOString(), _app: APP_VERSION };
-  const file = new File([pw ? JSON.stringify(await bkSeal(obj, pw)) : JSON.stringify(obj)], name, { type: 'application/json' });
+  const file = new File([pw ? JSON.stringify(await bkSeal(obj, pw)) : JSON.stringify(bkNoKeys(obj))], name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'Sauvegarde Bogatyr' }); toast(pw ? '🔐 Sauvegarde chiffrée prête' : '💾 Sauvegarde prête'); render(); return; } catch (e) { if (e.name === 'AbortError') { render(); return; } }
   }
@@ -245,7 +252,7 @@ async function importObj(d) {
     if (!d || d.v !== 3) return toast('Fichier invalide');
     const ph = d._photos || {}, raw = d._idb || {}; delete d._photos; delete d._idb; delete d._exported; delete d._app;
     if (S.sessions.length && !await ask(`Remplacer tes données actuelles (${S.sessions.length} séances) par cette sauvegarde (${(d.sessions || []).length} séances) ?`)) return;
-    S = migrate(Object.assign(blank(), d)); progReinstall(); save(); try { myExoSync(); } catch (e) {}
+    S = migrate(Object.assign(blank(), bkKeepKeys(d, S))); progReinstall(); save(); try { myExoSync(); } catch (e) {}
     for (const [k, u] of Object.entries(ph)) { try { await idbPut(k, await (await fetch(u)).blob()); } catch (e) {} }
     for (const [k, v] of Object.entries(raw)) { try { await idbPut(k, v); } catch (e) {} }
     render(); toast(`Données restaurées ✅ · ${(d.sessions || []).length} séances, ${Object.keys(raw).filter(k => /^trk_/.test(k)).length} tracés GPS`);

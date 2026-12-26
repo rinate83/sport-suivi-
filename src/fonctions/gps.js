@@ -14,7 +14,7 @@ function warmCard() {
 async function loadMap() {
   if (window.maplibregl) return window.maplibregl;
   if (!document.querySelector('link[data-v="maplibre"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/maplibre-gl.css'; l.dataset.v = 'maplibre'; document.head.appendChild(l); }
-  await loadVendor('vendor/maplibre-gl.js'); if (!window.maplibregl) throw new Error('maplibre'); if (typeof apxProtocol === 'function') apxProtocol();
+  await loadVendor('vendor/maplibre-gl.js'); if (!window.maplibregl) throw new Error('maplibre'); maplibregl.setWorkerUrl(new URL('vendor/maplibre-gl-worker.js', location.href).href); if (typeof apxProtocol === 'function') apxProtocol();
   try { await loadVendor('vendor/maplibre-contour.js'); typeof demSrc === 'function' && demSrc(); } catch (e) {} // courbes de niveau (facultatif) — à préparer AVANT la 1re carte
   return window.maplibregl;
 }
