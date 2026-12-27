@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '26.0', APP_DATE = '2026-12-27';
+const APP_VERSION = '26.0.1', APP_DATE = '2026-12-27';
 const CHANGELOG = [
+  ['26.0.1', '27/12/2026', 'Thème clair : les messages d’alerte de Santé redeviennent lisibles, et l’icône du bouton Démarrer est bien contrastée.'],
   ['26.0', '27/12/2026', 'Reprise de blessure : un fractionné course ou un programme déconseillé demande maintenant une confirmation claire, avec ce que tu peux faire à la place. Tous les compteurs suivent le rythme de ta reprise (2 séances par semaine), sans retard affiché. Séances de 30 à 60 min : plus d’exercices, moins de pauses, jamais deux fois le même exercice par erreur. Coach : un code refusé dit pourquoi et quoi faire. Nouvelle famille d’icônes, la même sur tous les écrans.'],
   ['25.8', '27/12/2026', 'Serveur mieux protégé contre les robots : une même connexion ne peut plus créer des profils en boucle ni bloquer les amis, le coach et la sauvegarde en ligne des autres. Rien ne change à l’écran. L’adresse de connexion n’est pas gardée : seulement une empreinte brouillée, effacée chaque jour.'],
   ['25.7', '27/12/2026', 'Plus doux pour les yeux : la séance du jour, la série à faire et le chrono de repos passent en verre teinté sur le thème sombre, à la place du grand bloc de couleur vive. Seul le bouton principal garde la couleur.'],

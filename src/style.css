@@ -497,8 +497,8 @@ body.light .live .lh{background:rgba(244,246,250,.92);border-color:var(--line)}
 body.light .plancard{background:linear-gradient(135deg,#eef0ff,#ffffff)}
 body.light .card.today{background:linear-gradient(135deg,rgba(var(--acR),.10),#ffffff)}
 body.light .tools button{background:#ffffff}
-body.light [style*="color:#fcd34d"],body.light [style*="color:#fde68a"],body.light [style*="color:#fbbf24"]{color:#a16207!important}
-body.light [style*="color:#fda4af"]{color:#be123c!important}body.light [style*="color:var(--acT3)"]{color:#15803d!important}
+body.light [style*="color:#fcd34d"],body.light [style*="color: rgb(252, 211, 77)"],body.light [style*="color:#fde68a"],body.light [style*="color: rgb(253, 230, 138)"],body.light [style*="color:#fbbf24"],body.light [style*="color: rgb(251, 191, 36)"]{color:#a16207!important}
+body.light [style*="color:#fda4af"],body.light [style*="color: rgb(253, 164, 175)"]{color:#be123c!important}body.light [style*="color:var(--acT3)"]{color:#15803d!important}
 body.light .card{border-color:var(--line)}
 body.light .chip.on,body.light .set.done input,body.light .sug.up,body.light .spi .b.up,body.light .tip{color:color-mix(in srgb,var(--ac) 55%,#000)}
 body.light .sug.down,body.light .spi .b.fix,body.light .set .n.wE,body.light .stx .pr{color:#92400e}
@@ -1409,7 +1409,7 @@ svg.ei.g{color:var(--icG)}svg.ei.r,svg.ei.sr{color:var(--icR)}svg.ei.sv{color:va
 .btn.ghost svg.ei,.btn:not(.pri):not(.dan) svg.ei{color:var(--icT)}.btn:not(.pri):not(.dan) svg.ei.g{color:var(--icG)}
 .sheet-x svg.ei,.x svg.ei{color:inherit}
 .em svg.ei,.td-ic svg.ei,.sp .e svg.ei,.empty .e svg.ei{display:block}
-body.light [style*="color:#fecdd3"]{color:#9f1239!important}.nav .plus svg{color:inherit}
+body.light [style*="color:#fecdd3"],body.light [style*="color: rgb(254, 205, 211)"]{color:#9f1239!important}.nav .plus svg.i{color:var(--onac)}
 .btn{flex-wrap:nowrap}.btn>svg.i{flex:none}
 h1.vt svg.ei.g{color:var(--icG)}.chip:not(.on) svg.ei.g{color:var(--icG)}
 h3.sec:has(>svg.ei:first-child){justify-content:flex-start;gap:8px}h3.sec:has(>svg.ei:first-child)>:is(a,.mu,button,span):last-child{margin-left:auto}
