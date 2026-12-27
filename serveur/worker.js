@@ -7,7 +7,7 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '5.3';
+const VERSION = '5.4';
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
@@ -28,6 +28,54 @@ function limited(req, kind, max, per = 60000) {
   if (now - r.t > per) { r.n = 0; r.t = now; } r.n++; RL.set(k, r); if (RL.size > 5000) RL.clear(); return r.n > max;
 }
 const ID = /^[a-z0-9]{16,64}$/;
+
+// ---------- v5.4 : garde du quota du jour ----------
+// Offre gratuite de Cloudflare KV : 1 000 écritures, 1 000 effacements et 1 000 listes par jour, pour tout le monde. Un seul robot pouvait tout consommer.
+// Le compte est tenu par un petit objet à part (Durable Object « Garde »), qui n’utilise pas KV. Remise à zéro à minuit UTC, comme chez Cloudflare.
+// Connexion : empreinte salée de l’adresse IP (sel tiré au sort chaque jour), jamais l’adresse ; tout est effacé au changement de jour.
+// Offre payante : ajouter la variable QUOTA_JOUR (nombre d’écritures par jour) dans Cloudflare, les limites suivent.
+// Ne jamais retirer la classe Garde ni sa ligne « migrations » de wrangler.jsonc : Cloudflare refuserait la mise en ligne.
+const G_HEURE = 40, G_JOUR = 60; // nouveaux profils (ou sauvegardes, rappels…) par connexion : assez pour un club entier sur le même wifi
+export class Garde {
+  constructor(state) { this.s = state.storage; this.J = null; this.M = new Map(); }
+  async fetch(req) { return new Response(JSON.stringify(await this.faire(await req.json())), { headers: { 'Content-Type': 'application/json' } }); }
+  async faire(o) {
+    const now = o.now || Date.now(), d = new Date(now).toISOString().slice(0, 10), max = Math.max(1000, +o.max || 0);
+    if (!this.J) this.J = (await this.s.get('jour')) || { d: '' };
+    if (this.J.d !== d) { this.J = { d, sel: b64u(crypto.getRandomValues(new Uint8Array(16))), w: 0, x: 0, l: 0, nv: 0, no: 0 }; this.M = new Map(); await this.s.deleteAll(); await this.s.put('jour', this.J); }
+    const J = this.J, etat = () => ({ d: J.d, w: J.w, x: J.x, l: J.l, nv: J.nv, no: J.no, max });
+    if (o.op === 'etat') return etat();
+    let k = '', m = null; if (o.ip) { k = 'c:' + b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(J.sel + o.ip))).slice(0, 22); if (!this.M.has(k)) { const v = await this.s.get(k); if (!this.M.has(k)) this.M.set(k, v || { w: 0, x: 0, l: 0, n: {} }); } m = this.M.get(k); }
+    const non = async why => { J.no++; await this.s.put('jour', J); return { ok: false, why }; };
+    if (o.op === 'plus') { ['w', 'x', 'l'].forEach(c => { const n = Math.max(0, +o[c] || 0); J[c] += n; if (m) m[c] += n; }); await this.s.put('jour', J); if (m) await this.s.put(k, m); return { ok: true }; }
+    if (o.op === 'voir') return m && m[o.c] >= max * (o.c === 'l' ? .5 : .25) ? non('connexion') : { ok: true };
+    if (o.op === 'neuf') { // nouveau profil, nouvelle sauvegarde… : refusé en premier, pour garder 20 % du quota aux personnes déjà inscrites
+      if (J.w >= max * .8) return non('jour'); const h = Math.floor(now / 36e5);
+      if (m) { const c = m.n[o.k] || (m.n[o.k] = { h, a: 0, j: 0 }); if (c.h !== h) { c.h = h; c.a = 0; } if (c.a >= G_HEURE || c.j >= G_JOUR) return non(c.j >= G_JOUR ? 'connexion' : 'heure'); c.a++; c.j++; await this.s.put(k, m); }
+      if (o.k === 'profil') { J.nv++; await this.s.put('jour', J); } return { ok: true };
+    }
+    return { ok: false };
+  }
+}
+class Refus extends Error { constructor(why) { super('garde'); this.why = why; } }
+const G_TXT = { heure: 'Beaucoup d’inscriptions depuis cette connexion : réessaie dans une heure.', connexion: 'Limite du jour atteinte pour cette connexion. Tes données restent sur ton téléphone : réessaie demain.', jour: 'Le serveur est très demandé aujourd’hui : réessaie demain. L’appli marche sans lui, tes données restent sur ton téléphone.' };
+// une box ou un téléphone en IPv6 change souvent la fin de son adresse : on garde le début (/64)
+const ipKey = req => { const ip = req.headers.get('CF-Connecting-IP') || ''; if (!ip.includes(':')) return ip; const [a, b = ''] = ip.split('::'), A = a.split(':').filter(Boolean), B = b.split(':').filter(Boolean); return (ip.includes('::') ? [...A, ...Array(Math.max(0, 8 - A.length - B.length)).fill('0'), ...B] : A).slice(0, 4).map(x => x.replace(/^0+(?=.)/, '').toLowerCase()).join(':'); };
+const G_LOC = new WeakMap(); // sans Durable Object (tests, panne) : même compte, gardé par cette instance du serveur
+const memStore = () => { const m = new Map(); return { get: async k => m.get(k), put: async (k, v) => { m.set(k, v); }, deleteAll: async () => m.clear() }; };
+async function gCall(env, o) {
+  o.max = +env.QUOTA_JOUR || 0;
+  if (env.GARDE) try { const r = await env.GARDE.get(env.GARDE.idFromName('jour')).fetch('https://garde/', { method: 'POST', body: JSON.stringify(o) }); if (r.ok) return await r.json(); } catch (e) { console.error('garde', e); }
+  let g = G_LOC.get(env.DB); if (!g) G_LOC.set(env.DB, g = new Garde({ storage: memStore() })); return g.faire(o);
+}
+// enveloppe la base : chaque écriture, effacement ou liste est compté ; le premier de chaque sorte demande d’abord l’accord
+function garder(env, ip, erase) {
+  const n = { w: 0, x: 0, l: 0 }, vu = {}, D = env.DB;
+  const ok = async c => { n[c]++; if (!ip || (c === 'w' && erase)) return; const r = await (vu[c] || (vu[c] = gCall(env, { op: 'voir', c, ip }))); if (!r.ok) { n[c]--; throw new Refus(r.why); } }; // effacer ses données n’est jamais bloqué par le compte des écritures
+  const DB = { get: (...a) => D.get(...a), getWithMetadata: (...a) => D.getWithMetadata(...a), put: async (...a) => { await ok('w'); return D.put(...a); }, delete: async (...a) => { await ok('x'); return D.delete(...a); }, list: async (...a) => { await ok('l'); return D.list(...a); } };
+  const G = { neuf: async k => { const r = await gCall(env, { op: 'neuf', k, ip }); if (!r.ok) throw new Refus(r.why); }, etat: () => gCall(env, { op: 'etat' }), fin: async force => { if (force || n.w + n.x + n.l) { const o = { op: 'plus', ip, ...n }; n.w = n.x = n.l = 0; await gCall(env, o); } } };
+  return new Proxy(env, { get: (t, k) => (k === 'DB' ? DB : k === 'G' ? G : t[k]) });
+}
 
 // ---------- base64url ----------
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -154,6 +202,7 @@ async function friends(req, env, a, b, body) {
   const me = body.uid, put = (id, x) => env.DB.put('u:' + id, JSON.stringify(x), KEEP);
   ['fr', 'rq', 'sq', 'bl'].forEach(k => { u[k] = u[k] || []; });
   if (a === 'fr') {
+    if (['ok', 'no', 'del', 'block', 'unblock'].includes(b) && limited(req, 'frw', 40)) return json({ ok: false, err: 'trop de demandes, patiente une minute' }, 429);
     if (b === 'find') { // recherche : 3 caractères minimum, 10 résultats, profils trouvables seulement
       if (limited(req, 'find', 20)) return json({ ok: false, err: 'trop de recherches, réessaie dans une minute' }, 429);
       const q = norm(body.q); if (q.length < 3) return json({ ok: false, err: 'tape au moins 3 caractères' }, 400);
@@ -186,7 +235,7 @@ async function friends(req, env, a, b, body) {
     return json({ ok: false, err: 'action inconnue' }, 400);
   }
   if (a === 'act') {
-    if (req.method === 'DELETE') { if (body.all) { const A = await env.DB.list({ prefix: 'a:' + me + ':' }); await Promise.all(A.keys.map(k => env.DB.delete(k.name))); } else if (/^\d{13}-[a-z0-9]{1,24}$/.test(body.k || '')) await env.DB.delete('a:' + me + ':' + body.k); return json({ ok: true }); }
+    if (req.method === 'DELETE') { if (limited(req, 'actd', 30)) return json({ ok: false, err: 'trop de demandes, patiente une minute' }, 429); if (body.all) { const A = await env.DB.list({ prefix: 'a:' + me + ':' }); await Promise.all(A.keys.map(k => env.DB.delete(k.name))); } else if (/^\d{13}-[a-z0-9]{1,24}$/.test(body.k || '')) await env.DB.delete('a:' + me + ':' + body.k); return json({ ok: true }); }
     if (u.feed === false) return json({ ok: false, err: 'partage du fil désactivé' }, 400);
     if (limited(req, 'act', 30)) return json({ ok: false, err: 'trop de demandes' }, 429);
     const sid = String(body.sid || '').replace(/[^a-z0-9]/gi, '').slice(0, 24) || rcode(8).toLowerCase(), ts = Math.max(0, Math.min(Date.now(), +body.ts || Date.now()));
@@ -346,11 +395,12 @@ async function stats(req, env, b) {
     R.forEach(r => { Object.entries(r.sp || {}).forEach(([k, n]) => { sp[k] = (sp[k] || 0) + (+n || 0); }); v[r.v] = (v[r.v] || 0) + 1; Object.entries(r.f || {}).forEach(([k, x]) => { if (k !== 'theme' && x) F[k] = (F[k] || 0) + 1; }); });
     Object.keys(F).forEach(k => { F[k] = Math.round(F[k] / R.length * 100); });
     const E = {}; R.forEach(r => (r.err || []).forEach(e => { const k = String(e.m).slice(0, 160); E[k] = E[k] || { m: k, c: 0, u: 0 }; E[k].c += +e.c || 1; E[k].u++; }));
-    return json({ ok: true, mo, weak: adminNorm(env.ADMIN_KEY).length < 16, cur: { users: R.length, n: avg(r => r.n), dur: avg(r => r.dur), livePct: R.length ? Math.round(sum(r => r.live) / Math.max(1, sum(r => r.n)) * 100) : null, failPct: avg(r => r.failPct), rpe: avg(r => r.rpe),
+    return json({ ok: true, quota: await env.G.etat(), mo, weak: adminNorm(env.ADMIN_KEY).length < 16, cur: { users: R.length, n: avg(r => r.n), dur: avg(r => r.dur), livePct: R.length ? Math.round(sum(r => r.live) / Math.max(1, sum(r => r.n)) * 100) : null, failPct: avg(r => r.failPct), rpe: avg(r => r.rpe),
       feel: ft ? { f: Math.round(fe.f / ft * 100), j: Math.round(fe.j / ft * 100), d: Math.round(fe.d / ft * 100) } : null,
       gps: sum(r => r.gps), gpsGap: sum(r => r.gpsGap), pwaPct: pct(r => r.pwa), sp, v, f: F }, err: Object.values(E).sort((a, b) => b.c - a.c).slice(0, 25) });
   }
   if (req.method === 'DELETE') { // retrait de l'accord : on efface tous les rapports de ce téléphone
+    if (limited(req, 'statd', 6)) return json({ ok: false, err: 'trop de demandes, patiente une minute' }, 429);
     const o = await req.json().catch(() => ({})); for (const x of (Array.isArray(o.ids) ? o.ids : []).slice(0, 24)) if (x && SID.test(x.id) && SMO.test(x.m)) await env.DB.delete(`sx:${x.m}:${x.id}`);
     return json({ ok: true });
   }
@@ -363,6 +413,7 @@ async function stats(req, env, b) {
     const clean = { v: S2(d.v), os: S2(d.os), pwa: !!d.pwa, n: N(d.n), sp: O(d.sp, N), dur: N(d.dur), live: N(d.live), sets: N(d.sets), failPct: N(d.failPct), feel: O(d.feel, N), rpe: N(d.rpe), rpeN: N(d.rpeN),
       gps: N(d.gps), gpsGap: N(d.gpsGap), distFix: N(d.distFix), va: N(d.va), prog: d.prog == null || /^(reh_|inj|bless)/.test(String(d.prog)) ? null : S2(d.prog), adj: (Array.isArray(d.adj) ? d.adj : []).slice(0, 6).map(S2),
       f: O(d.f, x => (typeof x === 'number' ? N(x) : typeof x === 'boolean' ? x : S2(x))), err: (Array.isArray(d.err) ? d.err : []).slice(0, 15).map(e => ({ m: String((e && e.m) || '').replace(/[<>]/g, '').slice(0, 160), c: N(e && e.c) || 1 })) };
+    if (!(await env.DB.get(`sx:${o.m}:${o.id}`))) await env.G.neuf('stats');
     await env.DB.put(`sx:${o.m}:${o.id}`, JSON.stringify(clean), { expirationTtl: 400 * 864e5 / 1000 }); return json({ ok: true });
   }
   return json({ ok: false, err: 'action inconnue' }, 400);
@@ -384,7 +435,8 @@ async function social(req, env, a, b, c, c2) {
     if (u && u.th !== th) return json({ ok: false, err: 'clé incorrecte' }, 403);
     if (u && u.mod && Date.now() - u.mod < 30 * 864e5 && PSEUDO(body.pseudo) !== u.p) body.pseudo = u.p; // pseudo modéré : verrouillé 30 jours
     const p = PSEUDO(body.pseudo); if (p.length < 2) return json({ ok: false, err: 'pseudo trop court' }, 400); if (pseudoBad(p)) return json({ ok: false, err: 'pseudo refusé : choisis un pseudo respectueux' }, 400);
-    const wasPub = !u || u.pub;
+    if (!u) await env.G.neuf('profil');
+    const wasPub = !!(u && u.pub);
     u = Object.assign(u || { g: [], c: [], c0: Date.now() }, { th, p, a: AVATARS.includes(body.av) ? body.av : '💪', pub: !!body.pub, st: cleanStats(body.st), t: Date.now() });
     if ('find' in body) u.find = !!body.find; if ('feed' in body) u.feed = !!body.feed;
     // v3.2 recherche : seulement les profils qui ont choisi d'être trouvables (clé d'index = pseudo normalisé)
@@ -394,6 +446,7 @@ async function social(req, env, a, b, c, c2) {
     return json({ ok: true, groups: u.g, rq: (u.rq || []).length });
   }
   if (a === 'me' && req.method === 'DELETE') { // droit à l’effacement : profil, groupes, classement
+    if (limited(req, 'med', 10)) return json({ ok: false, err: 'trop de demandes, patiente une minute' }, 429);
     const u = await auth(env, body.uid, body.key); if (!u) return json({ ok: false, err: 'non autorisé' }, 403);
     for (const g of u.g || []) { const G = await env.DB.get('g:' + g, 'json'); if (G) { G.m = G.m.filter(x => x !== body.uid); G.m.length ? await env.DB.put('g:' + g, JSON.stringify(G), KEEP) : await env.DB.delete('g:' + g); } }
     for (const f of u.fr || []) await frUnlink(env, f, body.uid); for (const r of [...(u.rq || []), ...(u.sq || [])]) await frUnlink(env, r, body.uid);
@@ -413,7 +466,7 @@ async function social(req, env, a, b, c, c2) {
     if (!b && req.method === 'POST') { // créer
       if (limited(req, 'grp', 5)) return json({ ok: false, err: 'trop de demandes' }, 429);
       if ((u.g || []).length >= 10) return json({ ok: false, err: '10 groupes maximum' }, 400);
-      let code; do { code = rcode(6); } while (await env.DB.get('g:' + code));
+      await env.G.neuf('groupe'); let code; do { code = rcode(6); } while (await env.DB.get('g:' + code));
       await env.DB.put('g:' + code, JSON.stringify({ n: (pseudoBad(body.name) ? '' : PSEUDO(body.name)) || 'Mes amis', o: body.uid, m: [body.uid], t: Date.now() }), KEEP);
       u.g = [...new Set([...(u.g || []), code])]; await env.DB.put('u:' + body.uid, JSON.stringify(u), KEEP); return json({ ok: true, code });
     }
@@ -427,6 +480,7 @@ async function social(req, env, a, b, c, c2) {
     }
     if (!G.m.includes(body.uid)) return json({ ok: false, err: 'tu ne fais pas partie de ce groupe' }, 403);
     if (c === 'leave') {
+      if (limited(req, 'gleave', 20)) return json({ ok: false, err: 'trop de demandes, patiente une minute' }, 429);
       G.m = G.m.filter(x => x !== body.uid); G.m.length ? await env.DB.put('g:' + b, JSON.stringify(G), KEEP) : await env.DB.delete('g:' + b);
       u.g = (u.g || []).filter(x => x !== b); await env.DB.put('u:' + body.uid, JSON.stringify(u), KEEP); return json({ ok: true });
     }
@@ -462,11 +516,13 @@ async function social(req, env, a, b, c, c2) {
     if (!u) return json({ ok: false, err: 'profil inconnu' }, 403);
     if (!b && req.method === 'POST') { // créer un espace coach
       if (limited(req, 'coachc', 3)) return json({ ok: false, err: 'trop de demandes' }, 429);
-      let id; do { id = rcode(8); } while (await env.DB.get('cs:' + id));
+      await env.G.neuf('coach'); let id; do { id = rcode(8); } while (await env.DB.get('cs:' + id));
       await env.DB.put('cs:' + id, JSON.stringify({ o: uid, n: (pseudoBad(body.name) ? '' : PSEUDO(body.name)) || u.p, m: [], t: Date.now() }), KEEP); u.own = [...(u.own || []), id].slice(-5); await env.DB.put('u:' + uid, JSON.stringify(u), KEEP); return json({ ok: true, id });
     }
     if (!CID.test(b || '')) return json({ ok: false, err: 'code coach invalide' }, 400);
     const C = await env.DB.get('cs:' + b, 'json'); if (!C) return json({ ok: false, err: 'espace coach introuvable' }, 404);
+    if (['join', 'leave', 'del', 'name'].includes(c) && limited(req, 'cadm', 60)) return json({ ok: false, err: 'trop de demandes, patiente une minute' }, 429);
+    if (req.method !== 'GET' && (c === 'data' || c === 'msg') && limited(req, 'c' + c, 240)) return json({ ok: false, err: 'trop de demandes, patiente une minute' }, 429); // large : un coach écrit à toute une équipe, une équipe partage le même wifi
     const owner = C.o === uid, member = !owner && await coachIn(env, C, b, uid), d = req.headers.get('X-Member') || body.member;
     if (c === 'join') {
       if (owner) return json({ ok: false, err: 'c’est ton propre espace coach' }, 400);
@@ -583,6 +639,7 @@ async function strava(req, env, b) {
     await env.DB.delete('sp:' + o.s); await env.DB.put('st:' + Pd.h, JSON.stringify(Pd.T), KEEP); return json({ ok: true, n: Pd.T.n });
   }
   const o = await req.json().catch(() => ({})); if (!SKEY.test(o.k || '')) return json({ ok: false, err: 'clé invalide' }, 400);
+  if (limited(req, 'sreq', 30)) return json({ ok: false, err: 'trop de demandes, patiente une minute' }, 429);
   const h = await sha(o.k);
   if (b === 'status') { const T = await env.DB.get('st:' + h, 'json'); return json({ ok: true, on: !!T, n: T ? T.n : '' }); }
   if (b === 'off') {
@@ -610,8 +667,13 @@ async function strava(req, env, b) {
   return json({ ok: false, err: 'inconnu' }, 404);
 }
 
-export default {
-  async fetch(req, env) {
+const SRV = {
+  async fetch(req, env0, ctx) {
+    const env = env0.DB ? garder(env0, ipKey(req), req.method === 'DELETE') : env0;
+    try { return await SRV.repondre(req, env); }
+    finally { if (env.G) { const p = env.G.fin().catch(() => {}); if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p; } }
+  },
+  async repondre(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     if (!env.DB) return json({ ok: false, err: 'Liaison KV « DB » manquante (voir LISEZMOI)' }, 500);
     const u0 = new URL(req.url);
@@ -630,9 +692,10 @@ export default {
           ls: YMD.test(p.ls || '') ? p.ls : null, td: YMD.test(p.td || '') ? p.td : null, wb: !!p.wb, ni: !!p.ni };
         const old = await env.DB.getWithMetadata('sub:' + o.id); if (old && old.metadata && old.metadata.nl) meta.nl = old.metadata.nl;
         if (JSON.stringify(meta).length > 1000) return json({ ok: false, err: 'adresse de notification trop longue' }, 400);
+        if (!old || !old.metadata) await env.G.neuf('rappel');
         await env.DB.put('sub:' + o.id, '1', { ...KEEP, metadata: meta }); return json({ ok: true });
       }
-      if (a === 'sub' && req.method === 'DELETE' && ID.test(b || '')) { await env.DB.delete('sub:' + b); return json({ ok: true }); }
+      if (a === 'sub' && req.method === 'DELETE' && ID.test(b || '')) { if (limited(req, 'subd', 10)) return json({ ok: false, err: 'trop de demandes, patiente une minute' }, 429); await env.DB.delete('sub:' + b); return json({ ok: true }); }
       if (a === 'test' && req.method === 'POST' && ID.test(b || '')) {
         if (limited(req, 'test', 3)) return json({ ok: false, err: 'patiente une minute' }, 429);
         const k = await env.DB.getWithMetadata('sub:' + b); if (!k.metadata) return json({ ok: false, err: 'pas abonné' }, 404);
@@ -649,9 +712,10 @@ export default {
           if (old.metadata && Date.now() - old.metadata.w < 30000) return json({ ok: false, err: 'trop rapproché' }, 429);
           const body = await req.arrayBuffer(); if (body.byteLength > MAX_SYNC || body.byteLength < 29) return json({ ok: false, err: 'taille invalide' }, 413);
           const t = Math.min(+req.headers.get('X-Stamp') || Date.now(), Date.now() + 864e5), dev = (req.headers.get('X-Dev') || '').replace(/[^a-z0-9]/g, '').slice(0, 24);
+          if (!old.metadata) await env.G.neuf('sauvegarde');
           await env.DB.put('sync:' + b, body, { ...KEEP, metadata: { t, w: Date.now(), dev, n: body.byteLength } }); return json({ ok: true, t });
         }
-        if (req.method === 'DELETE') { await env.DB.delete('sync:' + b); return json({ ok: true }); }
+        if (req.method === 'DELETE') { if (limited(req, 'syncd', 6)) return json({ ok: false, err: 'trop de demandes, patiente une minute' }, 429); await env.DB.delete('sync:' + b); return json({ ok: true }); }
         if (u.searchParams.has('meta')) { const r = await env.DB.getWithMetadata('sync:' + b, 'stream'); if (r.value) r.value.cancel && r.value.cancel(); return json(r.metadata || { t: 0 }); }
         const r = await env.DB.getWithMetadata('sync:' + b, 'arrayBuffer'); if (!r.value) return json({ ok: false, err: 'aucune sauvegarde' }, 404);
         if (limited(req, 'get', 30)) return json({ ok: false, err: 'trop de demandes' }, 429);
@@ -663,10 +727,12 @@ export default {
       if (a === 'bug') return bug(req, env, b);
       if (['me', 'grp', 'top', 'coach', 'report', 'fr', 'act', 'feed', 'react', 'ch'].includes(a)) { const r = await social(req, env, a, b, u.pathname.replace(/^\/api/, '').split('/')[3], u.pathname.replace(/^\/api/, '').split('/')[4]); if (r) return r; }
       return json({ ok: false, err: 'inconnu' }, 404);
-    } catch (e) { console.error(e); if (/limit exceeded|quota|exceeded/i.test(String(e && e.message))) return json({ ok: false, err: 'Le serveur a atteint sa limite du jour. Tes données restent sur ton téléphone : réessaie demain.', code: 'quota' }, 503); return json({ ok: false, err: 'erreur du serveur' }, 500); }
+    } catch (e) { if (e instanceof Refus) return json({ ok: false, err: G_TXT[e.why] || G_TXT.jour, code: 'quota' }, e.why === 'heure' ? 429 : 503); console.error(e); if (/limit exceeded|quota|exceeded/i.test(String(e && e.message))) return json({ ok: false, err: 'Le serveur a atteint sa limite du jour. Tes données restent sur ton téléphone : réessaie demain.', code: 'quota' }, 503); return json({ ok: false, err: 'erreur du serveur' }, 500); }
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([tick(env), topTick(env).catch(() => {})])); },
+  // le passage tous les quarts d’heure efface aussi les empreintes de la veille, même sans visite
+  async scheduled(ev, env0, ctx) { const env = garder(env0, ''); ctx.waitUntil(Promise.all([tick(env), topTick(env).catch(() => {})]).finally(() => env.G.fin(true).catch(() => {}))); },
 };
+export default SRV;
 
 /* meilleures puissances moyennes (5 s, 1, 5, 20, 60 min) calculées ici pour ne pas envoyer tout le flux au téléphone */
 function bestPow(t, w) {

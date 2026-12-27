@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '25.7', APP_DATE = '2026-12-26';
+const APP_VERSION = '25.8', APP_DATE = '2026-12-26';
 const CHANGELOG = [
+  ['25.8', '27/12/2026', 'Serveur mieux protégé contre les robots : une même connexion ne peut plus créer des profils en boucle ni bloquer les amis, le coach et la sauvegarde en ligne des autres. Rien ne change à l’écran. L’adresse de connexion n’est pas gardée : seulement une empreinte brouillée, effacée chaque jour.'],
   ['25.7', '27/12/2026', 'Plus doux pour les yeux : la séance du jour, la série à faire et le chrono de repos passent en verre teinté sur le thème sombre, à la place du grand bloc de couleur vive. Seul le bouton principal garde la couleur.'],
   ['25.6', '27/12/2026', 'Tu peux suivre deux programmes en même temps : tu choisis combien de séances de chacun par semaine, l’appli les répartit sur tes jours et évite, quand c’est possible, d’enchaîner les mêmes muscles. Aujourd’hui dit à quel programme appartient la séance et lequel vient ensuite. Avec une rééducation, la zone est protégée dans l’autre programme. Les programmes « En pause » restent visibles même quand aucun n’est en cours.'],
   ['25.5.3', '26/12/2026', 'Import par capture : si les chiffres de l’échelle du pouls sont difficiles à lire, l’appli les relit de plus près au lieu d’abandonner la courbe. Un point ou un trait rouge isolé ne gêne plus la lecture.'],

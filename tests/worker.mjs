@@ -206,4 +206,48 @@ await t('v24.1 coach : nom changé par le coach seul ; profil d’amis supprimé
   assert.equal((await (await call(`/coach/${id}/list`, { b: co })).json()).list.length, 1, 'client gardé'); assert.equal((await call('/me', { m: 'DELETE', b: { ...a, keep: 1 } })).status, 200); assert.equal(await put(), 'Coach Rémi', 'client toujours lié');
   await call('/me', { m: 'DELETE', b: a }); await call('/me', { m: 'DELETE', b: co }); assert.deepEqual([...m.keys()].filter(k => k.includes(id) || k.includes(co.uid) || k.includes(a.uid)), [], 'suppression complète');
 });
+// ---------- v5.4 : garde du quota du jour ----------
+const { Garde } = await import(new URL('../serveur/worker.js', import.meta.url));
+function monde(extra = {}) { // serveur neuf avec un vrai objet Garde à part, et un décompte exact de ce que reçoit la base
+  const D = KV(), vus = { w: 0, x: 0, l: 0 }, st = new Map(), g = new Garde({ storage: { get: async k => structuredClone(st.get(k)), put: async (k, v) => { st.set(k, structuredClone(v)); }, deleteAll: async () => st.clear() } });
+  const DB = { ...D, put: (...a) => { vus.w++; return D.put(...a); }, delete: (...a) => { vus.x++; return D.delete(...a); }, list: (...a) => { vus.l++; return D.list(...a); } };
+  const env = { DB, GARDE: { idFromName: n => n, get: () => ({ fetch: (u, o) => g.fetch(new Request(u, o)) }) }, ...extra };
+  const go = (path, b, ip, o = {}) => W.fetch(new Request('https://x.workers.dev/api' + path, { method: o.m || (b ? 'POST' : 'GET'), headers: { 'Content-Type': 'application/json', ...(ip ? { 'CF-Connecting-IP': ip } : {}), ...(o.h || {}) }, body: b ? JSON.stringify(b) : undefined }), env);
+  return { env, D, vus, st, g, go, etat: () => g.faire({ op: 'etat' }) };
+}
+const P = (n, x = {}) => ({ uid: ('zz' + n).padEnd(20, 'q'), key: 'k'.repeat(24) + n, pseudo: 'Sportif ' + n, ...x }), sansMinute = async f => { const R = Date.now; let d = 0; Date.now = () => R() + d; try { await f(() => { d += 61000; }); } finally { Date.now = R; } };
+await t('v5.4 garde : un robot sur une connexion est arrêté, les inscrits et les autres continuent', async () => {
+  const M = monde(); await sansMinute(async minute => {
+    assert.equal((await M.go('/me', P('ami'), '9.9.9.9')).status, 200); let bon = 0, last;
+    for (let i = 0; i < 900; i++) { if (i % 15 === 0) minute(); last = await M.go('/me', P('bot' + i), '6.6.6.6'); if (last.status === 200) bon++; }
+    assert.ok(bon <= 60, 'créations acceptées : ' + bon); const o = await last.json(); assert.ok(o.code === 'quota' && /réessaie/.test(o.err), JSON.stringify(o));
+    assert.equal((await M.go('/me', P('ami', { pseudo: 'Toujours là' }), '9.9.9.9')).status, 200); assert.equal((await M.go('/me', P('club'), '7.7.7.7')).status, 200);
+    const e = await M.etat(); assert.equal(e.w, M.vus.w, 'compte exact des écritures'); assert.equal(e.nv, bon + 2); assert.ok(e.no >= 800);
+  });
+});
+await t('v5.4 garde : 30 joueurs d’un club sur le même wifi passent, écritures d’une connexion plafonnées, effacer reste possible', async () => {
+  const M = monde(); await sansMinute(async minute => {
+    for (let i = 0; i < 30; i++) { if (i % 10 === 0) minute(); assert.equal((await M.go('/me', P('j' + i), '5.5.5.5')).status, 200, 'joueur ' + i); }
+    let r; for (let i = 0; i < 400; i++) { if (i % 15 === 0) minute(); r = await M.go('/me', P('j1'), '5.5.5.5'); if (r.status !== 200) break; }
+    assert.equal(r.status, 503); assert.ok(M.vus.w <= 255, 'écritures ' + M.vus.w); minute();
+    assert.equal((await M.go('/me', { uid: P('j2').uid, key: P('j2').key }, '5.5.5.5', { m: 'DELETE' })).status, 200); assert.ok(!M.D.m.has('u:' + P('j2').uid));
+  });
+});
+await t('v5.4 garde : à 80 % du quota, plus de nouveaux ; remise à zéro le lendemain, adresse jamais gardée', async () => {
+  const M = monde(); await M.go('/me', P('a'), '1.2.3.4'); await M.g.faire({ op: 'plus', w: 800 });
+  assert.equal((await M.go('/me', P('b'), '2.2.2.2')).status, 503); assert.equal((await M.go('/me', P('a'), '1.2.3.4')).status, 200);
+  const s0 = JSON.stringify([...M.st]); assert.ok(!s0.includes('1.2.3.4') && [...M.st.keys()].some(k => k.startsWith('c:')));
+  const e = await M.g.faire({ op: 'plus', now: Date.now() + 864e5, w: 0 }); assert.ok(e.ok); assert.deepEqual([...M.st.keys()], ['jour']); assert.equal((await M.g.faire({ op: 'etat', now: Date.now() + 864e5 })).w, 0);
+  const G2 = monde({ QUOTA_JOUR: '30000' }); await G2.g.faire({ op: 'plus', w: 5000 }); assert.equal((await G2.go('/me', P('c'), '2.2.2.2')).status, 200, 'offre payante : limites plus hautes');
+});
+await t('v5.4 garde : IPv6 d’une même box regroupées, panne de la garde sans effet pour les gens, quota lu par l’admin', async () => {
+  const M = monde({ ADMIN_KEY: 'cle-test-assez-longue' }); await sansMinute(async minute => { let bon = 0; for (let i = 0; i < 90; i++) { if (i % 15 === 0) minute(); if ((await M.go('/me', P('v' + i), `2a01:e0a:12:3400:${(i * 77).toString(16)}::${i.toString(16)}`)).status === 200) bon++; } assert.ok(bon <= 60 && bon >= 40, 'IPv6 ' + bon); });
+  const a = await (await M.go('/stats/admin', null, '3.3.3.3', { h: { 'X-Admin': 'cle-test-assez-longue' } })).json(); assert.ok(a.ok && a.quota.max === 1000 && a.quota.w === M.vus.w && a.quota.nv >= 40, JSON.stringify(a.quota));
+  const X = monde(); X.env.GARDE = { idFromName: n => n, get: () => ({ fetch: async () => { throw new Error('panne'); } }) }; const ce = console.error; console.error = () => {}; try { assert.equal((await X.go('/me', P('p'), '4.4.4.4')).status, 200); } finally { console.error = ce; }
+});
+await t('v5.4 limites par minute ajoutées : amis, coach, effacements', async () => {
+  const M = monde(); await M.go('/me', P('x'), '8.8.8.1'); await M.go('/me', P('y'), '8.8.8.2'); let n = 0; for (let i = 0; i < 60; i++) if ((await M.go('/fr/unblock', { ...P('x'), t: P('y').uid }, '8.8.8.1')).status === 429) n++; assert.equal(n, 20);
+  n = 0; for (let i = 0; i < 12; i++) if ((await M.go('/sync/' + 'c'.repeat(40), null, '8.8.8.3', { m: 'DELETE' })).status === 429) n++; assert.equal(n, 6);
+});
+
 console.log(`\n${ok} tests serveur réussis`);
