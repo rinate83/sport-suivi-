@@ -70,7 +70,7 @@ function vCharges() {
     return `<button class="li" onclick="openMv('${m}')"><span class="em" style="color:${PAL[i]}">●</span><span class="t"><b>${esc(mvName({ mv: m }))}</b><small>${String(a).replace('.', ',')} → ${String(b).replace('.', ',')} ${CH.mode === 'vol' ? 'kg de volume' : 'kg'} · ${S0.length} séances</small></span><b style="color:${p >= 0 ? 'var(--acT2)' : '#fb7185'}">${p >= 0 ? '+' : ''}${p} %</b></button>`; }).join('')}`;
   $('#view').innerHTML = h;
   const lim = Date.now() - CH.per * 864e5, ser = CH.sel.map((m, i) => ({ n: mvName({ mv: m }), pts: liftSeries(m, CH.mode).filter(p => p[0] >= lim), col: PAL[i] }));
-  setTimeout(() => { multiLine($('#liftChart'), ser); const l = $('#liftLeg'); if (l) l.innerHTML = legend(ser); }, 30);
+  setTimeout(() => { multiLine($('#liftChart'), ser, { u: 'kg', rec: 1, sens: 1, lab: ser.length === 1 ? ser[0].n : '' }); const l = $('#liftLeg'); if (l) l.innerHTML = ser.length > 1 ? legend(ser) : ''; }, 30);
 }
 function rankOf(xp = xpTotal()) { let i = 0; RANKS.forEach((r, k) => { if (xp >= r.xp) i = k; }); const nx = RANKS[i + 1]; return { i, r: RANKS[i], nx, xp, pct: nx ? (xp - RANKS[i].xp) / (nx.xp - RANKS[i].xp) : 1 }; }
 function rankCard() {
@@ -368,13 +368,8 @@ async function monthReport(off) {
   sheet(`<h2>📸 Bilan de ${mois}</h2><img src="${URL.createObjectURL(blob)}" style="width:100%;border-radius:16px;margin-top:10px" alt="Bilan du mois"><a class="btn pri w" style="margin-top:12px" href="${URL.createObjectURL(blob)}" download="bogatyr-bilan-${pre}.png">⬇️ Enregistrer l’image</a>`);
 }
 function drawTestEvo() {
-  const c = $('#testEvo'); if (!c) return; const T = S.tests.filter(t => t.scores), w = c.clientWidth || 320, h = 170, r = devicePixelRatio || 1;
-  c.width = w * r; c.height = h * r; const g = c.getContext('2d'); g.scale(r, r);
-  const x = i => 24 + i * (w - 40) / Math.max(1, T.length - 1), y = v => h - 20 - (v - 1) / 4 * (h - 36);
-  g.strokeStyle = 'rgba(255,255,255,.08)'; for (let v = 1; v <= 5; v++) { g.beginPath(); g.moveTo(20, y(v)); g.lineTo(w - 10, y(v)); g.stroke(); g.fillStyle = '#64748b'; g.font = '10px sans-serif'; g.fillText(v, 6, y(v) + 3); }
-  Object.keys(QUAL).forEach((k, qi) => { const pts = T.map((t, i) => (t.scores || {})[k] != null ? [x(i), y((t.scores || {})[k])] : null).filter(Boolean); if (pts.length < 1) return;
-    g.strokeStyle = QCOL[qi]; g.lineWidth = 2.5; g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(a, b + qi * .8) : g.moveTo(a, b + qi * .8)); g.stroke(); g.fillStyle = QCOL[qi]; pts.forEach(([a, b]) => { g.beginPath(); g.arc(a, b + qi * .8, 3.5, 0, 7); g.fill(); }); });
-  g.fillStyle = '#64748b'; g.font = '10px sans-serif'; T.forEach((t, i) => g.fillText(fmtDate(t.date, { day: 'numeric', month: 'short' }), Math.min(w - 44, Math.max(0, x(i) - 18)), h - 4));
+  const T = S.tests.filter(t => t.scores); // un léger décalage sépare les courbes qui ont la même note
+  chDraw($('#testEvo'), Object.keys(QUAL).map((k, i) => ({ n: QUAL[k], col: QCOL[i], pts: T.filter(t => t.scores[k] != null).map(t => [parseD(t.date).getTime(), t.scores[k] + (i - 2) * .03]) })), { h: 200, ticks: [1, 2, 3, 4, 5], head: false });
 }
 function spCard(k) {
   const L = sessionsOf(k), m = new Date().getMonth(), y = new Date().getFullYear(), mo = L.filter(x => { const d = parseD(x.date); return d.getMonth() === m && d.getFullYear() === y; });
@@ -476,20 +471,7 @@ function spChart(k, L) {
     for (let w = 0; w < 12; w++) { const s0 = new Date(a); s0.setDate(s0.getDate() + w * 7); const s1 = new Date(s0); s1.setDate(s1.getDate() + 7); const W = L.filter(x => { const d = parseD(x.date); return d >= s0 && d < s1; }); pts.push([ymd(s0), sp.dist ? W.reduce((s, x) => s + distKm(x), 0) : W.reduce((s, x) => s + (+x.dur || 0), 0)]); }
     lab = sp.dist ? 'Kilomètres par semaine (12 dernières semaines)' : 'Minutes par semaine (12 dernières semaines)';
   }
-  $('#spChartL').textContent = lab; drawLine(c, pts, sp.c, !(k === 'muscu' && chartExo));
-}
-function drawLine(c, pts, col, bars, zoom) {
-  const W = c.width = c.clientWidth * 2, H = c.height = 400, x = c.getContext('2d'), P = 60; x.clearRect(0, 0, W, H);
-  if (!pts.length) { x.fillStyle = '#64708a'; x.font = '26px system-ui'; x.textAlign = 'center'; x.fillText('Pas encore assez de données', W / 2, H / 2); return; }
-  const lo = zoom ? Math.min(...pts.map(p => p[1])) - 1 : 0, mx0 = Math.max(1, ...pts.map(p => p[1])), mx = zoom ? mx0 + 1 - lo : mx0 * 1.15, n = pts.length, X = i => P + (n === 1 ? (W - P - 20) / 2 : i * (W - P - 20) / (n - 1)), Y = v => H - 40 - (v - lo) / mx * (H - 70);
-  x.strokeStyle = 'rgba(255,255,255,.06)'; x.fillStyle = '#64708a'; x.font = '20px system-ui'; x.textAlign = 'right';
-  for (let k = 0; k <= 3; k++) { const v = lo + mx * k / 3; x.beginPath(); x.moveTo(P, Y(v)); x.lineTo(W - 10, Y(v)); x.stroke(); x.fillText(v >= 100 ? Math.round(v) : v.toFixed(1), P - 8, Y(v) + 7); }
-  x.textAlign = 'center'; pts.forEach((p, i) => { if (n <= 8 || i % Math.ceil(n / 6) === 0) x.fillText(parseD(p[0]).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }), X(i), H - 10); });
-  if (bars) { const bw = Math.min(46, (W - P) / n * .6); pts.forEach((p, i) => { x.fillStyle = col; x.globalAlpha = p[0] >= ymd(monday(new Date())) ? 1 : .55; roundRect(x, X(i) - bw / 2, Y(p[1]), bw, Math.max(4, H - 40 - Y(p[1])), 8); x.fill(); }); x.globalAlpha = 1; return; }
-  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, col + '66'); g.addColorStop(1, col + '00');
-  x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(X(i), Y(p[1])) : x.moveTo(X(i), Y(p[1]))); x.lineTo(X(n - 1), H - 40); x.lineTo(X(0), H - 40); x.fillStyle = g; x.fill();
-  x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(X(i), Y(p[1])) : x.moveTo(X(i), Y(p[1]))); x.strokeStyle = col; x.lineWidth = 5; x.stroke();
-  pts.forEach((p, i) => { x.beginPath(); x.arc(X(i), Y(p[1]), 7, 0, 7); x.fillStyle = col; x.fill(); });
+  const ex = k === 'muscu' && chartExo; $('#spChartL').textContent = lab; drawLine(c, pts, ex ? 'ac' : sp.c, !ex, 0, ex ? { u: 'kg', rec: 1, sens: 1 } : { u: sp.dist ? 'km' : 'min' });
 }
 function musclesOf(mv) {
   const m = mvById(mv); if (!m || !m.mu) return [];
@@ -566,7 +548,7 @@ function progFix() {
   }
   save();
 }
-function bodyChart() { const c = $('#bodyChart'); if (!c) return; const B = [...S.body].filter(b => b[bodyM] != null && b[bodyM] !== '').sort((a, b) => a.date.localeCompare(b.date)); drawLine(c, B.map(b => [b.date, +b[bodyM]]), '#22c55e', false, true); }
+function bodyChart() { const c = $('#bodyChart'); if (!c) return; const B = [...S.body].filter(b => b[bodyM] != null && b[bodyM] !== '').sort((a, b) => a.date.localeCompare(b.date)); const M = MES[bodyM] || ['', '']; drawLine(c, B.map(b => [b.date, +b[bodyM]]), 'ac', false, true, { u: M[1], lab: M[0] }); }
 
 // ---- calculs mémorisés : recalculés seulement quand les données changent (nouvel enregistrement, autre jour) ----
 // (sur un historique de 600 séances, l’accueil et Progrès refaisaient ces calculs des centaines de fois à chaque affichage)

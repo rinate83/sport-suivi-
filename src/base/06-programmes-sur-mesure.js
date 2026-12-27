@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '27.1', APP_DATE = '2026-12-27';
+const APP_VERSION = '28.0', APP_DATE = '2026-12-27';
 const CHANGELOG = [
+  ['28.0', '27/12/2026', 'Fin de séance : des images à partager (tonnage, parcours, allures, circuit, muscles, sommets, record, ticket), en story ou en publication, avec ta photo si tu veux. Puis « Suivant » ouvre le détail. Courbes refaites partout : plus nettes, record marqué, et tu lis chaque point en glissant le doigt.'],
   ['27.1', '27/12/2026', 'Échauffement : tu choisis sa durée (5, 8, 12 ou 15 min), comprise dans la séance. Mode guidé avec chrono et voix, ou libre.'],
   ['27.0.3', '27/12/2026', 'Charge : sous le chiffre, « kg / haltère » pour les haltères, « kg au total » pour les poulies (poids des deux côtés). Retour au calme : position conseillée dès le début (allongé ou debout) et vibration au rythme de la bulle (Android).'],
   ['27.0.2', '27/12/2026', 'Métronome : 10 secondes de mise en place avant la première répétition (au lieu de 3).'],
@@ -193,7 +194,7 @@ const CHANGELOG = [
 ];
 
 // ---------- graphique multi-courbes (canvas) ----------
-const PAL = ['#818cf8', '#22c55e', '#f59e0b', '#f43f5e', '#38bdf8', '#a78bfa', '#facc15', '#2dd4bf'];
+const PAL = ['#3b82f6', '#0fa968', '#d97706', '#db2777', '#8b5cf6', '#a78bfa', '#facc15', '#2dd4bf'];
 const legend = series => `<div class="legend" style="justify-content:flex-start">${series.map((s, i) => `<span><i style="background:${s.col || PAL[i % PAL.length]}"></i>${esc(s.n)}</span>`).join('')}</div>`;
 
 // ---------- courbes de progression des charges ----------

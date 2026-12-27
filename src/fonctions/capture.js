@@ -163,7 +163,7 @@ function capShow() {
     <label class="f">Provenance<select class="in" id="cpP">${[['strava', 'Strava'], ['garmin', 'Garmin'], ['fichier', 'Autre']].map(([k, l]) => `<option value="${k}" ${k === (F.src || 'strava') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     <div id="cpR" ${to ? 'hidden' : ''} style="margin-top:8px">${rpeField('cpRp')}</div><div id="cpE" role="alert"></div>
     <div class="grid2" style="margin-top:14px"><button class="btn ghost" onclick="capNext()">${CAP.G.length > 1 ? 'Passer' : 'Annuler'}</button><button class="btn pri" onclick="capSave()">${ic('check')}Enregistrer</button></div>`);
-  if (F.pts) setTimeout(() => { const c = $('#capCh'); if (c) multiLine(c, [{ n: 'Pouls', pts: F.pts.map(([t, v]) => [t * 1000, v]), col: '#f43f5e', nodots: 1, w: 4 }], { h: 300, tlab: t => mmss(t / 1000) }); }, 60);
+  if (F.pts) setTimeout(() => { const c = $('#capCh'); if (c) multiLine(c, [{ n: 'Pouls', pts: F.pts.map(([t, v]) => [t * 1000, v]), col: '#f43f5e', nodots: 1, w: 4 }], { h: 380, u: 'bpm', tlab: t => mmss(t / 1000), head: hrHead }); }, 60);
 }
 function capTo(v) { ['#cpNew', '#cpR'].forEach(q => { const e = $(q); if (e) e.hidden = !!v; }); }
 function capSplit(i) { const g = CAP.G[CAP.i], [x] = g.X.splice(i, 1); CAP.G.splice(CAP.i, 1, ...capMerge(g.X).slice(0, 1), capSettle({ F: { ...x.F }, X: [x] })); capShow(); }

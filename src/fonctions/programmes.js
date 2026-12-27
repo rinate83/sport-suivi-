@@ -45,18 +45,6 @@ function changelogSheet() {
     <details class="fold" id="clOld"><summary><span style="flex:1"><b>Versions précédentes</b><small class="mu">Touche pour déplier</small></span>${ic('right')}</summary><div class="fold-b"><div id="clL">${clOld(old, 0)}</div></div></details>`);
 }
 function clOld(L, k) { return L.slice(k, k + 10).map(([v, d, t]) => `<details class="cl-o"><summary><b>Version ${esc(v)}</b> <span class="mu tiny">${esc(d)}</span></summary>${clPoints(t)}</details>`).join('') + (L.length > k + 10 ? `<button class="btn ghost w sm" style="margin-top:8px" onclick="const p=this.parentNode;this.remove();p.insertAdjacentHTML('beforeend',clOld(CHANGELOG.slice(1),${k + 10}))">Voir plus ancien</button>` : ''); }
-function multiLine(c, series, opt = {}) {
-  if (!c) return; const W = c.width = c.clientWidth * 2, H = c.height = opt.h || 440, x = c.getContext('2d'), P = 70; x.clearRect(0, 0, W, H);
-  const all = series.flatMap(s => s.pts); if (!all.length) { x.fillStyle = '#64708a'; x.font = '26px system-ui'; x.textAlign = 'center'; x.fillText('Pas encore assez de données', W / 2, H / 2); return; }
-  const t0 = Math.min(...all.map(p => p[0])), t1 = Math.max(...all.map(p => p[0])), lo0 = Math.min(...all.map(p => p[1])), hi0 = Math.max(...all.map(p => p[1])), pad = (hi0 - lo0) * .12 || 2, lo = Math.max(0, lo0 - pad), hi = hi0 + pad;
-  const X = t => P + (t1 === t0 ? (W - P - 20) / 2 : (t - t0) / (t1 - t0) * (W - P - 30)), Y = v => H - 46 - (v - lo) / (hi - lo) * (H - 80);
-  x.strokeStyle = 'rgba(255,255,255,.07)'; x.fillStyle = '#64708a'; x.font = '20px system-ui'; x.textAlign = 'right';
-  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; x.beginPath(); x.moveTo(P, Y(v)); x.lineTo(W - 10, Y(v)); x.stroke(); x.fillText(v >= 100 ? Math.round(v) : (Math.round(v * 10) / 10).toString().replace('.', ','), P - 8, Y(v) + 7); }
-  x.textAlign = 'center'; for (let k = 0; k <= 4; k++) { const t = t0 + (t1 - t0) * k / 4; x.fillText(opt.tlab ? opt.tlab(t) : new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }), X(t), H - 12); }
-  series.forEach((s, i) => { const col = s.col || PAL[i % PAL.length], pts = [...s.pts].sort((a, b) => a[0] - b[0]); if (!pts.length) return;
-    if (s.dash) x.setLineDash([12, 10]); x.beginPath(); pts.forEach((p, k) => k ? x.lineTo(X(p[0]), Y(p[1])) : x.moveTo(X(p[0]), Y(p[1]))); x.strokeStyle = col; x.lineWidth = s.w || 5; x.lineJoin = 'round'; x.stroke(); x.setLineDash([]);
-    if (!s.nodots) pts.forEach(p => { x.beginPath(); x.arc(X(p[0]), Y(p[1]), 6, 0, 7); x.fillStyle = col; x.fill(); }); });
-}
 function liftSeries(mv, mode) {
   const slow = mvSlow(mv), out = []; S.sessions.forEach(s => (s.items || []).forEach(it => { if (it.mv !== mv) return; const d = tpKeep(it, slow).filter(z => z.done && +z.kg && +z.reps && z.w !== 'E'); if (!d.length) return;
     const v = mode === 'rm' ? Math.max(...d.map(z => e1rm(+z.kg, +z.reps))) : mode === 'vol' ? d.reduce((a, z) => a + z.kg * z.reps, 0) : Math.max(...d.map(z => +z.kg)); out.push([parseD(s.date).getTime(), Math.round(v * 10) / 10]); }));
@@ -136,12 +124,12 @@ function goalSave() { const t = +String($('#gT').value).replace(',', '.'); if (!
 function goalOpen(id) {
   const g = (S.objectifs || []).find(x => x.id === id); if (!g) return; const F = goalForecast(g), u = GK[g.kind][1];
   sheet(`<h2>🎯 ${esc(mvName({ mv: g.mv }))} : ${String(g.target).replace('.', ',')} ${u}</h2><p class="mu small">Avant le ${fmtDate(g.date, { day: 'numeric', month: 'long', year: 'numeric' })} · actuel ${String(Math.round(F.cur * 10) / 10).replace('.', ',')} ${u}</p>
-    <div class="card"><canvas class="ch" id="goalChart" height="380"></canvas>${legend([{ n: 'Tes séances' }, { n: 'Tendance', col: '#22c55e' }, { n: 'Cible', col: '#f59e0b' }])}</div>
+    <div class="card"><canvas class="ch" id="goalChart" height="380"></canvas>${legend([{ n: 'Tes séances' }, { n: 'Tendance', col: '#0fa968' }, { n: 'Cible', col: '#d97706' }])}</div>
     <div class="tip">${F.done ? '✅ Objectif atteint, bravo ! Fixes-en un nouveau.' : F.slope > 0 ? `Au rythme actuel (+${String(Math.round(F.slope * 7 * 864e5 * 10) / 10).replace('.', ',')} ${u} par semaine), objectif atteint vers le <b>${fmtDate(ymd(new Date(F.eta)), { day: 'numeric', month: 'long', year: 'numeric' })}</b>. ${F.ok ? 'Tu es en avance 💪' : `Pour tenir la date, il faudrait +${String(Math.round(F.need * 10) / 10).replace('.', ',')} ${u} par semaine : ajoute une séance ciblée ou vois les solutions de stagnation.`}` : 'Pas encore assez de séances récentes ou pas de progrès : fais l’exercice au moins 3 fois et suis les conseils de progression.'}</div>
     <button class="btn ghost w" style="margin-top:8px" onclick="S.objectifs=S.objectifs.filter(x=>x.id!=='${g.id}');save();closeSheet();render()">${ic('trash')}Supprimer l’objectif</button>`);
-  setTimeout(() => { const dl = parseD(g.date).getTime(), last = F.pts.at(-1), ser = [{ n: 'Séances', pts: F.pts }, { n: 'Cible', pts: [[F.pts.length ? F.pts[0][0] : Date.now(), g.target], [dl, g.target]], col: '#f59e0b', dash: 1, nodots: 1, w: 3 }];
-    if (F.slope > 0 && last) ser.push({ n: 'Tendance', pts: [[last[0], F.cur], [Math.min(F.eta, dl + 60 * 864e5), F.cur + F.slope * (Math.min(F.eta, dl + 60 * 864e5) - last[0])]], col: '#22c55e', dash: 1, nodots: 1, w: 3 });
-    multiLine($('#goalChart'), ser, { h: 380 }); }, 60);
+  setTimeout(() => { const dl = parseD(g.date).getTime(), last = F.pts.at(-1), ser = [{ n: 'Séances', pts: F.pts, col: PAL[0] }, { n: 'Cible', pts: [[F.pts.length ? F.pts[0][0] : Date.now(), g.target], [dl, g.target]], col: '#d97706', dash: 1, nodots: 1, w: 3 }];
+    if (F.slope > 0 && last) ser.push({ n: 'Tendance', pts: [[last[0], F.cur], [Math.min(F.eta, dl + 60 * 864e5), F.cur + F.slope * (Math.min(F.eta, dl + 60 * 864e5) - last[0])]], col: '#0fa968', dash: 1, nodots: 1, w: 3 });
+    multiLine($('#goalChart'), ser, { h: 440, u }); }, 60);
 }
 function sessZones() { const z = {}; (L && L.items || []).forEach(it => { const m = mvById(it.mv); if (m) (m.pk || []).forEach(k => z[k] = (z[k] || 0) + 1); }); return Object.keys(z).sort((a, b) => z[b] - z[a]); }
 function coolHtml(items) {

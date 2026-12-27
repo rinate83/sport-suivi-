@@ -60,11 +60,8 @@ async function trkDraw(s) {
   $('#trkSplits').innerHTML = st.splits.length ? `<h3 class="sec">⏱️ Temps au kilomètre</h3>${st.splits.map(x => { const per = x.part ? x.sec / x.frac : x.sec, w = Math.max(8, Math.min(100, best / per * 100));
     return `<div class="split"><span>${x.part ? fr(x.km, 2) : x.km}</span><div class="split-b"><i style="width:${w}%;${!x.part && x.sec === best ? 'background:var(--ac)' : ''}"></i></div><b>${pace(per / 60)}</b><small>${x.dz ? 'D+ ' + x.dz + ' m' : ''}</small></div>`; }).join('')}` : '';
   // profil d’altitude
-  const cv = $('#trkAlt'); if (cv && st.alt.some(v => v != null)) { const W = cv.width = cv.clientWidth * 2, H = cv.height = 220, c = cv.getContext('2d'), A = st.alt.map((v, i) => [st.d[i], v]).filter(x => x[1] != null), mn = Math.min(...A.map(x => x[1])), mx = Math.max(...A.map(x => x[1])), rg = Math.max(10, mx - mn), D = st.dist || 1;
-    const X = x => x / D * W, Y = y => H - 18 - (y - mn) / rg * (H - 44);
-    c.beginPath(); c.moveTo(0, H); A.forEach(([x, y]) => c.lineTo(X(x), Y(y))); c.lineTo(W, H); c.closePath(); const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(34,197,94,.55)'); g.addColorStop(1, 'rgba(34,197,94,.03)'); c.fillStyle = g; c.fill();
-    c.beginPath(); A.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.strokeStyle = '#4ade80'; c.lineWidth = 3; c.stroke();
-    c.fillStyle = '#94a3b8'; c.font = '22px -apple-system,system-ui'; c.fillText(`${Math.round(mx)} m`, 8, 26); c.fillText(`${Math.round(mn)} m`, 8, H - 26); c.textAlign = 'right'; c.fillText(`D+ ${st.dplus} m · ${fr(D / 1000, 2)} km`, W - 8, 26); } else if (cv) cv.remove();
+  const cv = $('#trkAlt'); if (cv && st.alt.some(v => v != null)) chDraw(cv, [{ n: 'Altitude', pts: st.alt.map((v, i) => [st.d[i], v]).filter(x => x[1] != null), col: 'ac', nodots: 1 }], { h: 170, u: 'm', tlab: d => fr(d / 1000, 1) + ' km', head: ([d, v], on) => on ? [chNum(v, 'm'), 'au km ' + fr(d / 1000, 1), '', ''] : ['D+ ' + chNum(st.dplus, 'm'), 'dénivelé positif', `${fr(st.dist / 1000, 2)} km`, chInk().mu] });
+  else if (cv) cv.remove();
   // carte colorée selon la vitesse
   try { await loadMap(); } catch (e) { el.innerHTML = trkSvg(P); return; }
   if (!$('#trkMap')) return; el.innerHTML = '';
@@ -241,7 +238,7 @@ async function gpsSaveTime(sp, sec) {
   if (!(await shortOk(sec))) { gpsClear(); closeSheet(); return toast('Sortie non enregistrée'); }
   const km = parseFloat(String(($('#gDk') || {}).value || '').replace(',', '.'));
   const s = { id: uid(), date: today(), sport: sp, nom: (GSP[G && G.sp] || GSP.course).n + ' (chrono)', dur: exactDur(sec), secR: sec, sec, rpe: rpeGet('gR'), notes: 'Sans GPS', ...(km > 0 && km < 500 ? { dist: +km.toFixed(2) } : {}) };
-  S.sessions.push(s); if (typeof actShare === 'function') setTimeout(() => actShare(s, true), 500); gpsClear(); save(); closeSheet(); render(); toast(`✅ ${fmtClock(sec)} enregistré${s.dist ? ' · ' + fr(s.dist, 2) + ' km' : ' (sans distance)'}`, 3200);
+  S.sessions.push(s); if (typeof actShare === 'function') setTimeout(() => actShare(s, true), 500); gpsClear(); save(); closeSheet(); render(); toast(`✅ ${fmtClock(sec)} enregistré${s.dist ? ' · ' + fr(s.dist, 2) + ' km' : ' (sans distance)'}`, 3200); recapSoon(s.id);
 }
 function gpsEnd() { try { G.map && G.map.remove(); } catch (e) {} G.map = null; if (G.wid != null) navigator.geolocation.clearWatch(G.wid); clearInterval(G.tick); clearInterval(G.warmT); clearInterval(G.simT); const el = $('#gps'); if (el) el.remove(); document.body.style.overflow = ''; if (!S.awakeAll) awakeOff(); }
 function gpsClear() { try { localStorage.removeItem(GPS_KEY); } catch (e) {} G = null; }
@@ -256,7 +253,7 @@ async function gpsSave(sp) {
   if (G.gap >= 90) s.gpsGap = Math.round(G.gap);
   if (G.route) { s.route = G.route.n; const g = rtGhostGap(); if (g != null) s.ghost = Math.round(g); }
   if (vmax) s.vmax = +(vmax * 3.6).toFixed(1); if (st.dminus) s.dminus = st.dminus; if (dem) s.altSrc = 'dem';
-  await trkPut(id, P); gpsClear(); closeSheet(); addSession(s); setTimeout(() => openSession(id), 400); if (typeof demFixSession === 'function') setTimeout(() => demFixSession(id), 1500);
+  await trkPut(id, P); gpsClear(); closeSheet(); addSession(s); recapSoon(id); if (typeof demFixSession === 'function') setTimeout(() => demFixSession(id), 1500);
 }
 // reprise après fermeture accidentelle de l’appli
 function gpsResumeCheck() {

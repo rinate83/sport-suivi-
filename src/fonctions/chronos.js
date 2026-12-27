@@ -75,7 +75,7 @@ function tmToggle(o) { if (o.pause) { o.end = Date.now() + o.left; o.pause = fal
 function guidePause() { if (!GD) return; tmToggle(GD); guideDraw(); }
 function guideEnd(done) {
   if (!GD) return; clearInterval(GD.iv); const g = GD.g, prof = GD.ph.map(p => [p[2], p[1]]), min = Math.max(1, Math.round((Date.now() - GD.t0) / 60000)); GD = null; awakeOff(); const el = $('#guide'); if (el) el.remove();
-  if (min >= 3) { addSession({ id: uid(), date: today(), ts: Date.now(), sport: SPORTS[g.sp] ? g.sp : 'hiit', nom: `${g.n} (guidé)`, dur: min, rpe: done ? 8 : 6, notes: done ? '' : 'Arrêtée avant la fin', prof, blocks: [{ t: g.n, d: `${g.k} × ${g.w} s / ${g.r} s`, done: !!done }] }); if (done) confetti(120); }
+  if (min >= 3) { addSession({ id: uid(), date: today(), ts: Date.now(), sport: SPORTS[g.sp] ? g.sp : 'hiit', nom: `${g.n} (guidé)`, dur: min, rpe: done ? 8 : 6, notes: done ? '' : 'Arrêtée avant la fin', prof, blocks: [{ t: g.n, d: `${g.k} × ${g.w} s / ${g.r} s`, done: !!done }] }); if (done) confetti(120); recapSoon(S.sessions.at(-1).id); }
 }
 // courir / marcher guidé à la voix (programme débutant)
 function guideWalkRun(c, m, k) { const g = { id: 'wr', n: `${k} × ${c} min course${m ? ' / ' + m + ' min marche' : ''}`, ic: '🏃‍♀️', sp: 'course', w: c * 60, r: m * 60, k, wu: 300, cd: 300 }; GUIDES.push(g); guideStart('wr'); GUIDES.pop(); }
@@ -235,7 +235,7 @@ function abs8End(full) {
   const items = ABS8.map((x, q) => ({ mv: x.mv, n: x.n, rest: x.rest || 0, sets: [{ reps: a.done[q] || 30, done: a.done[q] != null && a.done[q] > 0 }] })).filter(it => it.sets[0].done);
   if (items.length >= 2) {
     addSession({ id: uid(), date: today(), ts: Date.now(), sport: 'muscu', nom: 'Abdos en 8 minutes (guidé)', dur: min, rpe: full ? 7 : 5, notes: full ? '' : 'Arrêtée avant la fin', items });
-    if (full) { confetti(120); say('Bravo, c’est terminé !'); toast('🔥 Abdos en 8 minutes : séance enregistrée', 3500); } else toast('Séance enregistrée (' + items.length + ' exercices)');
+    if (full) { confetti(120); say('Bravo, c’est terminé !'); toast('🔥 Abdos en 8 minutes : séance enregistrée', 3500); } else toast('Séance enregistrée (' + items.length + ' exercices)'); recapSoon(S.sessions.at(-1).id);
   }
 }
 // v17.9.1 : séance d'abdos faite sans lancer le guide (avec la vidéo, par exemple) → on l'enregistre telle quelle
@@ -250,20 +250,14 @@ function abs8LogSave(d, full) {
   closeSheet(); addSession({ id: uid(), date, ts: d ? Date.now() - 864e5 : Date.now(), sport: 'muscu', nom: 'Abdos en 8 minutes', dur: 8, rpe: full ? 7 : 5, notes: full ? 'Faite sans le guide de l’appli' : 'Pas jusqu’au bout : touche la séance dans l’historique pour corriger', items });
   setTimeout(() => toast(`🔥 Abdos en 8 minutes enregistrés (${d ? 'hier' : 'aujourd’hui'})`, 3500), 400);
 }
-// courbe lissée (aire) : valeurs + étiquettes, ligne de moyenne en pointillés
+// une barre par semaine (la dernière en plein), moyenne en pointillés, sa valeur à droite ; même dessin que les autres courbes (courbes.js)
 function lineSvg(vals, labs, opt = {}) {
-  const W = 320, H = opt.h || 110, top = 16, bot = 16, n = vals.length; if (n < 2) return '';
-  const mx = Math.max(1, ...vals) * 1.1, X = i => 8 + i * (W - 16) / (n - 1), Y = v => top + (H - top - bot) * (1 - v / mx);
-  const P = vals.map((v, i) => [X(i), Y(v)]);
-  let d = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
-  for (let i = 0; i < n - 1; i++) { const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
-    d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${Math.min(H - bot, p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${Math.min(H - bot, p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; }
-  const avg = vals.reduce((a, v) => a + v, 0) / n, c = opt.c || 'var(--ac)', id = 'g' + Math.random().toString(36).slice(2, 7), last = P[n - 1];
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;color:var(--tx);overflow:visible"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
-    <path d="${d} L${last[0].toFixed(1)},${H - bot} L${P[0][0].toFixed(1)},${H - bot} Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>
-    <line x1="8" x2="${W - 8}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/><text x="10" y="${(Y(avg) + 12).toFixed(1)}" font-size="9" text-anchor="start" fill="currentColor" opacity=".6">moyenne ${opt.fmt ? opt.fmt(avg) : Math.round(avg)}</text>
-    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4" fill="${c}"/><text x="${last[0].toFixed(1)}" y="${(last[1] - 8).toFixed(1)}" font-size="10" font-weight="700" text-anchor="end" fill="currentColor">${opt.fmt ? opt.fmt(vals[n - 1]) : vals[n - 1]}${opt.live ? ' (en cours)' : ''}</text>
-    ${labs.map((l, i) => l ? `<text x="${X(i).toFixed(1)}" y="${H - 3}" font-size="9" text-anchor="middle" fill="currentColor" opacity=".55">${l}</text>` : '').join('')}</svg>`;
+  const W = 320, H = opt.h || 110, top = 20, bot = 18, n = vals.length; if (n < 2) return ''; const mx = Math.max(1, ...vals), f = opt.fmt || Math.round, L = W - 2, bw = L / n, w = Math.min(20, bw * .62), Y = v => H - bot - v / mx * (H - top - bot), avg = vals.reduce((a, v) => a + v, 0) / n, c = opt.c || 'var(--acT)';
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;color:var(--tx);overflow:visible" role="img" aria-label="${n} semaines, moyenne ${f(avg)}, dernière ${f(vals[n - 1])}"><line x1="0" x2="${W}" y1="${H - bot + .5}" y2="${H - bot + .5}" stroke="var(--line2)"/>
+    ${vals.map((v, i) => { const y = Y(v), h = H - bot - y, r = Math.min(4, h), x = i * bw + (bw - w) / 2; return v > 0 ? `<path d="M${x.toFixed(1)},${H - bot}V${(y + r).toFixed(1)}q0,${-r},${r},${-r}h${(w - 2 * r).toFixed(1)}q${r},0,${r},${r}V${H - bot}Z" fill="${c}" opacity="${i === n - 1 ? 1 : .42}"/>` : ''; }).join('')}
+    <line x1="0" x2="${W}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}" stroke="var(--mu)" stroke-dasharray="3 4"/><text x="0" y="10" font-size="11" font-weight="600" fill="var(--mu)">moyenne ${f(avg)}</text>
+    <text x="${W}" y="10" font-size="11" font-weight="700" text-anchor="end" fill="currentColor">${f(vals[n - 1])}${opt.live ? ' (en cours)' : ''}</text>
+    ${labs.map((l, i) => l ? `<text x="${Math.min(W - 10, Math.max(10, i * bw + bw / 2)).toFixed(1)}" y="${H - 4}" font-size="10" text-anchor="middle" fill="var(--mu)">${l}</text>` : '').join('')}</svg>`;
 }
 function durPick(title, sec, cb, opt = {}) {
   DP = { v: Math.max(0, Math.round(+sec || 0)), cb, go: opt.go, min: opt.min ?? 5, max: opt.max ?? 4 * 3600 };
@@ -301,18 +295,16 @@ function ctDur(k) {
   const c = L.ctCfg; ['ctK', 'ctS'].forEach(id => { const e = $('#' + id); if (e) c[id === 'ctK' ? 'k' : 'spm'] = +e.value || c[id === 'ctK' ? 'k' : 'spm']; });
   durPick(k === 'w' ? 'Durée de chaque répétition' : 'Récupération entre les répétitions', Math.round((c[k] || 0) * 60), v => { L.ctCfg[k] = v / 60; renderLive(); }, { go: () => { if ($('#ctK')) ctGo(); }, goLabel: 'Valider et démarrer le minuteur', min: k === 'w' ? 15 : 0, presets: k === 'w' ? [1, 2, 5, 10, 15, 20, 30, 45, 60] : [0.5, 1, 2, 3, 5] });
 }
+// charge de chaque série, exercice par exercice : une ligne chacun, une seule couleur, la série la plus lourde en plein
 function setsSvg(s) {
-  const its = (s.items || []).filter(it => it.sets.some(z => z.done && +z.kg && z.w !== 'E')); if (!its.length) return '';
-  const pts = []; its.forEach((it, k) => it.sets.forEach(z => { if (z.done && +z.kg && z.w !== 'E') pts.push({ k, kg: +z.kg, r: +z.reps || 0 }); }));
-  if (pts.length < 2) return '';
-  const W = 320, H = 110, mx = Math.max(...pts.map(p => p.kg)), bw = Math.min(26, W / pts.length), gap = Math.min(4, bw * .2);
-  const bars = pts.map((p, i) => { const h = Math.max(3, p.kg / mx * (H - 26)), x = i * bw; return `<rect x="${(x + gap / 2).toFixed(1)}" y="${(H - 14 - h).toFixed(1)}" width="${(bw - gap).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${SET_COL[p.k % SET_COL.length]}"/>${bw >= 14 && p.r ? `<text x="${(x + bw / 2).toFixed(1)}" y="${(H - 16 - h).toFixed(1)}" font-size="8.5" text-anchor="middle" fill="currentColor" opacity=".75">${p.r}</text>` : ''}`; }).join('');
-  return `<div class="mu tiny" style="margin:10px 0 4px">Charge de chaque série (le chiffre = répétitions)</div><svg viewBox="0 0 ${Math.max(W, pts.length * bw)} ${H}" width="100%" style="display:block;color:var(--tx)">${bars}<text x="0" y="10" font-size="9" fill="currentColor" opacity=".6">${String(mx).replace('.', ',')} kg</text></svg>
-    <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:4px">${its.map((it, k) => `<span class="mu tiny"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${SET_COL[k % SET_COL.length]};margin-right:4px"></i>${esc(mvName(it))} · ${it.sets.filter(z => z.done && +z.kg && z.w !== 'E').reduce((a, z) => a + z.kg * (+z.reps || 0), 0).toLocaleString('fr-FR')} kg soulevés</span>`).join('')}</div>`;
+  const its = (s.items || []).map(it => [it, it.sets.filter(z => z.done && +z.kg && z.w !== 'E')]).filter(x => x[1].length); if (its.reduce((a, x) => a + x[1].length, 0) < 2) return '';
+  return `<div class="mu tiny" style="margin:10px 0 2px">Charge de chaque série</div>${its.map(([it, Z]) => { const mx = Math.max(...Z.map(z => +z.kg)), mn = Math.min(...Z.map(z => +z.kg)), bw = Math.min(16, 118 / Z.length), top = Z.findIndex(z => +z.kg === mx);
+    return `<div class="sx"><div class="sx-t"><b>${esc(mvName(it))}</b><small>${Z.length} × ${Z.every(z => z.reps === Z[0].reps) ? Z[0].reps : Math.min(...Z.map(z => +z.reps || 0)) + '–' + Math.max(...Z.map(z => +z.reps || 0))} rép. · ${nf(Z.reduce((a, z) => a + z.kg * (+z.reps || 0), 0))} kg</small></div>
+      <svg viewBox="0 0 120 34" width="120" height="34" aria-hidden="true">${Z.map((z, i) => { const h = 12 + (mx > mn ? (z.kg - mn) / (mx - mn) : 1) * 20; return `<rect x="${(120 - (Z.length - i) * bw + 1).toFixed(1)}" y="${(34 - h).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3, bw / 4)}" fill="var(--acT)" opacity="${i === top ? 1 : .42}"/>`; }).join('')}</svg><b class="sx-v">${mn < mx ? `<small>${kgTxt(mn)} →</small> ` : ''}${kgTxt(mx)}<small> kg</small></b></div>`; }).join('')}`;
 }
 function spmSvg(vals, unit) {
-  if (vals.length < 2) return ''; const W = 320, H = 80, mx = Math.max(...vals), mn = Math.min(...vals), bw = W / vals.length;
-  return `<div class="mu tiny" style="margin:10px 0 4px">Rythme à chaque répétition (${esc(unit)})</div><svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;color:var(--tx)">${vals.map((v, i) => { const h = Math.max(6, v / mx * (H - 26)); return `<rect x="${(i * bw + 2).toFixed(1)}" y="${(H - 12 - h).toFixed(1)}" width="${(bw - 4).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="#2dd4bf"/><text x="${(i * bw + bw / 2).toFixed(1)}" y="${(H - 14 - h).toFixed(1)}" font-size="9" text-anchor="middle" fill="currentColor">${v}</text>`; }).join('')}</svg>`;
+  if (vals.length < 2) return ''; const W = 320, H = 84, mx = Math.max(...vals), mn = Math.min(...vals), bw = W / vals.length, w = Math.min(22, bw - 2), hi = vals.indexOf(mx);
+  return `<div class="mu tiny" style="margin:10px 0 4px">Rythme à chaque répétition (${esc(unit)})</div><svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;color:var(--tx)" role="img" aria-label="Rythme de ${mn} à ${mx}">${vals.map((v, i) => { const h = Math.max(6, v / mx * (H - 20)), x = i * bw + bw / 2; return `<rect x="${(x - w / 2).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(--acT)" opacity="${i === hi ? 1 : .42}"/>${vals.length <= 10 || i === hi ? `<text x="${x.toFixed(1)}" y="${(H - 5 - h).toFixed(1)}" font-size="11" font-weight="600" text-anchor="middle" fill="currentColor">${v}</text>` : ''}`; }).join('')}</svg>`;
 }
 function chartBox(s) {
   let h = '';

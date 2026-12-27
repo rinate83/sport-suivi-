@@ -455,7 +455,7 @@ function copyTxt(t, ok) { try { navigator.clipboard.writeText(t).then(() => toas
 function shareSheet(id) {
   const s = S.sessions.find(x => x.id === id); if (!s) return; const w = s.wod && WODS.find(x => x.id === s.wod);
   sheet(`<h2>📤 Partager à un ami</h2><p class="mu small">« ${esc(s.nom)} » · ${fmtDate(s.date, { day: 'numeric', month: 'long' })}</p>
-    <button class="li" onclick="shareImage('${id}')"><span class="em">🖼️</span><span class="t"><b>Image de ma séance</b><small>Stats${s.trk ? ', parcours' : ''}${w ? ', résultat du WOD' : ''} : pour Messages, WhatsApp, Instagram…</small></span>${ic('right')}</button>
+    <button class="li" onclick="shareImage('${id}')"><span class="em">🖼️</span><span class="t"><b>Images de ma séance</b><small>Plusieurs modèles, avec ta photo si tu veux : Instagram, WhatsApp, Messages…</small></span>${ic('right')}</button>
     ${w ? `<button class="li" onclick="wodChallenge('${id}')"><span class="em">🔥</span><span class="t"><b>Défier un ami sur ${esc(w.n)}</b><small>Il reçoit le WOD et ton score à battre</small></span>${ic('right')}</button>` : ''}
     ${s.trk ? `<button class="li" onclick="shareRoute('${id}')"><span class="em">🗺️</span><span class="t"><b>Envoyer mon parcours</b><small>Ton ami l’ouvre sur la carte dans Bogatyr</small></span>${ic('right')}</button>` : ''}
     ${s.items && s.items.length ? `<button class="li" onclick="closeSheet();shareSession(S.sessions.find(x=>x.id==='${id}'))"><span class="em">🏋️</span><span class="t"><b>« Refais ma séance »</b><small>Lien avec les exercices, il la lance en un geste</small></span>${ic('right')}</button>` : ''}
@@ -466,55 +466,6 @@ async function sendShare(o) {
     if (navigator.share && !o.file) { await navigator.share({ title: 'Bogatyr', text: o.text, url: o.url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   if (o.file) { const a = document.createElement('a'); a.href = URL.createObjectURL(o.file); a.download = o.file.name; document.body.appendChild(a); a.click(); a.remove(); toast('🖼️ Image enregistrée : envoie-la depuis tes photos', 4000); return; }
   copyTxt(o.text + '\n' + o.url, '🔗 Lien copié : colle-le dans un message');
-}
-// ---------- image de la séance ----------
-async function shareImage(id) {
-  const s = S.sessions.find(x => x.id === id); if (!s) return; const sp = SPORTS[s.sport] || SPORTS.autre, w = s.wod && WODS.find(x => x.id === s.wod);
-  const W_ = 1080, H_ = 1350, c = document.createElement('canvas'); c.width = W_; c.height = H_; const g = c.getContext('2d');
-  const bg = g.createLinearGradient(0, 0, W_, H_); bg.addColorStop(0, '#0b1424'); bg.addColorStop(1, '#05070d'); g.fillStyle = bg; g.fillRect(0, 0, W_, H_);
-  const glow = g.createRadialGradient(W_ * .85, 80, 10, W_ * .85, 80, 700); glow.addColorStop(0, 'rgba(34,197,94,.35)'); glow.addColorStop(1, 'rgba(34,197,94,0)'); g.fillStyle = glow; g.fillRect(0, 0, W_, H_);
-  const F = (sz, wt = 800) => `${wt} ${sz}px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif`;
-  g.font = `34px 'Russo One', -apple-system, sans-serif`; g.fillStyle = '#eef2f9'; g.fillText('BOGA', 70, 110); g.fillStyle = (THEMES[S.theme] || THEMES.vert).ac; g.fillText('TYR', 70 + g.measureText('BOGA').width, 110);
-  g.fillStyle = '#94a3b8'; g.font = F(30, 600); g.textAlign = 'right'; g.fillText(fmtDate(s.date, { weekday: 'long', day: 'numeric', month: 'long' }), W_ - 70, 110); g.textAlign = 'left';
-  g.fillStyle = '#fff'; g.font = F(76, 900); const title = w ? `🔥 ${w.n}` : `${sp.ic} ${s.nom || sp.nom}`; let tt = title; while (g.measureText(tt).width > W_ - 140 && tt.length > 8) tt = tt.slice(0, -2); g.fillText(tt === title ? tt : tt + '…', 70, 230);
-  if (S.profile.prenom) { g.fillStyle = '#94a3b8'; g.font = F(34, 600); g.fillText(`par ${S.profile.prenom}`, 70, 285); }
-  // zone centrale : parcours, WOD ou exercices
-  const top = 330, bh = 560; g.fillStyle = 'rgba(255,255,255,.04)'; rr(g, 60, top, W_ - 120, bh, 36); g.fill();
-  const P = s.trk ? await trkGet(s.id) : null;
-  if (P && P.length > 1) {
-    const la = P.map(p => p[0]), lo = P.map(p => p[1]), a0 = Math.min(...la), a1 = Math.max(...la), o0 = Math.min(...lo), o1 = Math.max(...lo), k = Math.cos(a0 * Math.PI / 180), ww = Math.max((o1 - o0) * k, 1e-5), hh = Math.max(a1 - a0, 1e-5), sc = Math.min((W_ - 240) / ww, (bh - 120) / hh), ox = 60 + (W_ - 120 - ww * sc) / 2, oy = top + (bh - hh * sc) / 2;
-    const X = p => ox + (p[1] - o0) * k * sc, Y = p => oy + (a1 - p[0]) * sc;
-    g.lineJoin = g.lineCap = 'round'; g.strokeStyle = 'rgba(34,197,94,.25)'; g.lineWidth = 26; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(X(p), Y(p)) : g.moveTo(X(p), Y(p))); g.stroke();
-    const lg = g.createLinearGradient(X(P[0]), Y(P[0]), X(P.at(-1)), Y(P.at(-1))); lg.addColorStop(0, '#22c55e'); lg.addColorStop(1, '#38bdf8'); g.strokeStyle = lg; g.lineWidth = 10; g.stroke();
-    [[P[0], '#22c55e'], [P.at(-1), '#f43f5e']].forEach(([p, col]) => { g.beginPath(); g.arc(X(p), Y(p), 16, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke(); });
-  } else if (w) {
-    const r = ((S.wods || {})[w.id] || []).slice(-1)[0];
-    g.fillStyle = '#fb923c'; g.font = F(34, 800); g.fillText(`🔥 WOD ${w.n.toUpperCase()} · ${WOD_TYPE[w.type][1].toUpperCase()}`, 110, top + 80);
-    g.fillStyle = '#fff'; g.font = F(92, 900); g.fillText(r ? wodRes(w, r).split(' · ')[0] : '—', 110, top + 210);
-    g.fillStyle = '#cbd5e1'; g.font = F(34, 600); (s.nom.match(/\((.*)\)/) ? w[r ? r.lv : 'rx'] : w.rx).slice(0, 6).forEach((l, i) => g.fillText(l.length > 46 ? l.slice(0, 45) + '…' : l, 110, top + 300 + i * 46));
-  } else if (s.items && s.items.length) {
-    g.fillStyle = '#cbd5e1'; g.font = F(38, 700); s.items.slice(0, 8).forEach((it, i) => { const n = mvName(it), sets = Array.isArray(it.sets) ? it.sets.length : it.sets; g.fillText(`• ${n.length > 32 ? n.slice(0, 31) + '…' : n}`, 110, top + 90 + i * 60); g.fillStyle = '#94a3b8'; g.textAlign = 'right'; g.fillText(`${sets || ''} séries`, W_ - 110, top + 90 + i * 60); g.textAlign = 'left'; g.fillStyle = '#cbd5e1'; });
-    if (s.items.length > 8) { g.fillStyle = '#94a3b8'; g.fillText(`+ ${s.items.length - 8} autres exercices`, 110, top + 90 + 8 * 60); }
-  } else { g.font = F(220, 400); g.textAlign = 'center'; g.fillText(sp.ic, W_ / 2, top + bh / 2 + 80); g.textAlign = 'left'; }
-  // statistiques
-  const st = [];
-  if (s.dist) st.push([sp.dist === 'm' ? s.dist + ' m' : String(s.dist).replace('.', ',') + ' km', 'distance']);
-  if (s.dur) st.push([hmin(s.dur), 'durée']);
-  if (s.dist && s.dur && sp.dist !== 'm') st.push([pace((s.sec ? s.sec / 60 : s.dur) / s.dist), 'allure /km']);
-  if (s.deniv) st.push(['+' + s.deniv + ' m', 'dénivelé']);
-  if (s.items) st.push([Math.round(volKg(s)).toLocaleString('fr-FR') + ' kg', 'soulevés']);
-  if (s.ext && s.ext.hr) st.push([s.ext.hr + ' bpm', 'pouls moyen']);
-  if (s.rpe && st.length < 4) st.push([s.rpe + '/10', 'effort']);
-  const S4 = st.slice(0, 4), cw = (W_ - 120) / Math.max(1, S4.length);
-  S4.forEach(([v, l], i) => { const x = 60 + i * cw + cw / 2; g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = F(S4.length > 3 ? 58 : 68, 900); g.fillText(v, x, 1010); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText(l.toUpperCase(), x, 1058); });
-  g.textAlign = 'left';
-  // pied
-  g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(60, 1130, W_ - 120, 2);
-  g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText('Bogatyr', 70, 1205); g.fillStyle = '#94a3b8'; g.font = F(28, 600); g.fillText('Le coach qui s’adapte à ton corps', 70, 1250);
-  const r = rankOf(); g.textAlign = 'right'; g.fillStyle = '#e5e7eb'; g.font = F(34, 800); g.fillText(`${r.r.ic} ${r.r.n}`, W_ - 70, 1205); if (streak() > 1) { g.fillStyle = '#fb923c'; g.font = F(28, 700); g.fillText(`🔥 ${streak()} jours de suite`, W_ - 70, 1250); } g.textAlign = 'left';
-  const blob = await new Promise(res => c.toBlob(res, 'image/png'));
-  const file = new File([blob], `bogatyr-${s.date}.png`, { type: 'image/png' });
-  closeSheet(); sendShare({ file, text: `${sp.ic} ${s.nom} sur Bogatyr` });
 }
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 // ---------- parcours ----------

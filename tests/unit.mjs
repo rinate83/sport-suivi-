@@ -656,7 +656,7 @@ await t('durées, courbes de séance et tempo visuel', () => {
   assert.equal(dpParse('25'), 1500); assert.equal(dpParse('12:30'), 750); assert.equal(dpParse('90s'), 90); assert.equal(dpParse('1h15'), 4500); assert.equal(dpParse('abc'), null);
   assert.deepEqual(ctPh({ k: 3, w: 5, r: 1 }), [['w', 300], ['r', 60], ['w', 300], ['r', 60], ['w', 300]]);
   const sv = profSvg([['wu', 300], ['w', 60], ['r', 60], ['cd', 120]], 200); assert.ok(sv.includes('<svg') && sv.includes('Échauffement') && sv.includes('<circle'));
-  const cb = chartBox({ sport: 'muscu', items: [{ mv: 'dc', sets: [{ kg: 60, reps: 10, done: true }, { kg: 70, reps: 8, done: true }] }] }); assert.ok(/Courbes/.test(cb) && /kg soulevés/.test(cb));
+  const cb = chartBox({ sport: 'muscu', items: [{ mv: 'dc', sets: [{ kg: 60, reps: 10, done: true }, { kg: 70, reps: 8, done: true }] }] }); assert.ok(/Courbes/.test(cb) && /Charge de chaque série/.test(cb));
   assert.ok(/Rythme/.test(chartBox({ sport: 'ergo', cardio: [{ k: 1, w: 300, r: 0, spm: 24 }, { k: 1, w: 300, r: 0, spm: 27 }] })));
   assert.equal(chartBox({ sport: 'course', dur: 30 }), '');
 });

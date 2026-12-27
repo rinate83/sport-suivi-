@@ -90,7 +90,7 @@ function mvProgressHtml(mv) {
   const mix = mvMixed(mv), slow = mix ? mvModeOf(mv) : null, H = mvHist(mv, slow); if (!H.length) return `<div class="tip">📈 Fais cet exercice une première fois : sa courbe de progression apparaîtra ici.</div>`;
   const k = H.some(x => x.rm) ? 'rm' : H.some(x => x.sec) ? 'sec' : 'reps', lab = { rm: '1RM estimé (kg)', sec: 'Meilleure tenue (s)', reps: 'Meilleure série (rép.)' }[k];
   const first = H.find(x => x[k]), last = H.filter(x => x[k]).at(-1) || H.at(-1), best = Math.max(...H.map(x => x[k])), gain = first && first[k] ? Math.round((last[k] - first[k]) / first[k] * 100) : 0;
-  window.__mvc = { pts: H.filter(x => x[k]).map(x => [x.date, Math.round(x[k] * 10) / 10]), lab };
+  window.__mvc = { pts: H.filter(x => x[k]).map(x => [x.date, Math.round(x[k] * 10) / 10]), lab, u: { rm: 'kg', sec: 's', reps: 'rép.' }[k] };
   return `<div id="mvPg"><h3 class="sec">📈 Ma progression</h3><div class="card">${mix ? `<div class="seg" style="margin:0 0 10px">${[[true, '🎵 En tempo'], [false, 'Sans tempo']].map(([v, l]) => `<button class="${slow === v ? 'on' : ''}" aria-pressed="${slow === v}" onclick="mvMode('${mv}',${v})">${l}</button>`).join('')}</div>` : ''}<div class="grid3"><div class="kpi"><div class="l">Séances</div><div class="v" style="font-size:20px">${H.length}</div></div><div class="kpi"><div class="l">Record</div><div class="v" style="font-size:20px">${Math.round(best * 10) / 10}</div></div><div class="kpi"><div class="l">Évolution</div><div class="v" style="font-size:20px;color:${gain >= 0 ? 'var(--acT2)' : 'var(--dan)'}">${gain >= 0 ? '+' : ''}${gain} %</div></div></div>
     <canvas class="ch" id="mvChart" height="180" style="margin-top:10px"></canvas><div class="mu tiny">${lab}, par séance${k === 'rm' ? ` · <a onclick="closeSheet();CH.sel=['${mv}'];go('charges')">courbes détaillées ›</a>` : ''}</div>
     <div class="mu tiny" style="margin-top:8px">Dernière fois (${fmtDate(last.date, { day: 'numeric', month: 'short' })}) : ${last.sets.map(z => z.sec ? secTxt(z.sec) : z.reps + (z.kg ? '×' + z.kg : '')).join(' · ')}</div></div></div>`;
@@ -99,7 +99,7 @@ const MVM = { mv: '', s: null };
 function mvModeOf(mv) { return MVM.mv === mv && MVM.s != null ? MVM.s : mvSlow(mv); }
 function mvMode(mv, s) { MVM.mv = mv; MVM.s = s; const e = $('#mvPg'); if (e) { e.outerHTML = mvProgressHtml(mv); mvChartDraw(); } const r = $('#mvRec'); if (r) r.outerHTML = recordsHtml(mv); }
 function mvExtraHtml(mv) { return recordsHtml(mv) + videosHtml(mv); }
-function mvChartDraw() { const c = $('#mvChart'); if (c && window.__mvc) drawLine(c, window.__mvc.pts, '#818cf8', false, true); }
+function mvChartDraw() { const c = $('#mvChart'); if (c && window.__mvc) drawLine(c, window.__mvc.pts, 'ac', false, true, { u: window.__mvc.u, rec: 1, sens: 1, lab: window.__mvc.lab.replace(/ \(.*/, '') }); }
 function ssTag(i) {
   const [a, b] = grpOf(i); if (a === b) return '';
   let g = 0; for (let k = 0; k < a; k++) { const [x, y] = grpOf(k); if (x === k && y > x) g++; }

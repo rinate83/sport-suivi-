@@ -361,13 +361,10 @@ function bodySection() {
   if (!keys.includes(bodyM)) bodyM = keys[0] || 'poids';
   let h = `<h3 class="sec" id="corps">Corps & mensurations <a onclick="bodyForm()">+ Mesure</a></h3>` + mesLine();
   if (!B.length) return h + `<div class="card empty"><div class="e">⚖️</div>Note ton poids et tes mensurations (et des photos) pour suivre ta transformation.<br><button class="btn pri" style="margin-top:12px" onclick="bodyForm()">${ic('plus')}Première mesure</button></div>`;
-  const first = B.find(b => b[bodyM] != null && b[bodyM] !== ''), last = [...B].reverse().find(b => b[bodyM] != null && b[bodyM] !== ''), d = last && first ? last[bodyM] - first[bodyM] : 0;
+  const last = [...B].reverse().find(b => b[bodyM] != null && b[bodyM] !== '');
   const P = S.profile, imc = last && last.poids && P.taille ? last.poids / (P.taille / 100) ** 2 : 0;
   h += `<div class="card"><div class="chips" style="margin-bottom:10px">${keys.map(k => `<button class="chip ${k === bodyM ? 'on' : ''}" onclick="bodyM='${k}';render()">${MES[k][0]}</button>`).join('')}</div>
-    <div class="grid3"><div class="kpi"><div class="l">Actuel</div><div class="v">${last ? String(last[bodyM]).replace('.', ',') : '—'}<small> ${MES[bodyM][1]}</small></div></div>
-    <div class="kpi"><div class="l">Évolution</div><div class="v" style="color:${d <= 0 ? 'var(--acT2)' : '#fbbf24'}">${d > 0 ? '+' : ''}${fr(d, 1)}<small> ${MES[bodyM][1]}</small></div></div>
-    <div class="kpi"><div class="l">${imc ? 'IMC' : 'Mesures'}</div><div class="v">${imc ? fr(imc, 1) : B.length}</div></div></div>
-    <canvas class="ch" id="bodyChart" height="180" style="margin-top:10px"></canvas></div>`;
+    <canvas class="ch" id="bodyChart" height="210"></canvas><div class="mu tiny" style="margin-top:6px">${B.length} mesure${B.length > 1 ? 's' : ''}${imc ? ' · IMC ' + fr(imc, 1) : ''} · glisse le doigt sur la courbe pour lire une date</div></div>`;
   const ph = B.filter(b => b.photo);
   h += `<div class="card"><div class="row" style="justify-content:space-between"><b>📸 Photos de progression</b><span class="row" style="gap:6px"><button class="btn sm" onclick="photoMonthSheet()">📸 Photo du mois</button>${ph.length >= 2 ? `<button class="btn sm" onclick="overlayForm('${(ph.at(-1).pose || 'face')}')">Avant / après</button>` : ''}</span></div>
     ${ph.length ? `<div class="thumbs">${ph.slice(-8).reverse().map(b => `<button class="th" onclick="viewPhoto('${b.id}')"><img data-ph="${b.photo}" alt=""><span>${fmtDate(b.date, { day: 'numeric', month: 'short' })}</span></button>`).join('')}</div>` : '<p class="mu small">Ajoute une photo à tes mesures (même pose, même lumière) pour comparer.</p>'}</div>`;
