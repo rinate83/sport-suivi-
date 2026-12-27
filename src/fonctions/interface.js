@@ -73,14 +73,14 @@ function toast(t, ms = 2200) { try { toast0(t, ms); } catch (e) {} }
 function toastAction(t, label, fn, ms = 6000) { try { TQ.length = 0; const bx = document.querySelector('#toasts'), c0 = bx && bx.firstChild; if (c0) { clearTimeout(c0._to); c0.remove(); } toast0(t, ms); const box = document.querySelector('#toasts'), d = box && box.lastChild; if (!d) return; d.classList.add('act'); const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = label; b.onclick = () => { d.remove(); fn(); }; d.appendChild(b); toastPlace(box, d); } catch (e) {} }
 function toast0(t, ms) { /* v15 : file d'attente — un seul message à la fois, jamais superposés, sans doublon */
   let box = document.querySelector('#toasts'); if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
-  const cur = box.firstChild; if ((cur && cur.textContent === t) || TQ.some(q => q[0] === t)) return;
+  const cur = box.firstChild; if ((cur && cur.dataset.x === t) || TQ.some(q => q[0] === t)) return;
   TQ.push([t, ms]); if (TQ.length > 3) TQ.splice(0, TQ.length - 3);
   if (!cur) toastNext(); else if (Date.now() - (+cur.dataset.t || 0) > 1200) { clearTimeout(cur._to); cur.remove(); toastNext(); } // le message affiché depuis un moment laisse sa place
 }
 const TQ = [];
 function toastNext() {
   const box = document.querySelector('#toasts'); if (!box || box.firstChild || !TQ.length) return; const [t, ms] = TQ.shift();
-  const d = document.createElement('div'); d.className = 'toast'; d.textContent = plFix(t); d.dataset.t = Date.now(); box.appendChild(d); toastPlace(box, d);
+  const d = document.createElement('div'); d.className = 'toast'; d.dataset.x = t; d.textContent = plFix(t); d.dataset.t = Date.now(); box.appendChild(d); toastPlace(box, d);
   d._to = setTimeout(() => { d.remove(); toastNext(); }, Math.min(ms, 4000) + Math.min(1500, t.length * 15));
 }
 // v22.4 : le message cherche la place où il ne cache aucun bouton, champ, chrono ni « Ensuite » (sinon le moins possible).
@@ -153,7 +153,7 @@ function plFixIn(root) { try { if (!root) return; const tw = document.createTree
 // accessibilité : un bouton qui n'affiche qu'une icône reçoit un nom lisible par les lecteurs d'écran
 const A11Y_IC = { x: 'Fermer', trash: 'Supprimer', check: 'Valider', plus: 'Ajouter', minus: 'Retirer', edit: 'Modifier', play: 'Démarrer', pause: 'Pause', right: 'Ouvrir', left: 'Retour', info: 'Informations', save: 'Enregistrer', share: 'Partager', flame: 'Série de jours', search: 'Rechercher' };
 const A11Y_TX = { '✕': 'Fermer', '×': 'Fermer', '−': 'Moins', '-': 'Moins', '+': 'Plus', '＋': 'Ajouter', '✓': 'Valider', '✔': 'Valider', '⇄': 'Remplacer', '⏸': 'Pause', '▶': 'Reprendre', '↑': 'Monter', '↓': 'Descendre', '⧉': 'Dupliquer', '☆': 'Ajouter aux favoris', '★': 'Retirer des favoris', '🗑': 'Supprimer', '✏️': 'Modifier', '✏': 'Modifier', '🎥': 'Vidéo', '❓': 'Aide', 'ⓘ': 'Informations' };
-function a11yFix(root) { try { (root || document).querySelectorAll('button:not([aria-label]),[role="button"]:not([aria-label])').forEach(b => { const t = (b.textContent || '').trim(); if (t.length > 2 && !/^\p{Extended_Pictographic}/u.test(t)) return; const sv = b.querySelector('svg[data-ic]'), l = (sv && !t && A11Y_IC[sv.dataset.ic]) || A11Y_TX[t] || A11Y_TX[t.replace(/\uFE0F/g, '')]; if (l) b.setAttribute('aria-label', l); }); } catch (e) {} }
+function a11yFix(root) { try { (root || document).querySelectorAll('button:not([aria-label]),[role="button"]:not([aria-label])').forEach(b => { let t = (b.textContent || '').trim(); const ei = !t && b.querySelector('svg.ei'); if (ei) t = ei.dataset.e; if (t.length > 2 && !/^\p{Extended_Pictographic}/u.test(t)) return; const sv = b.querySelector('svg[data-ic]'), l = (sv && !t && A11Y_IC[sv.dataset.ic]) || A11Y_TX[t] || A11Y_TX[t.replace(/\uFE0F/g, '')]; if (l) b.setAttribute('aria-label', l); }); } catch (e) {} }
 function sheet(html) { closeSheet(); const b = document.createElement('div'); b.className = 'sheet-bg'; b.id = 'sheetBg'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.innerHTML = `<div class="sheet"><div class="grab"></div><button class="sheet-x" aria-label="Fermer" onclick="closeSheet()">✕</button>${html}</div>`; b.addEventListener('click', e => { if (e.target === b) closeSheet(); }); document.body.appendChild(b); swipeClose(b.firstChild); plFixIn(b); a11yFix(b); }
 /* Confirmation dans l'appli (remplace confirm() du navigateur : lisible, gros boutons, jamais bloquée par le téléphone).
    ask('Question ?', { ok: 'Oui', no: 'Annuler', danger: true }) → Promise<boolean> */

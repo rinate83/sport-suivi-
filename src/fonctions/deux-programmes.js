@@ -30,7 +30,10 @@ const duoRaw = (p, s) => { const q = JSON.parse(JSON.stringify(s)); return p.reh
 const duoG = s => { const G = new Set(ppGroups(s)); if (['course', 'velo', 'marche', 'ski', 'collectif', 'raquette'].some(k => G.has(k))) G.add('jambes'); return G; };
 function duoHit(a, b) { let c = 0; const H = x => ['haut', 'bas'].some(k => x.has(k)); a.forEach(g => { if (b.has(g)) c = Math.max(c, 5); }); if ((a.has('corps') && (H(b) || b.has('corps'))) || (b.has('corps') && H(a))) c = 5; const L = x => x.has('bas') || x.has('corps'); if ((L(a) && b.has('jambes')) || (L(b) && a.has('jambes'))) c = Math.max(c, 2); return c; }
 function duoX() {
-  return [{ G: S.prog, p: PROGRAMS.find(x => x.id === S.prog.id) }, { G: S.prog2.G, p: pgBuild(S.prog2) }].map(x => { pgU(x.G); if (!x.p) return x; x.all = dayAll(x.p); x.q = x.all.filter(s => !x.G.done.includes(s.key)); x.f = Math.max(1, Math.round(x.p.freq || 3)); x.n = x.p.reh || x.p.days ? x.f : clamp(+x.G.n || x.f, 1, x.f); return x; });
+  const X = [{ G: S.prog, p: PROGRAMS.find(x => x.id === S.prog.id) }, { G: S.prog2.G, p: pgBuild(S.prog2) }].map(x => { pgU(x.G); if (!x.p) return x; x.all = dayAll(x.p); x.q = x.all.filter(s => !x.G.done.includes(s.key)); x.f = Math.max(1, Math.round(x.p.freq || 3)); x.n0 = x.n = x.p.reh || x.p.days ? x.f : clamp(+x.G.n || x.f, 1, x.f); return x; });
+  // v26.0 : reprise ou douleur : le total suit le rythme demandé (au moins une séance de chacun) ; n0 = réglage habituel, gardé pour après
+  if (careSlow() && X.every(x => x.p)) { X.filter(x => x.p.days).forEach(x => { x.n = Math.min(x.f, spaced(x.p.days)); }); const N = X.filter(x => !x.p.reh && !x.p.days), T = () => X.filter(x => !x.p.reh).reduce((a, x) => a + x.n, 0); while (T() > careCap()) { const m = N.slice().sort((a, b) => b.n - a.n)[0]; if (!m || m.n <= 1) break; m.n--; } }
+  return X;
 }
 // jours habituels, complétés en espaçant au mieux
 function duoDays(n) {
@@ -68,7 +71,7 @@ function duoCalc() {
   return { X, W: W.map(w => ({ ...w, items: w.items.map(o => { let s = duoRaw(o.x.p, o.s); const ex = S.avail[o.date] === 'court' && !o.x.p.reh; if (ex) s = express(s); return { date: o.date, s, key: o.s.key, express: ex, u: o.x.G.u, nom: o.x.p.nom, ic: o.x.p.ic }; }) })) };
 }
 function duoPlan() {
-  if (!duoOn()) return null; pgU(S.prog); pgU(S.prog2.G); const g = G => [G.u, G.n, G.done.length, G.start], k = JSON.stringify([today(), S._ts, S.sessions.length, [g(S.prog), g(S.prog2.G)].sort(), S.avail, S.remind && S.remind.days, careGap(), S.profile.min]);
+  if (!duoOn()) return null; pgU(S.prog); pgU(S.prog2.G); const g = G => [G.u, G.n, G.done.length, G.start], k = JSON.stringify([today(), S._ts, S.sessions.length, [g(S.prog), g(S.prog2.G)].sort(), S.avail, S.remind && S.remind.days, careGap(), careCap(), S.profile.min]);
   if (DUO_M && DUO_M.k === k && DUO_M.S === S) return DUO_M.v; const v = duoCalc(); DUO_M = { k, S, v }; return v;
 }
 const duoItems = () => { const D = duoPlan(); return D ? D.W.flatMap(w => w.items) : []; };
@@ -92,8 +95,8 @@ function duoStart(days0) {
   if (days0 && days0.length && S.remind) S.remind.days = [...new Set(days0.concat(S.remind.days || []))].sort();
   pgRebase(); pgOther(pgRebase); duoTotal(); save(); duoTurn(); go('home'); duoSet(1);
 }
-function duoTotal() { const X = duoX().filter(x => !x.p.reh); S.profile.jours = clamp(X.reduce((a, x) => a + x.n, 0), 1, 7); }
-function duoN(u, d) { const X = duoX(), x = X.find(q => q.G.u === u), o = X.find(q => q !== x); if (!x || x.p.reh || x.p.days) return; const n = clamp(x.n + d, 1, x.f); if (d > 0 && !o.p.reh && n + o.n > 6) return toast('6 séances par semaine au maximum : garde au moins un jour de repos'); x.G.n = n; duoTotal(); save(); duoTurn(); duoSet(); haptic(5); }
+function duoTotal() { const X = duoX().filter(x => !x.p.reh); S.profile.jours = clamp(X.reduce((a, x) => a + x.n0, 0), 1, 7); }
+function duoN(u, d) { if (careSlow()) return toast(`${careRateTxt()} : ton réglage habituel reviendra ensuite`, 4000); const X = duoX(), x = X.find(q => q.G.u === u), o = X.find(q => q !== x); if (!x || x.p.reh || x.p.days) return; const n = clamp(x.n + d, 1, x.f); if (d > 0 && !o.p.reh && n + o.n > 6) return toast('6 séances par semaine au maximum : garde au moins un jour de repos'); x.G.n = n; duoTotal(); save(); duoTurn(); duoSet(); haptic(5); }
 const duoW = x => Math.ceil(x.q.length / x.n);
 function duoSet(first) {
   if (!duoOn()) return; const X = duoX(), I = duoItems(), t = today(), T = X.filter(x => !x.p.reh).reduce((a, x) => a + x.n, 0), lim = userLvl() <= 1 ? 4 : 5, R = X.some(x => x.p.reh);

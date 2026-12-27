@@ -1,10 +1,10 @@
 // parcours des premières semaines (mode débutant)
 function beginnerCard() {
-  if (!S.easy) return ''; const n = S.sessions.length; if (n >= 12) return '';
-  const steps = [['Choisir un programme', !!S.prog], ['Faire sa 1re séance', n >= 1], ['3 séances dans la même semaine', weekStats(0).n >= 3 || weeksOk() >= 1], ['Remplir sa forme du jour', Object.keys(S.ready || {}).length > 0], ['Noter son poids ou une photo', (S.body || []).length > 0], ['10 séances', n >= 10]];
+  if (!S.easy) return ''; const n = S.sessions.length; if (n >= 12) return ''; const G = careSlow() ? weekGoal() : 3;
+  const steps = [['Choisir un programme', !!S.prog], ['Faire sa 1re séance', n >= 1], [`${G} séance${G > 1 ? 's' : ''} dans la même semaine`, weekStats(0).n >= G || weeksOk() >= 1], ['Remplir sa forme du jour', Object.keys(S.ready || {}).length > 0], ['Noter son poids ou une photo', (S.body || []).length > 0], ['10 séances', n >= 10]];
   const d = steps.filter(s => s[1]).length;
   return `<div class="card"><div class="row" style="justify-content:space-between"><b>🌱 Mon parcours débutant</b><span class="mu tiny">${d}/${steps.length}</span></div><div class="pbar" style="margin:8px 0"><i style="width:${Math.round(d / steps.length * 100)}%"></i></div>
-    ${steps.map(([l, ok]) => `<div class="small" style="padding:3px 0;${ok ? 'color:var(--acT2)' : ''}">${ok ? '✅' : '⬜'} ${l}</div>`).join('')}<p class="mu tiny" style="margin:6px 0 0">${['Chaque champion a commencé par une première séance.', 'Bravo pour ce premier pas ! Le plus dur est fait.', 'C’est lancé : vise 3 séances cette semaine.', 'La régularité paie : tes progrès arrivent vite au début.'][Math.min(3, Math.floor(n / 3))]}</p></div>`;
+    ${steps.map(([l, ok]) => `<div class="small" style="padding:3px 0;${ok ? 'color:var(--acT2)' : ''}">${ok ? '✅' : '⬜'} ${l}</div>`).join('')}<p class="mu tiny" style="margin:6px 0 0">${['Chaque champion a commencé par une première séance.', 'Bravo pour ce premier pas ! Le plus dur est fait.', `C’est lancé : vise ${G} séance${G > 1 ? 's' : ''} cette semaine.`, 'La régularité paie : tes progrès arrivent vite au début.'][Math.min(3, Math.floor(n / 3))]}</p></div>`;
 }
 // plus facile : échelon précédent de la progression, sinon une alternative de niveau plus bas
 function easierOf(mv) {
@@ -40,7 +40,7 @@ function badgesSectionV2() {
   const counts = Object.keys(BADGE_CAT).map(k => [k, BADGES.filter(b => BADGE_OF[b[0]] === k)]);
   return `<h3 class="sec">Succès <span class="mu tiny" style="font-weight:600">${S.badges.length}/${BADGES.length}</span></h3><div class="card">${challengeLine()}
     <div class="chips hs" style="margin-top:10px">${counts.map(([k, L0]) => `<button class="chip ${open === k ? 'on' : ''}" onclick="window.__bcat='${k}';render()">${BADGE_CAT[k]} ${L0.filter(b => S.badges.includes(b[0])).length}/${L0.length}</button>`).join('')}</div>
-    <div class="badges">${(counts.find(c => c[0] === open) || counts[0])[1].map(([id, e, n, d, f]) => { const ok = S.badges.includes(id); let c = 0, t = 1; try { [c, t] = f(); } catch (x) {} return `<div class="bdg ${ok ? 'on' : ''}" title="${esc(d)}"><span>${e}</span><b>${n}</b><small>${ok ? d : esc(d) + ' · ' + Math.min(c, t) + '/' + t}</small>${ok ? '' : `<i class="bp" style="width:${Math.round(Math.min(1, c / t) * 100)}%"></i>`}</div>`; }).join('')}</div></div>`;
+    <div class="badges">${(counts.find(c => c[0] === open) || counts[0])[1].map(([id, e, n, d, f]) => { const ok = S.badges.includes(id); let c = 0, t = 1; try { [c, t] = f(); } catch (x) {} return `<div class="bdg ${ok ? 'on' : ''}" title="${esc(d)}"><span>${emo(e)}</span><b>${n}</b><small>${ok ? d : esc(d) + ' · ' + Math.min(c, t) + '/' + t}</small>${ok ? '' : `<i class="bp" style="width:${Math.round(Math.min(1, c / t) * 100)}%"></i>`}</div>`; }).join('')}</div></div>`;
 }
 function xpTotal() {
   let x = 0; S.sessions.forEach(s => { const sets = (s.items || []).reduce((a, it) => a + it.sets.filter(z => z.done).length, 0), pr = (s.items || []).reduce((a, it) => a + it.sets.filter(z => z.pr).length, 0);
@@ -55,7 +55,7 @@ function emblem(i, size = 84, anim) {
     ${i >= 7 ? `<path d="M50 0 98 24v44c0 24-22 38-48 44C24 106 2 92 2 68V24z" fill="${r.c[1]}" opacity=".35" class="aura"/>` : ''}
     <path d="M50 4 92 26v42c0 20-18 34-42 40C26 102 8 88 8 68V26z" fill="url(#${id})" stroke="rgba(255,255,255,.7)" stroke-width="2.5"/>
     <path d="M50 14 82 31v35c0 15-13 26-32 31C31 92 18 81 18 66V31z" fill="rgba(0,0,0,.22)" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/>
-    <text x="50" y="66" text-anchor="middle" font-size="34">${r.ic}</text>
+    <text x="50" y="66" text-anchor="middle" font-size="34">${emo(r.ic)}</text>
     <g fill="#fde68a" stroke="#92400e" stroke-width=".6">${Array.from({ length: stars }, (_, k) => { const x = 50 + (k - (stars - 1) / 2) * 11; return `<path transform="translate(${x} 88) scale(.42)" d="M0-10 3 -3 10-3 4 2 6 10 0 5-6 10-4 2-10-3-3-3z"/>`; }).join('')}</g>
     <g clip-path="url(#${id}c)"><rect class="shine" x="-60" y="0" width="40" height="112" fill="url(#${id}s)" transform="skewX(-20)"/></g></svg>`;
 }
@@ -67,6 +67,6 @@ function checkRank() {
 function checkBadges(quiet) {
   S.badges = S.badges || []; const got = [], all = S.sessions;
   S.sessions = all.filter(countable); // badges : les séances éclair (moins de 2 min) ne comptent pas
-  try { BADGES.forEach(([id, e, n, , f]) => { const [c, t] = f(); if (c >= t && !S.badges.includes(id)) { S.badges.push(id); got.push(e + ' ' + n); } }); } finally { S.sessions = all; }
+  try { BADGES.forEach(([id, e, n, , f]) => { const [c, t] = f(); if (c >= t && !S.badges.includes(id)) { S.badges.push(id); got.push(emo(e) + ' ' + n); } }); } finally { S.sessions = all; }
   if (got.length) { save(); if (!quiet) { setTimeout(() => { toast(got.length > 1 ? `🏅 ${got.length} badges débloqués : ${got.slice(0, 2).join(', ')}${got.length > 2 ? '…' : ''}` : '🏅 Badge débloqué : ' + got[0], 3500); confetti(80); }, 900); } }
 }

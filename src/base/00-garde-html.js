@@ -15,7 +15,11 @@ const htmlAttrOk = (n, v) => { n = n.toLowerCase(); if (n.startsWith('on')) retu
     box.querySelectorAll('*').forEach(e => { if (HTML_TAG.test(e.localName)) return e.remove(); [...e.attributes].forEach(a => { if (!htmlAttrOk(a.name, a.value)) e.removeAttribute(a.name); }); });
     [...(box.content || box).childNodes].forEach(n => out.appendChild(document.importNode(n, true))); console.warn('Bogatyr : contenu suspect retiré'); return out;
   };
-  Object.defineProperty(P, 'innerHTML', { ...D, set(h) { h = h == null ? '' : String(h); htmlSuspect(h) ? this.replaceChildren(clean(this, h)) : D.set.call(this, h); } });
-  Object.defineProperty(P, 'outerHTML', { ...O, set(h) { h = h == null ? '' : String(h); htmlSuspect(h) && this.parentElement ? this.replaceWith(clean(this.parentElement, h)) : O.set.call(this, h); } });
-  P.insertAdjacentHTML = function (w, h) { h = String(h); if (!htmlSuspect(h)) return I.call(this, w, h); const k = String(w).toLowerCase(), f = clean(/^(beforebegin|afterend)$/.test(k) ? this.parentElement : this, h); k === 'beforebegin' ? this.before(f) : k === 'afterbegin' ? this.prepend(f) : k === 'beforeend' ? this.append(f) : this.after(f); };
+  // v26.0 : seul endroit où un emoji écrit dans un texte devient une icône en trait fin (voir 00-icones.js)
+  const ico = h => { h = h == null ? '' : String(h); try { return emoHtml(h); } catch (e) { return h; } };
+  const X = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent'), eh = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  Object.defineProperty(P, 'textContent', { ...X, set(t) { t = t == null ? '' : String(t); EMO_HAS.test(t) && this instanceof HTMLElement && !/^(OPTION|TEXTAREA|TITLE|STYLE|SCRIPT)$/.test(this.tagName) ? D.set.call(this, ico(eh(t))) : X.set.call(this, t); } });
+  Object.defineProperty(P, 'innerHTML', { ...D, set(h) { h = ico(h); htmlSuspect(h) ? this.replaceChildren(clean(this, h)) : D.set.call(this, h); } });
+  Object.defineProperty(P, 'outerHTML', { ...O, set(h) { h = ico(h); htmlSuspect(h) && this.parentElement ? this.replaceWith(clean(this.parentElement, h)) : O.set.call(this, h); } });
+  P.insertAdjacentHTML = function (w, h) { h = ico(h); if (!htmlSuspect(h)) return I.call(this, w, h); const k = String(w).toLowerCase(), f = clean(/^(beforebegin|afterend)$/.test(k) ? this.parentElement : this, h); k === 'beforebegin' ? this.before(f) : k === 'afterbegin' ? this.prepend(f) : k === 'beforeend' ? this.append(f) : this.after(f); };
 })();

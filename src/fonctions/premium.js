@@ -28,7 +28,7 @@ function weekReview(P) {
   const rp = L.map(s => +s.rpe).filter(Boolean), rpe = rp.length ? rp.reduce((a, b) => a + b, 0) / rp.length : null;
   const R = Object.entries(S.ready || {}).filter(([d]) => daysSince(d) <= 7).map(([, r]) => READY_Q.reduce((a, [k]) => a + (r[k] || 3), 0) / READY_Q.length), rd = R.length ? R.reduce((a, b) => a + b, 0) / R.length : null;
   const hot = typeof jbOn === 'function' && jbOn() ? JB_Z.map(z => jbState(z)).filter(x => ['presque', 'depasse', 'douleur'].includes(x.k)) : [];
-  const want = prevKeys.length || P.perWk, doneN = Math.min(want, S.sessions.filter(s => s.prog === P.p.id && daysSince(s.date) <= 8).length), comp = doneN / want; // séances vraiment faites (les séances « sautées » ne comptent pas)
+  const want = Math.min(prevKeys.length || P.perWk, careSlow() ? P.rate : 7), doneN = Math.min(want, S.sessions.filter(s => s.prog === P.p.id && daysSince(s.date) <= 8).length), comp = doneN / want; // séances vraiment faites (les séances « sautées » ne comptent pas)
   const lastDel = (S.prog.adjLog || []).filter(x => x.mode === 'allege').at(-1), wSince = lastDel ? P.wk - lastDel.wk : P.wk;
   const why = []; let mode = 'normal';
   if (rpe != null && rpe >= 8.7) why.push(`effort ressenti moyen ${fr(rpe, 1)}/10`);
@@ -60,7 +60,7 @@ function applyWeekAdj(items) {
   });
 }
 // en retard de plus d'une semaine sur le calendrier : proposer de passer à la semaine en cours plutôt que de tout rattraper
-function progBehind(P) { if (!P || !S.prog.start || P.p.reh || duoOn()) return 0; /* rééducation : on ne saute jamais de semaine */ const exp = Math.floor(daysSince(S.prog.start) / 7); return Math.max(0, Math.min(exp, P.nWk - 1) - P.wk); }
+function progBehind(P) { if (!P || !S.prog.start || P.p.reh || duoOn() || careSlow()) return 0; /* rééducation : on ne saute jamais de semaine ; v26.0 : les jours de reprise ou de douleur ne sont pas du retard */ const exp = Math.floor((daysSince(S.prog.start) - careDaysSince(S.prog.start)) / 7); return Math.max(0, Math.min(exp, P.nWk - 1) - P.wk); }
 async function progSkipTo() {
   const P = progPlan(); if (!P) return; const tgt = Math.min(P.nWk - 1, P.wk + progBehind(P)), skip = P.all.filter(s => s.wk < tgt && !S.prog.done.includes(s.key));
   if (!(await ask(`Passer directement à la semaine ${tgt + 1} ?\n\n${skip.length} séance${skip.length > 1 ? 's' : ''} non faite${skip.length > 1 ? 's' : ''} seront marquées « sautées » (pas de rattrapage).`, { ok: 'Passer' }))) return;

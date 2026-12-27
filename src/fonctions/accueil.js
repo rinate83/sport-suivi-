@@ -131,11 +131,11 @@ function todayDone(list) {
 }
 function homeCal(solo) { // solo : le calendrier seul (Aujourd’hui) ; sinon le carrousel complet (Suivi › Historique)
   const y = calMonth.getFullYear(), m = calMonth.getMonth(), t = monthTrack(y, m), pc = clamp(Math.round(t.n / Math.max(1, t.goal) * 100), 0, 100);
-  const late = t.cur && t.n < t.soFar, st = (v, l) => `<div style="flex:1;text-align:center"><b style="font-size:15px">${v}</b><div class="mu tiny">${l}</div></div>`;
+  const late = t.cur && !t.slow && t.n < t.soFar, st = (v, l) => `<div style="flex:1;text-align:center"><b style="font-size:15px">${v}</b><div class="mu tiny">${l}</div></div>`;
   const s1 = `${calendar()}
     <div class="row" style="margin-top:6px;gap:4px"><div style="flex:1;text-align:center;cursor:pointer" role="button" tabindex="0" aria-label="Objectif du mois : explication" onclick="monthGoalInfo(${y},${m})"><b style="font-size:15px">${t.before ? '—' : t.n + '/' + t.goal}</b><div class="mu tiny">séances / objectif ⓘ</div></div>${st(t.days, 'jour' + (t.days > 1 ? 's' : '') + ' actif' + (t.days > 1 ? 's' : ''))}${st(hmin(t.min) || '0 min', 'au total')}${t.km ? st(t.km.toFixed(t.km < 100 ? 1 : 0).replace('.', ','), 'km') : ''}</div>
     <div class="pbar" style="margin:6px 2px 4px"><i style="width:${pc}%"></i></div>
-    <div class="mu tiny hc-1l" style="text-align:center">${t.cur ? (t.before ? 'Profil créé après ce mois-ci : pas d’objectif' : t.n >= t.goal && t.goal ? '🏆 Objectif du mois atteint !' : late ? `⏳ ${t.soFar - t.n} séance${t.soFar - t.n > 1 ? 's' : ''} de retard sur l’objectif` : '✅ Dans les temps pour l’objectif du mois') : `Objectif : ${+S.profile.jours || 3} jours par semaine · ${pc} % atteint`}</div>`;
+    <div class="mu tiny hc-1l" style="text-align:center">${t.cur ? (t.before ? 'Profil créé après ce mois-ci : pas d’objectif' : t.n >= t.goal && t.goal ? '🏆 Objectif du mois atteint !' : late ? `⏳ ${t.soFar - t.n} séance${t.soFar - t.n > 1 ? 's' : ''} de retard sur l’objectif` : t.slow ? `🔄 ${careRateTxt()}, rien à rattraper` : '✅ Dans les temps pour l’objectif du mois') : t.goal ? `${pc} % de l’objectif du mois` : 'Pas d’objectif ce mois-là'}</div>`;
   if (solo) return `<div class="card hcs cal-solo">${s1}</div>`;
   const slides = [['📅 Calendrier', s1], ['🏅 Par sport', hcSports(y, m)], ['📆 Semaine par semaine', hcWeeks(y, m)], ['📈 Tendances', hcTrends(y, m)], ['💪 Mes progrès', progHtml(1)], ['🔋 Récupération', recovHtml(1)]];
   return `<div class="hcar-w"><div class="hcar" id="hcar" onscroll="hcarDot(this)">${slides.map(([n, b], i) => `<div class="card hcs">${i ? `<div class="hc-t"><b>${n}</b><span class="mu tiny cap1">${i === 5 ? 'en ce moment' : i === 4 ? (PG_W === 28 ? '4' : '12') + ' dernières semaines' : new Date(y, m, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span></div>` : ''}${b}</div>`).join('')}</div>
@@ -144,11 +144,11 @@ function homeCal(solo) { // solo : le calendrier seul (Aujourd’hui) ; sinon le
 }
 // v20.2 : objectif du mois expliqué, relié au nombre de séances par semaine choisi
 function monthGoalInfo(y, m) {
-  const t = monthTrack(y, m), j = +S.profile.jours || 3, part = t.d1 > 1 && !t.before;
-  sheet(`<h2>🎯 Objectif du mois</h2><p class="small" style="line-height:1.5">Il découle de ton rythme : <b>${j} séance${j > 1 ? 's' : ''} par semaine</b>.</p>
-    <div class="card small" style="line-height:1.6">${t.before ? 'Ton profil a été créé après ce mois : pas d’objectif pour lui.' : `${j} × ${t.nd} jour${t.nd > 1 ? 's' : ''} ÷ 7 = <b>${t.goal} séance${t.goal > 1 ? 's' : ''}</b> ${part ? `(à partir du ${t.d1}, jour de création de ton profil)` : 'sur le mois'}.<br>${t.cur ? `À ce jour, être « dans les temps » = au moins <b>${t.soFar}</b> séance${t.soFar > 1 ? 's' : ''}. Tu en as fait <b>${t.n}</b>.` : `Tu en as fait <b>${t.n}</b>.`}`}</div>
+  const t = monthTrack(y, m), j0 = +S.profile.jours || 3, j = t.slow ? wantPerWeek() : j0, mix = !t.slow && !t.before && Math.round(j * t.nd / 7) !== t.goal, part = t.d1 > 1 && !t.before;
+  sheet(`<h2>🎯 Objectif du mois</h2><p class="small" style="line-height:1.5">${t.slow ? `Il suit le rythme demandé : <b>${careRateTxt()}</b>. Ton rythme habituel (${j0} par semaine) reviendra tout seul ensuite.` : `Il découle de ton rythme : <b>${j} séance${j > 1 ? 's' : ''} par semaine</b>.`}</p>
+    <div class="card small" style="line-height:1.6">${t.before ? 'Ton profil a été créé après ce mois : pas d’objectif pour lui.' : `${mix ? 'Avec un rythme plus doux les jours de reprise ou de douleur : ' : `${j} × ${t.nd} jour${t.nd > 1 ? 's' : ''} ÷ 7 = `}<b>${t.goal} séance${t.goal > 1 ? 's' : ''}</b> ${part ? `(à partir du ${t.d1}, jour de création de ton profil)` : 'sur le mois'}.<br>${t.slow ? `Tu en as fait <b>${t.n}</b>. Rien à rattraper.` : t.cur ? `À ce jour, être « dans les temps » = au moins <b>${t.soFar}</b> séance${t.soFar > 1 ? 's' : ''}. Tu en as fait <b>${t.n}</b>.` : `Tu en as fait <b>${t.n}</b>.`}`}</div>
     <p class="mu tiny" style="line-height:1.5">Seules les séances comptées font avancer la jauge (une séance de moins de 2 min ne compte pas).</p>
-    <h3 class="sec">Changer mon rythme</h3><div class="chips">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button class="chip ${n === j ? 'on' : ''}" aria-pressed="${n === j}" onclick="S.profile.jours=${n};save();render();monthGoalInfo(${y},${m})">${n}/sem.</button>`).join('')}</div>`);
+    <h3 class="sec">${t.slow ? 'Mon rythme habituel, après' : 'Changer mon rythme'}</h3><div class="chips">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button class="chip ${n === j0 ? 'on' : ''}" aria-pressed="${n === j0}" onclick="S.profile.jours=${n};save();render();monthGoalInfo(${y},${m})">${n}/sem.</button>`).join('')}</div>`);
 }
 function hcarInit() { const c = $('#hcar'); if (!c) return; if (HC_I) { c.style.scrollBehavior = 'auto'; c.scrollLeft = HC_I * c.clientWidth; c.style.scrollBehavior = ''; } hcarFit(); }
 function hcarFit() { /* hauteur fixe identique pour toutes les diapos (CSS) */ }
@@ -164,12 +164,12 @@ function hcSports(y, m) {
     + `<div class="mu tiny" style="margin-top:8px">Part du temps : ${E.map(([k, o]) => `${(SPORTS[k] || SPORTS.autre).ic} ${Math.round(o.min / Math.max(1, E.reduce((x, e) => x + e[1].min, 0)) * 100)} %`).join(' · ')}</div>`;
 }
 function hcWeeks(y, m) {
-  const goal = +S.profile.jours || 3, d0 = monday(new Date(y, m, 1)), out = [];
+  const d0 = monday(new Date(y, m, 1)), out = [];
   for (let w = 0; w < 6; w++) { const a = new Date(d0); a.setDate(a.getDate() + 7 * w); if (a.getMonth() !== m && a > new Date(y, m, 1)) break; const days = [...Array(7)].map((_, i) => { const d = new Date(a); d.setDate(d.getDate() + i); return ymd(d); });
-    const L = S.sessions.filter(s => days.includes(s.date)), act = L.filter(countable).length, min = L.reduce((x, s) => x + (+s.dur || 0), 0), fut = days[0] > today();
+    const L = S.sessions.filter(s => days.includes(s.date)), act = L.filter(countable).length, min = L.reduce((x, s) => x + (+s.dur || 0), 0), fut = days[0] > today(), goal = goalOfWeek(days[0]);
     out.push(`<div style="margin:5px 0"><div class="row" style="justify-content:space-between"><b>Sem. du ${parseD(days[0]).getDate()} ${parseD(days[0]).toLocaleDateString('fr-FR', { month: 'short' })}</b><span class="mu small">${fut ? 'à venir' : `${act}/${goal} séance${goal > 1 ? 's' : ''} · ${hmin(min) || '0 min'}`}${!fut && act >= goal ? ' ✅' : ''}</span></div>
       <div class="row" style="gap:3px;margin-top:4px">${days.map(d => { const n = S.sessions.filter(s => s.date === d), c = n.length ? (SPORTS[n[0].sport] || SPORTS.autre).c : d === today() ? 'rgba(34,197,94,.35)' : 'rgba(127,127,127,.15)'; return `<i style="flex:1;height:10px;border-radius:3px;background:${c};opacity:${parseD(d).getMonth() === m ? 1 : .35}"></i>`; }).join('')}</div></div>`); }
-  return out.join('') + `<div class="mu tiny" style="margin-top:6px">Objectif : ${goal} séance${goal > 1 ? 's' : ''} par semaine (modifiable dans le profil).</div>`;
+  return out.join('') + `<div class="mu tiny" style="margin-top:6px">${careSlow() ? `Rythme demandé : ${careRateTxt()}.` : `Objectif : ${weekGoal()} séance${weekGoal() > 1 ? 's' : ''} par semaine (modifiable dans le profil).`}</div>`;
 }
 function hcTrends(y, m) {
   // 12 semaines jusqu’à la fin du mois affiché (ou aujourd’hui)
@@ -243,7 +243,7 @@ function liveResumeCard() {
 function vHome() {
   // Accueil minimaliste (façon Hevy / Apple Forme) : 1. la bande du jour, 2. la séance du jour + Démarrer, 3. la semaine en une ligne,
   // 4. un seul rappel à la fois (les autres derrière « N rappels »). Le carrousel, la forme, les plateaux… sont dans Progrès.
-  const w = weekStats(), goal = +S.profile.jours || 3, p = clamp(Math.round(w.n / goal * 100), 0, 100); // un seul compteur partout : le nombre de séances de la semaine
+  const w = weekStats(), goal = weekGoal(), p = clamp(Math.round(w.n / goal * 100), 0, 100); // un seul compteur partout : le nombre de séances de la semaine
   const nx = nextProgSession(), r = readyToday(), tp = plannedMap().get(today()), doneToday = S.sessions.filter(x => x.date === today()), ph = phase(), PPH = nx ? progPlan(nx) : null;
   let h = liveResumeCard() + homeStrip() + coachMsgCard() + coachSeaCard();
   // ---- la séance du jour
@@ -272,7 +272,7 @@ function homeHero(nx, P, title, sub, meta, r, ph) {
   return `<div class="hbl"><div class="hero-r"><span>${title}${P && P.st === 'go' && !P.wait && title === 'Prochaine séance' ? ', c’est le bon jour' : ''}</span><b>${dur}</b></div>
     <div class="hero-r"><b class="hero-n${big.length > 22 ? ' s3' : big.length > 11 ? ' s2' : ''}"${see}>${esc(big)}</b>${nx ? `<button class="hero-d" onclick="seanceApercu()" aria-label="Voir le détail de la séance">Détail${ic('right')}</button>` : ''}</div>
     <div class="hero-t"${see}>${esc(rest) || meta.replace(/^\S+ /, '')}</div>
-    ${nx ? `<button class="hero-p" onclick="${P ? 'progPlanSheet()' : 'seanceApercu()'}" aria-label="${P ? 'Voir mon planning' : 'Avancement'}"><span class="pbar"><i style="width:${Math.max(2, Math.round(nx.done / nx.total * 100))}%"></i></span><span>${P ? `Semaine ${P.wk + 1}/${P.nWk}, séance ${Math.min(P.doneWk + 1, w)}/${w}` : `${nx.done}/${nx.total}`}${ph ? ', ' + PH[ph.k][1] : ''}</span></button>` : ''}
+    ${nx ? `<button class="hero-p" onclick="${P ? 'progPlanSheet()' : 'seanceApercu()'}" aria-label="${P ? 'Voir mon planning' : 'Avancement'}"><span class="pbar"><i style="width:${Math.max(2, Math.round(nx.done / nx.total * 100))}%"></i></span><span>${P ? `Semaine ${P.wk + 1}/${P.nWk}, séance ${Math.min(P.doneWk + 1, w)}${careSlow() && P.rate < w ? '' : '/' + w}` : `${nx.done}/${nx.total}`}${ph ? ', ' + PH[ph.k][1] : ''}</span></button>` : ''}
     <button class="hero-go today-go" onclick="${nx ? 'startAdapted()' : 'dayPlanSheet()'}">${ic('play')}${nx ? (r && r.mode !== 'go' ? 'Démarrer (adaptée)' : 'Démarrer') : 'C’est parti'}</button></div>
     ${P && (P.st !== 'go' || P.wait) ? `<div class="today-al plan" onclick="progPlanSheet()">${progPlanLine(P)}${P.st === 'repos' ? ' · touche pour ton planning' : ''}</div>` : ''}${duoLine()}${typeof seasonLine === 'function' ? seasonLine() : ''}${todayAlert(nx)}
     <div class="t-l">${nx ? `<button onclick="dayPlanSheet()">Autre</button><button onclick="startProgSession(1)">Express</button>` : `<button onclick="go('programmes')">Programmes</button>`}<button onclick="expressLog()">Déjà faite</button></div>`;
@@ -297,7 +297,7 @@ function friendReqNotice() {
 // v17.9 : 3 jours ou plus sans séance → une séance express de 15 min, déjà adaptée
 function idleCard() {
   const last = (S.sessions || []).reduce((a, x) => x.date > a ? x.date : a, ''); if (!last || (S.smartRem || {}).ni === false) return '';
-  const n = daysSince(last); if (n < 3 || S.idleHide === today() || (typeof L !== 'undefined' && L)) return '';
+  const n = daysSince(last); if (n < (careSlow() ? 6 : 3) || S.idleHide === today() || (typeof L !== 'undefined' && L)) return '';
   return `<div class="card row notice"><span class="em">⏱️</span><div style="flex:1;cursor:pointer" onclick="DAY.alt=0;dayPlanSheet(15)"><b>${n} jours sans séance</b><div class="mu small">Une version de 15 min, adaptée à ta forme du jour ? Ça suffit pour garder le rythme.</div></div><button class="btn ghost sm" onclick="S.idleHide=today();save();render()" aria-label="Plus tard">✕</button></div>`;
 }
 // v19.9 : rappels de suivi discrets (pesée, mensurations, photo, pouls, tests, sauvegarde) — une ligne de pastilles ambre sous les indicateurs
@@ -366,7 +366,7 @@ function calendar() {
   // Calendrier v14.2 : pastilles rondes teintées par le sport principal (plus foncées = plus longue séance), jours d'affilée reliés,
   // séance prévue en pointillés, colonne « semaine » avec un mini-anneau séances / objectif, bouton « Aujourd'hui ».
   const y = calMonth.getFullYear(), m = calMonth.getMonth(), first = new Date(y, m, 1), start = monday(first), plan = plannedDays(), td = today();
-  const goal = Math.max(1, +S.profile.jours || 3), byDay = {};
+  const byDay = {};
   S.sessions.forEach(s => { (byDay[s.date] = byDay[s.date] || []).push(s); });
   const cur = new Date(); const isCur = cur.getFullYear() === y && cur.getMonth() === m;
   let h = `<div class="cal-h cal2-h"><div><b class="cap1 cal2-m">${first.toLocaleDateString('fr-FR', { month: 'long' })}</b> <span class="mu cal2-y">${y}</span></div>
@@ -375,7 +375,7 @@ function calendar() {
   for (let w = 0; w < 6; w++) {
     const d0 = new Date(start); d0.setDate(d0.getDate() + w * 7);
     if (w >= 4 && d0.getMonth() !== m && d0 > first) break;
-    let act = 0, past = 0;
+    let act = 0, past = 0; const goal = goalOfWeek(ymd(d0));
     const days = [...Array(7)].map((_, i) => { const d = new Date(d0); d.setDate(d.getDate() + i); const k = ymd(d); return { d, k, L: byDay[k] || [] }; });
     days.forEach((o, i) => {
       const { d, k, L } = o; act += L.length; if (k <= td) past++; // séances de la semaine (même compteur que l’accueil)

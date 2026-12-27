@@ -6,10 +6,10 @@ PROGRAMS.push(
     desc: 'La méthode de Jim Wendler : un grand mouvement par séance, une série finale au maximum, puis du volume léger (« Boring But Big »). Progression lente mais continue, idéale après 1 à 2 ans de salle.',
     prog: 'Cycles de 4 semaines : S1 3 × 5 (65-75-85 %), S2 3 × 3 (70-80-90 %), S3 5/3/1 (75-85-95 %), S4 décharge (40-50-60 %). Les % s’appliquent à ton max d’entraînement (90 % du 1RM). Dernière série lourde : maximum de répétitions propres. Fin de cycle : +2,5 kg haut du corps, +5 kg bas du corps.',
     seances: [
-      { nom: 'Squat', sport: 'muscu', items: [I('squat', 3, 5, 180, { rm: .77, amrap: 1 }), I('squat', 5, 10, 90, { rm: .45 }), I('legcurl', 3, 12, 60, { rir: 2 }), I('relevesusp', 3, 10, 60, { rir: 2 })] },
-      { nom: 'Développé couché', sport: 'muscu', items: [I('dc', 3, 5, 180, { rm: .77, amrap: 1 }), I('dc', 5, 10, 90, { rm: .45 }), I('rowh', 5, 10, 75, { rir: 2 }), I('facepull', 3, 15, 60, { rir: 2 })] },
+      { nom: 'Squat', sport: 'muscu', items: [I('squat', 3, 5, 180, { rm: .77, amrap: 1 }), I('squat', 5, 10, 90, { rm: .45, again: AGAIN_V }), I('legcurl', 3, 12, 60, { rir: 2 }), I('relevesusp', 3, 10, 60, { rir: 2 })] },
+      { nom: 'Développé couché', sport: 'muscu', items: [I('dc', 3, 5, 180, { rm: .77, amrap: 1 }), I('dc', 5, 10, 90, { rm: .45, again: AGAIN_V }), I('rowh', 5, 10, 75, { rir: 2 }), I('facepull', 3, 15, 60, { rir: 2 })] },
       { nom: 'Soulevé de terre', sport: 'muscu', items: [I('sdt', 3, 5, 180, { rm: .77, amrap: 1 }), I('sdt', 5, 8, 120, { rm: .4 }), I('fentesmarchees', 3, 10, 75, { rir: 2 }), I('roue', 3, 10, 60, { rir: 2 })] },
-      { nom: 'Développé militaire', sport: 'muscu', items: [I('dm', 3, 5, 150, { rm: .77, amrap: 1 }), I('dm', 5, 10, 90, { rm: .45 }), I('tractions', 5, 8, 90, { rir: 2 }), I('dips', 3, 10, 75, { rir: 2 })] }
+      { nom: 'Développé militaire', sport: 'muscu', items: [I('dm', 3, 5, 150, { rm: .77, amrap: 1 }), I('dm', 5, 10, 90, { rm: .45, again: AGAIN_V }), I('tractions', 5, 8, 90, { rir: 2 }), I('dips', 3, 10, 75, { rir: 2 })] }
     ] },
   { id: 'ppl6', nom: 'Hypertrophie PPL — 6 jours', obj: 'muscle', niv: 3, sem: 8, freq: 6, mat: 'salle', ic: '🔁',
     desc: 'Pousser / Tirer / Jambes deux fois par semaine : beaucoup de volume, chaque muscle travaillé 2 fois. Pour pratiquants réguliers qui récupèrent bien.',

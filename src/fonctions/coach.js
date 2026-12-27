@@ -272,7 +272,7 @@ const cSubTxt = (k, p, d) => (k === 'prog' && p ? '<br><span class="mu tiny">ave
 function vMonCoach() {
   const M = S.myCoach; let h = subHead('profil', 'Moi', '🎓 Mon coach');
   if (!SRV()) h += srvOff();
-  else if (!M) h += `<div class="card"><b>Ton coach te suit dans Bogatyr</b><p class="mu small" style="line-height:1.55">Tu choisis ce qu’il voit : tes séances, ton programme, tes tests, tes douleurs. Il peut t’envoyer un programme, que tu appliques d’un geste.</p>${cCodeField()}</div>
+  else if (!M) h += `<div class="card"><b>Ton coach te suit dans Bogatyr</b><p class="mu small" style="line-height:1.55">Tu choisis ce qu’il voit : tes séances, ton programme, tes tests, tes douleurs. Il peut t’envoyer un programme, que tu appliques d’un geste.</p>${isCoach() ? '<div class="tip" style="margin:0 0 10px">Ton espace coach est sur ce téléphone. Pour essayer avec ton propre code, utilise un deuxième téléphone : ici, seul le code d’un autre coach peut marcher.</div>' : ''}${cCodeField()}</div>
     <div class="mu small" style="margin:10px 4px;line-height:1.55">🔒 Tout est chiffré sur ton téléphone : seul ton coach peut le lire. Tu peux arrêter à tout moment.</div>`;
   else {
     if (!M.chk || Date.now() - M.chk > 20000) setTimeout(() => coachMsgCheck(), 0);
@@ -287,7 +287,7 @@ function vMonCoach() {
   }
   $('#view').innerHTML = h;
 }
-const cCodeField = () => '<label class="f">Code reçu de ton coach<input class="in" id="cJ" placeholder="XXXXXXXX-XXXXXXXXXXXXXXXXXXXX" autocapitalize="characters" autocorrect="off" spellcheck="false" style="font-family:ui-monospace,monospace;font-size:13px"></label><button class="btn pri w" style="margin-top:12px" onclick="coachJoinForm($(\'#cJ\').value)">Continuer</button>';
+const cCodeField = () => '<label class="f">Code reçu de ton coach<input class="in" id="cJ" placeholder="XXXXXXXX-XXXXXXXXXXXXXXXXXXXX" autocapitalize="characters" autocorrect="off" spellcheck="false" style="font-family:ui-monospace,monospace;font-size:13px"></label><div id="cJerr" aria-live="polite"></div><button class="btn pri w" id="cJgo" style="margin-top:12px" onclick="coachJoinForm($(\'#cJ\').value)">Continuer</button>';
 function coachCodeForm() { sheet(`<h2>🎓 Nouveau code</h2><p class="mu small" style="line-height:1.5">Entre le nouveau code donné par ton coach.</p>${cCodeField()}`); }
 function coachMyName(v) { v = v.trim().slice(0, 30); if (v.length < 2) { toast('Écris au moins 2 lettres'); return render(); } if (v === S.myCoach.name) return; S.myCoach.name = v; save(); toast(`✅ Ton coach te verra sous le nom « ${v} »`, 3000); }
 async function coachJoin(code) {

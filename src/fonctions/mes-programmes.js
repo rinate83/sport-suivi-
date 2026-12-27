@@ -57,7 +57,7 @@ function progDo(k) {
 function progResume(i, now) {
   const e = pgList()[i]; if (!e) return; const p = pgBuild(e), why = p && !p.reh ? progHealthWhy(p) : ''; if (!p) return toast('Ce programme n’existe plus dans l’appli');
   const run = () => { const j = pgList().indexOf(e); if (j < 0) return; PGO = { G: e.G, o: {}, i: j, id: e.G.id, nom: e.nom, old: 1, lock: 1, def: e.def }; if (now || pgOver()) progDo('new'); else pgAsk(); };
-  if (!why) return run(); careAsk(p.nom, why).then(o => { if (o) run(); });
+  if (!why) return run(); careAsk(p.nom, why, 'Choisir autre chose', progAltTxt(p)).then(o => { if (o) run(); });
 }
 async function progStop() {
   if (!S.prog) return; const u = pgU(S.prog), n = pgDone(S.prog), p = PROGRAMS.find(x => x.id === S.prog.id) || {}, two = duoOn(); if (!await ask(`Arrêter « ${p.nom || 'ce programme'} » ?\n\n${n ? 'Il passe en pause : tu pourras le reprendre au même endroit.' : 'Il n’a pas encore de séance faite.'}${two ? ` « ${S.prog.u === u ? S.prog2.nom : ''} » continue seul.` : ''}`, { ok: 'Arrêter', danger: 1 })) return;

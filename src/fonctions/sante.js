@@ -154,6 +154,23 @@ function zoneHit(mv, zs) { if (mvZones(mv).some(z => zs.includes(z))) return tru
 const ZSOIN = { jambe: ['molletiso', 'heelwalk', 'ankleband'], epaule: ['isorotext', 'isoepaule'], coude: ['isowrist', 'wristecc'], poignet: ['isowrist', 'poignetmob'], genou: ['squatesp', 'ponthold'], cheville: ['molletiso', 'alphabet'], hanche: ['ponthold', 'clam'], dos: ['birddog', 'curlup'], cou: ['cou'], ventre: ['transverse'] };
 // v19.3 : GARDE-FOU UNIQUE — toute séance proposée par l’appli (programme, séance du jour, séance prête, express, mobilité…) passe ici avant de démarrer.
 // Séance construite par l’utilisateur (modèle, « refaire ») : rien n’est changé en douce, mais les exercices déconseillés sont signalés.
+// v26.0 : jamais deux fois le même exercice dans une séance, sauf si c’est voulu et écrit (it.again : 5/3/1, test de pompes, séance du coach).
+// Un doublon naît d’un remplacement (genou, matériel, niveau) : le second devient un autre exercice des mêmes muscles ; à défaut il est retiré et le premier gagne une série.
+function dupAlt(mv, s) {
+  const m = mvById(mv) || {}, zs = activePain(), pk = m.pk || [], have = new Set(s.items.map(it => it.mv)), lv = Math.max(1, userLvl());
+  const ok = x => x && x.id !== mv && !have.has(x.id) && !x.reh && !isRehab(x.id) && x.s !== 'mobilite' && x.cat === (m.cat || 'force') && matOk(x) && !mvRisk(x.id) && !(zs.length && zoneHit(x.id, zs)) && (x.niv || 1) <= lv;
+  const L = ESSENTIELS.concat(LIB.filter(x => !x.ext).map(x => x.id)).map(mvById).filter(ok); return L.find(x => (x.pk || [])[0] === pk[0]) || L.find(x => (x.pk || []).some(k => pk.includes(k))) || null;
+}
+function noDup(s) {
+  if (!s || !Array.isArray(s.items) || s.coach) return s; const seen = new Set(), out = [], notes = [];
+  s.items.forEach(it => {
+    if (!seen.has(it.mv) || it.again) { seen.add(it.mv); out.push(it); return; }
+    const first = out.find(x => x.mv === it.mv), a = dupAlt(it.mv, { items: s.items.concat(out) }), n = mvName(it);
+    if (a) { const t = !!a.t, q = { ...it, mv: a.id, n: undefined }; delete q.tempo; delete q.matNote; delete q.rm; if (t !== !!setsOf(it)[0]?.sec) { if (Array.isArray(q.sets)) q.sets = q.sets.map(() => t ? { sec: 30 } : { reps: 10, kg: '' }); else if (t) { q.sec = 30; delete q.reps; } else { q.reps = 10; delete q.sec; } } seen.add(a.id); out.push(q); notes.push(`${n} déjà dans la séance → ${a.n}`); return; }
+    if (nS(first) < 4 && !first.pyrReps) setAdd(first, 1); // rien d’équivalent : une série de plus au premier passage
+  });
+  s.items = out; if (notes.length) s.healthSwap = [...(s.healthSwap || []), ...notes]; return s;
+}
 function guardSession(s, opt = {}) {
   if (!s || opt.tplMode || (opt.src && opt.src.type === 'tpl') || (s.items && !s.items.length)) return s;
   s = JSON.parse(JSON.stringify(s));
@@ -161,7 +178,8 @@ function guardSession(s, opt = {}) {
   const reh = !!(opt.src && opt.src.type === 'prog' && S.prog && /^reh_/.test(S.prog.id));
   H_SKIP = reh; if (!reh) s = prevDrop(s); try { s = healthFilter(filterPain(s)); } finally { H_SKIP = false; }
   if (reh) return matPass(s, true);
-  s = repCap(s.coach ? matPass(s, true) : levelGuard(matPass(s))); // v24.0 : séance écrite par ton coach, il connaît ton niveau
+  const h0 = JSON.parse(JSON.stringify(s)); s = repCap(noDup(s.coach ? matPass(s, true) : levelGuard(matPass(s))));
+  if (Array.isArray(s.items) && !s.items.length) s = repCap(matPass(h0, true)); // v26.0 : jamais une séance vide : sans le matériel, les exercices restent, marqués « matériel optionnel » // v24.0 : séance écrite par ton coach, il connaît ton niveau
   // course ou marche rapide avec une jambe douloureuse aujourd’hui → vélo, même durée et même intensité
   const rb = s.sport === 'course' ? runBlock() : '';
   if (rb) { s = { ...s, sport: 'velo', nom: `${s.nom} · 🚴 vélo à la place`, blocks: (s.blocks || []).map(b => ({ ...b, d: sansCourse(b.d).replace(/course|courir|footing|foulée/gi, 'pédalage').replace(/(\d+ min) de marche/g, '$1 de pédalage très facile') })) }; s.healthSwap = [...(s.healthSwap || []), `Course → vélo : ${rb}`]; }

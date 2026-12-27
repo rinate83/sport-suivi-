@@ -4,7 +4,7 @@
 // ---------- 4. bilan de la semaine / du mois ----------
 function bilan(period) {
   const days = period === 'mois' ? 30 : 7, d0 = new Date(); d0.setDate(d0.getDate() - days + 1); const from = ymd(d0), p0 = new Date(d0); p0.setDate(p0.getDate() - days); const pfrom = ymd(p0);
-  const cur = S.sessions.filter(s => s.date >= from), prev = S.sessions.filter(s => s.date >= pfrom && s.date < from), goal = (+S.profile.jours || 3) * days / 7;
+  const cur = S.sessions.filter(s => s.date >= from), prev = S.sessions.filter(s => s.date >= pfrom && s.date < from), goal = [...Array(days)].reduce((a, _, i) => a + goalOn(ymdAdd(from, i)), 0) / 7;
   const T0 = sessTot(cur), mins = T0.min, pmins = sessTot(prev).min, dset = T0.days;
   const prs = cur.flatMap(s => (s.items || []).flatMap(it => it.sets.filter(z => z.pr).map(z => `${mvName(it)} : ${z.kg} kg × ${z.reps}`)));
   const prog = []; new Set(cur.flatMap(s => (s.items || []).map(i => i.mv))).forEach(mv => {
@@ -138,9 +138,10 @@ function monthTrack(y, m) {
   const nd0 = new Date(y, m + 1, 0).getDate(), cur = y === new Date().getFullYear() && m === new Date().getMonth(), past0 = cur ? new Date().getDate() : nd0;
   // l'objectif ne compte qu'à partir de la création du profil : les jours d'avant ne sont ni actifs ni manqués
   const sd = sinceDay(), d1 = sd > k0 && sd <= k1 ? +sd.slice(8, 10) : sd > k1 ? nd0 + 1 : 1, nd = Math.max(0, nd0 - d1 + 1), past = Math.max(0, past0 - d1 + 1);
-  const goal = Math.round((+S.profile.jours || 3) * nd / 7), soFar = Math.floor((+S.profile.jours || 3) * past / 7);
+  // v26.0 : mois en cours pendant une reprise = rythme de la reprise ; mois passé = rythme demandé jour par jour
+  const slow = cur && careSlow(), gAt = i => slow ? wantPerWeek() : goalOn(ymd(new Date(y, m, d1 + i))), sumG = n => [...Array(n)].reduce((a, _, i) => a + gAt(i), 0), goal = Math.round(sumG(nd) / 7), soFar = Math.floor(sumG(past) / 7);
   const pk = ymd(new Date(y, m - 1, 1)), pk1 = ymd(new Date(y, m, 0)), pv = S.sessions.filter(s => s.date >= pk && s.date <= pk1), pvDays = new Set(pv.filter(s => +parseD(s.date).getDate() <= past).map(s => s.date)).size;
-  return { n: TT.n, days, min, km, goal, soFar, cur, pvDays, before: d1 > nd0, nd, d1, nd0, y, m };
+  return { n: TT.n, days, min, km, goal, soFar, slow, cur, pvDays, before: d1 > nd0, nd, d1, nd0, y, m };
 }
 // ---------- même charge depuis des semaines alors que tout est réussi : il faut augmenter ----------
 function stuckOf(mv) {
@@ -337,9 +338,9 @@ function weekStats0(off = 0) {
   const L = S.sessions.filter(x => { const d = parseD(x.date); return d >= a && d < b; });
   return { L, ...sessTot(L), a };
 }
-function weeksOk() { const g = +S.profile.jours || 3; let n = 0; for (let w = 1; w <= 52; w++) { if (weekStats(-w).n >= g) n++; else break; } return n + (weekStats(0).n >= g ? 1 : 0); }
+function weeksOk() { let n = 0; for (let w = 1; w <= 52; w++) { if (weekStats(-w).n >= weekGoal(-w)) n++; else break; } return n + (weekStats(0).n >= weekGoal() ? 1 : 0); }
 function monthChallenge() {
-  const d = new Date(), k = d.getMonth() % 3, g = +S.profile.jours || 3, pre = ymd(d).slice(0, 7), L = S.sessions.filter(x => x.date.startsWith(pre));
+  const d = new Date(), k = d.getMonth() % 3, g = weekGoal(), pre = ymd(d).slice(0, 7), L = S.sessions.filter(x => x.date.startsWith(pre));
   const C = [['séances', g * 4, L.length, '💥'], ['minutes d’entraînement', g * 4 * 40, L.reduce((a, x) => a + (+x.dur || 0), 0), '⏱️'], ['jours actifs', g * 4, new Set(L.map(x => x.date)).size, '📅']][k];
   return { lab: C[0], target: C[1], cur: C[2], ic: C[3], month: d.toLocaleDateString('fr-FR', { month: 'long' }) };
 }

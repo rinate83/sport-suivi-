@@ -36,7 +36,35 @@ function eventCard() {
   return `<div class="card evcard" onclick="eventForm()"><div class="row"><div class="em" style="font-size:26px">${e}</div><div style="flex:1;min-width:0"><b>${esc(S.event.nom)} · ${p.d > 0 ? 'J-' + p.d : p.d === 0 ? 'aujourd’hui !' : 'terminé'}</b><div class="mu small">Phase : ${n}. ${t}</div></div></div></div>`;
 }
 // jours prévus par le programme suivi (selon la fréquence, à partir d'aujourd'hui)
-function defaultDays() { const p = S.prog && PROGRAMS.find(x => x.id === S.prog.id), f = p ? p.freq : (+S.profile.jours || 3); return { 1: [2], 2: [1, 4], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] }[f] || [0, 2, 4]; }
+// ===================== v26.0 : UNE SEULE VÉRITÉ POUR LE RYTHME =====================
+// Séances demandées par semaine. Accueil, calendrier, objectif du mois, retard, Planifier, bilans et programme lisent tous wantPerWeek() / weekGoal() / goalOn().
+// Mode reprise : 2 par semaine. Douleur du jour (4/10 et plus) : 3 au maximum. Rééducation : le rythme du programme de soin. Coach : ses jours, avec un jour de repos entre deux.
+const REP_RATE = 2, PAIN_RATE = 3;
+const careCap = () => repOn() ? REP_RATE : painZs(4).length ? PAIN_RATE : 7, careSlow = () => careCap() < 7;
+const spaced = D => { let n = 0, last = -9; D.slice().sort((a, b) => a - b).forEach(d => { if (d - last >= 2 && !(n && d === 6 && D.includes(0))) { n++; last = d; } }); return Math.max(1, n); };
+function wantPerWeek() {
+  if (duoOn()) return Math.min(7, duoX().reduce((a, x) => a + (x.n || 0), 0)); const p = S.prog && PROGRAMS.find(x => x.id === S.prog.id);
+  if (!p) return Math.min(+S.profile.jours || 3, careCap()); if (p.reh || !careSlow()) return p.freq; return p.days ? Math.min(p.freq, spaced(p.days)) : Math.min(p.freq, careCap());
+}
+// historique du rythme demandé : [[jour, objectif]] (0 = rythme habituel), pour que les semaines passées en reprise gardent leur objectif
+function careLog() {
+  const g = careSlow() ? wantPerWeek() : 0, A = S.goalLog, l = A && A.at(-1); if (!l) { if (g) S.goalLog = [[repOn() && S.reprise.since || today(), g]]; return; }
+  if (l[1] === g) return; if (l[0] === today()) A.pop(); if ((A.at(-1) || [0, 0])[1] !== g) A.push([today(), g]); if (A.length > 80) A.splice(0, A.length - 80); if (!A.length) delete S.goalLog;
+}
+// objectif par semaine valable ce jour-là
+function goalOn(d) { const j = +S.profile.jours || 3; if (d >= today()) return careSlow() ? wantPerWeek() : j; const l = (S.goalLog || []).filter(x => x[0] <= d).at(-1); return l && l[1] ? l[1] : j; }
+// objectif d’une semaine : le rythme le plus doux demandé pendant cette semaine
+function weekGoal(off = 0) { const D = weekDates(off).filter(d => d <= today()); return Math.max(1, off === 0 && careSlow() ? wantPerWeek() : Math.min(...(D.length ? D : [today()]).map(goalOn))); }
+const goalOfWeek = d => weekGoal(Math.round((monday(parseD(d)) - monday(new Date())) / 6048e5));
+// jours où le rythme était ralenti : ils ne comptent pas comme du retard sur un programme
+function careDaysSince(d0) { let n = 0; for (let d = d0, k = 0; d < today() && k < 400; d = ymdAdd(d, 1), k++) { const l = (S.goalLog || []).filter(x => x[0] <= d).at(-1); if (l && l[1]) n++; } return n; }
+// jours habituels, réduits au nombre demandé en gardant le plus d’écart possible
+function careDays(D) {
+  const n = wantPerWeek(), p = S.prog && PROGRAMS.find(x => x.id === S.prog.id); if (!careSlow() || (p && p.reh) || D.length <= n) return D; let best = null;
+  for (let m = 1; m < 128; m++) { const L = [0, 1, 2, 3, 4, 5, 6].filter(i => m >> i & 1); if (L.length !== n || !L.every(x => D.includes(x))) continue; const g = Math.min(7, ...L.map((x, i) => (L[(i + 1) % n] - x + 7) % 7 || 7)); if (!best || g > best.g) best = { g, L }; } return best ? best.L : D.slice(0, n);
+}
+const careRateTxt = () => { const n = wantPerWeek(); return `${n} séance${n > 1 ? 's' : ''} par semaine ${repOn() ? 'pendant ta reprise' : 'tant que tu as mal'}`; };
+function defaultDays() { const f = wantPerWeek(); return { 1: [2], 2: [1, 4], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] }[f] || [0, 2, 4]; }
 // jours fériés (France) : pas de séance planifiée d'office ces jours-là (Noël, Jour de l'an…) — on peut toujours s'entraîner
 function easterOf(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, da); }
 function isHoliday(d) { const md = d.slice(5); if (['01-01', '05-01', '05-08', '07-14', '08-15', '11-01', '11-11', '12-25'].includes(md)) return true; const y = +d.slice(0, 4), e = easterOf(y), add = n => { const x = new Date(e); x.setDate(x.getDate() + n); return ymd(x); }; return [add(1), add(39), add(50)].includes(d); }
@@ -80,7 +108,7 @@ function weekPlan(off = 0) {
 }
 function plannedMap() {
   const m = new Map(); [0, 1].forEach(o => weekPlan(o).items.forEach(it => m.set(it.date, it))); const reh = !!(S.prog && /^reh_/.test(S.prog.id)), care = careGap() && !reh;
-  if (S.prog || (S.remind && S.remind.days.length)) for (let w = 2; w < 6; w++) weekDates(w).forEach(d => { if (pref().includes((parseD(d).getDay() + 6) % 7) && S.avail[d] !== 'off' && !isHoliday(d) && (reh || !(dayProg() ? isMatch(d) : evBusy(d))) && !(care && careNear(d, [...m.keys()]))) m.set(d, { date: d }); });
+  if (S.prog || (S.remind && S.remind.days.length)) for (let w = 2; w < 6; w++) weekDates(w).forEach((d, i, W) => { if (!(care && W.filter(x => m.has(x)).length >= wantPerWeek()) && pref().includes((parseD(d).getDay() + 6) % 7) && S.avail[d] !== 'off' && !isHoliday(d) && (reh || !(dayProg() ? isMatch(d) : evBusy(d))) && !(care && careNear(d, [...m.keys()]))) m.set(d, { date: d }); });
   return m;
 }
 function plannedDays() { return new Set(plannedMap().keys()); }
@@ -98,7 +126,7 @@ function openPlanner(off) {
   if (off != null) planOff = off; const P = weekPlan(planOff), ws = P.days[0], t = today();
   const lab = d => parseD(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' });
   const plan = new Map(P.items.map(i => [i.date, i]));
-  let h = `<h2>📅 Planifier ${planOff ? 'la semaine prochaine' : 'cette semaine'}</h2><p class="mu small">Indique les jours où tu as quelque chose de prévu : tes ${P.want + P.done} séances sont réparties sur les autres jours, en version express les jours chargés.</p>
+  let h = `<h2>📅 Planifier ${planOff ? 'la semaine prochaine' : 'cette semaine'}</h2><p class="mu small">Indique les jours où tu as quelque chose de prévu : ${careSlow() ? `<b>${careRateTxt()}</b>, avec un jour de repos entre deux` : `tes ${P.want + P.done} séances sont réparties sur les autres jours`}, en version express les jours chargés.</p>
     <div class="seg"><button class="${planOff === 0 ? 'on' : ''}" onclick="openPlanner(0)">Cette semaine</button><button class="${planOff === 1 ? 'on' : ''}" onclick="openPlanner(1)">Semaine prochaine</button></div>`;
   if (P.care) h += careTip('Un jour de repos est gardé entre deux séances. Si tu en ajoutes une la veille ou le lendemain d’une autre, garde-la très légère.');
   const gone = P.days.filter(d => d < t && !S.sessions.some(x => x.date === d)).length; if (gone) h += `<p class="mu tiny" style="margin:4px 2px 8px">${gone} jour${gone > 1 ? 's' : ''} déjà passé${gone > 1 ? 's' : ''}, masqué${gone > 1 ? 's' : ''}.</p>`;
@@ -106,7 +134,7 @@ function openPlanner(off) {
     return `<div class="dayrow ${past ? 'past' : ''} ${v}"><div class="dl"><b class="cap1">${lab(d)}</b><small>${did.length ? '✓ ' + did.map(x => esc(x.nom || SPORTS[x.sport].nom)).join(', ') : it ? `${it.express ? '⏱️ ' : '💪 '}${it.s ? esc(it.s.nom) : 'Séance prévue'}${(it.more || []).map(x => ' + ' + esc(x.s.nom)).join('')}` : past ? '' : v === 'off' ? 'Pas d’entraînement' : 'Repos'}</small></div>
       ${past ? '' : `<div class="avb">${Object.entries(AV).map(([k, [e, l]]) => `<button class="${v === k ? 'on ' + k : ''}" title="${l}" onclick="setAvail('${d}','${k}');openPlanner()">${e}</button>`).join('')}</div>`}</div>`; }).join('');
   const nIt = P.items.reduce((n, i) => n + 1 + (i.more || []).length, 0);
-  if (P.missing && P.care) h += `<div class="tip">🔄 ${nIt} séance${nIt > 1 ? 's' : ''} au lieu de ${P.want} : avec ${repOn() ? 'ta reprise' : 'ta douleur'}, on ne met pas deux séances de suite.${S.prog ? ' Le programme continue la semaine prochaine, sans rien sauter.' : ''}</div>`;
+  if (P.missing && P.care) h += `<div class="tip">🔄 ${nIt ? `Encore ${nIt} séance${nIt > 1 ? 's' : ''} possible${nIt > 1 ? 's' : ''} d’ici dimanche` : 'Plus de séance d’ici dimanche'}, avec un jour de repos entre deux. Rien à rattraper${S.prog ? ' : le programme continue la semaine prochaine, sans rien sauter' : ''}.</div>`;
   else if (P.missing && P.sea) h += `<div class="tip">📅 ${nIt} séance${nIt > 1 ? 's' : ''} au lieu de ${P.want} : rien n’est placé la veille, le jour ni le lendemain de ta compétition.${S.prog ? ' Le programme continue la semaine prochaine, sans rien sauter.' : ''}</div>`;
   else if (P.missing) h += `<div class="tip" style="border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.08);color:#fde68a">⚠️ ${P.missing} séance${P.missing > 1 ? 's' : ''} ne rentre${P.missing > 1 ? 'nt' : ''} pas cette semaine : ${S.prog ? 'le programme reprendra là où tu en es, sans rien sauter.' : 'pas de souci, garde le rythme la semaine suivante.'} Astuce : marque un jour chargé « ⏱️ Peu de temps » plutôt que « ❌ » pour faire une séance express.</div>`;
   else h += `<div class="tip">✅ Semaine prête : ${nIt} séance${nIt > 1 ? 's' : ''} prévue${nIt > 1 ? 's' : ''}${P.items.some(i => i.express) ? ', dont des versions express les jours chargés' : ''}.</div>`;

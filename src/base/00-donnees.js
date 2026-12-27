@@ -1252,6 +1252,7 @@ const TEMPO = { lent: ['⏬', 'Descente lente (3 s), remontée normale'], pause:
 // le programme suit automatiquement tes progrès. ifMax = exercice réservé à une plage de niveau.
 const P = (mv, pyr, rest = 45, extra = {}) => Object.assign({ mv, sets: pyr.length, reps: 0, pyr, rest }, extra);
 const PCT = (mv, sets, pct, rest = 75, extra = {}) => Object.assign({ mv, sets, reps: 0, pct, rest }, extra);
+const AGAIN_V = 'Deuxième passage voulu : séries plus légères, pour le volume.';
 const MAXT = (mv, extra = {}) => Object.assign({ mv, sets: 1, reps: 0, test: true, rest: 120 }, extra);
 const wk = (n, fn) => Array.from({ length: n }, (_, w) => fn(w + 1));
 const PYR = (top, f) => { const up = [.25, .4, .55, .7, .85].slice(0, top).map(x => +(x * f).toFixed(3)); return up.concat(up.slice(0, -1).reverse()); };
@@ -1268,7 +1269,7 @@ PROGRAMS.push(
         PCT('pompediam', 3, .35 * f, 75, { of: 'pompe', ifMax: [15, 999] }), PCT('pompedecl', 3, .4 * f, 75, { of: 'pompe', ifMax: [22, 999] }),
         I('pompeleste', 4, 8, 120, { of: 'pompe', ifMax: [30, 999] }), I('dipschaise', 3, 10, 60), T('hollow', 3, 25, 30)] },
       w === 3 || w === 6
-        ? { nom: `Sem. ${w} · Test du maximum`, sport: 'muscu', week: w, key: `p${w}c`, items: [T('jj', 2, 45, 30), I('pompe', 2, 5, 60), MAXT('pompe', { of: 'pompe' }), T('pecsetir', 1, 45, 0)] }
+        ? { nom: `Sem. ${w} · Test du maximum`, sport: 'muscu', week: w, key: `p${w}c`, items: [T('jj', 2, 45, 30), I('pompe', 2, 5, 60), MAXT('pompe', { of: 'pompe', again: 'Deuxième passage voulu : les deux premières séries échauffent, celle-ci mesure ton maximum.' }), T('pecsetir', 1, 45, 0)] }
         : { nom: `Sem. ${w} · Volume en échelle`, sport: 'muscu', week: w, key: `p${w}c`, items: [T('jj', 1, 60, 20),
           P('pompe', [.2, .3, .4, .2, .3, .4, .2, .3, .4].map(x => +(x * f).toFixed(3)), 30, base), PCT('pikepush', 3, .3, 75, { of: 'pompe', ifMax: [10, 999] }), T('pompeiso', 2, 20, 45), T('pecsetir', 1, 45, 0)] }
     ]; }) },

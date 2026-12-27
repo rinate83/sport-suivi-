@@ -102,7 +102,7 @@ function trkSvg(P) {
 }
 // v20.0 : choisir « Course » quand elle est déconseillée demande une confirmation explicite
 async function gsPick(b, k) {
-  const r = sportRisk(k); if (r && GPS_OK !== k) { if (!(await careAsk(GSP[k].n, r))) return; GPS_OK = k; if (!document.body.contains(b)) return; }
+  if (!(await gpsAsk(k)) || !document.body.contains(b)) return;
   $$('[data-gs]').forEach(x => x.classList.remove('pri')); b.classList.add('pri');
 }
 function gpsSheet() {
@@ -112,7 +112,7 @@ function gpsSheet() {
   sheet(`<h2>🛰️ Sortie GPS</h2>${IOS ? `<div class="tip" style="border-color:rgba(245,158,11,.6);margin-bottom:8px">📱 <b>Sur iPhone, ne verrouille pas l’écran</b> pendant la sortie : le GPS d’une appli web s’arrête dès que l’écran s’éteint, et la distance devient fausse. L’appli garde l’écran allumé. Tu cours avec une montre ? Mieux vaut l’importer par Strava.</div>` : ''}<p class="mu small" style="line-height:1.5">Tracé sur carte avec relief, chrono, vitesse, allure, pente et dénivelé en direct. <b>Garde l’écran allumé et l’appli ouverte</b> : sur iPhone, le GPS s’arrête si l’écran se verrouille (l’appli empêche la mise en veille).</p>
     ${gr && !rb ? `<div class="tip" style="border-color:rgba(244,63,94,.5)">⚠️ ${esc(gr)}</div>` : ''}
     ${rb ? `<div class="tip" style="margin-top:10px;border-color:rgba(251,191,36,.6)">🛡️ <b>${repOn() ? 'Bloqué pendant ta reprise' : 'Déconseillé pour l’instant'} : ${bad.map(k => GSP[k].n.toLowerCase()).join(' et ')}</b> (${esc(rb)}). Marche ou vélo conseillés.</div>` : ''}
-    <div class="grid3" style="margin:12px 0">${Object.entries(GSP).map(([k, v]) => `<button class="btn ${k === sp0 ? 'pri' : ''}${bad.includes(k) ? ' gs-no' : ''}" data-gs="${k}" onclick="gsPick(this,'${k}')"${bad.includes(k) ? ` aria-label="${v.n} : ${repOn() ? 'bloqué' : 'déconseillé'}"` : ''}>${v.ic} ${v.n}${bad.includes(k) ? DOOR_BAD : ''}</button>`).join('')}</div>
+    <div class="grid2" style="margin:12px 0">${Object.entries(GSP).map(([k, v]) => `<button class="btn ${k === sp0 ? 'pri' : ''}${bad.includes(k) ? ' gs-no' : ''}" data-gs="${k}" onclick="gsPick(this,'${k}')"${bad.includes(k) ? ` aria-label="${v.n} : ${repOn() ? 'bloqué' : 'déconseillé'}"` : ''}>${v.ic} ${v.n}${bad.includes(k) ? DOOR_BAD : ''}</button>`).join('')}</div>
     <label class="row tgl"><span style="flex:1">Pause automatique à l’arrêt</span><input type="checkbox" id="gAP" checked></label>
     <label class="row tgl"><span style="flex:1">Annonces vocales</span><input type="checkbox" id="gVo" ${S.voice !== false ? 'checked' : ''}></label>
     ${typeof rtBanner === 'function' ? rtBanner() : ''}
@@ -129,7 +129,7 @@ document.addEventListener('visibilitychange', () => {
 });
 let GPS_OK = ''; // activité déconseillée déjà confirmée sur cet écran
 function gpsStart(sp, ap, vo, iv) {
-  const rk = GPS_OK === sp ? '' : sportRisk(sp); if (rk) { careAsk((GSP[sp] || {}).n + (iv ? ' en fractionné' : ''), rk).then(o => { if (o) { GPS_OK = sp; gpsStart(sp, ap, vo, iv); } }); return; }
+  if (GPS_OK !== sp && sportRisk(sp)) { gpsAsk(sp, !!iv).then(o => { if (o) gpsStart(sp, ap, vo, iv); }); return; }
   GPS_OK = ''; closeSheet(); G = { sp, ap, vo, iv: iv || null, route: typeof rtLive === 'function' && !iv ? rtLive() : null, t0: Date.now(), run: 0, pausedAt: null, paused: false, auto: false, pts: [], dist: 0, alt: [], dplus: 0, dminus: 0, vmax: 0, cs: null, dem: false, start: Date.now(), ref: null, splits: [], lastAcc: null, stillSince: null, map: null, line: null, dot: null };
   awakeOn(); gpsRender(); if (typeof gpsWarmStart === 'function') gpsWarmStart(); else gpsCount(3);
 }
@@ -338,12 +338,15 @@ function trkSpeedLine(s) {
   return `<div class="mu small" style="margin:-4px 0 8px">🚀 Vitesse moy. <b>${fr(v, 1)} km/h</b>${s.vmax ? ` · max <b>${String(s.vmax).replace('.', ',')} km/h</b>` : ''}${s.deniv != null ? ` · D+ <b>${s.deniv} m</b>` : ''}${s.dminus ? ` · D− <b>${s.dminus} m</b>` : ''}</div>`;
 }
 function ivTarget(k) { const p = IVP[k]; if (!p.pct) return 0; const v = typeof perf === 'function' ? perf().vma : 0; return v ? Math.round(3600 / (v * p.pct)) : 0; }
+// v26.0 : même garde-fou que la sortie GPS. Un fractionné course déconseillé n’est sélectionné qu’après « Continuer quand même » ; sinon la sélection reste sur le vélo
+const ivBike = () => Object.keys(IVP).find(x => IVP[x].sp === 'velo');
+async function ivPick(k) { if (!(await gpsAsk(IVP[k].sp, true))) { if (IVP[IVSEL].sp === 'course') ivSheet(ivBike()); return; } if ($('#ivT')) ivSheet(k); }
 function ivSheet(k) {
   if (!('geolocation' in navigator)) return toast('GPS indisponible sur cet appareil');
-  const cr = doorRisk('iv'); if (k) IVSEL = k; else if (cr && IVP[IVSEL].sp === 'course') IVSEL = Object.keys(IVP).find(x => IVP[x].sp === 'velo'); const p = IVP[IVSEL], tg = ivTarget(IVSEL), vma = typeof perf === 'function' ? perf().vma : 0;
+  if (!k) GPS_OK = ''; const cr = doorRisk('iv'); if (k) IVSEL = k; if (cr && IVP[IVSEL].sp === 'course' && GPS_OK !== 'course') IVSEL = ivBike(); const p = IVP[IVSEL], tg = ivTarget(IVSEL), vma = typeof perf === 'function' ? perf().vma : 0;
   const rep = p.list ? p.list.join('-') + ' m' : `${p.reps} × ${p.on.m ? p.on.m + ' m' : hmin2(p.on.s)}`;
-  sheet(`<h2>⚡ Fractionné GPS guidé</h2>${cr ? careTip(`Fractionné en course ${repOn() ? 'bloqué' : 'déconseillé'} : le vélo est choisi pour toi.`) : ''}<p class="mu small" style="line-height:1.5">L’appli enchaîne échauffement, répétitions et récupérations, et <b>t’annonce à voix haute</b> l’allure à tenir, le temps de chaque répétition et quand accélérer ou ralentir.</p>
-    <div class="chips" style="margin:10px 0">${Object.entries(IVP).map(([id, x]) => `<button class="chip ${id === IVSEL ? 'on' : ''}" onclick="ivSheet('${id}')">${x.sp === 'velo' ? '🚴' : '🏃'} ${esc(x.n)}${cr && x.sp === 'course' ? DOOR_BAD : ''}</button>`).join('')}</div>
+  sheet(`<h2>⚡ Fractionné GPS guidé</h2>${cr ? careTip(p.sp === 'course' ? `<b>Tu as choisi la course malgré cette raison.</b> Le vélo donne le même travail, sans choc : tu peux encore changer. Arrête si la douleur monte.` : `Fractionné en course ${repOn() ? 'bloqué' : 'déconseillé'} : <b>vélo sélectionné</b>.`) : ''}<p class="mu small" style="line-height:1.5">L’appli enchaîne échauffement, répétitions et récupérations, et <b>t’annonce à voix haute</b> l’allure à tenir, le temps de chaque répétition et quand accélérer ou ralentir.</p>
+    <div class="chips" style="margin:10px 0">${Object.entries(IVP).map(([id, x]) => `<button class="chip ${id === IVSEL ? 'on' : ''}" onclick="ivPick('${id}')">${x.sp === 'velo' ? '🚴' : '🏃'} ${esc(x.n)}${cr && x.sp === 'course' ? DOOR_BAD : ''}</button>`).join('')}</div>
     <div class="card" style="padding:12px"><b>${esc(p.n)}</b><div class="mu small" style="margin-top:4px;line-height:1.6">Échauffement ${Math.round(p.wu / 60)} min · ${rep} · récupération ${hmin2(p.off)} · retour au calme ${Math.round(p.cd / 60)} min</div></div>
     <label class="f">${p.sp === 'velo' ? 'Vitesse cible (km/h, facultatif)' : 'Allure cible par km (min:s)'}<input class="in" id="ivT" inputmode="decimal" placeholder="${p.sp === 'velo' ? 'ex. 32' : 'ex. 4:00'}" value="${tg ? (p.sp === 'velo' ? '' : pace(tg / 60)) : ''}"></label>
     ${p.sp === 'course' && !vma ? '<p class="mu tiny">Astuce : renseigne ta VMA (S’entraîner › Sports › Course) et l’allure sera calculée pour toi.</p>' : p.pct ? `<p class="mu tiny">Calculée sur ta VMA de ${String(vma).replace('.', ',')} km/h (${Math.round(p.pct * 100)} %).</p>` : ''}
@@ -686,7 +689,7 @@ function defiBoard(rows, mePseudo) {
   const [k, n, u] = defiCur(); rows = [...(rows || [])];
   if (rows.length && rows.every(r => r.ms === undefined)) return '<div class="mu small" style="padding:8px 0">Le serveur se met à jour : le défi apparaîtra d’ici quelques minutes.</div>';
   rows = rows.filter(r => r.mo === moKey() || r.me).sort((a, b) => (b[k] || 0) - (a[k] || 0)); if (!rows.length) return '<div class="mu small" style="padding:8px 0">Personne n’a encore marqué de points ce mois-ci.</div>';
-  return rows.map((r, i) => { const me = r.me || (mePseudo && r.p === mePseudo); return `<div class="lb ${me ? 'me' : ''}"><span class="lb-n">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="lb-a">${r.a || '💪'}</span><span class="lb-p"><b>${esc(r.p)}</b></span><span class="lb-v"><b>${defiVal(r, k)}</b><small>${u}</small></span></div>`; }).join('');
+  return rows.map((r, i) => { const me = r.me || (mePseudo && r.p === mePseudo); return `<div class="lb ${me ? 'me' : ''}"><span class="lb-n">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="lb-a">${emo(r.a || '💪')}</span><span class="lb-p"><b>${esc(r.p)}</b></span><span class="lb-v"><b>${defiVal(r, k)}</b><small>${u}</small></span></div>`; }).join('');
 }
 function defiHead() {
   const [k, n, u, icn] = defiCur(), d = new Date(), end = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate(), me = monthStats();
@@ -718,8 +721,8 @@ async function pdfMake(mo) {
   const K = [['Séances', ms.ms, ms.ms - mp.ms], ['Heures', Math.round(ms.mm / 6) / 10, Math.round((ms.mm - mp.mm) / 6) / 10], ['Kilomètres', ms.mk, ms.mk - mp.mk], ['Jours actifs', ms.mj, ms.mj - mp.mj]], bw = (W - 2 * M - 9) / 4;
   K.forEach(([l, v, dv], i) => { const x = M + i * (bw + 3); doc.setFillColor(241, 245, 249); doc.roundedRect(x, y, bw, 22, 2, 2, 'F'); T(String(v).replace('.', ','), x + bw / 2, y + 10, { b: 1, s: 16, al: 'center', c: [15, 23, 42] }); T(l, x + bw / 2, y + 15.5, { s: 8, al: 'center', c: [100, 116, 139] }); if (LP.length) T(`${dv >= 0 ? '+' : ''}${String(dv).replace('.', ',')} vs mois préc.`, x + bw / 2, y + 19.5, { s: 7, al: 'center', c: dv >= 0 ? [5, 150, 105] : [220, 38, 38] }); });
   y += 30;
-  const weeks = Math.max(1, (new Date(dEnd) - new Date(d0)) / 864e5 / 7 + 1 / 7), per = ms.ms / weeks, want = wantPerWeek();
-  T(`Régularité : ${fr(per, 1)} séance(s) par semaine en moyenne (objectif : ${want}). ${per >= want * .9 ? 'Objectif tenu, bravo.' : per >= want * .6 ? 'Presque : vise une séance de plus par semaine.' : 'À renforcer : des séances courtes mais régulières valent mieux que rien.'}`, M, y, { s: 9.5 }); y += 4;
+  const weeks = Math.max(1, (new Date(dEnd) - new Date(d0)) / 864e5 / 7 + 1 / 7), per = ms.ms / weeks, nD = Math.max(1, Math.round(weeks * 7)), want = Math.round([...Array(nD)].reduce((a, _, i) => a + goalOn(ymdAdd(d0, i)), 0) / nD * 10) / 10, soft = [...Array(nD)].some((_, i) => goalOn(ymdAdd(d0, i)) < (+S.profile.jours || 3));
+  T(`Régularité : ${fr(per, 1)} séance(s) par semaine en moyenne (objectif : ${fr(want, 1).replace(/,0$/, '')}${soft ? ', adapté à ta reprise' : ''}). ${per >= want * .9 ? 'Objectif tenu, bravo.' : per >= want * .6 ? 'Presque : vise une séance de plus par semaine.' : soft ? 'Rien à rattraper : reprends à ton rythme.' : 'À renforcer : des séances courtes mais régulières valent mieux que rien.'}`, M, y, { s: 9.5 }); y += 4;
   // histogramme par semaine (lundi → dimanche, heure locale)
   function addD(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
   H2('Activité semaine par semaine');

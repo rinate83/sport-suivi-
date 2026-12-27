@@ -3,6 +3,7 @@
 
 // écriture principale : synchrone, avec nouvelle tentative allégée si la mémoire est pleine
 function saveNow() {
+  try { careLog(); } catch (e) {}
   S._ts = Date.now(); MEMO.k = null; let txt = JSON.stringify(S); // MEMO : les calculs mémorisés seront refaits
   try { localStorage.setItem(KEY, txt); SV.last = S._ts; SV.err = ''; }
   catch (e) {

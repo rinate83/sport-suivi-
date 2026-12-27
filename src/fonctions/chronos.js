@@ -38,7 +38,7 @@ function guideSheet() {
 }
 async function guideStart(id) {
   let g = GUIDES.find(x => x.id === id); if (id === 'perso') g = { id, n: 'Intervalles perso', ic: '✍️', sp: 'hiit', w: +$('#gw').value || 40, r: +$('#gr').value || 20, k: +$('#gk').value || 8, wu: 120, cd: 60 };
-  const gr = guideRisk(g); if (gr && !await ask('⚠️ ' + gr + '\n\nLancer quand même ?')) return;
+  const iw = ['course', 'hiit'].includes(g.sp) && impactWhy(), gr = iw ? '' : guideRisk(g); /* v26.0 : même garde-fou que le GPS */ if (iw && !(await careAsk(g.n, iw, 'Choisir un autre guidage', 'le vélo ou le rameur guidé, sans choc.'))) return; if (gr && !await ask('⚠️ ' + gr + '\n\nLancer quand même ?')) return;
   const V = perf().vma || null, pc = g.run && V ? ` · allure <b>${pace(60 / (V * g.run))}</b> au km` : '', cd = (v) => g.cad ? ` · cadence <b>${v}</b> ${g.cad[2]}` : '';
   const tot = g.wu + g.k * g.w + (g.k - 1) * (g.r || 0) + g.cd, phs = [['wu', g.wu], ...Array.from({ length: g.k }, (_, i) => [['w', g.w], ...(g.r && i < g.k - 1 ? [['r', g.r]] : [])]).flat(), ['cd', g.cd]];
   briefSheet(`${g.ic} ${g.n} · ≈ ${Math.round(tot / 60)} min`, [['🚶', `<b>Échauffement : ${restTxt(g.wu)}</b> tranquille`], ['🔥', `<b>Effort : ${restTxt(g.w)}</b>${g.sp === 'hiit' ? ' à fond' : ' soutenu'}${pc}${cd(g.cad && g.cad[0])}`], ...(g.r ? [['😮‍💨', `<b>Récup : ${restTxt(g.r)}</b> facile${cd(g.cad && g.cad[1])}`]] : []), ['🔁', `<b>${g.k} fois</b>, puis ${restTxt(g.cd)} de retour au calme`]], profSvg(phs), () => guideRun(g));

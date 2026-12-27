@@ -41,18 +41,22 @@ function specRisk(k) {
 // ---------- messages ----------
 function careTip(txt, act = '') { const w = careWhy(); return careOn() ? `<div class="tip care-tip" role="note" style="margin:0 0 12px;border-color:rgba(251,191,36,.6);background:rgba(251,191,36,.08);color:var(--tx)">🩹 <b>${esc(w[0].toUpperCase() + w.slice(1))}</b><br>${txt}${act}</div>` : ''; }
 const carePlanBtn = () => { const p = repPlans()[0]; return p ? `<button class="btn sm w" style="margin-top:8px" onclick="closeSheet();openProg('${p.id}')">${p.ic} Plan de reprise : ${esc(p.nom)}</button>` : ''; };
-async function careAsk(quoi, why, no = 'Choisir autre chose') {
+// alt (v26.0) : ce que l’appli propose à la place, écrit dans la question elle-même
+async function careAsk(quoi, why, no = 'Choisir autre chose', alt = '') {
+  const plus = alt ? `\n\nÀ la place : ${alt}` : '';
   // v22.5 : pendant la reprise c’est un vrai blocage ; il faut d’abord arrêter le mode reprise (un appui), puis, si une douleur ou un antécédent reste, confirmer
   if (repOn()) {
-    if (!(await ask(`Bloqué pendant ta reprise : ${quoi[0].toLowerCase() + quoi.slice(1)}\n\n${why[0].toUpperCase() + why.slice(1)}. Les chocs et la charge peuvent aggraver la blessure. Pour le faire quand même, il faut arrêter le mode reprise. Demande l’avis de ton kiné en cas de doute.`, { ok: 'Arrêter le mode reprise', no, danger: true }))) return false;
+    if (!(await ask(`Bloqué pendant ta reprise : ${quoi[0].toLowerCase() + quoi.slice(1)}\n\n${why[0].toUpperCase() + why.slice(1)}. Les chocs et la charge peuvent aggraver la blessure. Pour le faire quand même, il faut arrêter le mode reprise. Demande l’avis de ton kiné en cas de doute.${plus}`, { ok: 'Arrêter le mode reprise', no, danger: true }))) return false;
     repSet(0); if (!careOn()) return true; why = careWhy() || why;
   }
-  return ask(`Déconseillé pour l’instant : ${quoi[0].toLowerCase() + quoi.slice(1)}\n\n${why[0].toUpperCase() + why.slice(1)}. Les chocs et la charge peuvent aggraver la blessure. Tu restes libre : demande l’avis de ton kiné en cas de doute.`, { ok: 'Continuer quand même', no, danger: true });
+  return ask(`Déconseillé pour l’instant : ${quoi[0].toLowerCase() + quoi.slice(1)}\n\n${why[0].toUpperCase() + why.slice(1)}. Les chocs et la charge peuvent aggraver la blessure. Tu restes libre : demande l’avis de ton kiné en cas de doute.${plus}`, { ok: 'Continuer quand même', no, danger: true });
 }
 // v22.5 : la même réponse pour chaque porte d’entrée (Noter, GPS, Outils, Démarrer, Programmes) : '' = rien à signaler, sinon la raison
 const DOOR = { gps: ['course'], iv: ['course'], tri: ['course'], wod: ['hiit'], runplan: ['course'] };
 function doorRisk(k) { return (DOOR[k] || [k]).map(sportRisk).find(Boolean) || ''; }
 const DOOR_BAD = ' ⚠️';
+// une seule question pour choisir une activité GPS déconseillée (sortie ou fractionné) : posée au moment du choix, gardée tant que l’écran est ouvert
+async function gpsAsk(k, iv) { const r = sportRisk(k); if (!r || GPS_OK === k) return true; const o = await careAsk(GSP[k].n + (iv ? ' en fractionné' : ''), r, 'Choisir un autre sport', iv ? 'le même travail à vélo, sans choc.' : 'marche ou vélo, sans choc.'); if (o) GPS_OK = k; return o; }
 // sport proposé d’office : le premier de la liste qui n’est pas déconseillé
 const safeSport = L => L.find(k => SPORTS[k] && !sportRisk(k)) || ['velo', 'natation', 'mobilite', 'muscu'].find(k => !sportRisk(k)) || L[0];
 // ---------- soins : une seule liste pour tous les écrans ----------
@@ -67,7 +71,7 @@ function careSoins() {
 function soinAdd(s) {
   if (!s || !Array.isArray(s.items) || !s.items.length || s.items.some(it => it.soin) || !['muscu', 'hiit', 'mobilite'].includes(s.sport || 'muscu') || !(s.gen || !s.items.some(it => Array.isArray(it.sets)))) return s;
   const have = new Set(s.items.map(it => it.mv)), add = careSoins().filter(a => !have.has(a.mv)); if (!add.length) return s;
-  let at = 0; while (at < s.items.length && isWarm(s.items[at])) at++; s.items = [...s.items.slice(0, at), ...add.map(a => soinFit(s, a)), ...s.items.slice(at)]; return s;
+  let at = 0; while (at < s.items.length && isWarm(s.items[at])) at++; s.items = [...s.items.slice(0, at), ...add.map(a => soinFit(s, a)), ...s.items.slice(at)]; return soinTrim(s, sessMin(s));
 }
 // texte tiré de la séance elle-même : ce qui est annoncé est toujours dans la liste
 function soinTxt(s) { const A = ((s && s.items) || []).filter(it => it.soin); return A.length ? `🩹 Soin${A.length > 1 ? 's' : ''} ajouté${A.length > 1 ? 's' : ''} : ${A.map(a => mvName(a)).join(', ')} (${[...new Set(A.map(a => String(a.soin).toLowerCase()))].join(', ')})` : ''; }

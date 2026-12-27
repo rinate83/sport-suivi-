@@ -160,7 +160,7 @@ function amisHtml() {
   const O = SO();
   if (!SRV()) return srvOff();
   if (!socOn()) return `<div class="card"><b>🏆 Crée ton profil d’amis</b><p class="mu small" style="line-height:1.5">Obligatoire pour ajouter des amis, voir leur fil et participer aux défis : chacun a son propre profil, et personne ne devient ton ami sans que tu acceptes. Compare ta <b>régularité</b> de la semaine et ta progression. Seuls un pseudo et des chiffres d’entraînement sont partagés : jamais ta santé, ton poids ou ton nom.</p>${socForm()}</div>`;
-  let h = `<div class="card row" style="gap:12px"><span style="font-size:30px">${O.av}</span><div style="flex:1"><b>${esc(O.pseudo)}</b><div class="mu tiny">${O.pub ? 'Visible dans le classement général' : 'Visible par tes amis et tes groupes'}</div></div><button class="btn sm" onclick="socEdit()">Modifier</button></div>
+  let h = `<div class="card row" style="gap:12px"><span style="font-size:30px">${emo(O.av)}</span><div style="flex:1"><b>${esc(O.pseudo)}</b><div class="mu tiny">${O.pub ? 'Visible dans le classement général' : 'Visible par tes amis et tes groupes'}</div></div><button class="btn sm" onclick="socEdit()">Modifier</button></div>
     <div class="seg" style="margin-top:6px"><button class="${SOCT === 'fil' ? 'on' : ''}" onclick="SOCT='fil';render()">Fil d’amis</button><button class="${SOCT === 'grp' ? 'on' : ''}" onclick="SOCT='grp';render()">Groupes</button><button class="${SOCT === 'defis' ? 'on' : ''}" onclick="SOCT='defis';render()">Défis</button><button class="${SOCT === 'top' ? 'on' : ''}" onclick="SOCT='top';render()">Général</button></div>`;
   if (SOCT === 'fil') return h + filHtml();
   if (SOCT === 'defis') return h + chHtml();
@@ -184,13 +184,13 @@ function amisHtml() {
 function boardHtml(rows, mode, mePseudo) {
   rows = [...(rows || [])]; if (!rows.length) return '<div class="mu small" style="padding:8px 0">Personne pour l’instant : invite tes amis !</div>';
   if (mode === 'week') rows.sort((a, b) => (Math.min(b.s, 6) * 100 + Math.min(b.m, 360) / 3) - (Math.min(a.s, 6) * 100 + Math.min(a.m, 360) / 3)); else rows.sort((a, b) => b.xp - a.xp);
-  return rows.map((r, i) => { const me = r.me || (mePseudo && r.p === mePseudo && mode !== 'grp'); return `<div class="lb ${me ? 'me' : ''}"><span class="lb-n">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="lb-a">${r.a || '💪'}</span><span class="lb-p"><b>${esc(r.p)}${r.id && !me && r.id !== SO().uid ? `<button class="lb-rep" onclick="event.stopPropagation();socReport('${esc(r.id)}','${esc(r.p).replace(/'/g, '')}')" aria-label="Signaler ce pseudo" title="Signaler ce pseudo">⚑</button>` : ''}</b><small>${RANKS[r.rk] ? RANKS[r.rk].ic + ' ' + RANKS[r.rk].n : ''}${r.str > 1 ? ' · 🔥 ' + r.str + ' j' : ''}</small></span>
+  return rows.map((r, i) => { const me = r.me || (mePseudo && r.p === mePseudo && mode !== 'grp'); return `<div class="lb ${me ? 'me' : ''}"><span class="lb-n">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="lb-a">${emo(r.a || '💪')}</span><span class="lb-p"><b>${esc(r.p)}${r.id && !me && r.id !== SO().uid ? `<button class="lb-rep" onclick="event.stopPropagation();socReport('${esc(r.id)}','${esc(r.p).replace(/'/g, '')}')" aria-label="Signaler ce pseudo" title="Signaler ce pseudo">⚑</button>` : ''}</b><small>${RANKS[r.rk] ? emo(RANKS[r.rk].ic) + ' ' + RANKS[r.rk].n : ''}${r.str > 1 ? ' · 🔥 ' + r.str + ' j' : ''}</small></span>
     <span class="lb-v">${mode === 'week' ? `<b>${r.s}</b> séance${r.s > 1 ? 's' : ''}<small>${Math.round(r.m / 60 * 10) / 10} h</small>` : `<b>${r.xp.toLocaleString('fr-FR')}</b> XP<small>${r.b || 0} succès</small>`}</span></div>`; }).join('');
 }
 function socForm() {
   const O = SO();
   return `<label class="f" style="margin-top:8px">Pseudo (2 à 20 caractères, évite ton nom complet)<input class="in" id="soP" maxlength="20" value="${esc(O.pseudo || '')}"></label>
-    <label class="f">Avatar</label><div class="chips" style="flex-wrap:wrap">${AVATARS.map(a => `<button class="chip ${O.av === a || (!O.av && a === '💪') ? 'on' : ''}" style="font-size:20px" onclick="$$('[data-av]').forEach(b=>b.classList.remove('on'));this.classList.add('on')" data-av="${a}">${a}</button>`).join('')}</div>
+    <label class="f">Avatar</label><div class="chips" style="flex-wrap:wrap">${AVATARS.map(a => `<button class="chip ${O.av === a || (!O.av && a === '💪') ? 'on' : ''}" style="font-size:20px" onclick="$$('[data-av]').forEach(b=>b.classList.remove('on'));this.classList.add('on')" data-av="${a}">${emo(a)}</button>`).join('')}</div>
     <label class="row tgl" style="margin-top:8px"><span style="flex:1">Apparaître aussi dans le classement général</span><input type="checkbox" id="soPub" ${O.pub ? 'checked' : ''}></label>
     <button class="btn pri w" style="margin-top:10px" onclick="socSave()">Enregistrer</button>`;
 }
@@ -248,11 +248,32 @@ function coachToggle(k, on) {
   S.myCoach.share[k] = on; save(); coachShare(1); const l = (SHARE.find(x => x[0] === k) || [])[1] || k;
   toast(on ? `✅ Ton coach verra : ${l.replace(/^\S+ /, '').toLowerCase()}` : `🔒 Ton coach ne voit plus : ${l.replace(/^\S+ /, '').toLowerCase()}. C’est retiré de ce qu’il reçoit ; rien n’est effacé sur ton téléphone.`, 4500);
 }
-function coachJoinForm(code) {
-  code = normCoach(code); if (!CODE_RE.test(code)) return cWarn('Code incomplet : il fait 28 caractères. Copie-le depuis le message de ton coach.');
-  const [, cid0] = code.match(CODE_RE);
-  setTimeout(async () => { const z = $('#cjN'); if (!z) return; try { const r = await srv(`/coach/${cid0}/info`, { method: "GET" }).then(x => x.json()); z.innerHTML = r.ok ? `Tu vas partager avec <b>${esc(r.n)}</b>.` : `⚠️ ${esc(r.err || 'Code coach inconnu')} : vérifie le code avec ton coach.`; if (!r.ok) { const bt = $('#cjGo'); if (bt) bt.disabled = true; } } catch (e) { z.textContent = 'Nom du coach indisponible (pas de connexion).'; } }, 0);
-  sheet(`<h2>🎓 Rejoindre mon coach</h2><div class="card small" id="cjN" style="margin:6px 0 10px">Recherche du coach…</div><p class="mu small" style="line-height:1.5">Choisis ce que ton coach pourra voir. Tout est <b>chiffré sur ton téléphone</b> : le serveur ne peut pas le lire. Tu pourras changer d’avis ou quitter à tout moment.</p>
+// v26.0 : le coach est identifié AVANT l’accord. Chaque refus nomme sa vraie raison et la marche à suivre ; l’écran d’accord ne s’ouvre jamais sans coach trouvé.
+const cMine = id => !!(S.coach && S.coach.space && S.coach.space.id === id);
+const CJ_WHY = {
+  court: ['Code incomplet', 'Un code fait 28 caractères. Copie-le en entier depuis le message de ton coach, puis colle-le.'],
+  moi: ['C’est le code de ton propre espace coach', 'Cet espace est sur ce téléphone, et tu ne peux pas être ton propre client ici. Pour essayer, ouvre Bogatyr sur un deuxième téléphone et colle le code là-bas. Si tu voulais rejoindre quelqu’un d’autre, demande-lui son code.'],
+  inconnu: ['Aucun coach avec ce code', 'Il a pu être mal copié, ou ton coach l’a changé. Demande-lui son code actuel et colle-le en entier.'],
+  reseau: ['Impossible de vérifier ce code', 'Pas de connexion au serveur. Ton code est peut-être bon : vérifie ton réseau, puis réessaie.'],
+  trop: ['Trop d’essais à la suite', 'Attends une minute, puis réessaie.'],
+  serveur: ['Impossible de vérifier ce code', 'Le serveur ne répond pas bien pour l’instant. Ton code est peut-être bon : réessaie dans une minute.']
+};
+function cjFail(k, code) {
+  const [t, d] = CJ_WHY[k], again = ['reseau', 'trop', 'serveur'].includes(k), h = `<div class="tip cj-err" role="alert" data-why="${k}" style="margin:12px 0 0;border-color:rgba(251,191,36,.6)"><b>${t}</b><br>${d}${again ? `<button class="btn sm w" style="margin-top:8px" onclick="coachJoinForm('${esc(code)}')">Réessayer</button>` : ''}</div>`;
+  const z = $('#cJerr'); if (z) { z.innerHTML = h; return; }
+  sheet(`<h2>🎓 Rejoindre mon coach</h2>${h}<button class="btn w" style="margin-top:12px" onclick="closeSheet();go('moncoach')">Entrer un autre code</button>`); // arrivé par un lien d’invitation
+}
+async function coachFind(id) {
+  let r; try { r = await fetch(SRV() + `/api/coach/${id}/info`, { cache: 'no-store' }); } catch (e) { return { why: 'reseau' }; }
+  const o = await r.json().catch(() => ({})); return r.ok && o.ok && o.n ? { n: o.n } : { why: r.status === 404 ? 'inconnu' : r.status === 429 ? 'trop' : 'serveur' };
+}
+async function coachJoinForm(raw) {
+  const code = normCoach(raw); if (!CODE_RE.test(code)) return cjFail('court', '');
+  const [, id] = code.match(CODE_RE); if (cMine(id)) return cjFail('moi', code);
+  const b = $('#cJgo'), z = $('#cJerr'); if (b) { if (b.disabled) return; b.disabled = true; b.textContent = 'Recherche du coach…'; } if (z) z.innerHTML = '';
+  const r = await coachFind(id); if (b) { b.disabled = false; b.textContent = 'Continuer'; }
+  if (r.why) return cjFail(r.why, code);
+  sheet(`<h2>🎓 Rejoindre ${esc(r.n)}</h2><div class="card small" id="cjN" style="margin:6px 0 10px">Tu vas partager avec <b>${esc(r.n)}</b>.</div><p class="mu small" style="line-height:1.5">Choisis ce que ton coach pourra voir. Tout est <b>chiffré sur ton téléphone</b> : le serveur ne peut pas le lire. Tu pourras changer d’avis ou quitter à tout moment.</p>
     ${SHARE.map(([k, l, d]) => `<label class="row tgl"><span style="flex:1" class="small">${l}${k === 'prog' ? '<br><span class="mu tiny">avec ton niveau, ton objectif et ton matériel</span>' : k === 'sessions' ? '<br><span class="mu tiny">avec le détail des séries (répétitions, charges)</span>' : ''}</span><input type="checkbox" data-sh="${k}" ${d ? 'checked' : ''}></label>`).join('')}
     <label class="f" style="margin-top:8px">Ton nom pour ton coach<input class="in" id="cNm" value="${esc((S.myCoach || {}).name || S.profile.prenom || '')}" maxlength="30"></label><div class="mu tiny">Seul ton coach le voit. Ton profil et ton pseudo ne changent pas.</div>
     <div id="cjErr"></div><button class="btn pri w" id="cjGo" style="margin-top:10px" onclick="coachJoin('${code}')">Rejoindre et partager</button>`);
@@ -318,7 +339,7 @@ async function coachApply() {
   const m = CMSG, p = cMsgProg(m); if (!p) return;
   if (S.prog && (S.prog.id !== p.id || p.pl) && nextProgSession() && !(await ask(`Suivre « ${p.nom} » ?\n\nTon programme en cours passe en pause, avec sa progression.`, { ok: 'Appliquer' }))) return;
   if (p.reh) { S.myCoach.pendApply = m._t; save(); toast('🩹 Rééducation : coche l’accord de ton kiné pour commencer'); return openProg(p.id); }
-  const why = progHealthWhy(p); if (why && !(await careAsk(p.nom, why))) return; // même porte que tout programme : une séance déconseillée se confirme (bloquée en mode reprise)
+  const why = progHealthWhy(p); if (why && !(await careAsk(p.nom, why, 'Choisir autre chose', progAltTxt(p)))) return; // même porte que tout programme : une séance déconseillée se confirme (bloquée en mode reprise)
   if (duoOn()) { if (S.prog2.G.id === p.id) pgSwap(); if (S.prog.id !== p.id) { pgSwap(); progPark(); pgSwap(); S.prog2 = null; delete S.duoPick; } } // le coach remplace son propre programme, sinon les deux passent en pause
   progPark(); if (p.pl) { S.coachProg = { ...p.pl, from: S.myCoach.n, t: m._t }; const N = p.pl.exo.filter(x => !(S.myExo || []).some(e => e.id === x.id)); if (N.length) { S.myExo = (S.myExo || []).concat(N); myExoSync(); } coachProgInstall(); }
   S.prog = { id: p.id, start: m.start && m.start > today() ? m.start : today(), done: [], v22: 1, coach: m._t, ...(p.pl ? { wkStd: 1 } : {}) }; if (m.diff) { S.diff = S.diff || {}; S.diff[p.id] = +m.diff; } S.profile.jours = Math.max(S.profile.jours || 0, p.freq); save();
@@ -745,11 +766,11 @@ function filHtml() {
 function actCard(a) {
   const ago = daysSince(a.d), when = ago <= 0 ? 'aujourd’hui' : ago === 1 ? 'hier' : `il y a ${ago} j`, ex = (a.ex || []).slice(0, 5);
   const line = e => `${esc(e.n)} : ${e.s ? e.s + ' série' + (e.s > 1 ? 's' : '') : ''}${e.r ? ` · ${e.r} rép.` : ''}${e.sec ? ` · ${mmss(e.sec)}` : ''}${e.kg ? ` · ${String(e.kg).replace('.', ',')} kg` : ''}`;
-  return `<div class="card act"><div class="row" style="gap:10px"><span style="font-size:26px">${a.who.a || '💪'}</span><div style="flex:1;min-width:0"><b>${esc(a.who.p)}</b>${a.me ? ' <span class="mu tiny">(toi)</span>' : ` <span class="mu tiny">#${a.who.tag}</span>`}<div class="mu tiny">${when}</div></div>${a.me ? `<button class="btn sm ghost" onclick="actDel('${a.k}')" aria-label="Retirer cette activité du fil">✕</button>` : ''}</div>
+  return `<div class="card act"><div class="row" style="gap:10px"><span style="font-size:26px">${emo(a.who.a || '💪')}</span><div style="flex:1;min-width:0"><b>${esc(a.who.p)}</b>${a.me ? ' <span class="mu tiny">(toi)</span>' : ` <span class="mu tiny">#${a.who.tag}</span>`}<div class="mu tiny">${when}</div></div>${a.me ? `<button class="btn sm ghost" onclick="actDel('${a.k}')" aria-label="Retirer cette activité du fil">✕</button>` : ''}</div>
     <div style="margin-top:8px"><b>${SP_EMO[a.sp] || '💪'} ${esc(a.n)}</b><div class="mu small">${a.dur ? a.dur + ' min' : ''}${a.km ? ` · ${String(a.km).replace('.', ',')} km` : ''}</div></div>
     ${ex.length ? `<div class="small" style="margin-top:6px;line-height:1.55">${ex.map(line).join('<br>')}${(a.ex || []).length > 5 ? `<br><span class="mu">+ ${a.ex.length - 5} exercice${a.ex.length - 5 > 1 ? 's' : ''}</span>` : ''}</div>` : ''}
     ${(a.pr || []).length ? `<div class="small" style="margin-top:6px">🏆 ${a.pr.map(esc).join(' · ')}</div>` : ''}
-    <div class="row" style="gap:6px;margin-top:10px">${['👏', '🔥', '💪'].map(e => `<button class="chip ${a.mine === e ? 'on' : ''}" onclick="actReact('${a.who.id}','${a.k}','${e}')" aria-label="Réagir ${e}">${e}${a.r && a.r[e] ? ' ' + a.r[e] : ''}</button>`).join('')}</div></div>`;
+    <div class="row" style="gap:6px;margin-top:10px">${['👏', '🔥', '💪'].map(e => `<button class="chip ${a.mine === e ? 'on' : ''}" onclick="actReact('${a.who.id}','${a.k}','${e}')" aria-label="Réagir ${e}">${emo(e)}${a.r && a.r[e] ? ' ' + a.r[e] : ''}</button>`).join('')}</div></div>`;
 }
 async function feedLoad() { try { FEED = await api('/feed', auth()); SO().rqN = FEED.rq || 0; } catch (e) { FEED = { err: e.message, rows: [] }; } if (SOCT === 'fil') render(); }
 async function feedSet(on) {
@@ -782,7 +803,7 @@ function amiSearch() {
 }
 async function amiFind() {
   const q = ($('#amQ') || {}).value || '', R = $('#amR'); if (!R) return; if (q.trim().length < 3) { R.innerHTML = 'Tape au moins 3 caractères.'; return; }
-  try { const r = await api('/fr/find', { ...auth(), q }); R.innerHTML = r.rows.length ? r.rows.map(x => `<div class="li"><span class="em">${x.a || '💪'}</span><span class="t"><b>${esc(x.p)}</b><small>#${x.tag}</small></span>${x.st === 'ami' ? '<span class="pill">Ami ✓</span>' : x.st === 'envoyee' ? '<span class="pill">Demande envoyée</span>' : x.st === 'recue' ? `<button class="btn sm pri" onclick="amiAct('ok','${x.id}')">Accepter</button>` : `<button class="btn sm pri" onclick="amiAct('req','${x.id}',this)">Ajouter</button>`}</div>`).join('') : 'Personne trouvé. Ton ami doit avoir activé « Être trouvable », ou envoie-lui ton lien.'; }
+  try { const r = await api('/fr/find', { ...auth(), q }); R.innerHTML = r.rows.length ? r.rows.map(x => `<div class="li"><span class="em">${emo(x.a || '💪')}</span><span class="t"><b>${esc(x.p)}</b><small>#${x.tag}</small></span>${x.st === 'ami' ? '<span class="pill">Ami ✓</span>' : x.st === 'envoyee' ? '<span class="pill">Demande envoyée</span>' : x.st === 'recue' ? `<button class="btn sm pri" onclick="amiAct('ok','${x.id}')">Accepter</button>` : `<button class="btn sm pri" onclick="amiAct('req','${x.id}',this)">Ajouter</button>`}</div>`).join('') : 'Personne trouvé. Ton ami doit avoir activé « Être trouvable », ou envoie-lui ton lien.'; }
   catch (e) { R.innerHTML = '⚠️ ' + esc(e.message); }
 }
 async function amiFindable(on) { const O = SO(); O.find = !!on; save(); try { await socEnsure(null, true); toast(on ? '✓ Tu es trouvable par ton pseudo' : 'Tu n’apparais plus dans la recherche'); } catch (e) { toast('⚠️ ' + e.message); } }
@@ -795,7 +816,7 @@ async function amiAct(a, t, btn) {
 async function amiList() {
   sheet('<h2>👥 Mes amis</h2><div class="mu small">Chargement…</div>');
   try { FRL = await api('/fr/list', auth()); SO().rqN = FRL.rq.length; save(); } catch (e) { sheet(`<h2>👥 Mes amis</h2><div class="card small">⚠️ ${esc(e.message)}</div>`); return; }
-  const row = (x, btns) => `<div class="li"><span class="em">${x.a || '💪'}</span><span class="t"><b>${esc(x.p)}</b><small>#${x.tag}</small></span>${btns}</div>`;
+  const row = (x, btns) => `<div class="li"><span class="em">${emo(x.a || '💪')}</span><span class="t"><b>${esc(x.p)}</b><small>#${x.tag}</small></span>${btns}</div>`;
   sheet(`<h2>👥 Mes amis</h2>
     ${FRL.rq.length ? `<h3 class="sec">Demandes reçues</h3>${FRL.rq.map(x => row(x, `<button class="btn sm pri" onclick="amiAct('ok','${x.id}')">Accepter</button><button class="btn sm ghost" onclick="amiAct('no','${x.id}')" aria-label="Refuser">✕</button><button class="btn sm ghost" onclick="amiAct('block','${x.id}')" aria-label="Bloquer">🚫</button>`)).join('')}` : ''}
     <h3 class="sec">Amis (${FRL.fr.length})</h3>${FRL.fr.length ? FRL.fr.map(x => row(x, `<button class="btn sm ghost" onclick="amiMenu('${x.id}','${esc(x.p).replace(/'/g, '')}')" aria-label="Options">⋯</button>`)).join('') : '<div class="mu small">Pas encore d’ami. <a onclick="amiSearch()">Chercher</a> ou <a onclick="amiInvite()">envoyer ton lien</a>.</div>'}

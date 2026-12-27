@@ -1455,4 +1455,44 @@ await t('v25.6 deux programmes : zone en rééducation protégée, partage coach
     st.prog.done = dayAll(PROGRAMS.find(p => p.id === st.prog.id)).map(s => s.key); duoTurn(); assert.equal(st.prog.u, 'b'); assert.equal(st.prog2, null);
   } finally { Object.assign(st, K0); st.profile.jours = j0; KS.forEach(k => { if (K0[k] === undefined) delete st[k]; }); }
 });
+await t('v26.0 rythme : une seule vérité en reprise, aucun retard, objectif d’avant retrouvé ensuite', () => {
+  const s0 = JSON.parse(JSON.stringify(S())); try {
+    AUD(); Object.assign(S(), { prog2: null, goalLog: undefined }); S().profile.jours = 3; assert.equal(weekGoal(), 3); assert.equal(careSlow(), true);
+    S().pain = {}; assert.equal(weekGoal(), 3); S().profile.jours = 5; assert.equal(weekGoal(), 5); S().pain = { genou: { lvl: 6, since: today() } }; assert.equal(weekGoal(), 3); S().pain = {};
+    S().reprise = { on: 1, since: today(), z: ['cheville'] }; const y = new Date().getFullYear(), m = new Date().getMonth();
+    for (const id of [null, 'premiers', 'maison', 'perte']) for (const j of [2, 3, 5]) { S().prog = id ? { id, start: today(), done: [], v22: 1 } : null; S().profile.jours = j; const n = `${id} ${j}`;
+      assert.equal(wantPerWeek(), 2, n); assert.equal(weekGoal(), 2, n); const M = monthTrack(y, m); assert.ok(M.slow && M.goal === Math.round(2 * M.nd / 7), n); const H = homeCal(1); assert.ok(!/retard/.test(H.replace(/rien à rattraper/, '')) && /2 séances par semaine pendant ta reprise/.test(H), n);
+      assert.ok(weekPlan(1).items.length <= 2 && weekPlan(1).want === 2, n); const W = {}; plannedDays().forEach(d => { const k = ymd(monday(parseD(d))); W[k] = (W[k] || 0) + 1; }); assert.ok(Object.values(W).every(x => x <= 2), n + JSON.stringify(W));
+      if (id) { const P = progPlan(); assert.equal(P.rate, 2, n); assert.equal(P.pat.length, 2, n); assert.equal(progBehind(P), 0); assert.ok(/cette semaine 0\/2/.test(progCard(nextProgSession())), n); } }
+    S().prog = { id: 'reh_cheville', start: today(), done: [], v22: 1 }; const f = PROGRAMS.find(p => p.id === 'reh_cheville').freq; assert.equal(wantPerWeek(), f, 'rééducation : son propre rythme'); assert.equal(weekGoal(), f);
+    // objectif personnel et pénalité : jamais de reproche
+    S().prog = null; S().goals = [{ id: 'g', titre: '4 séances', type: 'seances', sport: 'all', target: 4, penalite: 'Burpees' }, { id: 'h', titre: 'course', type: 'km', sport: 'course', target: 10 }]; S().sessions = [{ id: 'x', date: ymdAdd(today(), -20), sport: 'muscu', dur: 30, items: [] }]; assert.equal(penMissed().length, 0); assert.equal(goalProgress(S().goals[0]).tg, 2); assert.ok(goalProgress(S().goals[1]).stop);
+    // après la reprise : les semaines passées gardent leur objectif, le programme n’est pas en retard
+    S().reprise.on = 0; S().profile.jours = 4; S().goalLog = [[ymdAdd(today(), -28), 2], [ymdAdd(today(), -7), 0]]; assert.equal(goalOn(ymdAdd(today(), -10)), 2); assert.equal(goalOn(ymdAdd(today(), -40)), 4); assert.equal(goalOn(today()), 4); assert.equal(weekGoal(-3), 2); assert.equal(weekGoal(-8), 4);
+    S().prog = { id: 'fb', start: ymdAdd(today(), -28), done: [], v22: 1 }; assert.equal(progBehind(progPlan()), 1, '4 semaines dont 3 en reprise : une seule compte');
+    S().goalLog = undefined; S().reprise = { on: 1, since: ymdAdd(today(), -3), z: [] }; careLog(); assert.deepEqual(S().goalLog, [[ymdAdd(today(), -3), 2]]); S().reprise.on = 0; careLog(); assert.equal(S().goalLog.at(-1)[1], 0); S().reprise.on = 1; careLog(); assert.equal(S().goalLog.length, 1, 'aller-retour le même jour : aucune trace');
+  } finally { __ctx.S = s0; }
+});
+await t('v26.0 deux programmes en reprise : 2 séances au total, réglage habituel gardé', () => {
+  const s0 = JSON.parse(JSON.stringify(S())); try {
+    AUD(); S().pain = {}; S().health.items = []; S().prog = { id: 'fb', u: 'a', n: 3, start: today(), done: [], v22: 1 }; S().prog2 = { G: { id: 'maison', u: 'b', n: 2, start: today(), done: [], v22: 1 }, nom: 'x', ic: '' }; assert.equal(wantPerWeek(), 5);
+    S().reprise = { on: 1, since: today(), z: [] }; assert.equal(wantPerWeek(), 2); duoTotal(); assert.equal(S().profile.jours, 5); const D = duoCalc(); D.W.forEach(w => assert.ok(w.items.length <= 2)); S().reprise.on = 0; assert.equal(wantPerWeek(), 5);
+  } finally { __ctx.S = s0; DUO_M = null; }
+});
+await t('v26.0 séances : jamais deux fois le même exercice (sauf écrit), pauses et soins limités', () => {
+  const s0 = JSON.parse(JSON.stringify(S())), K = L; try { L = null;
+    const dup = s => { const c = {}; (s.items || []).forEach(it => { (c[it.mv] = c[it.mv] || []).push(it); }); return Object.values(c).filter(x => x.length > 1 && !x.slice(1).every(it => it.again)); };
+    const P = [() => AUD(), () => { AUD(); S().reprise = { on: 1, since: today(), z: [] }; }, () => { AUD(); S().pain = {}; S().health.items = []; }, () => { AUD(); S().pain = { genou: { lvl: 5, since: today() } }; S().health.items = []; S().profile.mat = ['salle']; S().profile.start = 'regulier'; }];
+    P.forEach((f, i) => { f(); PROGRAMS.filter(p => !p.spec && !p.reh).forEach(p => (p.weeks ? p.weeks.flat() : p.seances).filter(s => s.items).forEach(s => { const g = guardSession(personalize(JSON.parse(JSON.stringify(s)))); assert.equal(dup(g).length, 0, `${i} ${p.id} ${s.nom} : ${dup(g).map(x => x[0].mv)}`); assert.ok(g.items.length, p.id); }));
+      Object.keys(SPEC).forEach(k => specSeances(k).forEach(s => { const g = guardSession(personalize(s)); assert.equal(dup(g).length, 0, `${i} ${k} ${s.nom}`); }));
+      for (const T of [15, 20, 30, 45, 60]) for (const alt of [0, 1, 2]) { DAY.alt = alt; const D = dayPlan(T), x = durParts(D.s), n = k => +(x.match(new RegExp(k + ' (\\d+)')) || [])[1] || 0; assert.equal(dup(D.s).length, 0); assert.ok(!/installation/.test(x)); if (i < 3 && T >= 30) { assert.ok(n('pauses entre les séries') <= T * .36, `${i} ${T} ${x}`); assert.ok(n('soins') <= Math.max(6, T * .2 + .5), `${i} ${T} ${x}`); } } });
+  } finally { DAY.alt = 0; L = K; __ctx.S = s0; }
+});
+await t('v26.0 icônes : chaque emoji des textes a son icône ; attributs, listes et réactions intacts', () => {
+  const keep = /^(🔟|☄|🦁|🐺|🦅|🌋|🐂|🦍|🪵|🗿|🎪)/u, files = ORD.filter(f => !/00-icones/.test(f)), miss = new Set(); // seulement dans les badges et les avatars
+  files.forEach(f => (fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8').match(EMO_ONE) || []).forEach(e => { if (!emoOf(e) && !keep.test(e)) miss.add(e + ' ' + f); })); assert.deepEqual([...miss], []);
+  Object.values(EMO).forEach(v => assert.ok(EMO_IC[v.split('|')[0]], v)); assert.ok(!/fill="(?!none)/.test(Object.values(EMO_IC).join('')), 'jamais d’icône pleine');
+  const h = emoHtml('<button aria-label="Ami 💪" onclick="toast(\'✅ ok\')">🔥 Go</button><select><option>🏃 Course</option></select><input placeholder="🔎 Chercher"><span class="em">⏱️</span>'); assert.ok(h.includes('aria-label="Ami 💪"') && h.includes("toast('✅ ok')") && h.includes('<option>Course</option>') && h.includes('placeholder="Chercher"')); assert.ok(/<svg class="i ei s g"/.test(h) && /<span class="em"><svg class="i ei"/.test(h));
+  assert.equal(emoHtml(`<b>${emo('👏')} ${emo(emo('💪'))}</b>`), '<b>👏 💪</b>'); assert.equal(emoHtml('a < b 5 €'), 'a < b 5 €');
+});
 console.log(`\n${ok} tests réussis`);

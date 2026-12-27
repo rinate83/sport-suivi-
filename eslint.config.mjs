@@ -2,7 +2,7 @@
 // les clés en double, etc. avant qu’elles ne cassent l’appli chez un utilisateur.
 export default [{
   files: ['**/*.js'],
-  languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: {
+  languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { Node: 'readonly',
     window: 'readonly', document: 'readonly', navigator: 'readonly', location: 'readonly', localStorage: 'readonly', sessionStorage: 'readonly', indexedDB: 'readonly', console: 'readonly',
     setTimeout: 'readonly', clearTimeout: 'readonly', setInterval: 'readonly', clearInterval: 'readonly', requestAnimationFrame: 'readonly', cancelAnimationFrame: 'readonly', performance: 'readonly',
     fetch: 'readonly', URL: 'readonly', URLSearchParams: 'readonly', Blob: 'readonly', File: 'readonly', FileReader: 'readonly', Image: 'readonly', Audio: 'readonly', AudioContext: 'readonly', webkitAudioContext: 'readonly',
