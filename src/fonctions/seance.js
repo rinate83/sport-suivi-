@@ -43,15 +43,23 @@ function feelTag(i, j) {
 const nLen = v => { const t = String(v ?? ''); return Math.max(1, t.length - (/[.,]/.test(t) ? .5 : 0)); };
 function nFit(el) { if (el) el.style.setProperty('--n', nLen(el.value)); }
 function setLine(i, j, timed, hasKg, m) {
-  const it = L.items[i], z = it.sets[j], side = repSide(it.mv), nW = it.sets.filter(q => !q.w || q.w === 'F').length, kgv = z.kg === '' || z.kg == null ? '' : String(z.kg).replace('.', ','), per = /haltère/i.test(kgLab(m)) ? 'haltère' : /kettlebell/i.test(kgLab(m)) ? 'kettlebell' : '';
+  const it = L.items[i], z = it.sets[j], side = repSide(it.mv), nW = it.sets.filter(q => !q.w || q.w === 'F').length, kgv = z.kg === '' || z.kg == null ? '' : String(z.kg).replace('.', ',');
   const sv = (k, inp, u) => `<label class="sv sv-${k}">${inp}${u ? `<i class="su">${u}</i>` : ''}</label>`, st = v => `style="--n:${nLen(v)}" oninput="nFit(this)"`, ty = SET_TYPES[z.w || ''][1].replace(/ \(.*/, '');
-  const sub = [it.mv === 'alphabet' ? 'alphabet de A à Z par pied' : side ? (timed ? 'durée' : 'répétitions') + ' par ' + side : '', hasKg && per ? 'charge par ' + per : ''].filter(Boolean).join(', ');
+  const sub = [it.mv === 'alphabet' ? 'alphabet de A à Z par pied' : side ? (timed ? 'durée' : 'répétitions') + ' par ' + side : '', ].filter(Boolean).join(', ');
   return `<div class="set ${timed || !hasKg ? 't3' : ''} ${z.done ? 'done' : ''} ${z.w ? 'sw' + z.w : ''}"><button class="n tp ${z.w ? 'w' + z.w : ''}" onclick="setTypeSheet(${i},${j})" aria-label="Série ${j + 1} : ${esc(SET_TYPES[z.w || ''][1])}. Changer le type"><span class="tp-n">${setNum(it, j)}</span><span class="tp-f">${z.w === 'E' || z.w === 'D' ? `Série ${j + 1}` : `Série ${setNum(it, j)} sur ${nW}`}</span><span class="tp-t">${ty}</span><i aria-hidden="true">▾</i></button>
     ${timed ? (durBig(it, z) ? sv('s', `<button class="dur-b" onclick="durSet(${i},${j})" aria-label="Régler la durée">${mmss(+z.sec || 0)}</button>`, '') : sv('s', `<input type="text" inputmode="numeric" ${st(z.sec)} value="${z.sec ?? ''}" onchange="setIn(${i},${j},'sec',this)" aria-label="Série ${j + 1} : durée en secondes">`, 's'))
       : sv('r', `<input type="text" inputmode="numeric" ${st(z.reps)} value="${z.reps ?? ''}" onchange="setIn(${i},${j},'reps',this)" aria-label="Série ${j + 1} : répétitions${side ? ' par ' + side : ''}">`, it.mv === 'alphabet' ? 'A à Z' : 'reps')
-        + (hasKg ? sv('k', `<input type="text" inputmode="decimal" data-kg="${i},${j}" class="kgi" ${st(kgv)} value="${kgv}" placeholder="—" onchange="setIn(${i},${j},'kg',this)" aria-label="Charge en kg : glisse à gauche ou à droite pour régler, appui long pour la molette">`, 'kg') : '')}
+        + (hasKg ? sv('k', `<input type="text" inputmode="decimal" data-kg="${i},${j}" class="kgi" ${st(kgv)} value="${kgv}" placeholder="—" onchange="setIn(${i},${j},'kg',this)" aria-label="Charge en kg : glisse à gauche ou à droite pour régler, appui long pour la molette">`, kgUnit(m)) : '')}
     ${feelTag(i, j)}${hasKg && !timed && !L.tplMode ? `<button class="pc" onclick="plateCalc(+L.items[${i}].sets[${j}].kg||60)" aria-label="Calculer les disques à mettre">${ic('calc')}</button>` : ''}${sub ? `<small class="sd">${sub}</small>` : ''}
     ${L.tplMode ? `<button class="ok" onclick="L.items[${i}].sets.splice(${j},1);renderLive()" aria-label="Retirer la série ${j + 1}">${ic('x')}</button>` : `<button class="ok" onclick="toggleSet(${i},${j})" aria-label="${z.done ? 'Annuler la validation de la série' : 'Valider la série'} ${j + 1}" aria-pressed="${z.done ? 'true' : 'false'}">${timed && !z.done ? ic('play') : ic('check')}<span class="ok-t">${timed ? 'Lancer le chrono' : 'Valider la série'}</span></button>`}</div>`;
+}
+// Unité affichée sous le chiffre de la charge : un haltère, une kettlebell, ou le total d’une poulie (poids des deux côtés)
+function kgUnit(m) {
+  const t = (m && m.mat) || '';
+  if (/kettlebell/i.test(t) && !/barre/i.test(t)) return 'kg / kettlebell';
+  if (/haltère/i.test(t)) return /barre/i.test(t) ? 'kg (1 haltère)' : 'kg / haltère';
+  if (/poulie/i.test(t)) return 'kg au total';
+  return 'kg';
 }
 function feelSet(i, j, k) {
   const it = L.items[i], z = it.sets[j], rest = it.sets.filter((q, n) => n > j && !q.done && q.w !== 'E'); z.feel = k; haptic(8);
