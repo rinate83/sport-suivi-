@@ -35,3 +35,4 @@ jobs:
           python tests/e2e_capture.py
           python tests/e2e_programmes.py
           python tests/e2e_reprise.py
+          python tests/e2e_pages.py

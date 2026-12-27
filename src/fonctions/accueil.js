@@ -252,7 +252,7 @@ function vHome() {
   const meta = !doneToday.length && nx ? `${SPORTS[nx.s.sport].ic} ${esc(sessDesc(nx.s))}` : '';
   // v23.0 (maquette validée par Nat) : la séance à faire est le seul grand bloc plein de l’écran ; une fois faite, la carte redevient calme
   h += doneToday.length ? `<div class="card today min">${decoArt(null)}<div class="t-k">${title}</div><div class="t-n">${sub}</div>${duoOn() && duoToday() || secondSession(doneToday, nx)}</div>` : homeHero(nx, PPH, title, sub, meta, r, ph);
-  h += homeState() + remStrip();
+  h += homeState();
   // ---- la semaine en une ligne
   h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}" role="img" aria-label="${w.n} séance${w.n > 1 ? 's' : ''} sur ${goal}"><div><b>${w.n}/${goal}</b></div></div>
     <div class="t"><b>Cette semaine</b><small>${w.n ? [hmin(w.min) || '', w.km ? fr(w.km, 1).replace(/,0$/, '') + ' km' : '', streak() > 1 ? streak() + ' jours d’affilée' : ''].filter(Boolean).join(', ') || `${w.n} séance${w.n > 1 ? 's' : ''}` : 'Pas encore de séance'}</small></div>${ic('right')}</button>`;
@@ -260,7 +260,7 @@ function vHome() {
   if (typeof lvlUpCard === 'function') h += lvlUpCard() || (typeof pbLvlCard === 'function' ? pbLvlCard() : '');
   // ---- un seul rappel affiché, les autres regroupés
   const N = homeNotices();
-  if (N.length) h += N[0] + (N.length > 1 ? `<button class="notice-more" onclick="noticesSheet()">🔔 ${N.length - 1} autre${N.length > 2 ? 's' : ''} rappel${N.length > 2 ? 's' : ''} ›</button>` : '');
+  h += homeTodo(N); // v27.0 : l’important reste visible, le reste attend dans un menu
   if (!S.sessions.length) h += `<div class="mu small" style="text-align:center;margin-top:14px">Première fois ? Touche <b>Ma séance du jour</b> : elle est déjà prête.</div>`;
   $('#view').innerHTML = `<div class="hm"><div class="hm-a">${hA}</div><div class="hm-b">${h}</div></div>`; hhInit(); hcarInit();
 }

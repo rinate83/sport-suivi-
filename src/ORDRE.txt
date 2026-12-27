@@ -87,6 +87,7 @@ fonctions/wod.js
 fonctions/analyse.js
 fonctions/articulations.js
 fonctions/onglets.js
+fonctions/pages.js
 fonctions/capture.js
 fonctions/mes-programmes.js
 fonctions/deux-programmes.js

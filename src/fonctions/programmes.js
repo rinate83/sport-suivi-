@@ -757,7 +757,7 @@ function progCard(nx) {
     <div class="pbar" style="margin:12px 0 6px"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><div class="mu tiny">${nx.done}/${nx.total} séances au total · cette semaine ${careSlow() ? `${weekStats().n}/${weekGoal()}` : `${P.doneWk}/${P.inWk.length || P.perWk}`}</div>
     <div class="pp-dots">${dots}</div>
     <div class="pp-next"><div class="small">${progPlanLine(P)}</div><div class="mu tiny" style="margin-top:4px">${P.why}</div>${P.st === 'repos' || P.st === 'fait' ? `<div class="mu tiny" style="margin-top:4px">💡 ${ppRestTip(P)}</div>` : ''}</div>${typeof weekAdjHtml === 'function' ? weekAdjHtml(P) : ''}
-    <div class="grid2" style="margin-top:12px"><button class="btn ${P.st === 'repos' || P.st === 'fait' ? '' : 'pri'}" onclick="startProgSession()">${ic('play')}${P.st === 'repos' || P.st === 'fait' ? 'Faire quand même' : 'Démarrer'}</button><button class="btn" onclick="progPlanSheet()">📅 Mon planning</button></div>
+    <div class="grid2 pp-go" style="margin-top:12px"><button class="btn ${P.st === 'repos' || P.st === 'fait' ? '' : 'pri'}" onclick="startProgSession()">${ic('play')}${P.st === 'repos' || P.st === 'fait' ? 'Faire quand même' : 'Démarrer'}</button><button class="btn" onclick="progPlanSheet()">📅 Mon planning</button></div>
     <div style="text-align:center;margin-top:12px"><a class="mu tiny" onclick="progStop()">Arrêter ce programme</a></div></div>`;
 }
 // jours conseillés pour les séances restantes de la semaine (+ début de la suivante), en respectant les règles du programme

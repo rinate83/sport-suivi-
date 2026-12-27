@@ -82,12 +82,12 @@ function vProgrammes() {
   const parts = progRaw().split(/<!--§(\w+)-->/), P = {}; for (let i = 1; i < parts.length; i += 2) P[parts[i]] = parts[i + 1];
   if (route.t) { trT = route.t; delete route.t; } if (trT === 'go' || !['prog', 'ex', 'sports', 'tools'].includes(trT)) trT = 'prog'; // v21.0 : catalogue seulement (démarrer = Aujourd’hui ou Démarrer)
   const T = [['prog', 'Programmes'], ['ex', 'Exercices'], ['sports', 'Sports'], ['tools', 'Outils']];
-  let h = `<h1 class="vt">S’entraîner</h1><div class="seg">${T.map(([k, l]) => `<button class="${trT === k ? 'on' : ''}" aria-pressed="${trT === k}" onclick="trT='${k}';render();window.scrollTo(0,0)">${l}</button>`).join('')}</div>`;
+  let h = `<h1 class="vh">S’entraîner</h1><div class="seg">${T.map(([k, l]) => `<button class="${trT === k ? 'on' : ''}" aria-pressed="${trT === k}" onclick="trT='${k}';render();window.scrollTo(0,0)">${l}</button>`).join('')}</div>`;
   // mode débutant : « Pour toi » en tête, ouvert, 3 choix ; mode complet : après la création, replié, 6 choix
   if (OPEN.pourtoi === undefined) OPEN.pourtoi = true; const recB = (P.rec || '').replace(/<h3 class="sec">Recommandés pour toi<\/h3>/, '');
   const rec = !P.rec ? '' : S.easy ? fold('pourtoi', '⭐ Pour toi', 'Commence par là : 3 choix selon ton niveau, ton objectif et ta santé · touche pour replier', recB) : fold('pourtoi2', '⭐ Recommandés selon ton profil', 'Touche pour déplier', recB);
-  if (trT === 'prog') h += (S.prog || pgList().length ? P.encours : '') + (S.easy ? rec : '') + P.custom + (P.test || '') + (S.easy ? '' : rec) + `<h3 class="sec">Programmes tout prêts <span class="mu tiny">· ${catCount().prog} en ${catCount().fam} familles</span></h3><p class="mu small" style="margin:-4px 2px 8px">Touche une famille pour la déplier.</p>` + progFamilies();
-  else if (trT === 'ex') h += `<p class="mu small" style="margin:2px 4px 10px">${nFr(catCount().ex)} exercices différents, classés par muscle et par type. Photos et consignes pour chacun.</p><p class="mu tiny" style="margin:-4px 4px 10px;line-height:1.45">ℹ️ Un exercice qui travaille plusieurs muscles est rangé dans chacun (ex. pompes : pectoraux et triceps), et les séances de course, vélo ou natation ne sont dans aucun muscle : additionner les dossiers ne donne donc pas le total.</p>${libExplorer('view')}`;
+  if (trT === 'prog') h = h.slice(h.indexOf('<div class="seg">')) + vTrainTop(P, recB);
+  else if (trT === 'ex') h += libExplorer('view');
   else if (trT === 'sports') h += sportsTab();
   else h += toolsTab();
   $('#view').innerHTML = h; if (trT === 'ex' && typeof loadThumbs === 'function') loadThumbs();

@@ -39,7 +39,7 @@ function searchRun() {
 // ---------- carte de l’appli ----------
 function whereSheet() {
   const R = (e, t, d, a) => `<button class="li" onclick="closeSheet();setTimeout(()=>{${a}},150)"><span class="em">${e}</span><span class="t"><b>${t}</b><small>${d}</small></span>${ic('right')}</button>`;
-  sheet(`<h2>🧭 Où trouver quoi ?</h2><p class="mu small">Les 5 boutons du bas, la loupe 🔍 en haut pour tout retrouver en tapant un mot, et ton avatar <b>Moi</b> pour tes réglages.</p>
+  sheet(`<h2>🧭 Où trouver quoi ?</h2><p class="mu small">Les 5 boutons du bas, la loupe 🔍 en haut pour tout retrouver en tapant un mot, ton avatar <b>Moi</b> pour tes réglages. Sur chaque page, le reste est dans les menus : touche un titre pour le dérouler.</p>
     <h3 class="sec">🏠 Aujourd’hui</h3>${R('⚡', 'Ma séance du jour', 'Forme et douleur du jour, ta séance, ta semaine, le calendrier', "go('home')")}
     <h3 class="sec">🏋️ S’entraîner</h3>${R('📋', 'Programmes', 'Créer le mien, programme automatique, ' + catCount().prog + ' programmes tout prêts', "trT='prog';go('programmes')")}${R('📚', 'Exercices', nFr(catCount().ex) + ' exercices, par muscle et par type', "trT='ex';go('programmes')")}${R('🏅', 'Sports', catCount().sp + ' préparations physiques', "trT='sports';go('programmes')")}${R('🧰', 'Outils', 'Disques, 1RM, zones cardio, vélo, GPS, séances guidées', "trT='tools';go('programmes')")}
     <h3 class="sec">▶ Démarrer (au centre)</h3>${R('▶️', 'Séance du jour, séance libre, GPS, noter', 'Et dans « Plus » : WOD, test, chrono, planifier, programme, exercice, sport, rééducation, outils, défi', 'plusMenu()')}
@@ -127,7 +127,7 @@ const wideNav = () => { const n = document.getElementById('nav'), r = n && n.get
 function render() {
   duoTurn(); rtKeep(); navDraw();
   if (route.v === 'lib') { route = { v: 'programmes' }; trT = 'ex'; } /* v21.0 : la bibliothèque est l’onglet Exercices de S’entraîner */
-  const v = route.v; document.body.classList.toggle('calm', !!S.calm); document.body.classList.toggle('orig', !!S.imgOrig); ageSync();
+  const v = route.v; document.body.classList.toggle('calm', !!S.calm); document.body.classList.toggle('orig', !!S.imgOrig); document.body.dataset.pg = { sante: 'sante', sports: 'suivi', sport: 'suivi', charges: 'suivi', programmes: 'train', wods: 'train', profil: 'moi', coach: 'moi', moncoach: 'moi' }[v] || 'jour'; ageSync();
   $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || ((v === 'sport' || v === 'charges') && b.dataset.v === 'sports') || ((v === 'lib' || v === 'wods') && b.dataset.v === 'programmes') || (v === 'defis' && b.dataset.v === 'sports')));
   const back = ['sport', 'lib', 'defis', 'charges'].includes(v), bT = v === 'lib' ? '📚 Exercices' : v === 'defis' ? '🏆 Défis' : v === 'charges' ? '📈 Charges' : '';
   $('#top').innerHTML = `${back ? `<button class="back" aria-label="Retour" onclick="route.v === 'defis' ? go('sports', { t: 'amis' }) : go(route.v === 'sport' || route.v === 'charges' ? 'sports' : route.v === 'lib' || route.v === 'wods' ? 'programmes' : 'home')">${ic('left')}</button>` : helmIcon(40)}

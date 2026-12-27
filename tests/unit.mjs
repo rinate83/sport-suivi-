@@ -1080,7 +1080,7 @@ await t('v22.3 Démarrer : 4 actions puis Plus, aucune fonction perdue, libellé
   ['vSante', 'sportsTab', 'toolsTab', 'moiGo', 'legalSheet', 'pushSection', 'syncSection'].forEach(f => assert.equal(typeof window[f], 'function', f));
   assert.ok(['reh_tibia', 'reh_achille'].every(id => PROGRAMS.some(p => p.id === id)));
   try { // les outils restent tous là, dans les deux modes ; le chrono a une seule porte
-    const n = h => new Set((h.match(/<b>[^<]+<\/b><small>/g) || [])).size; S().easy = false; const A = toolsTab(); S().easy = true; const B = toolsTab(); assert.equal(n(A), n(B)); assert.ok(/L’essentiel/.test(B) && !/L’essentiel/.test(A) && !/quickTimer/.test(A + B));
+    const n = h => (h.match(/class="mnr/g) || []).length; S().easy = false; const A = toolsTab(); S().easy = true; const B = toolsTab(); assert.equal(n(A), n(B)); assert.equal(n(A), 20, 'tous les outils sont dans les menus'); assert.ok(/Détente/.test(B.split('class="mnu')[0]) && !/quickTimer/.test(A + B));
   } finally { __ctx.S = s0; }
 });
 await t('v22.3 mode débutant : amis, défis et badges attendent la première séance ou la fin de la première semaine', () => {
