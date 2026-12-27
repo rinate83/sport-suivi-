@@ -42,7 +42,7 @@ function trScene(P) {
   const nx = nextProgSession(), pp = nx && progPlan(nx), rec = !nx && recommend()[0], s = nx ? nx.s : rec && progSessions(rec)[0], its = ((s && s.items) || []).filter(i => !i.soin).map(i => i.mv), mv = SC_PH.find(id => its.includes(id) && IMG[id] && IMG[id][0] === 'webp' && !IMG[id][2]), im = mv && IMG[mv], src = im ? `img/${im[2] || ''}${im[3] || mv}-0.${im[0]}` : '';
   if (!nx && !rec) return '';
   const rest = pp && (pp.st === 'repos' || pp.st === 'fait');
-  return `<div class="sc sc-tr${src ? '' : ' np'}"${nx ? '' : ` onclick="openProg('${rec.id}')"`}>${src ? `<img src="${src}" alt="" class="sc-ph">` : ''}<div class="sc-t"><h1>${esc((nx ? nx.p.nom : rec.nom).split(' — ')[0])}</h1><p>${nx ? `Prochaine séance : ${esc(heroTx(nx.s.nom)[0])}${rest ? ', après un jour de repos' : ''}` : `Conseillé pour toi, ${rec.sem} semaines`}</p>
+  return `<div class="sc sc-tr np"${nx ? '' : ` onclick="openProg('${rec.id}')"`}><div class="sc-t"><h1>${esc((nx ? nx.p.nom : rec.nom).split(' — ')[0])}</h1><p>${nx ? `Prochaine séance : ${esc(heroTx(nx.s.nom)[0])}${rest ? ', après un jour de repos' : ''}` : `Conseillé pour toi, ${rec.sem} semaines`}</p>
     ${pp ? `<div class="sc-dots" role="img" aria-label="Semaine ${pp.wk + 1} sur ${pp.nWk}">${Array.from({ length: pp.nWk }, (_, i) => `<i class="${i < pp.wk ? 'ok' : i === pp.wk ? 'cur' : ''}"></i>`).join('')}<span>semaine ${pp.wk + 1} sur ${pp.nWk}</span></div>` : ''}
     <div class="sc-act">${nx ? `<button class="btn pri sc-go" onclick="startProgSession()">${ic('play')}${rest ? 'Faire quand même' : 'Démarrer'}</button><button class="btn sc-2" onclick="progPlanSheet()">Planning</button>` : `<button class="btn pri sc-go">Voir ce programme</button>`}</div></div></div>`;
 }
