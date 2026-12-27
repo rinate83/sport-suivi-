@@ -383,7 +383,7 @@ function tempoGo(i, seen) {
   if (!seen && !S.tempoSeen) return tempoHelp(it.tempo || '3-0-1-0', i);
   const z = it.sets[j], reps = +z.reps || it.target || 8, code = tempoCode(it.tempo || '3-0-1-0'), p = tempoParse(code), ph0 = p.map((d, k) => [k, d]).filter(x => x[1] > 0);
   TK = tempoKind(it.mv); const ph = tkOrder(ph0);
-  metStop(); awakeOn(); MET = { i, j, reps, rep: 0, ph, k: -1, code, t0: performance.now() + 3000, tut: reps * p.reduce((a, b) => a + b, 0), cyc: ph.reduce((a, x) => a + x[1], 0) };
+  metStop(); awakeOn(); MET = { i, j, reps, rep: 0, ph, k: -1, code, t0: performance.now() + 10000, tut: reps * p.reduce((a, b) => a + b, 0), cyc: ph.reduce((a, x) => a + x[1], 0) };
   const d = document.createElement('div'); d.id = 'metBar'; d.className = 'met-bar met2'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Métronome de tempo');
   d.innerHTML = `<div class="m2-top"><div><b>${esc(mvName(it))}</b><small>Série ${j + 1} / ${it.sets.length} · tempo ${code}</small></div><button class="m2-x" onclick="metStop()" aria-label="Arrêter le métronome">✕</button></div>
     <div class="m2-rep"><small>RÉP.</small><b id="metRep">–</b><span>/ ${reps}</span></div>
