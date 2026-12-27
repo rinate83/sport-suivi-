@@ -251,7 +251,7 @@ function vHome() {
   const sub = doneToday.length ? todayDone(doneToday) : nx ? `${esc(nx.s.nom)}` : 'Une séance adaptée à ton temps et ton matériel';
   const meta = !doneToday.length && nx ? `${SPORTS[nx.s.sport].ic} ${esc(sessDesc(nx.s))}` : '';
   // v23.0 (maquette validée par Nat) : la séance à faire est le seul grand bloc plein de l’écran ; une fois faite, la carte redevient calme
-  h += doneToday.length ? `<div class="card today min">${decoArt(null)}<div class="t-k">${title}</div><div class="t-n">${sub}</div>${secondSession(doneToday, nx)}</div>` : homeHero(nx, PPH, title, sub, meta, r, ph);
+  h += doneToday.length ? `<div class="card today min">${decoArt(null)}<div class="t-k">${title}</div><div class="t-n">${sub}</div>${duoOn() && duoToday() || secondSession(doneToday, nx)}</div>` : homeHero(nx, PPH, title, sub, meta, r, ph);
   h += homeState() + remStrip();
   // ---- la semaine en une ligne
   h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}" role="img" aria-label="${w.n} séance${w.n > 1 ? 's' : ''} sur ${goal}"><div><b>${w.n}/${goal}</b></div></div>
@@ -274,7 +274,7 @@ function homeHero(nx, P, title, sub, meta, r, ph) {
     <div class="hero-t"${see}>${esc(rest) || meta.replace(/^\S+ /, '')}</div>
     ${nx ? `<button class="hero-p" onclick="${P ? 'progPlanSheet()' : 'seanceApercu()'}" aria-label="${P ? 'Voir mon planning' : 'Avancement'}"><span class="pbar"><i style="width:${Math.max(2, Math.round(nx.done / nx.total * 100))}%"></i></span><span>${P ? `Semaine ${P.wk + 1}/${P.nWk}, séance ${Math.min(P.doneWk + 1, w)}/${w}` : `${nx.done}/${nx.total}`}${ph ? ', ' + PH[ph.k][1] : ''}</span></button>` : ''}
     <button class="hero-go today-go" onclick="${nx ? 'startAdapted()' : 'dayPlanSheet()'}">${ic('play')}${nx ? (r && r.mode !== 'go' ? 'Démarrer (adaptée)' : 'Démarrer') : 'C’est parti'}</button></div>
-    ${P && (P.st !== 'go' || P.wait) ? `<div class="today-al plan" onclick="progPlanSheet()">${progPlanLine(P)}${P.st === 'repos' ? ' · touche pour ton planning' : ''}</div>` : ''}${typeof seasonLine === 'function' ? seasonLine() : ''}${todayAlert(nx)}
+    ${P && (P.st !== 'go' || P.wait) ? `<div class="today-al plan" onclick="progPlanSheet()">${progPlanLine(P)}${P.st === 'repos' ? ' · touche pour ton planning' : ''}</div>` : ''}${duoLine()}${typeof seasonLine === 'function' ? seasonLine() : ''}${todayAlert(nx)}
     <div class="t-l">${nx ? `<button onclick="dayPlanSheet()">Autre</button><button onclick="startProgSession(1)">Express</button>` : `<button onclick="go('programmes')">Programmes</button>`}<button onclick="expressLog()">Déjà faite</button></div>`;
 }
 // v22.3 : l’état du jour en deux touches (forme, douleur) ; récupération, articulations et série sont dans Suivi › En un coup d’œil

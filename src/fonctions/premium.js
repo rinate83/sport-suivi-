@@ -60,7 +60,7 @@ function applyWeekAdj(items) {
   });
 }
 // en retard de plus d'une semaine sur le calendrier : proposer de passer à la semaine en cours plutôt que de tout rattraper
-function progBehind(P) { if (!P || !S.prog.start || P.p.reh) return 0; /* rééducation : on ne saute jamais de semaine */ const exp = Math.floor(daysSince(S.prog.start) / 7); return Math.max(0, Math.min(exp, P.nWk - 1) - P.wk); }
+function progBehind(P) { if (!P || !S.prog.start || P.p.reh || duoOn()) return 0; /* rééducation : on ne saute jamais de semaine */ const exp = Math.floor(daysSince(S.prog.start) / 7); return Math.max(0, Math.min(exp, P.nWk - 1) - P.wk); }
 async function progSkipTo() {
   const P = progPlan(); if (!P) return; const tgt = Math.min(P.nWk - 1, P.wk + progBehind(P)), skip = P.all.filter(s => s.wk < tgt && !S.prog.done.includes(s.key));
   if (!(await ask(`Passer directement à la semaine ${tgt + 1} ?\n\n${skip.length} séance${skip.length > 1 ? 's' : ''} non faite${skip.length > 1 ? 's' : ''} seront marquées « sautées » (pas de rattrapage).`, { ok: 'Passer' }))) return;

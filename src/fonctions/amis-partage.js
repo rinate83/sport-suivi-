@@ -258,10 +258,10 @@ function coachJoinForm(code) {
     <div id="cjErr"></div><button class="btn pri w" id="cjGo" style="margin-top:10px" onclick="coachJoin('${code}')">Rejoindre et partager</button>`);
 }
 function coachPayload() {
-  const M = S.myCoach, sh = M.share, since = ymd(new Date(Date.now() - 182 * 864e5)), p = S.prog && PROGRAMS.find(x => x.id === S.prog.id), o = { v: 1, name: M.name, t: Date.now(), week: socStats(), sh: SHARE.map(x => x[0]).filter(k => sh[k]) };
+  const M = S.myCoach, sh = M.share, since = ymd(new Date(Date.now() - 182 * 864e5)), o = { v: 1, name: M.name, t: Date.now(), week: socStats(), sh: SHARE.map(x => x[0]).filter(k => sh[k]) };
   if (sh.sessions) o.sessions = S.sessions.filter(s => s.date >= since && !(s.ext && s.ext.src === 'strava')).slice(-200).map(s => ({ d: s.date, sp: s.sport, n: s.nom, dur: s.dur, rpe: s.rpe, kg: Math.round(volKg(s)), feel: s.feel }));
   if (sh.sessions && M.det) { const D = S.sessions.filter(s => s.date >= since && !(s.ext && s.ext.src === 'strava')).slice(-200); o.sessions.forEach((x, i) => { if (i >= o.sessions.length - 20 && D[i].items) x.x = cDetail(D[i]); }); } // prévu et fait : 20 dernières séances
-  if (sh.prog && p) { const nx = nextProgSession(), tot = progSessions(p).length; o.prog = { id: p.id, nom: p.nom, done: nx ? nx.done : Math.min(tot, (S.prog.done || []).length), total: tot, diff: diffOf(p.id), ...(nx ? {} : { end: 1 }) }; }
+  if (sh.prog && S.prog) pgShared(() => { const p = PROGRAMS.find(x => x.id === S.prog.id); if (!p) return; const nx = nextProgSession(), tot = progSessions(p).length; o.prog = { id: p.id, nom: p.nom, done: nx ? nx.done : Math.min(tot, (S.prog.done || []).length), total: tot, diff: diffOf(p.id), ...(nx ? {} : { end: 1 }) }; });
   if (M.wa && waAge() >= 18) o.wa = M.wa; if (M.at) o.j = ymd(new Date(M.at));
   if (sh.prog && M.prof) { const P = S.profile || {}; o.prof = { lvl: userLvl(), start: (STARTS[P.start] || [])[1] || '', obj: P.obj || '', mat: P.mat || ['aucun'], jours: +P.jours || 0 }; }
   if (M.seaOn && M.sea) { const A = (M.seaAbs || []).filter(d => d >= today()); o.cal = { t: M.sea.t, ...(A.length ? { abs: A } : {}) }; } else if (M.seaNo) o.cal = { no: 1 }; // calendrier suivi, et absences signalées
@@ -285,7 +285,7 @@ async function coachMsgCheck(manual) {
     const m = await cGet(`/coach/${M.id}/msg`, M.k); M.chk = Date.now(); M.chkErr = ''; M.st = M.st || {};
     if (!m) { if (CMSG && !M.st[CMSG._t]) toast('🎓 Ton coach a retiré son dernier envoi'); CMSG = null; }
     else { const isNew = !CMSG || CMSG._t !== m._t; CMSG = m; seaSync();
-      if (M.pendApply === m._t && S.prog && S.prog.id === m.pid) { M.pendApply = 0; M.st[m._t] = 'applique'; M.ackErr = 1; }
+      if (M.pendApply === m._t && S.prog && (S.prog.id === m.pid || (duoOn() && S.prog2.G.id === m.pid))) { M.pendApply = 0; M.st[m._t] = 'applique'; M.ackErr = 1; }
       if (!M.st[m._t] || M.ackErr) { M.ackErr = 0; M.st[m._t] = M.st[m._t] || 'recu'; await api(`/coach/${M.id}/msg`, { ...auth(), s: M.st[m._t], t: m._t }).catch(() => { M.ackErr = 1; }); if (isNew && !manual && !(seaOnly(m) && (M.seaOn || M.seaNo))) toast(`🎓 Nouveau de ${M.n} : ${m.pid ? 'un programme' : seaOnly(m) ? 'un calendrier' : 'un message'}`, 4000); }
     }
   } catch (e) { M.chk = Date.now(); M.chkErr = cErr(e); if (manual) cWarn('Impossible de vérifier les envois de ton coach : ' + M.chkErr, () => coachMsgCheck(1)); }
@@ -319,6 +319,7 @@ async function coachApply() {
   if (S.prog && (S.prog.id !== p.id || p.pl) && nextProgSession() && !(await ask(`Suivre « ${p.nom} » ?\n\nTon programme en cours passe en pause, avec sa progression.`, { ok: 'Appliquer' }))) return;
   if (p.reh) { S.myCoach.pendApply = m._t; save(); toast('🩹 Rééducation : coche l’accord de ton kiné pour commencer'); return openProg(p.id); }
   const why = progHealthWhy(p); if (why && !(await careAsk(p.nom, why))) return; // même porte que tout programme : une séance déconseillée se confirme (bloquée en mode reprise)
+  if (duoOn()) { if (S.prog2.G.id === p.id) pgSwap(); if (S.prog.id !== p.id) { pgSwap(); progPark(); pgSwap(); S.prog2 = null; delete S.duoPick; } } // le coach remplace son propre programme, sinon les deux passent en pause
   progPark(); if (p.pl) { S.coachProg = { ...p.pl, from: S.myCoach.n, t: m._t }; const N = p.pl.exo.filter(x => !(S.myExo || []).some(e => e.id === x.id)); if (N.length) { S.myExo = (S.myExo || []).concat(N); myExoSync(); } coachProgInstall(); }
   S.prog = { id: p.id, start: m.start && m.start > today() ? m.start : today(), done: [], v22: 1, coach: m._t, ...(p.pl ? { wkStd: 1 } : {}) }; if (m.diff) { S.diff = S.diff || {}; S.diff[p.id] = +m.diff; } S.profile.jours = Math.max(S.profile.jours || 0, p.freq); save();
   await coachAck('applique'); coachBadge(); go('home'); toast(`✅ Programme de ${S.myCoach.n} appliqué${m.start && m.start > today() ? ' (début le ' + fmtDate(m.start, { day: 'numeric', month: 'long' }) + ')' : ''}`);

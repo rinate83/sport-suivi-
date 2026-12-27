@@ -284,7 +284,7 @@ function bkSaveSess() {
   const s = { id: uid(), date: today(), ts: Date.now(), sport: 'velo', nom: BKL.nom, dur: exactDur(BKL.el), secR: Math.round(BKL.el), rpe: +(($('#beR') || {}).value) || 6, notes: (($('#beT') || {}).value || '').slice(0, 300),
     bike: BKL.steps, pw: { avg: n('#beA'), np: n('#beN'), hr: n('#beH') || undefined, cad: n('#beC') || undefined, ftp: ftpW() || undefined, src: 'seance' } };
   if (!s.pw.avg) delete s.pw; if (s.pw && !s.pw.np) s.pw.np = s.pw.avg;
-  if (BKL.src && BKL.src.type === 'prog' && S.prog) { s.prog = S.prog.id; if (!S.prog.done.includes(BKL.src.key)) S.prog.done.push(BKL.src.key); }
+  if (BKL.src && BKL.src.type === 'prog' && S.prog && pgForSrc(BKL.src)) { s.prog = S.prog.id; s.pu = pgU(S.prog); if (!S.prog.done.includes(BKL.src.key)) S.prog.done.push(BKL.src.key); }
   BKL = null; closeSheet(); addSession(s);
 }
 function pwSeries(pts) {

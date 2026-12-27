@@ -10,7 +10,7 @@ const repOn = () => !!(S.reprise && S.reprise.on);
 function repDefault() { return [...new Set([...painZs(1), ...Object.entries(healthZones()).filter(([z, l]) => l >= 1 && ZONES[z]).sort((a, b) => b[1] - a[1]).map(([z]) => z)])]; }
 function repZones() { return repOn() ? ((S.reprise.z || []).length ? S.reprise.z : repDefault()) : []; }
 function careZones() {
-  const Z = { ...healthZones() }; repZones().forEach(z => { Z[z] = Math.max(Z[z] || 0, 2); }); painZs(4).forEach(z => { Z[z] = 3; }); return Z;
+  const Z = { ...healthZones() }; [S.prog, S.prog2 && S.prog2.G].forEach(G => { if (duoOn() && G && pgIsReh(G.id)) { const z = REH_Z[(PROGRAMS.find(p => p.id === G.id) || {}).reh]; if (z) Z[z] = Math.max(Z[z] || 0, 2); } }); /* v25.6 : la zone en rééducation est protégée dans l’autre programme */ repZones().forEach(z => { Z[z] = Math.max(Z[z] || 0, 2); }); painZs(4).forEach(z => { Z[z] = 3; }); return Z;
 }
 const careList = (min = 2) => Object.entries(careZones()).filter(([, l]) => l >= min).sort((a, b) => painLvl(b[0]) - painLvl(a[0]) || b[1] - a[1]).map(([z]) => z);
 const careLow = () => careList(2).filter(z => LOWB.includes(z));

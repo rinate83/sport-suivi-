@@ -1425,4 +1425,34 @@ await t('v25.4 captures : dates, unités, libellés, regroupement, rien de Strav
   const st = S(), S0 = { sessions: st.sessions, myCoach: st.myCoach }; Object.assign(st, { sessions: [{ id: 'a', date: today(), sport: 'course', nom: 'Lac secret', dur: 50, dist: 8, kmt: [{ km: 1, sec: 300 }], ext: { src: 'strava', cap: 1, start: today() + 'T12:00' } }, { id: 'b', date: today(), sport: 'muscu', nom: 'Haut du corps', dur: 55, items: [], hrd: { avg: 118, max: 151, src: 'strava', cap: 1, pts: [[0, 151]] } }], myCoach: { name: 'x', share: { sessions: 1 }, det: 1 } });
   try { const L = coachPayload().sessions; assert.deepEqual(L.map(x => x.n), ['Haut du corps']); assert.ok(!/hrd|151|118/.test(JSON.stringify({ ...L[0], d: '' }))); } finally { Object.assign(st, S0); if (!S0.myCoach) delete st.myCoach; }
 });
+await t('v25.6 deux programmes : 6 semaines simulées sur 45 paires (classique, rééducation, coach à jours fixes, douleur, jours pris)', () => {
+  const st = S(), K0 = {}, RD = Date, KS = ['sessions', 'progs', 'avail', 'pain', 'remind', 'progDone', 'duoPick', 'event', 'season', 'reprise', 'prog', 'prog2', 'coachProg', 'health', '_ts', 'myCoach']; KS.forEach(k => { K0[k] = st[k]; }); const j0 = st.profile.jours; let now = 0, rnd = 11; const R = n => (rnd = (rnd * 48271) % 2147483647) % n;
+  class FD extends RD { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } }
+  try {
+    globalThis.Date = FD; const ids = PROGRAMS.filter(p => !p.coach && !PDEF[p.id] && p.id !== 'custom').map(p => p.id), reh = ids.filter(pgIsReh), nor = ids.filter(x => !pgIsReh(x)); let n = 0;
+    for (let c = 0; c < 45; c++) {
+      const kind = c % 5 === 0 ? 'reh' : c % 5 === 1 ? 'coach' : 'nor', a = nor[R(nor.length)]; let b = kind === 'reh' ? reh[R(reh.length)] : kind === 'coach' ? 'coachp' : nor[R(nor.length)]; if (a === b) continue; const tag = `${a} + ${b}`;
+      now = new RD('2027-01-04T10:00:00').getTime() + R(7) * 864e5; Object.assign(st, { sessions: [], progs: [], avail: {}, pain: R(4) ? {} : { genou: { lvl: 5, since: today() } }, remind: R(3) ? null : { time: '18:00', alert: 0, days: [[0, 2, 4], [5, 6], [0, 1, 3]][R(3)] }, progDone: [], duoPick: undefined, event: null, season: undefined, reprise: undefined, health: null, _ts: 1 });
+      if (kind === 'coach') { st.coachProg = { ...coachPlanClean({ nom: 'P', sem: 8, freq: 2, seances: [1, 4].map(day => ({ nom: 'J' + day, sport: 'muscu', day, items: [{ mv: 'squat', rest: 90, sets: [{ reps: 8 }] }] })) }), from: 'M' }; coachProgInstall(); }
+      st.prog = { id: b, start: today(), done: [], v22: 1, u: 'aa' + c }; st.prog2 = { G: { id: a, start: today(), done: [], v22: 1, u: 'zz' + c }, def: null, nom: 'x', ic: 'x' }; const X = duoX(), P = {}, N = {}; X.forEach(x => { if (!x.p.reh && !x.p.days) x.G.n = 1 + R(Math.min(3, x.f)); P[x.G.u] = x.p; N[x.G.u] = x.G.n || x.f; }); const wk = {}, pain = careGap();
+      for (let d = 0; d < 42 && st.prog2; d++, now += 864e5) {
+        if (!R(9)) st.avail[today()] = 'off'; const I = duoItems(), by = {}; I.forEach(o => { (by[o.date] = by[o.date] || []).push(o); assert.ok(o.date >= today() && st.avail[o.date] !== 'off', tag + ' jour pris ou passé'); });
+        Object.values(by).forEach(v => assert.ok(v.filter(o => !P[o.u].reh).length <= 1, tag + ' : deux séances le même jour')); const nd = I.filter(o => !P[o.u].reh).map(o => o.date); if (pain) nd.forEach((x, q) => q && assert.ok(ppDays(nd[q - 1], x) >= 2, tag + ' : jours collés malgré la douleur'));
+        for (let k = 0; k < 2 && st.prog2; k++) { duoTurn(); const o = st.prog2 && duoItems().find(q => q.date === today()); if (!o) break; assert.equal(o.u, st.prog.u, tag + ' : tour'); const nx = nextProgSession(); assert.equal(progPlan(nx).st, 'go', tag); if (R(100) < 12) break;
+          st.sessions.push({ id: c + '-' + d + k, date: today(), sport: o.s.sport, nom: o.s.nom, dur: 40, sec: 2400, prog: st.prog.id, pu: st.prog.u, items: o.s.items && [{ mv: o.s.items[0].mv, sets: [{ reps: 5, done: true }] }] }); assert.ok(!st.prog.done.includes(o.key)); st.prog.done.push(o.key); st._ts++; n++; const w = ymd(monday(new Date())) + o.u; wk[w] = (wk[w] || 0) + 1; assert.ok(wk[w] <= N[o.u], tag + ' : trop de séances dans la semaine'); }
+      }
+      const tot = Object.keys(P).map(u => Object.keys(wk).filter(w => w.endsWith(u)).length); assert.ok(tot.every(x => x >= (pain ? 1 : 3)), `${tag} : un des deux est oublié ${tot} ${pain ? 'douleur' : ''} ${JSON.stringify(st.remind)}`); // avec une douleur, le jour d’écart passe avant
+    }
+    assert.ok(n > 600, 'séances simulées ' + n);
+  } finally { globalThis.Date = RD; Object.assign(st, K0); st.profile.jours = j0; KS.forEach(k => { if (K0[k] === undefined) delete st[k]; }); const i = PROGRAMS.findIndex(p => p.id === 'coachp'); if (i >= 0 && !K0.coachProg) PROGRAMS.splice(i, 1); }
+});
+await t('v25.6 deux programmes : zone en rééducation protégée, partage coach stable, terminé → l’autre continue, limites', () => {
+  const st = S(), KS = ['sessions', 'prog', 'prog2', 'pain', 'health', 'myCoach', 'progs', 'duoPick'], K0 = {}; KS.forEach(k => { K0[k] = st[k]; }); const j0 = st.profile.jours, two = PROGRAMS.filter(p => !p.reh && !p.coach && !PDEF[p.id] && p.id !== 'custom').slice(0, 2).map(p => p.id);
+  try {
+    Object.assign(st, { sessions: [], pain: {}, health: null, progs: [], prog: { id: two[0], start: today(), done: [], v22: 1, u: 'b' }, prog2: { G: { id: 'reh_genou', start: today(), done: [], v22: 1, u: 'a' }, def: null, nom: 'Genou', ic: '' } }); delete st.duoPick;
+    assert.ok(careZones().genou >= 2); assert.ok(duoWhyNot2('reh_dos', 'reh_genou') && duoWhyNot2('reh_dos', 'coachp') && !duoWhyNot2('reh_dos', two[0]));
+    st.prog2.G.id = two[1]; st.myCoach = { name: 'x', share: { prog: 1 } }; const a = coachPayload().prog.id; pgSwap(); assert.equal(coachPayload().prog.id, a); assert.equal(st.prog.u, 'a');
+    st.prog.done = dayAll(PROGRAMS.find(p => p.id === st.prog.id)).map(s => s.key); duoTurn(); assert.equal(st.prog.u, 'b'); assert.equal(st.prog2, null);
+  } finally { Object.assign(st, K0); st.profile.jours = j0; KS.forEach(k => { if (K0[k] === undefined) delete st[k]; }); }
+});
 console.log(`\n${ok} tests réussis`);

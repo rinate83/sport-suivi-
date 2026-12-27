@@ -56,6 +56,7 @@ function daySched(p, all, n) {
   for (let k = 0; k < 400 && R.length < n && used.size < all.length; k++, d = ymdAdd(d, 1)) if (p.days.includes(evDow(d)) && ok(d)) take(d, evDow(d), 0); return R;
 }
 function weekPlan(off = 0) {
+  const duo = duoOn() && duoWeek(off); if (duo) return duo;
   const days = weekDates(off), t = today(), hasSess = d => S.sessions.some(x => x.date === d && countable(x));
   const done = off === 0 ? S.sessions.filter(x => days.includes(x.date) && countable(x)).length : 0, want = Math.max(0, wantPerWeek() - done);
   const dp = dayProg(); if (dp) { const items = daySched(dp, dayAll(dp), 14).filter(x => days.includes(x.d)).map(x => { const ex = S.avail[x.d] === 'court', s = JSON.parse(JSON.stringify(x.s)); return { date: x.d, s: ex ? express(s) : s, express: ex }; }); return { days, items, want: items.length, missing: 0, done, care: false, sea: false }; }
@@ -102,12 +103,13 @@ function openPlanner(off) {
   if (P.care) h += careTip('Un jour de repos est gardé entre deux séances. Si tu en ajoutes une la veille ou le lendemain d’une autre, garde-la très légère.');
   const gone = P.days.filter(d => d < t && !S.sessions.some(x => x.date === d)).length; if (gone) h += `<p class="mu tiny" style="margin:4px 2px 8px">${gone} jour${gone > 1 ? 's' : ''} déjà passé${gone > 1 ? 's' : ''}, masqué${gone > 1 ? 's' : ''}.</p>`;
   h += P.days.filter(d => d >= t || S.sessions.some(x => x.date === d)).map(d => { const past = d < t, v = S.avail[d] || 'ok', it = plan.get(d), did = S.sessions.filter(x => x.date === d);
-    return `<div class="dayrow ${past ? 'past' : ''} ${v}"><div class="dl"><b class="cap1">${lab(d)}</b><small>${did.length ? '✓ ' + did.map(x => esc(x.nom || SPORTS[x.sport].nom)).join(', ') : it ? `${it.express ? '⏱️ ' : '💪 '}${it.s ? esc(it.s.nom) : 'Séance prévue'}` : past ? '' : v === 'off' ? 'Pas d’entraînement' : 'Repos'}</small></div>
+    return `<div class="dayrow ${past ? 'past' : ''} ${v}"><div class="dl"><b class="cap1">${lab(d)}</b><small>${did.length ? '✓ ' + did.map(x => esc(x.nom || SPORTS[x.sport].nom)).join(', ') : it ? `${it.express ? '⏱️ ' : '💪 '}${it.s ? esc(it.s.nom) : 'Séance prévue'}${(it.more || []).map(x => ' + ' + esc(x.s.nom)).join('')}` : past ? '' : v === 'off' ? 'Pas d’entraînement' : 'Repos'}</small></div>
       ${past ? '' : `<div class="avb">${Object.entries(AV).map(([k, [e, l]]) => `<button class="${v === k ? 'on ' + k : ''}" title="${l}" onclick="setAvail('${d}','${k}');openPlanner()">${e}</button>`).join('')}</div>`}</div>`; }).join('');
-  if (P.missing && P.care) h += `<div class="tip">🔄 ${P.items.length} séance${P.items.length > 1 ? 's' : ''} au lieu de ${P.want} : avec ${repOn() ? 'ta reprise' : 'ta douleur'}, on ne met pas deux séances de suite.${S.prog ? ' Le programme continue la semaine prochaine, sans rien sauter.' : ''}</div>`;
-  else if (P.missing && P.sea) h += `<div class="tip">📅 ${P.items.length} séance${P.items.length > 1 ? 's' : ''} au lieu de ${P.want} : rien n’est placé la veille, le jour ni le lendemain de ta compétition.${S.prog ? ' Le programme continue la semaine prochaine, sans rien sauter.' : ''}</div>`;
+  const nIt = P.items.reduce((n, i) => n + 1 + (i.more || []).length, 0);
+  if (P.missing && P.care) h += `<div class="tip">🔄 ${nIt} séance${nIt > 1 ? 's' : ''} au lieu de ${P.want} : avec ${repOn() ? 'ta reprise' : 'ta douleur'}, on ne met pas deux séances de suite.${S.prog ? ' Le programme continue la semaine prochaine, sans rien sauter.' : ''}</div>`;
+  else if (P.missing && P.sea) h += `<div class="tip">📅 ${nIt} séance${nIt > 1 ? 's' : ''} au lieu de ${P.want} : rien n’est placé la veille, le jour ni le lendemain de ta compétition.${S.prog ? ' Le programme continue la semaine prochaine, sans rien sauter.' : ''}</div>`;
   else if (P.missing) h += `<div class="tip" style="border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.08);color:#fde68a">⚠️ ${P.missing} séance${P.missing > 1 ? 's' : ''} ne rentre${P.missing > 1 ? 'nt' : ''} pas cette semaine : ${S.prog ? 'le programme reprendra là où tu en es, sans rien sauter.' : 'pas de souci, garde le rythme la semaine suivante.'} Astuce : marque un jour chargé « ⏱️ Peu de temps » plutôt que « ❌ » pour faire une séance express.</div>`;
-  else h += `<div class="tip">✅ Semaine prête : ${P.items.length} séance${P.items.length > 1 ? 's' : ''} prévue${P.items.length > 1 ? 's' : ''}${P.items.some(i => i.express) ? ', dont des versions express les jours chargés' : ''}.</div>`;
+  else h += `<div class="tip">✅ Semaine prête : ${nIt} séance${nIt > 1 ? 's' : ''} prévue${nIt > 1 ? 's' : ''}${P.items.some(i => i.express) ? ', dont des versions express les jours chargés' : ''}.</div>`;
   h += `<p class="mu tiny" style="margin-top:10px">✅ disponible · ⏱️ peu de temps (séance express) · ❌ indisponible</p>
     <button class="btn pri w" style="margin-top:8px" onclick="S.weekOk['${ws}']=1;save();closeSheet();render();toast('Semaine planifiée 📅')">Valider ma semaine</button>`;
   const sh = $('#sheetBg .sheet'); if (sh) { sh.innerHTML = '<div class="grab"></div>' + h; } else sheet(h);
@@ -115,7 +117,7 @@ function openPlanner(off) {
 function openDay(k) {
   const L = S.sessions.filter(s => s.date === k);
   const v = S.avail[k] || 'ok', pl = plannedMap().get(k);
-  sheet(`<h2 class="cap1">${fmtDate(k)}</h2><p class="mu small">${L.length ? L.length + ' séance(s)' : pl ? (pl.express ? '⏱️ Séance express prévue' : '💪 Séance prévue') + (pl.s ? ' : ' + esc(pl.s.nom) : '') : 'Aucune séance ce jour-là.'}</p>${L.map(sessRow).join('')}
+  sheet(`<h2 class="cap1">${fmtDate(k)}</h2><p class="mu small">${L.length ? L.length + ' séance(s)' : pl ? (pl.express ? '⏱️ Séance express prévue' : '💪 Séance prévue') + (pl.s ? ' : ' + esc(pl.s.nom) + (pl.more || []).map(x => ' + ' + esc(x.s.nom)).join('') : '') : 'Aucune séance ce jour-là.'}</p>${L.map(sessRow).join('')}
     ${k >= today() ? `<label class="f">Ce jour-là, je suis…</label><div class="seg" style="margin-top:6px">${Object.entries(AV).map(([x, [e, l]]) => `<button class="${v === x ? 'on' : ''}" onclick="setAvail('${k}','${x}');openDay('${k}');render()">${e} ${l}</button>`).join('')}</div>` : ''}
     <button class="btn pri w" style="margin-top:14px" onclick="closeSheet();logForm(null,'${k}')">${ic('plus')}Ajouter une séance ce jour</button>`);
 }

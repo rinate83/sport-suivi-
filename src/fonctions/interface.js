@@ -125,7 +125,7 @@ function navDraw() {
 }
 const wideNav = () => { const n = document.getElementById('nav'), r = n && n.getBoundingClientRect(); return !!r && r.height > r.width; };
 function render() {
-  rtKeep(); navDraw();
+  duoTurn(); rtKeep(); navDraw();
   if (route.v === 'lib') { route = { v: 'programmes' }; trT = 'ex'; } /* v21.0 : la bibliothèque est l’onglet Exercices de S’entraîner */
   const v = route.v; document.body.classList.toggle('calm', !!S.calm); document.body.classList.toggle('orig', !!S.imgOrig); ageSync();
   $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || ((v === 'sport' || v === 'charges') && b.dataset.v === 'sports') || ((v === 'lib' || v === 'wods') && b.dataset.v === 'programmes') || (v === 'defis' && b.dataset.v === 'sports')));

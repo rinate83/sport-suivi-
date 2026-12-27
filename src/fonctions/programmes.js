@@ -319,7 +319,7 @@ function bikePlanForm(goal) {
     <div id="bpPv"></div><button class="btn pri w" onclick="bikePlanSave()">${ic('check')}Construire mon plan</button>`);
   bpSci();
 }
-function bikePlanSave() { if (S.prog && S.prog.id === 'bikeplan') progPark(); S.bikePlan = { goal: $('#bpG').value, weeks: +$('#bpW').value, days: +$('#bpD').value, lvl: +$('#bpL').value }; bikePlanInstall(); save(); closeSheet(); openProg('bikeplan'); }
+function bikePlanSave() { if (duoOn() && S.prog2.G.id === 'bikeplan') pgSwap(); if (S.prog && S.prog.id === 'bikeplan') progPark(); S.bikePlan = { goal: $('#bpG').value, weeks: +$('#bpW').value, days: +$('#bpD').value, lvl: +$('#bpL').value }; bikePlanInstall(); save(); closeSheet(); openProg('bikeplan'); }
 /* niveau par discipline d’après les temps, puis niveau global et point faible */
 function triLevels(t) {
   const L = {}, w = bodyKg();
@@ -342,7 +342,7 @@ function triPlanForm(dist) {
     <div id="tpPv"></div><button class="btn pri w" style="margin-top:10px" onclick="triPlanSave()">${ic('check')}Construire ma préparation</button>`);
   window.__td = c.dist; tpPv();
 }
-function triPlanSave() { if (S.prog && S.prog.id === 'triplan') progPark(); S.triPlan = tpCfg(); if (S.triPlan.ftp && !ftpW()) { S.perf = S.perf || {}; S.perf.ftp = S.triPlan.ftp; } triPlanInstall(); save(); closeSheet(); openProg('triplan'); }
+function triPlanSave() { if (duoOn() && S.prog2.G.id === 'triplan') pgSwap(); if (S.prog && S.prog.id === 'triplan') progPark(); S.triPlan = tpCfg(); if (S.triPlan.ftp && !ftpW()) { S.perf = S.perf || {}; S.perf.ftp = S.triPlan.ftp; } triPlanInstall(); save(); closeSheet(); openProg('triplan'); }
 /* catalogue : les 8 programmes vélo (niveau intermédiaire par défaut, adaptables) */
 function bikeCatalog() {
   Object.keys(TRI).forEach(d => { const p = buildTriPlan({ id: 'tri_' + d, dist: d, lvl: 2, sess: d === 'IM' || d === 'H' ? 8 : 7 }), i = PROGRAMS.findIndex(x => x.id === p.id); if (i >= 0) PROGRAMS[i] = p; else PROGRAMS.push(p); }); Object.keys(BIKE_GOAL).forEach(g => { const p = buildBikePlan({ id: 'v_' + g, goal: g, lvl: g === 'block' ? 3 : 2, weeks: 8, days: 4 }), i = PROGRAMS.findIndex(x => x.id === p.id); if (i >= 0) PROGRAMS[i] = p; else PROGRAMS.push(p); }); }
@@ -730,8 +730,9 @@ function progPlan(nx) {
   const doneToday = hist.some(s => s.date === t), late = last && !p.days ? ppDays(last.date, t) - gap : 0;
   // saison : pas de séance du programme le jour du match, la veille ni le lendemain
   const X = p.days && daySched(p, all, 1)[0]; if (X) next = X.d; else if (!p.reh) for (let k = 0; k < 10 && evBusy(next); k++) next = ppAdd(next, 1);
-  const st = doneToday ? 'fait' : next > t ? 'repos' : late >= 4 ? 'retard' : 'go';
-  const why = wait ? `Ton programme commence le ${fmtDate(wait, { weekday: 'long', day: 'numeric', month: 'long' })}. Tu peux aussi commencer plus tôt.` : X ? (X.late ? 'Ton coach l’avait prévue hier : tu peux la faire aujourd’hui.' : `Ton coach a placé cette séance le ${JRS[X.s.day]}.`) : !last ? 'Première séance du programme : lance-la quand tu veux.' : careGap() && !p.reh ? `${repOn() ? 'Mode reprise' : 'Douleur signalée'} : un jour de repos entre deux séances, le temps que la zone récupère.` : soft ? 'Séances courtes ou douces : un jour d’écart suffit, sans dépasser 2 jours d’affilée.' : same ? `Ta dernière séance (${esc(last.nom.replace(/^Sem\. \d+ · /, ''))}) a travaillé les mêmes muscles : laisse-leur 48 h.` : `Ta dernière séance (${esc(last.nom.replace(/^Sem\. \d+ · /, ''))}) a travaillé d’autres muscles : tu peux enchaîner dès le lendemain.`;
+  const DU = !p.days && !wait ? duoNext() : ''; if (DU) next = DU; /* v25.6 : à deux programmes, un seul calcul de semaine décide */
+  const st = doneToday ? 'fait' : next > t ? 'repos' : late >= 4 && !DU ? 'retard' : 'go';
+  const why = wait ? `Ton programme commence le ${fmtDate(wait, { weekday: 'long', day: 'numeric', month: 'long' })}. Tu peux aussi commencer plus tôt.` : X ? (X.late ? 'Ton coach l’avait prévue hier : tu peux la faire aujourd’hui.' : `Ton coach a placé cette séance le ${JRS[X.s.day]}.`) : DU ? `Jour choisi en tenant compte de « ${esc(S.prog2.nom)} », que tu suis en même temps.` : !last ? 'Première séance du programme : lance-la quand tu veux.' : careGap() && !p.reh ? `${repOn() ? 'Mode reprise' : 'Douleur signalée'} : un jour de repos entre deux séances, le temps que la zone récupère.` : soft ? 'Séances courtes ou douces : un jour d’écart suffit, sans dépasser 2 jours d’affilée.' : same ? `Ta dernière séance (${esc(last.nom.replace(/^Sem\. \d+ · /, ''))}) a travaillé les mêmes muscles : laisse-leur 48 h.` : `Ta dernière séance (${esc(last.nom.replace(/^Sem\. \d+ · /, ''))}) a travaillé d’autres muscles : tu peux enchaîner dès le lendemain.`;
   const mct = p.reh ? null : matchCtx(t); return { p, all, perWk, nWk, wk, inWk, doneWk, last, next, wait, soft, st, why: ['match', 'veille', 'lendemain'].includes(mct) && st === 'repos' ? MC_TXT[mct][0] + ' ' + MC_TXT[mct][1] + ' : ' + MC_TXT[mct][2] : why, same, pat, late, G };
 }
 const PP_ST = { go: ['🟢', 'C’est le bon jour'], repos: ['🛌', 'Repos conseillé aujourd’hui'], fait: ['✅', 'Séance du programme faite aujourd’hui'], retard: ['🔁', 'On reprend où tu en étais'] };
@@ -752,16 +753,17 @@ function progCard(nx) {
   const short = s => { const b = s.nom.replace(/^Sem\. \d+ · /, '').split(/ [·(]/)[0]; return b.length <= 12 ? b : b.split(' ').slice(0, 2).join(' ').slice(0, 12); }, names = P.inWk.map(short);
   const dots = P.inWk.map((s, i) => { const d = S.prog.done.includes(s.key), cur = s.key === nx.s.key, nb = names.filter(x => x === names[i]).length > 1 ? ' ' + (names.slice(0, i + 1).filter(x => x === names[i]).length) : ''; return `<span class="pp-dot ${d ? 'ok' : cur ? 'cur' : ''}" title="${esc(s.nom)}">${d ? '✓ ' : ''}${esc(names[i] + nb)}</span>`; }).join('');
   const N22 = S.prog.note22, n22 = N22 ? `<div class="tip" style="margin-bottom:10px;border-color:rgba(245,158,11,.55)">🩹 <b>Rythme corrigé.</b> Ce programme avançait trop vite : une séance comptait pour une semaine entière. D’après tes séances faites, tu es en semaine ${N22.now} (et non ${N22.was}). En cas de doute, demande à ton kiné.<div style="margin-top:6px"><button class="btn sm" onclick="delete S.prog.note22;save();render()">J’ai compris</button></div></div>` : '';
-  return `<h3 class="sec">En cours</h3>${n22}<div class="card"><div class="row"><div class="em" style="font-size:28px">${p.ic}</div><div style="flex:1"><b>${esc(p.nom)}</b><div class="mu small">Semaine ${P.wk + 1} sur ${P.nWk} · ${P.perWk} séances par semaine</div></div></div>
+  return `<h3 class="sec">En cours</h3>${n22}<div class="card"><div class="row"><div class="em" style="font-size:28px">${p.ic}</div><div style="flex:1"><b>${esc(p.nom)}</b><div class="mu small">Semaine ${P.wk + 1} sur ${P.nWk} · ${duoNof() || P.perWk} séances par semaine</div></div></div>
     <div class="pbar" style="margin:12px 0 6px"><i style="width:${Math.round(nx.done / nx.total * 100)}%"></i></div><div class="mu tiny">${nx.done}/${nx.total} séances au total · cette semaine ${P.doneWk}/${P.inWk.length || P.perWk}</div>
     <div class="pp-dots">${dots}</div>
     <div class="pp-next"><div class="small">${progPlanLine(P)}</div><div class="mu tiny" style="margin-top:4px">${P.why}</div>${P.st === 'repos' || P.st === 'fait' ? `<div class="mu tiny" style="margin-top:4px">💡 ${ppRestTip(P)}</div>` : ''}</div>${typeof weekAdjHtml === 'function' ? weekAdjHtml(P) : ''}
     <div class="grid2" style="margin-top:12px"><button class="btn ${P.st === 'repos' || P.st === 'fait' ? '' : 'pri'}" onclick="startProgSession()">${ic('play')}${P.st === 'repos' || P.st === 'fait' ? 'Faire quand même' : 'Démarrer'}</button><button class="btn" onclick="progPlanSheet()">📅 Mon planning</button></div>
-    <div style="text-align:center;margin-top:12px"><a class="mu tiny" onclick="progStop()">Arrêter le programme</a></div></div>`;
+    <div style="text-align:center;margin-top:12px"><a class="mu tiny" onclick="progStop()">Arrêter ce programme</a></div></div>`;
 }
 // jours conseillés pour les séances restantes de la semaine (+ début de la suivante), en respectant les règles du programme
 function ppSchedule(P) {
   if (P.p.days) return daySched(P.p, P.all, Math.max(2, P.perWk)).map(x => [x.d, x.s]);
+  if (duoOn()) return duoItems().filter(i => i.u === S.prog.u).map(i => [i.date, i.s]);
   const rest = P.inWk.filter(s => !S.prog.done.includes(s.key)), sched = []; let d = P.next, prevG = P.last ? (P.last.items ? ppGroups(P.last) : ['corps']) : [];
   const H = S.sessions.filter(s => s.prog === P.p.id).map(s => s.date);
   rest.concat(P.all.filter(s => s.wk === P.wk + 1)).slice(0, Math.max(rest.length, 2)).forEach((s, i) => {
@@ -778,15 +780,15 @@ function progPlanSheet() {
   const sched = ppSchedule(P);
   const wkList = Array.from({ length: P.nWk }, (_, w) => { const L = P.all.filter(s => s.wk === w), n = L.filter(s => S.prog.done.includes(s.key)).length;
     return `<details class="card" ${w === P.wk ? 'open' : ''} style="padding:10px 12px"><summary class="row" style="justify-content:space-between"><b>Semaine ${w + 1}</b><span class="mu small">${n === L.length ? '✅ ' : ''}${n}/${L.length}</span></summary>${L.map(s => `<div class="row small" style="margin:6px 0;gap:8px"><span>${S.prog.done.includes(s.key) ? '✅' : s.key === nx.s.key ? '▶️' : '⚪'}</span><span style="flex:1${s.key === nx.s.key ? ';font-weight:700' : ''}">${esc(s.nom.replace(/^Sem\. \d+ · /, ''))}</span><span class="mu tiny">${ppGroups(s).map(g => ({ haut: 'haut', bas: 'bas', corps: 'complet' }[g] || g)).join(' + ')}</span></div>`).join('')}</details>`; }).join('');
-  sheet(`<h2>📅 ${esc(P.p.nom)}</h2><p class="mu small">Semaine ${P.wk + 1} sur ${P.nWk} · ${P.perWk} séances par semaine · ${nx.done}/${nx.total} faites</p>
+  sheet(`<h2>📅 ${esc(P.p.nom)}</h2><p class="mu small">Semaine ${P.wk + 1} sur ${P.nWk} · ${duoNof() || P.perWk} séances par semaine · ${nx.done}/${nx.total} faites</p>
     <div class="card" style="border-color:rgba(34,197,94,.45)"><div class="small">${progPlanLine(P)}</div><div class="mu tiny" style="margin-top:4px">${P.why}</div></div>
     <h3 class="sec">Prochaines séances conseillées</h3><div class="card">${sched.map(([d, s]) => `<div class="row" style="margin:6px 0;gap:10px"><b style="min-width:92px;text-transform:capitalize">${ppJour(d, t)}</b><span class="small" style="flex:1">${esc(s.nom.replace(/^Sem\. \d+ · /, ''))}</span></div>`).join('')}
       <div class="mu tiny" style="margin-top:6px">Les jours entre deux : repos, cardio léger ou mobilité. Si tu rates un jour, pas de rattrapage : tu décales simplement.</div></div>
     <h3 class="sec">Les règles du programme</h3><div class="card small" style="line-height:1.55">
-      • <b>${P.perWk} séances par semaine</b>, idéalement ${P.pat.map(i => JRS[i]).join(', ')}.<br>
+      ${duoOn() ? `• <b>${duoNof()} séance${duoNof() > 1 ? 's' : ''} par semaine</b>, à côté de « ${esc(S.prog2.nom)} ».<br>` : `• <b>${P.perWk} séances par semaine</b>, idéalement ${P.pat.map(i => JRS[i]).join(', ')}.<br>`}
       • <b>Muscles différents</b> (ex. haut puis bas) : tu peux enchaîner deux jours de suite.<br>
       ${P.soft ? '• <b>Séances courtes ou douces</b> : un jour d’écart suffit.' : '• <b>Mêmes muscles</b> : au moins 48 h entre les deux (un jour de repos).'}<br>
-      • <b>Pas plus de ${P.perWk} séances sur 7 jours</b> : si tu es en avance, l’appli te propose du repos.<br>
+      • <b>Pas plus de ${duoNof() || P.perWk} séances sur 7 jours</b> : si tu es en avance, l’appli te propose du repos.<br>
       • <b>Jour de repos</b> : marche, vélo tranquille, mobilité, gainage. Pas de séance lourde en plus.</div>
     <h3 class="sec">Tout le programme</h3>${wkList}`);
 }
@@ -802,7 +804,7 @@ function progRaw() {
   const nx = nextProgSession(); h += '<!--§encours-->';
   if (S.prog && !PROGRAMS.find(x => x.id === S.prog.id)) progReinstall(); if (S.prog && !PROGRAMS.find(x => x.id === S.prog.id)) { S.prog = null; save(); }
   if (S.prog) { const p = PROGRAMS.find(x => x.id === S.prog.id); h += nx ? progCard(nx) : `<h3 class="sec">En cours</h3><div class="card"><div class="row"><div class="em" style="font-size:28px">${p.ic}</div><div style="flex:1"><b>${esc(p.nom)}</b><div class="mu small">Terminé 🏆 Refais le test pour mesurer tes progrès.</div></div></div><button class="btn dan w" style="margin-top:12px" onclick="S.prog=null;save();render()">Fermer ce programme</button></div>`; }
-  h += progPaused();
+  h += duoCard() + progPaused();
   const pr = S.profile.pratique || [];
   h += '<!--§sports-->' + `<h3 class="sec">Préparation pour tes sports <span class="mu tiny">(${catCount().sp} au choix)</span> <a onclick="sportsPicker()">${pr.length ? 'Modifier' : '+ Ajouter'}</a></h3>`;
   h += pr.length ? pr.map(k => `<button class="li" onclick="openSpec('${k}')"><span class="em" style="font-size:24px">${SPEC[k].ic}</span><span class="t"><b>Préparation ${esc(SPEC[k].nom)}</b><small>Niveau ${LV[specLevel(k)]} · ${esc(SPEC[k].qual)}</small></span>${ic('right')}</button>`).join('')

@@ -155,8 +155,8 @@ const FREE_SP = [[/\b(yoga|pilates|stretching|etirements?)\b/, 'mobilite'], [/\b
 let QLR = null;
 
 // ---- planning de la semaine : jours préférés, indisponibilités, séances « express » les jours chargés
-const pref = () => dayProg() ? dayProg().days : S.remind && S.remind.days.length ? S.remind.days : defaultDays();
-const wantPerWeek = () => { const p = S.prog && PROGRAMS.find(x => x.id === S.prog.id); return p ? p.freq : (+S.profile.jours || 3); };
+const pref = () => duoOn() ? duoDays(wantPerWeek()) : dayProg() ? dayProg().days : S.remind && S.remind.days.length ? S.remind.days : defaultDays();
+const wantPerWeek = () => { if (duoOn()) return Math.min(7, duoX().reduce((a, x) => a + (x.n || 0), 0)); const p = S.prog && PROGRAMS.find(x => x.id === S.prog.id); return p ? p.freq : (+S.profile.jours || 3); };
 const AV = { ok: ['✅', 'Disponible'], court: ['⏱️', 'Peu de temps'], off: ['❌', 'Indisponible'] };
 let planOff = 0;
 const pace = minPerKm => { const s = Math.round(minPerKm * 60); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };

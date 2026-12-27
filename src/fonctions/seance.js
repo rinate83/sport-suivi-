@@ -215,7 +215,7 @@ async function liveResumeCheck() {
 }
 function liveResume(finish) {
   let o = null; try { o = JSON.parse(localStorage.getItem(LIVEKEY)); } catch (e) {} if (!o) return closeSheet();
-  closeSheet(); const restEnd = o.restEnd; delete o.at; delete o.restEnd; L = o;
+  closeSheet(); const restEnd = o.restEnd; delete o.at; delete o.restEnd; L = o; pgForSrc(L.src);
   document.body.style.overflow = 'hidden'; renderLive(); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss(liveMs() / 1000); }, 1000); awakeOn();
   if (finish) return finishLive();
   if (restEnd > Date.now() + 3000) { const ns = (() => { for (let i = 0; i < L.items.length; i++) for (let j = L.items[i].sets.length - 1; j >= 0; j--) if (L.items[i].sets[j].done) return [i, j]; return null; })(); if (ns) { restStart(Math.round((restEnd - Date.now()) / 1000), ns[0], ns[1]); } }
@@ -762,13 +762,13 @@ function liveItems(sess, opt = {}) {
 }
 function liveTune(items, src) { applySuggestions(items); rmApply(items); applyDeload(items); if (typeof applyRepShift === 'function') { applyRepShift(items); if (src && src.type === 'prog') applyWeekAdj(items); applySeason(items); } return repKg(items); }
 function startLive(sess, opt = {}) {
-  if (sess && sess.bike && !(opt || {}).tplMode) return bkGo({ ...sess, src: opt.src || null });
+  if (sess && sess.bike && !(opt || {}).tplMode) return bkGo({ ...sess, src: opt.src && opt.src.type === 'prog' && S.prog ? { ...opt.src, pu: pgU(S.prog) } : opt.src || null });
   if (!opt.guarded && !opt.tplMode && typeof guardSession === 'function') { sess = guardSession(sess, opt); opt = { ...opt, guarded: 1 }; }
   if (sess.careWarn && !opt.careOk && !opt.tplMode) { const w = sess.careWarn; careAsk(sess.nom || 'Cette séance', w).then(o => { if (o) startLive(sess, { ...opt, careOk: 1 }); }); return; }
   if (!opt.skipPrep && !opt.tplMode && sess.items && sess.items.length && S.prepSheet !== false) return prepSheet(sess, opt);
   closeSheet();
   L = { sport: sess.sport, nom: sess.nom, items: liveItems(sess, opt),
-    blocks: sess.blocks ? sess.blocks.map(b => ({ ...b, done: false })) : null, start: Date.now(), src: opt.src || null, warm: sess.items ? warmMin(sess.items.length ? asLive(sess, opt) : { ...sess, items: [] }) : null, tplMode: !!opt.tplMode, dist: sess.dist || '', gw: sess.gw || null };
+    blocks: sess.blocks ? sess.blocks.map(b => ({ ...b, done: false })) : null, start: Date.now(), src: opt.src && opt.src.type === 'prog' && S.prog ? { ...opt.src, pu: pgU(S.prog) } : opt.src || null, warm: sess.items ? warmMin(sess.items.length ? asLive(sess, opt) : { ...sess, items: [] }) : null, tplMode: !!opt.tplMode, dist: sess.dist || '', gw: sess.gw || null };
   if (L.items && L.src && L.src.type === 'prog') L.items.forEach(it => { it.pl = plOf(it); it.pm = it.mv; }); // prévu, gardé pour comparer avec ce qui est fait
   document.body.style.overflow = 'hidden'; renderLive(); if (!L.tplMode) { bogSplash('AU COMBAT !', (L.nom || SPORTS[L.sport].nom) + ' · c’est parti', 1300); if (S.voice) { vxLoad('base'); vxLoad('noms'); } say('C’est parti : ' + (L.nom || SPORTS[L.sport].nom)); } if (sess.painRemoved && sess.painRemoved.length) setTimeout(() => toast(`🛡️ Adapté pour protéger : ${(sess.painZones || []).map(z => (typeof H_ZONES === 'function' && H_ZONES()[z] || z).toLowerCase()).join(', ')} — ` + sess.painRemoved.slice(0, 3).join(' · '), 5000), 1500); if (sess.healthSwap && sess.healthSwap.length) setTimeout(() => toast(`🛡️ ${sess.healthSwap.length} adaptation${sess.healthSwap.length > 1 ? 's' : ''} pour toi : ${fem(sess.healthSwap[0])}${sess.healthSwap.length > 1 ? '…' : ''}`, 4500), 2300); if (sess.healthWarn && sess.healthWarn.length) setTimeout(() => toast(`⚠️ Déconseillé avec ta blessure ou ta douleur : ${sess.healthWarn.slice(0, 3).join(', ')}. Touche ⇄ pour remplacer.`, 6000), 1500); if (sess.phase && PH[sess.phase]) setTimeout(() => toast(PH[sess.phase][0] + ' Phase ' + PH[sess.phase][1] + ' : séance ajustée', 3000), 3200); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss(liveMs() / 1000); }, 1000);
   awakeOn(); // l’écran ne se verrouille pas pendant la séance
@@ -896,7 +896,7 @@ function finHighlights() {
     else if (v) H.push(`<div class="fin-hl"><span>💪</span><div><b>${Math.round(v).toLocaleString('fr-FR')} kg soulevés</b><div class="small">au total sur la séance</div></div></div>`);
   }
   // ce qui reste pour atteindre l'objectif suivant (semaine, programme)
-  if (L.src && L.src.type === 'prog' && typeof progPlan === 'function') { const P = progPlan(); if (P) { const left = (P.inWk.length || P.perWk) - P.doneWk - 1; H.push(`<div class="fin-hl"><span>🎯</span><div><b>${left > 0 ? `Plus que ${left} séance${left > 1 ? 's' : ''} cette semaine` : `Semaine ${P.wk + 1} du programme bouclée !`}</b><div class="small">${esc(P.p.nom)}</div></div></div>`); } }
+  if (L.src && L.src.type === 'prog' && typeof progPlan === 'function') { const P = progPlan(); if (P) { const left = (P.inWk.length || P.perWk) - P.doneWk - 1; H.push(`<div class="fin-hl"><span>🎯</span><div><b>${left > 0 ? `Plus que ${left} séance${left > 1 ? 's' : ''} ${duoOn() ? `pour finir la semaine ${P.wk + 1}` : 'cette semaine'}` : `Semaine ${P.wk + 1} du programme bouclée !`}</b><div class="small">${esc(P.p.nom)}</div></div></div>`); } }
   const n = S.sessions.filter(s => s.date.slice(0, 7) === today().slice(0, 7)).length + 1; if (H.length < 3) H.push(`<div class="fin-hl"><span>📅</span><div><b>${n}${n === 1 ? 're' : 'e'} séance du mois</b><div class="small">${(() => { const k = streak() + (S.sessions.some(s => s.date === today()) ? 0 : 1); return k > 1 ? `${k} jours d’affilée` : 'Chaque séance compte'; })()}</div></div></div>`);
   return `<div class="fin-hls">${H.join('')}</div>`;
 }

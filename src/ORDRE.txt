@@ -88,6 +88,7 @@ fonctions/articulations.js
 fonctions/onglets.js
 fonctions/capture.js
 fonctions/mes-programmes.js
+fonctions/deux-programmes.js
 video/va-moteur.js
 video/va-ui.js
 # [app] : second <script>
