@@ -2,7 +2,7 @@
 // Un clip = [texte tel qu’il est écrit dans l’appli, texte à prononcer (facultatif), vitesse (facultatif)]
 import fs from 'fs';
 let t = fs.readFileSync(new URL('../../tests/unit.mjs', import.meta.url), 'utf8'); t = t.slice(0, t.indexOf('let ok = 0;')).replace(/import .*?;\s*/g, '').replace(/import\.meta\.url/g, JSON.stringify(new URL('../../tests/unit.mjs', import.meta.url).href));
-const D = new Function('fs', 'assert', t + `return { noms: LIB.filter(m => !m.ext).map(m => m.n), abs: ABS8.map(a => a.n), zen: Object.values(ZEN_TXT).flat().map(x => x[0]), zph: Object.values(ZEN_PH).map(x => x[0]), zn: ZEN.map(z => z.n), verb: Object.values(TKS).flatMap(k => k.say), sports: Object.values(SPORTS).map(s => s.nom) };`)(fs, null);
+const D = new Function('fs', 'assert', t + `return { noms: LIB.filter(m => !m.ext).map(m => m.n), abs: ABS8.map(a => a.n), zen: Object.values(ZEN_TXT).flat().map(x => x[0]), zph: Object.values(ZEN_PH).map(x => x[0]), zn: ZEN.map(z => z.n), verb: Object.values(TKS).flatMap(k => k.say), sports: Object.values(SPORTS).map(s => s.nom), wu: WU_SAY };`)(fs, null);
 const B = [], add = (k, s, v) => B.push([k, s || k, v || 1]);
 // nombres : 0 à 100 puis les centaines ; 250 = « 200 » + « 50 »
 for (let n = 0; n <= 100; n++) add(String(n), n + '.', .88);
@@ -19,6 +19,7 @@ add('3, 2, 1', 'Trois. Deux. Un.', 1.15); add('Trois, deux, un', 'Trois. Deux. U
 // conseils de l’analyse vidéo
 `Buste fier|Calibration faite. À toi|Coudes collés|Fesses plus basses|Gaine, hanches alignées|Genoux vers l’extérieur|Les deux jambes pareil|Maintenant, une répétition lente|Ralentis la descente|Reviens complètement|Talons au sol|Un peu plus bas|Pas comptée|Place-toi devant la caméra. Je démarre dès que je te vois en entier`.split('|').forEach(x => add(x, x + '.'));
 D.sports.forEach(x => add(x, x + '.'));
+D.wu.forEach(x => add(x, x.replace(/\s*\(([^)]*)\)/g, ', $1').replace(/\+/g, 'et').replace(/(\d+) s\b/g, '$1 secondes').replace(/[«»]/g, '') + '.', .95));
 const dit = n => n.replace(/\s*\([^)]*\)/g, '').replace(/×/g, 'fois').replace(/(\d+)\/(\d+)/g, '$1 $2').replace(/\s*[:–—]\s*/g, ', ').trim();
 const N = [...new Set([...D.noms, ...D.abs])].map(n => [n, dit(n) + '.', 1]);
 const Z = [...new Set([...D.zen, ...D.zph, ...D.zn, 'Relâche les épaules, la mâchoire. Tu fais ça très bien.', 'Continue à ton rythme. Si tu te perds, reviens simplement au cercle.', 'Encore quelques respirations.', 'Installe-toi confortablement. On commence.', 'Suis le cercle : il grandit quand tu inspires, il rétrécit quand tu expires.', 'C’est terminé. Prends un instant avant de te relever.'])].map(x => [x, x, 1.18]);

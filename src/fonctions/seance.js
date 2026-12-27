@@ -692,11 +692,12 @@ function itPlan(it) { if (it.mv === 'alphabet') return `${nS(it)} × A à Z par 
 // ce qui a été adapté, avec la raison (même texte dans l’aperçu, le lancement et la séance du jour)
 function careNotes(s) { const N = [careOn() ? '🛡️ ' + careWhy()[0].toUpperCase() + careWhy().slice(1) : '', soinTxt(s), (s.painRemoved || []).concat(s.healthSwap || []).slice(0, 3).join(' · ')].filter(Boolean); return N.length ? `<div class="mu small care-n" style="line-height:1.5;margin:6px 0 0">${N.map(x => esc(fem(x))).join('<br>')}</div>` : ''; }
 function prepSheet(sess, opt) {
-  PREP = { sess, opt };
+  PREP = { sess, opt, T: typeof PREP === 'object' && PREP && PREP.sess === sess && PREP.T ? PREP.T : durOf(sess, opt), orig: typeof PREP === 'object' && PREP && PREP.sess === sess && PREP.orig ? PREP.orig : JSON.stringify(sess) };
   const its = sess.items;
   const go = `<button class="btn pri w big-cta" onclick="startLive(PREP.sess,Object.assign({},PREP.opt,{skipPrep:true}))">${ic('play')}C’est parti</button>`;
   sheet(`<h2>⏱️ Avant de commencer</h2><p class="mu small">${its.length} exercice${its.length > 1 ? 's' : ''} · durée réelle estimée : <b id="prepDur" style="color:var(--tx)">${durOf(sess, opt)} min</b>${warmMin(sess) ? `, dont ${warmMin(sess) + approachMin(its)} min d’échauffement` : ''}. Repos${soinTxt(sess) ? ' et soins' : ''} compris.<br><span class="tiny">${durParts(sess, opt)}</span></p>${careNotes(sess)}
     ${typeof jbPrepHtml === 'function' ? jbPrepHtml(sess) : ''}${sess.jbSwap && sess.jbSwap.length ? `<div class="mu tiny" style="margin-top:6px">✓ Remplacés pour décharger : ${esc(sess.jbSwap.join(' · '))}</div>` : ''}
+    ${warmMin(sess) ? `<h3 class="sec">Échauffement</h3>${warmChips('warmPick', warmMin(sess))}<p class="mu tiny" style="margin-top:4px">${S.warmDur && warmMin(sess) < S.warmDur ? `Limité à ${warmMin(sess)} min sur une séance courte. ` : ''}Compris dans la durée de la séance.</p>` : ''}
     <div style="margin-top:12px">${go}</div>
     <details class="fin-more" style="margin-top:12px"><summary>⏱️ Régler les repos</summary>
     <h3 class="sec">Repos pour tous les exercices</h3><div class="chips" style="flex-wrap:wrap">${[30, 45, 60, 90, 120, 180].map(v => `<button class="chip" onclick="PREP.sess.items.forEach(i=>{if(i.rest)i.rest=${v}});prepSheet(PREP.sess,PREP.opt)">${restTxt(v)}</button>`).join('')}</div>

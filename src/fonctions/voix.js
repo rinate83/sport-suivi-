@@ -2,7 +2,7 @@
 // Sur iPhone, la voix du système (speechSynthesis) prend l’exclusivité du son : la musique s’arrête, aucun réglage ne l’évite.
 // Les annonces sont donc des clips enregistrés, joués par Web Audio en session « ambient » : ils se superposent à la musique.
 // Packs (outils/voix) : base = phrases et nombres, noms = exercices, zen = détente. Texte inconnu : la portion est sautée, jamais lue par le système.
-const VX_FILES = {'base': 'base-6d9eab84.bin', 'noms': 'noms-9a657291.bin', 'zen': 'zen-e474db62.bin'};
+const VX_FILES = {'base': 'base-98b6aeb7.bin', 'noms': 'noms-6244a0bb.bin', 'zen': 'zen-061517b3.bin'};
 const VX = { p: {}, idx: {}, buf: new Map(), q: [], src: [], busy: false, id: 0, end: 0 };
 const vxNorm = s => String(s).toLowerCase().replace(/\([^)]*\)/g, ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/(\d)\s*min\b/g, '$1 minutes').replace(/(\d)\s*s\b/g, '$1 secondes').replace(/(\d)\s*km\b/g, '$1 kilometres').replace(/(\d)[,.](\d)/g, '$1 virgule $2').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\b([01]) (minute|seconde|repetition|kilometre)s\b/g, '$1 $2');
 const sndVol = () => ({ 1: .55, 2: 1, 3: 1.7 })[S.sndVol || 2];

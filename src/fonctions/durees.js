@@ -8,7 +8,12 @@ function setWork(it, z) {
 }
 const setsOf = it => Array.isArray(it.sets) ? it.sets : Array.from({ length: +it.sets || 0 }, (_, k) => it.sec ? { sec: it.sec } : { reps: it.pyrReps ? it.pyrReps[k] : it.reps });
 // échauffement : 0 en mobilité, 3 min si la séance est courte (20 min en tout), 5 sinon. v22.5 : déduit du contenu, donc le même chiffre pour la séance du jour, la même séance enregistrée, la vérification et le lancement
-function warmMin(s) { return !s || s.sport === 'mobilite' ? 0 : s.warm != null ? s.warm : itemsSec(s.items) / 60 + approachMin(s.items) <= 18.5 ? 3 : 5; }
+// v27.1 : la personne choisit (S.warmDur), sinon 8 min. Jamais plus du tiers de la séance (5 min au moins) ; calculé sur le contenu seul, pour donner le même chiffre partout.
+function warmMin(s) {
+  if (!s || s.sport === 'mobilite') return 0; if (s.warm != null) return s.warm;
+  const ex = itemsSec(s.items) / 60 + approachMin(s.items);
+  return Math.min(S.warmDur || 8, Math.max(5, Math.round(ex / 2)));
+}
 const approachMin = items => (items || []).some(it => !it.soin && RM_BW[it.mv] && !it.sec && !noKgOf(mvById(it.mv))) ? 2 : 0; // séries d’approche du 1er gros exercice
 function itemsSec(items) {
   const A = (items || []).filter(it => it && setsOf(it).length); let t = 0;
@@ -60,7 +65,7 @@ function soinTrim(s, T) {
   while (m() > max) { const x = A.filter(it => nS(it) > 2).sort((a, b) => nS(b) - nS(a))[0]; if (x) { setAdd(x, -1); continue; } const r = A.filter(it => (it.rest || 0) > 30).sort((a, b) => b.rest - a.rest)[0]; if (!r) break; r.rest = Math.max(30, r.rest - 15); } return s;
 }
 function fitDur(s, T, opt = {}) {
-  if (!s || !Array.isArray(s.items) || !s.items.length || !T) return s; delete s.warm;
+  if (!s || !Array.isArray(s.items) || !s.items.length || !T) return s; delete s.warm; s.fitT = T;
   const main = () => s.items.filter(it => !it.soin && !it.cool), free = !opt.prog && s.sport !== 'mobilite', easy = free && (noWeights() || userLvl() <= 1), poly = it => isPoly(mvById(it.mv)); let bias = 0;
   if (T > 20) soinTrim(s, T);
   // v26.0 : sans charge, 45 s de pause suffisent (20 s après une tenue courte) ; le temps gagné devient des exercices

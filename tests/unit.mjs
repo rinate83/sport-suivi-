@@ -1249,7 +1249,7 @@ await t('v22.1 : voix enregistrée : packs présents, annonces couvertes, rien n
   assert.deepEqual(vxPlan('Série 2 sur 4. 8 répétitions à 62 virgule 5 kilos. En tempo.'), ['serie 2 sur 4', null, '8 repetitions', 'a 62', 'virgule 5 kilos', null, 'en tempo']);
   assert.deepEqual(vxPlan('à 125 kilos'), ['a 100', '25', 'kilos']); assert.deepEqual(vxPlan('Repos 1 minute 30'), ['repos', '1 minute', '30']); assert.deepEqual(vxPlan('C’est parti : Ma séance perso'), ['c est parti']);
   all('Développé couché. Série 1 sur 3. 45 secondes.', 3); all('Kilomètre 5. Temps 26 minutes 12. Allure moyenne 5 minutes 14 au kilomètre.', 8); all('Répétition 2 sur 8. 400 mètres, allure 4 minutes 30. Go !', 8);
-  ZEN_TXT.calme.forEach(x => assert.ok(vxHas(x[0]), x[0])); assert.ok(LIB.filter(m => !m.ext).every(m => vxHas(m.n)));
+  ZEN_TXT.calme.forEach(x => assert.ok(vxHas(x[0]), x[0])); WU_SAY.forEach(x => assert.ok(vxHas(x), x)); assert.ok(LIB.filter(m => !m.ext).every(m => vxHas(m.n)));
   const F = ORD.filter(f => !/voix\.js$/.test(f) && /speechSynthesis/.test(fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'))); assert.deepEqual(F, [], 'toute annonce passe par voix()');
 });
 await t('v22.2 : un seul cerveau blessure (profil de l’audit : cheville 5/10, périostite, Achille)', () => {
@@ -1299,9 +1299,12 @@ await t('v22.2 : durées : un seul calcul, échauffement affiché = échauffemen
   try {
     Object.assign(S(), { sessions: [], tests: [], pain: {}, reprise: null, prog: null, badges: [], health: { done: today(), conds: {}, items: [] } });
     const s = { sport: 'muscu', items: [{ mv: 'pompe', sets: 3, reps: 10, rest: 60 }, { mv: 'gainage', sets: 2, sec: 30, rest: 30 }] };
-    assert.equal(Math.round(itemsSec(s.items)), 96 + 180 + 10 + 70 + 30 + 10); assert.equal(realDur(s.items, s), Math.round(3 + itemsSec(s.items) / 60)); assert.equal(itemsSec([{ mv: 'fentes', sets: 1, reps: 10, rest: 0 }]), 64 + 10, 'les deux jambes comptent');
-    L = { sport: 'muscu', items: liveItems(JSON.parse(JSON.stringify(s)), {}), warm: 3 }; const W = warmPlan(); assert.equal(W.min, 3); assert.equal(W.card + W.Z.length * 30, 180); L.warm = 5; const W5 = warmPlan(); assert.equal(W5.card + W5.Z.length * 30, 300); L = K;
-    S().sessions = [{ id: 'm1', date: today(), dur: 1, secR: 60, sport: 'muscu', items: [{ mv: 'pompe', sets: [{ reps: 10, done: true }] }] }]; const n = new Date(); assert.equal(monthTrack(n.getFullYear(), n.getMonth()).n, 0); assert.equal(weekStats0(0).n, 0); assert.equal(weekPlan(0).done, 0);
+    assert.equal(Math.round(itemsSec(s.items)), 96 + 180 + 10 + 70 + 30 + 10); assert.equal(realDur(s.items, s), Math.round(5 + itemsSec(s.items) / 60)); assert.equal(itemsSec([{ mv: 'fentes', sets: 1, reps: 10, rest: 0 }]), 64 + 10, 'les deux jambes comptent');
+    L = { sport: 'muscu', items: liveItems(JSON.parse(JSON.stringify(s)), {}), warm: 3 }; const W = warmPlan(); assert.equal(W.min, 3); assert.equal(W.steps.reduce((a, x) => a + x.sec, 0), 180); L.warm = 5; const W5 = warmPlan(); assert.equal(W5.steps.reduce((a, x) => a + x.sec, 0), 300); L = K;
+    S().sessions = [{ id: 'm1', date: today(), dur: 1, secR: 60, sport: 'muscu', items: [{ mv: 'pompe', sets: [{ reps: 10, done: true }] }] }]; const n = new Date(); const sv = S().warmDur, b = { sport: 'muscu', items: s.items };
+    for (const v of [5, 8, 12, 15]) { S().warmDur = v; }
+    S().warmDur = 15; assert.equal(warmMin(b), 5, 'au plus le tiers d’une séance courte'); assert.equal(warmMin({ sport: 'muscu', items: [{ mv: 'pompe', sets: 12, reps: 10, rest: 90 }] }), 12); assert.equal(warmMin({ ...b, sport: 'mobilite' }), 0); S().warmDur = sv;
+    assert.equal(monthTrack(n.getFullYear(), n.getMonth()).n, 0); assert.equal(weekStats0(0).n, 0); assert.equal(weekPlan(0).done, 0);
     S().tests = [{ id: 't', date: today(), res: {}, scores: {} }]; const h = badgesSectionV2(); assert.ok(S().badges.includes('b_test')); assert.ok(h.includes(`${S().badges.length}/${BADGES.length}`));
   } finally { L = K; __ctx.S = s0; }
 });
@@ -1316,7 +1319,7 @@ await t('v22.5 portes blessure : la même alerte partout, rien de déconseillé 
 });
 await t('v22.5 durées : 15 à 60 min tenues, et le même chiffre sur la fiche, au lancement, dans la vérification et la séance enregistrée', () => {
   const s0 = JSON.parse(JSON.stringify(S())); try {
-    [() => AUD(), () => { AUD(); S().pain = {}; S().health.items = []; }, () => { AUD(); S().pain = {}; S().health.items = []; S().profile.mat = ['salle']; S().profile.start = 'regulier'; S().profile.obj = 'muscle'; }].forEach((prof, p) => { prof(); for (const T of [15, 20, 30, 45, 60]) for (const alt of [0, 1, 2]) { DAY.alt = alt; const D = dayPlan(T), n = `profil ${p}, ${T} min, proposition ${alt + 1}`;
+    [() => { AUD(); delete S().warmDur; }, () => { AUD(); S().pain = {}; S().health.items = []; S().warmDur = 15; }, () => { S().warmDur = 12; AUD(); S().pain = {}; S().health.items = []; S().profile.mat = ['salle']; S().profile.start = 'regulier'; S().profile.obj = 'muscle'; }].forEach((prof, p) => { prof(); for (const T of [15, 20, 30, 45, 60]) for (const alt of [0, 1, 2]) { DAY.alt = alt; const D = dayPlan(T), n = `profil ${p}, ${T} min, proposition ${alt + 1}`;
       assert.ok(Math.abs(D.min - T) <= 2, `${n} : ${D.min}`); const tpl = { id: 't', sport: D.s.sport, nom: D.s.nom, items: JSON.parse(JSON.stringify(D.s.items)) };
       assert.equal(durOf(tpl), D.min, n + ' enregistrée'); assert.equal(sessAnalyze(tpl).min, D.min, n + ' vérification'); if (p < 2 && T >= 30) { const x = durParts(D.s), re = +(x.match(/installation (\d+)/) || [])[1] || 0; assert.ok(re <= T * .52, `${n} : trop de repos (${x})`); }
       assert.ok(D.s.items.every(it => it.soin || nS(it) >= 2), n + ' : jamais une série isolée');

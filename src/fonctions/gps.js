@@ -3,14 +3,6 @@
 
 function heatZone(k) { const v = Math.round(weekZones()[k] * 10) / 10; toast(`${ZN[k]} : ${v} série${v > 1 ? 's' : ''} cette semaine`); }
 // v22.2 : la durée affichée est la somme des étapes (30 s par muscle, le reste en cardio léger)
-function warmPlan() { const min = warmMin(L), Z = sessZones().filter(k => WARM[k]).slice(0, min <= 3 ? 3 : 4); return { min, Z, card: min * 60 - Z.length * 30, ap: approachMin(L.items) }; }
-function warmCard() {
-  if (!L || L.tplMode || !L.items || !L.items.length || L.warmDone || L.sport === 'mobilite') return '';
-  const W = warmPlan(); if (!W.min) return '';
-  return `<div class="card warm"><div class="row" style="justify-content:space-between"><b>🔥 Échauffement ciblé · ${W.min} min</b><button class="btn sm ghost" onclick="L.warmDone=1;renderLive()">Passer</button></div>
-    <ol class="how" style="margin:6px 0"><li>${warmCardioTxt(W.card)}</li>${W.Z.map(k => `<li>${warmTxt(k)} <span class="mu tiny">(${ZN[k]} · 30 s)</span></li>`).join('')}${W.ap ? `<li>Puis les séries d’approche du 1er gros exercice <span class="mu tiny">(≈ ${W.ap} min en plus)</span></li>` : ''}</ol>
-    <div class="grid2"><button class="btn sm" onclick="countdown(${W.min * 60},'Échauffement',()=>{L.warmDone=1;renderLive()})">${ic('play')}Minuteur ${W.min} min</button><button class="btn sm pri" onclick="L.warmDone=1;renderLive();toast('🔥 Échauffé, c’est parti !')">${ic('check')}C’est fait</button></div></div>`;
-}
 async function loadMap() {
   if (window.maplibregl) return window.maplibregl;
   if (!document.querySelector('link[data-v="maplibre"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/maplibre-gl.css'; l.dataset.v = 'maplibre'; document.head.appendChild(l); }
