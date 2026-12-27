@@ -1212,18 +1212,23 @@ body.light .tgl input[type=checkbox],body.light input[type=checkbox][role=switch
    Espacements de la suite de Fibonacci : 3 5 8 13 21 34 55 89. Un seul grand bloc plein par écran.
    --hb = fond du bloc, --ink = encre dessus, --inkB = texte d’un bouton rempli d’encre (calculés dans themeApply).
    ===================================================================== */
-:root{--hb:var(--ac);--ink:#03140a;--inkB:#fff}
+:root{--hb:var(--ac);--ink:#03140a;--inkB:#fff;--go1:#17803f;--go2:#126632}
 body.verre{--hb:#1C7C66;--ink:#fff;--inkB:#1C7C66}
+/* v25.7 : le grand bloc (séance du jour, série à faire, repos). --blk fond, --blkI encre, --blk2 encre douce, --blkA repère, --blkS relief, --go et --goI bouton.
+   Thèmes clair et verre : aplat de couleur. Thème sombre : verre teinté (choix de Nat, l’aplat vif éblouissait) ; tout est dessiné, aucun flou à calculer. */
+body{--blk:var(--hb);--blkI:var(--ink);--blk2:var(--ink);--blkA:var(--ink);--blkS:none;--go:var(--ink);--goI:var(--inkB);--goS:none}
+body:not(.light){--blk:radial-gradient(95% 85% at 100% 0%,rgba(var(--acR),.36),transparent 62%),radial-gradient(85% 80% at 0% 100%,rgba(var(--ac2R),.16),transparent 60%),linear-gradient(165deg,rgba(190,230,255,.11),rgba(190,230,255,.02) 45%),#0b1a24;
+  --blkI:#f3f8f6;--blk2:#d3dee2;--blkA:var(--ac2);--blkS:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.3),0 21px 44px -26px rgba(var(--acR),.5);--go:linear-gradient(180deg,var(--go1),var(--go2));--goI:#fff;--goS:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.3)}
 /* --- Aujourd’hui --- */
 .hm .strip{padding:0 5px 13px;font-size:13px}
-.hbl{border-radius:21px;background:var(--hb);color:var(--ink);padding:21px;display:flex;flex-direction:column;gap:3px;min-height:215px}
-.hero-r{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;line-height:18px;font-weight:650}.hero-r>b{flex:none;font-weight:750}
+.hbl{border-radius:21px;background:var(--blk);color:var(--blkI);box-shadow:var(--blkS);padding:21px;display:flex;flex-direction:column;gap:3px;min-height:215px}
+.hero-r{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;line-height:18px;font-weight:650}.hero-r>b{flex:none;font-weight:750}.hero-t,.hero-p{color:var(--blk2)!important}
 .hero-r>.hero-n{flex:1;min-width:0;font-size:42px;line-height:44px;font-weight:800;letter-spacing:-.03em}.hero-r>.hero-n.s2{font-size:29px;line-height:33px;padding:5px 0}.hero-r>.hero-n.s3{font-size:21px;line-height:26px;letter-spacing:-.015em;padding:5px 0}
 .hero-d{flex:none;display:flex;align-items:center;gap:3px;min-height:44px;padding:0 0 0 8px;border:0;background:none;color:inherit;font-size:14px;font-weight:750;cursor:pointer}.hero-d svg{width:17px;height:17px}
 .hero-t{font-size:15px;line-height:20px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hero-p{display:flex;align-items:center;gap:8px;min-height:24px;margin:0;padding:0;border:0;background:none;color:inherit;font-size:13px;font-weight:650;cursor:pointer;position:relative}.hero-p::after{content:'';position:absolute;inset:-8px 0 -3px}
-.hero-p .pbar{flex:1;height:5px;margin:0;border-radius:3px;background:color-mix(in srgb,var(--ink) 30%,transparent)}.hero-p .pbar i{background:var(--ink);border-radius:3px}
-.hero-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:55px;margin-top:auto;padding:0 13px;border:0;border-radius:13px;background:var(--ink);color:var(--inkB);font-size:17px;font-weight:750;cursor:pointer}
+.hero-p .pbar{flex:1;height:5px;margin:0;border-radius:3px;background:color-mix(in srgb,var(--blkI) 30%,transparent)}.hero-p .pbar i{background:var(--blkA);border-radius:3px}
+.hero-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:55px;margin-top:auto;padding:0 13px;border:0;border-radius:13px;background:var(--go);color:var(--goI);box-shadow:var(--goS);font-size:17px;font-weight:750;cursor:pointer}
 .hbl .hero-go{margin-top:auto;padding:0 13px;font-size:17px;font-weight:750}.hero-go:active{opacity:.85}
 .hbl button:focus-visible{outline:3px solid var(--tx);outline-offset:2px}
 .hm .t-l{margin:3px 0}.hm .t-l button{font-size:15px;min-height:44px}
@@ -1271,7 +1276,7 @@ body.verre{--hb:#1C7C66;--ink:#fff;--inkB:#1C7C66}
 #live.v2 .set:not(.duo) .ok{flex:none;width:44px;min-width:44px;height:44px;margin-left:auto;padding:0;border:0;background:none;color:var(--dim)}#live.v2 .set.done .ok{color:var(--acT)}
 #live.v2 .set:not(.duo) .ok svg{stroke-width:2.8}
 /* la série à faire : le grand bloc */
-#live.v2 .set.now:not(.duo){display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"f f f" "r k c" "d d d" "o o o";align-items:center;gap:5px 8px;margin:5px -8px;padding:13px 21px;border:0;border-radius:21px;background:var(--hb);color:var(--ink);box-shadow:none}
+#live.v2 .set.now:not(.duo){display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"f f f" "r k c" "d d d" "o o o";align-items:center;gap:5px 8px;margin:5px -8px;padding:13px 21px;border:0;border-radius:21px;background:var(--blk);color:var(--blkI);box-shadow:var(--blkS)}
 #live.v2 .set.now .n.tp{grid-area:f;display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;height:auto;min-height:24px;font-size:14px;color:inherit;position:relative}#live.v2 .set.now .n.tp::after{content:'';position:absolute;inset:-13px -13px 0}
 .set.now .tp-n{display:none}.set.now .tp-f,.set.now .tp-t{display:block}.set.now .tp-t{margin-left:auto;font-weight:650}#live.v2 .set.now .n.tp i{display:block;position:static;font-size:13px;opacity:1}
 #live.v2 .set.now .sv{color:inherit;width:auto}.set.now .sv-r,.set.now .sv-s{grid-area:r}.set.now .sv-k{grid-area:k;justify-content:flex-end}.set.now.t3 .sv{grid-column:1/-1}
@@ -1279,13 +1284,13 @@ body.verre{--hb:#1C7C66;--ink:#fff;--inkB:#1C7C66}
 #live.v2 .set.now .sv .dur-b{--n:3}
 #live.v2 .set.now .su{font-size:15px;font-weight:650}#live.v2 .set.now input::placeholder{color:inherit;opacity:.7}
 #live.v2 .set.now .kgi{background:none}
-.set.now .pc{grid-area:c;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1.5px solid color-mix(in srgb,var(--ink) 45%,transparent);border-radius:13px;background:none;color:inherit;cursor:pointer}.set.now .pc svg{width:21px;height:21px}
+.set.now .pc{grid-area:c;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1.5px solid color-mix(in srgb,var(--blkI) 45%,transparent);border-radius:13px;background:none;color:inherit;cursor:pointer}.set.now .pc svg{width:21px;height:21px}
 .set.now .sd{grid-area:d;display:block;font-size:13px;line-height:17px;font-weight:600;margin-bottom:3px}.set.now .fl{display:none}
-#live.v2 .set.now:not(.duo) .ok{grid-area:o;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:55px;margin:3px 0 0;border-radius:13px;background:var(--ink);color:var(--inkB);font-size:17px;font-weight:750}.set.now .ok-t{display:inline}
+#live.v2 .set.now:not(.duo) .ok{grid-area:o;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:55px;margin:3px 0 0;border-radius:13px;background:var(--go);color:var(--goI);box-shadow:var(--goS);font-size:17px;font-weight:750}.set.now .ok-t{display:inline}
 #live.v2 .set.now.swD:before{display:none}#live.v2 .set input{opacity:1}#live.v2 .set.duo .n{border-radius:8px;padding:8px 0}
 /* pendant le repos, le grand bloc est le chrono : la série suivante n’est plus qu’entourée */
 body:has(.restbar) #live.v2 .set.now:not(.duo){background:transparent;color:var(--tx);box-shadow:inset 0 0 0 2px var(--ac)}
-body:has(.restbar) #live.v2 .set.now:not(.duo) .ok{background:var(--tx);color:var(--bg)}body:has(.restbar) #live.v2 .set.now .pc{border-color:var(--line2)}
+body:has(.restbar) #live.v2 .set.now:not(.duo) .ok{background:var(--tx);color:var(--bg);box-shadow:none}body:not(.light):has(.restbar) #live.v2 .set.now:not(.duo) .ok{background:var(--card2);color:var(--tx);box-shadow:inset 0 0 0 1px var(--line2)}body:has(.restbar) #live.v2 .set.now .pc{border-color:var(--line2)}
 #live.v2 .feel{display:flex;flex-wrap:nowrap;gap:5px;margin:0 0 5px}#live.v2 .feel button{flex:1;min-width:0;min-height:44px;padding:0 3px;border:0;border-radius:13px;background:var(--card2);font-size:14px;font-weight:650}#live.v2 .feel>span{align-self:center;flex:none}
 #live.v2 .feel .fail{color:#ff8fa3}body.light #live.v2 .feel .fail,body.verre #live.v2 .feel .fail{color:#BE123C}
 #live.v2 .ex-s{margin:8px 0 5px}#live.v2 .tq-row{flex-wrap:nowrap;gap:5px;margin:0}#live.v2 .tq{flex:1;justify-content:center;height:44px;padding:0 8px;border:0;border-radius:13px;background:var(--card2);font-size:14px;font-weight:650}#live.v2 .tq svg{width:18px;height:18px}#live.v2 .tq-H{flex:none;width:44px;padding:0;color:var(--mu)}.tq-E svg{color:var(--warn)}.tq-D svg{color:var(--in)}
@@ -1293,11 +1298,11 @@ body:has(.restbar) #live.v2 .set.now:not(.duo) .ok{background:var(--tx);color:va
 /* grand affichage */
 #live.bigmode.v2 .set.now:not(.duo) .sv input,#live.bigmode.v2 .set.now .sv .dur-b{font-size:min(72px,17vw,calc(240px/var(--n,1)))!important;height:72px;min-height:72px!important}#live.bigmode.v2 .set .n.tp{font-size:17px!important;min-height:44px}#live.bigmode.v2 .set:not(.now) .sv input{font-size:21px!important;min-height:55px}#live.bigmode.v2 .set.now .ok{min-height:68px}#live.bigmode.v2 .lh-nm .clock{font-size:34px}
 /* --- repos --- */
-.restbar.rb{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:13px 21px;border:0;border-radius:21px;background:var(--hb);color:var(--ink)}
+.restbar.rb{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:13px 21px;border:0;border-radius:21px;background:var(--blk);color:var(--blkI);box-shadow:var(--blkS)}
 .rb-r{display:flex;align-items:center;gap:8px}.restbar.rb .big{flex:1;min-width:0;font-size:min(72px,18vw);line-height:.95;font-weight:800;letter-spacing:-.04em;color:inherit}
-.rb-r button{flex:none;min-height:55px;border-radius:13px;font-size:17px;font-weight:750;cursor:pointer}.rb-p{padding:0 10px;border:2px solid var(--ink);background:none;color:inherit}.rb-s{padding:0 17px;border:0;background:var(--ink);color:var(--inkB)}
+.rb-r button{flex:none;min-height:55px;border-radius:13px;font-size:17px;font-weight:750;cursor:pointer}.rb-p{padding:0 10px;border:2px solid color-mix(in srgb,var(--blkI) 60%,transparent);background:none;color:inherit}.rb-s{padding:0 17px;border:0;background:var(--go);color:var(--goI);box-shadow:var(--goS)}
 .rb-n{font-size:14px;line-height:18px;font-weight:650;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.rb-b{display:block;height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 30%,transparent);overflow:hidden}.restbar.rb .prog{position:static;display:block;width:0;height:8px;border-radius:0;background:var(--ink)}
+.rb-b{display:block;height:8px;border-radius:4px;background:color-mix(in srgb,var(--blkI) 30%,transparent);overflow:hidden}.restbar.rb .prog{position:static;display:block;width:0;height:8px;border-radius:0;background:var(--blkA)}
 body:has(.restbar.rb) #live{padding-bottom:233px}
 /* thèmes clair et verre : les règles générales des cartes ne s’appliquent pas aux lignes sans cadre */
 body .hm .wk-line,body .hm .cal-solo{background:none!important;box-shadow:none!important;border-color:var(--line2);border-radius:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}body .hm .wk-line{border-width:1px 0!important}body .hm .cal-solo{border:0!important}body.light #live.v2 .lprog-bar{background:#d3dae5}body #live.v2 .stepper.rs button{background:none}body.light #live.v2 .lh-fin:not(.pri){background:#dfe5ee}body.verre #live.v2 .stepper.rs{background:var(--card2)}

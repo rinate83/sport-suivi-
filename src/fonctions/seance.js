@@ -400,6 +400,8 @@ function themeApply(k) {
   // v23.0 : --ink = encre la plus lisible sur un grand bloc plein de la couleur choisie ; --inkB = texte d’un bouton rempli de cette encre
   const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }, okD = h => (lum(h) + .05) / (lum('#183e3b') + .05) >= 4.5, blk = (lum(t.ac) + .05) / .056 >= 1.05 / (lum(t.ac) + .05);
   const hb = heroBg(t.ac, blk); r.setProperty('--hb', hb); r.setProperty('--ink', blk ? '#03140a' : '#ffffff'); r.setProperty('--inkB', blk ? '#ffffff' : hb);
+  // v25.7 : bouton du bloc en verre = la couleur choisie, foncée juste assez pour un texte blanc (4,6:1)
+  const mul = f => '#' + [1, 3, 5].map(i => Math.round(parseInt(t.ac.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join(''); let f = 1; while (f > .2 && 1.05 / (lum(mul(f)) + .05) < 4.6) f -= .02; r.setProperty('--go1', mul(f)); r.setProperty('--go2', mul(f * .8));
   r.setProperty('--acTd', okD(t.ac) ? t.ac : t.ac2);
 }
 function themeSet(k) { S.theme = k; save(); themeApply(k); haptic(10); render(); toast('🎨 Couleur : ' + THEMES[k].nom); }
