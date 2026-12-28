@@ -187,8 +187,8 @@ await t('v5.8 : 70 succès sans erreur, rangs, débutant, programmes féminins, 
   const d = new Date(); d.setDate(d.getDate() - 2); S().cycle = { start: ymd(d), len: 28 }; assert.equal(cyclePhase().n, 'Règles'); delete S().cycle;
   S().easy = true; Object.assign(S().profile, { obj: 'muscle' }); const sv = S().sessions; S().sessions = []; assert.ok(prescribe('squatchaise').sets <= 2 && prescribe('squatchaise').rest >= 75); S().sessions = sv; S().easy = false;
 });
-await t('v5.9 + v19.3 : 11 programmes de rééducation (périostite ajoutée), phases et accord du kiné', () => {
-  const R = PROGRAMS.filter(p => p.reh); assert.equal(R.length, 11);
+await t('v5.9 + v31.0 : 20 programmes de rééducation, phases et accord du kiné', () => {
+  const R = PROGRAMS.filter(p => p.reh); assert.equal(R.length, 20);
   R.forEach(p => { assert.equal(p.weeks.length, p.sem, p.id); assert.ok(p.phases.every(ph => ph[2].length > 10)); p.weeks.flat().forEach(s => (s.items || []).forEach(it => assert.ok(mvById(it.mv), p.id + ' : ' + it.mv))); });
   assert.ok(!recommend().some(x => x.p && x.p.reh), 'jamais proposé sans le demander');
   const c = R.find(p => p.id === 'reh_cesar'); assert.ok(!c.weeks.slice(0, 8).flat().some(s => (s.items || []).some(it => /crunch|jump|saut|burpee/.test(it.mv))));
@@ -913,6 +913,30 @@ await t('v18.9 statistiques anonymes : rien de personnel, Strava exclu, identifi
   assert.equal(statsOn(), !!(st.consent || {}).stats);
   st.sessions = sv.s; st.consent = sv.c; st.statsIds = sv.ids; save();
 });
+await t('v31.0 blessures : chaque blessure a la bonne rééducation, aucun exercice déconseillé, délais et contrôle de passage', () => {
+  const s0 = JSON.parse(JSON.stringify(S())), mo = n => { const d = new Date(); d.setMonth(d.getMonth() - n, 1); return ymd(d).slice(0, 7); }, set = (inj, m, status = 'gene') => { const i = INJ[inj]; S().health = { done: true, conds: {}, items: [{ zone: i.z, type: i.t, inj, status, date: mo(m) }] }; return S().health.items[0]; };
+  const nom = mv => { const m = mvById(mv) || {}; return `${m.n || ''} ${m.mu || ''} ${m.en || ''}`.toLowerCase(); };
+  try {
+    Object.assign(S(), { sessions: [], tests: [], pain: {}, prog: null, prog2: null, reprise: null }); S().profile.mat = ['salle']; S().profile.poids = 80;
+    // 1. la bonne rééducation
+    Object.entries({ lca: 'reh_lca', menisque_suture: 'reh_menisque', prothese_genou: 'reh_protgenou', prothese_hanche: 'reh_prothanche', rupture_achille: 'reh_rupture', achille: 'reh_achille', fasciite: 'reh_talon', ischio: 'reh_ischio', pubalgie: 'reh_adducteurs', fessier: 'reh_hanche', rupture_coiffe: 'reh_coiffe', coiffe: 'reh_epaule' }).forEach(([i, p]) => assert.equal(rehFor(set(i, 3)), p, i));
+    assert.equal(rehFor({ zone: 'genou', type: 'operation' }), null, 'opération du genou sans précision : on demande'); assert.ok(rehAsk({ zone: 'genou', type: 'operation', status: 'reeduc', date: mo(2) })); assert.equal(rehFor({ zone: 'jambe', type: 'operation' }), 'reh_fracjambe'); assert.equal(rehFor({ zone: 'jambe', type: 'dechirure' }), 'reh_achille');
+    // 2. tous les programmes ordinaires, pour chaque blessure : rien de déconseillé, pas de course si elle est interdite
+    const P = PROGRAMS.filter(p => !p.reh && p.id !== 'coachp'); let n = 0;
+    Object.keys(INJ).forEach((id, k) => { set(id, 1, 'reeduc'); P.filter((_, j) => j % 3 === k % 3).forEach(p => (p.seances && p.seances.length ? p.seances : (p.weeks || [])[0] || []).forEach(s => { const g = guardSession(s, { src: { type: 'prog' } }); n++; (g.items || []).forEach(it => assert.ok(it.soin || !INJ[id].av.test(nom(it.mv)), `${id} : ${it.mv}`)); assert.ok(!(INJ[id].run && g.sport === 'course'), id + ' course'); })); }); assert.ok(n > 3000);
+    // 3. opérations : ni saut, ni course, ni flexion profonde dans la rééducation
+    ['reh_rupture', 'reh_menisque', 'reh_protgenou', 'reh_prothanche', 'reh_coiffe'].forEach(id => PROGRAMS.find(p => p.id === id).weeks.flat().forEach(s => { assert.notEqual(s.sport, 'course'); (s.items || []).forEach(it => assert.ok(!/saut|jump|skipping|pistol|bulgare|cosaque|à genoux/.test(nom(it.mv)), id + ' ' + it.mv)); }));
+    assert.ok(!PROGRAMS.find(p => p.id === 'reh_rupture').weeks.flat().some(s => (s.items || []).some(it => /étirement/i.test((mvById(it.mv) || {}).n))), 'pas d’étirement du mollet');
+    // 4. délais : rien d’ajouté trop tôt, alerte au lancement, protection durable d’une prothèse
+    set('rupture_achille', 1, 'reeduc'); assert.equal(careSoins().length, 0); assert.ok(rehEarly('reh_rupture')); set('rupture_achille', 5, 'reeduc'); assert.ok(careSoins().length && !rehEarly('reh_rupture'));
+    assert.equal(hLevel(set('prothese_genou', 40, 'gueri')), 2); assert.ok(runBlock()); assert.equal(hLevel(set('lca', 40, 'gueri')), 0);
+    set('commotion', 0, 'gene'); assert.ok(sportRisk('collectif') && sportRisk('combat') && sportRisk('ski'));
+    // 5. contrôle de passage : temps minimal, dernière phase et accord du kiné
+    const p = PROGRAMS.find(x => x.id === 'reh_lca'), all = progSessions(p), i2 = all.findIndex(s => s.phase === 2); set('lca', 5, 'reeduc');
+    S().prog = { id: 'reh_lca', start: today(), done: all.slice(0, i2).map(s => s.key), v22: 1 }; let I = rehPhaseInfo(); assert.ok(I.last && I.op && I.early === 7, JSON.stringify([I.last, I.op, I.early])); S().prog.start = ymdAdd(today(), -50); assert.equal(rehPhaseInfo().early, 0);
+    PROGRAMS.filter(x => x.reh).forEach(x => { if (!['reh_cesar', 'reh_coude', 'reh_poignet'].includes(x.id)) assert.ok(REH_DOC[x.id], x.id); assert.ok(REH_Z[x.reh], x.reh); });
+  } finally { __ctx.S = s0; }
+});
 await t('v19.1 blessures : la rééducation n’est jamais vidée, la douleur garde la zone en mouvement, tendons dosés', () => {
   const s0 = JSON.parse(JSON.stringify(S())), mo = n => { const d = new Date(); d.setMonth(d.getMonth() - n); return ymd(d).slice(0, 7); };
   try {
@@ -947,7 +971,7 @@ await t('v19.2 audit : débutante sans matériel, durées et effort réels, nomb
     // durée d'un WOD chronométré : le temps réel, jamais la durée prévue
     const w = WODS.find(x => x.dur >= 10); assert.equal(wodDur(w, { lv: 'deb' }, 8), 0.1, 'v20.0 : durée exacte, 8 s ≈ 0,1 min');
     // nombre de programmes annoncé = nombre réel
-    const c = progCount(); assert.ok(c.gen > 10 && c.sp > 10 && c.reh === 11); assert.ok(c.gen + c.sp < PROGRAMS.filter(p => !p.reh).length + 1);
+    const c = progCount(); assert.ok(c.gen > 10 && c.sp > 10 && c.reh === 20); assert.ok(c.gen + c.sp < PROGRAMS.filter(p => !p.reh).length + 1);
     // un circuit HIIT de 3 tours n'est pas un échauffement
     assert.ok(!isWarm({ mv: 'burpee', sets: 3, sec: 30, rest: 30 })); assert.ok(isWarm({ mv: 'jj', sets: 1, sec: 60, rest: 30 }));
   } finally { __ctx.S = s0; }

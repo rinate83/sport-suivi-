@@ -2,7 +2,8 @@
 // S.prog = le programme dont c’est le tour ; S.prog2 = l’autre, rangé comme dans S.progs ({G, def, nom, ic, tot}).
 // duoTurn() échange les deux quand le tour change : tout le reste de l’appli continue de lire S.prog, sans rien savoir du second.
 // G.u = identité du programme (gardée dans s.pu de chaque séance), G.n = séances par semaine choisies à deux.
-let PG_HOLD = 0, DUO_M = null; const REH_Z = { Genou: 'genou', Cheville: 'cheville', 'Épaule': 'epaule', Dos: 'dos', Ventre: 'ventre', Coude: 'coude', Jambe: 'jambe', Tibia: 'jambe', Poignet: 'poignet' };
+let PG_HOLD = 0, DUO_M = null; 
+const REH_Z = { Genou: 'genou', Hanche: 'hanche', Cheville: 'cheville', 'Épaule': 'epaule', Dos: 'dos', Ventre: 'ventre', Coude: 'coude', Jambe: 'jambe', Tibia: 'jambe', Poignet: 'poignet' };
 const duoOn = () => !!(S.prog && S.prog2 && S.prog2.G && S.prog2.G.id && Array.isArray(S.prog2.G.done));
 const pgU = G => G.u || (G.u = uid()), pgMine = (s, G) => (s.pu ? s.pu === G.u : s.prog === G.id);
 const pgIsReh = id => /^reh_/.test(id || '');

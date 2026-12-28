@@ -29,6 +29,7 @@ function matOk(m) {
 function hLevel(h) {
   const m = monthsSince(h.date), op = h.type === 'operation' || h.type === 'ligament', big = op || h.type === 'fracture' || h.type === 'luxation' || h.type === 'hernie' || h.type === 'cesarienne';
   if (h.status === 'reeduc') return 3;
+  if (/^prothese_/.test(h.inj || '')) return m < 6 ? 3 : 2; // v31.0 : une prothèse reste une prothèse, le fort impact reste déconseillé (avant : course permise au bout d’un an)
   const strictUntil = op ? 6 : big ? 3 : h.type === 'entorse' || h.type === 'dechirure' ? 1.5 : 1, prudUntil = op ? 12 : big ? 9 : 4, vigUntil = op || big ? 36 : 18;
   if (h.status === 'gene') return m < strictUntil ? 3 : 2;
   return m < strictUntil ? 3 : m < prudUntil ? 2 : m < vigUntil || h.type === 'arthrose' ? 1 : 0;

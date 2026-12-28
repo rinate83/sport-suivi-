@@ -25,7 +25,7 @@ function careWhy(only) {
 // chocs (course, sauts, Hyrox) : la raison de les éviter, ou ''
 function impactWhy() { return careLow().length || repOn() ? careWhy(repOn() ? null : LOWB) : ''; }
 // ---------- risque par sport ----------
-const SP_CARE = { course: LOWB, hiit: LOWB, collectif: LOWB, combat: [...LOWB, 'epaule', 'poignet', 'cou'], raquette: [...LOWB, 'epaule', 'coude', 'poignet'], ski: ['genou', 'jambe', 'cheville', 'hanche'], escalade: ['epaule', 'coude', 'poignet', 'cheville'], natation: ['epaule'], ergo: ['dos', 'coude'] };
+const SP_CARE = { course: LOWB, hiit: LOWB, collectif: [...LOWB, 'cou'], combat: [...LOWB, 'epaule', 'poignet', 'cou'], raquette: [...LOWB, 'epaule', 'coude', 'poignet'], ski: ['genou', 'jambe', 'cheville', 'hanche', 'cou'], escalade: ['epaule', 'coude', 'poignet', 'cheville'], natation: ['epaule'], ergo: ['dos', 'coude'] };
 const SP_SHOCK = ['course', 'hiit', 'collectif', 'combat', 'raquette'];
 function sportRisk(k) {
   if (k === 'course') { const r = runBlock(); if (r) return r[0].toLowerCase() + r.slice(1); }
@@ -35,7 +35,7 @@ function sportRisk(k) {
 const SPEC_Z = { genou: /genou/i, cheville: /cheville/i, jambe: /tibia|mollet|achille/i, hanche: /hanche|adducteur/i, dos: /lombaire|dos/i, epaule: /épaule/i, coude: /coude/i, poignet: /poignet|mains/i, cou: /\bcou\b/i };
 const SPEC_CALM = ['tir', 'golf', 'escalade', 'equitation', 'aviron', 'surf', 'calisthenie'];
 function specRisk(k) {
-  const s = SPEC[k]; if (!s) return ''; const L = careList(2), z = L.filter(x => SPEC_Z[x] && SPEC_Z[x].test(s.risques)); if (!SPEC_CALM.includes(k)) L.filter(x => LOWB.includes(x)).forEach(x => z.includes(x) || z.push(x));
+  const s = SPEC[k]; if (!s) return ''; const L = careList(2), z = L.filter(x => SPEC_Z[x] && SPEC_Z[x].test(s.risques)); if (!SPEC_CALM.includes(k)) L.filter(x => LOWB.includes(x) || (x === 'cou' && injActive().some(a => a.i.id === 'commotion' && a.l >= 2))).forEach(x => z.includes(x) || z.push(x));
   return z.length ? careWhy(z) : repOn() && !SPEC_CALM.includes(k) ? careWhy() : '';
 }
 // ---------- messages ----------
@@ -65,7 +65,7 @@ function careSoins() {
   const out = [], hard = painZs(7), near = z => ['jambe', 'cheville'].includes(z) ? ['jambe', 'cheville'] : [z], no = z => hard.some(h => near(h).includes(z));
   const add = (mv0, td, why) => { const mv = matSwap(mv0); if (out.length < 2 && mv && mvById(mv) && !out.some(a => a.mv === mv)) out.push({ ...soinItem(mv, td, why), ...(OPT_NOTE[mv] ? { matNote: OPT_NOTE[mv] } : {}) }); };
   painZs(4).filter(z => !no(z)).forEach(z => (ZSOIN[z] || []).forEach(mv => add(mv, true, 'douleur ' + zNom(z).toLowerCase())));
-  if (S.health && S.health.done) injActive().sort((a, b) => b.l - a.l).filter(x => !no(x.i.z)).forEach(x => x.i.pre.forEach(mv => add(mv, x.i.t === 'tendinite', x.i.n)));
+  if (S.health && S.health.done) injActive().sort((a, b) => b.l - a.l).filter(x => !no(x.i.z) && injWeeks(x.h) >= injWait(x.h)[1]).forEach(x => x.i.pre.forEach(mv => add(mv, x.i.t === 'tendinite', x.i.n)));
   return out;
 }
 function soinAdd(s) {

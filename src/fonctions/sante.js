@@ -16,17 +16,18 @@ function rehSheet() {
     <p class="mu tiny" style="margin-top:10px;line-height:1.5">${REH_INFO.feux}</p>`);
 }
 function rehProgHtml(p) {
-  return `<div class="tip" style="border-color:rgba(245,158,11,.5)">🩺 <b>Quand commencer :</b> ${esc(p.start)}</div>
+  return `<div class="tip" style="border-color:rgba(245,158,11,.5)">🩺 <b>Quand commencer :</b> ${esc(p.start)}</div>${rehEarly(p.id) ? `<div class="tip" style="margin-top:8px;border-color:rgba(244,63,94,.55)">⚠️ <b>C’est peut-être trop tôt.</b> D’après la date que tu as notée : ${rehEarly(p.id)[0]} semaine${rehEarly(p.id)[0] > 1 ? 's' : ''}, contre ${rehEarly(p.id)[1]} en général. Ton chirurgien décide.</div>` : ''}
     <h3 class="sec">Les phases</h3>${p.phases.map(([n, w, c], i) => `<div class="kpi" style="margin-top:8px"><b>${i + 1}. ${esc(n)}</b> <span class="mu tiny">· ${w} semaine${w > 1 ? 's' : ''}</span><div class="mu small" style="margin-top:3px">✅ Pour passer à la suite : ${esc(c)}</div></div>`).join('')}
+    ${rehFin(p)}
     <label class="row" style="gap:10px;margin-top:14px;font-weight:650"><input type="checkbox" id="rehOk" style="width:22px;height:22px;accent-color:var(--ac)" onchange="document.querySelectorAll('[data-reh-go]').forEach(b=>{b.disabled=!this.checked;b.setAttribute('aria-disabled',String(!this.checked))})"> J’ai l’accord de mon médecin ou de mon kiné pour ce programme</label>`;
 }
-function rehStart(id) { if (!$('#rehOk') || !$('#rehOk').checked) return toast('Coche d’abord l’accord de ton médecin ou kiné'); progGo(id, { id }, { after: () => { go('home'); toast('🩹 Programme lancé. Vas-y doucement : la douleur guide la progression.', 4000); } }); }
+async function rehStart(id) { if (!$('#rehOk') || !$('#rehOk').checked) return toast('Coche d’abord l’accord de ton médecin ou kiné'); const E = rehEarly(id); if (E && !(await ask(`Commencer maintenant ?\n\nD’après la date notée, ${E[0]} semaine${E[0] > 1 ? 's' : ''} seulement. Ce programme commence en général après ${E[1]} semaines. Continue uniquement si ton chirurgien ou ton kiné te l’a dit.`, { ok: 'On me l’a autorisé', no: 'Attendre' }))) return; progGo(id, { id }, { after: () => { go('home'); toast('🩹 Programme lancé. Vas-y doucement : la douleur guide la progression.', 4000); } }); }
 function painHtml() {
   if (!isRehSession()) return '';
   return `<div class="card" style="margin-top:10px"><b>🩹 Douleur pendant la séance</b><input type="range" min="0" max="10" value="2" id="fiPain" oninput="$('#fiPv').textContent=this.value;$('#fiPc').innerHTML=painTxt(+this.value)" style="width:100%;margin-top:8px"><div class="row" style="justify-content:space-between"><span class="mu tiny">0 aucune</span><b id="fiPv">2</b><span class="mu tiny">10 maximale</span></div><div id="fiPc" class="small" style="margin-top:4px">${painTxt(2)}</div></div>`;
 }
 function rehAfterSave(s) {
-  if (s.pain == null) return; if (s.pain > 5) setTimeout(() => toast('🔴 Douleur élevée : glace 15 min, repos relatif, et reviens à la semaine précédente du programme. Parles-en à ton kiné si ça persiste.', 7000), 1500);
+  if (s.pain == null) return; if (s.pain > 5) setTimeout(() => toast('🔴 Douleur élevée : repos relatif (glace si ça te soulage), et reviens à la semaine précédente du programme. Parles-en à ton kiné si ça persiste.', 7000), 1500);
 }
 function rehBack() { if (!S.prog) return; const p = PROGRAMS.find(x => x.id === S.prog.id); if (!p) return; const all = progSessions(p), done = all.filter(x => S.prog.done.includes(x.key)), w = done.length ? done.at(-1).week : 1;
   S.prog.done = S.prog.done.filter(k => { const x = all.find(y => y.key === k); return x && x.week < w - 0; }); save(); render(); toast(`↩️ Retour au début de la semaine ${Math.max(1, w)}`); }
@@ -36,7 +37,7 @@ function rehCard() {
   return `<div class="card" style="border-color:rgba(56,189,248,.45)"><div class="row" style="justify-content:space-between"><b>${p.ic} ${esc(p.nom)}</b><span class="mu tiny">${nx ? `sem. ${nx.s.week}/${p.sem}` : 'terminé ✅'}</span></div>
     ${ph ? `<div class="mu small" style="margin-top:4px">Phase : <b>${esc(ph[0])}</b> · objectif : ${esc(ph[2])}</div>` : ''}
     ${L0.length ? `<div class="painline">${L0.map(s => `<span class="pd ${s.pain <= 2 ? 'g' : s.pain <= 5 ? 'o' : 'r'}" title="${fmtDate(s.date, { day: 'numeric', month: 'short' })}">${s.pain}</span>`).join('')}<span class="mu tiny">douleur des dernières séances</span></div>` : ''}
-    ${last && last.pain > 5 ? `<div class="tip" style="margin-top:8px">🔴 Dernière séance douloureuse (${last.pain}/10). <a onclick="rehBack()">Refaire la semaine</a></div>` : ''}${typeof rehGateHtml === 'function' ? rehGateHtml() : ''}</div>`;
+    ${last && last.pain > 5 ? `<div class="tip" style="margin-top:8px">🔴 Dernière séance douloureuse (${last.pain}/10). <a onclick="rehBack()">Refaire la semaine</a></div>` : ''}${nx ? '' : rehFin(p)}${typeof rehGateHtml === 'function' ? rehGateHtml() : ''}</div>`;
 }
 function healthZones() {
   const Z = {}; ((S.health || {}).items || []).forEach(h => { const l = hLevel(h); if (l > (Z[h.zone] || 0)) Z[h.zone] = l; });
@@ -63,10 +64,16 @@ function healthFilter(s) {
 }
 // ---------- programme de rééducation conseillé selon l’antécédent ----------
 function rehFor(h) {
-  const z = h.zone, t = h.type; if (h.inj && INJ[h.inj] && INJ[h.inj].reh !== undefined) return INJ[h.inj].reh;
-  return z === 'genou' ? (t === 'operation' || t === 'ligament' ? 'reh_lca' : 'reh_genou') : z === 'jambe' ? (t === 'tendinite' ? 'reh_achille' : t === 'fracture' ? 'reh_fracjambe' : 'reh_tibia') : z === 'cheville' ? (t === 'fracture' ? 'reh_fracjambe' : t === 'tendinite' ? 'reh_achille' : t === 'surmenage' ? 'reh_tibia' : 'reh_cheville') : z === 'epaule' ? 'reh_epaule'
-    : z === 'dos' ? 'reh_dos' : z === 'ventre' && t === 'cesarienne' ? 'reh_cesar' : z === 'coude' ? 'reh_coude' : z === 'poignet' ? 'reh_poignet' : z === 'hanche' ? 'reh_genou' : null;
+  const z = h.zone, t = h.type, i = injOf(h); if (i && i.reh !== undefined) return i.reh;
+  // opération du genou ou de la hanche sans précision : ligament, ménisque et prothèse n’ont rien à voir, on demande plutôt que de deviner (rehAsk)
+  if (t === 'operation' && (z === 'genou' || z === 'hanche')) return null;
+  return z === 'genou' ? (t === 'ligament' ? 'reh_lca' : 'reh_genou') : z === 'jambe' ? (['fracture', 'operation'].includes(t) ? 'reh_fracjambe' : 'reh_tibia') : z === 'cheville' ? (['fracture', 'operation'].includes(t) ? 'reh_fracjambe' : 'reh_cheville') : z === 'epaule' ? (t === 'operation' ? 'reh_coiffe' : 'reh_epaule')
+    : z === 'dos' ? 'reh_dos' : z === 'ventre' && t === 'cesarienne' ? 'reh_cesar' : z === 'coude' ? 'reh_coude' : z === 'poignet' ? 'reh_poignet' : z === 'hanche' ? 'reh_hanche' : null;
 }
+const rehAsk = h => h.type === 'operation' && ['genou', 'hanche'].includes(h.zone) && !h.inj && hLevel(h) >= 1;
+// programme lancé trop tôt après l’opération, la rupture ou la fracture déclarée : [semaines écoulées, délai habituel] ou null
+function rehEarly(id) { const h = ((S.health || {}).items || []).find(x => rehFor(x) === id && injWeeks(x) < injWait(x)[0]); return h ? [Math.round(injWeeks(h)), injWait(h)[0]] : null; }
+const rehFin = p => { const D = REH_DOC[p.id]; return D ? `<div class="tip" style="margin-top:10px">🏁 <b>Avant de reprendre ton sport :</b> ${esc(D.fin)}</div>${D.src.length ? `<p class="mu tiny" style="margin-top:8px">Sources : ${D.src.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(n)}</a>`).join(', ')}</p>` : ''}` : ''; };
 // v20.1 : blessure déclarée → la rééducation correspondante passe AVANT les programmes généraux, raison en une phrase
 function injRecs() {
   if (!S.health || !S.health.done) return []; const out = [], seen = new Set();
@@ -80,6 +87,7 @@ function obHDRestore() { const d = OB && OB.hd; if (!d || !$('#hZ')) return; $('
 function healthSection() {
   const H = S.health || {}, Z = healthZones(), prot = Object.entries(Z).filter(([, l]) => l);
   return `<h3 class="sec">🩺 Santé et antécédents <a onclick="onboardStart('sante')">Modifier</a></h3><div class="card">${H.done ? `${(H.items || []).length ? (H.items || []).map(h => `<div class="small" style="padding:3px 0">${H_TYPES[h.type][0]} ${h.inj && INJ[h.inj] ? esc(INJ[h.inj].n) : H_TYPES[h.type][1] + ' · ' + H_ZONES()[h.zone]}${h.side ? ' ' + h.side : ''} · ${h.date ? fmtDate(h.date + '-15', { month: 'short', year: 'numeric' }) : '?'} — <b>${['aucune adaptation', 'vigilance', 'prudence', 'zone protégée'][hLevel(h)]}</b></div>`).join('') : '<div class="mu small">Aucun antécédent déclaré.</div>'}
+    ${(H.items || []).some(rehAsk) ? '<div class="tip" style="margin-top:8px">🩺 Précise ton opération (ligament, ménisque, prothèse) avec « Modifier » : le programme de rééducation n’est pas le même.</div>' : ''}
     ${injActive().map(injCard).join('')}
     ${prot.length ? `<div class="mu tiny" style="margin-top:6px">Les niveaux baissent tout seuls avec le temps : pense à mettre à jour l’état (« guéri ») quand c’est le cas.</div>` : ''}` : `<div class="mu small">Profil santé non rempli : les exercices ne sont pas encore filtrés selon tes antécédents.</div><button class="btn pri w" style="margin-top:8px" onclick="onboardStart('sante')">Remplir mon profil santé</button>`}</div>`;
 }
@@ -110,8 +118,8 @@ function injAdapt(s) {
   return soinAdd(s); // v22.2 : soins communs à tous les écrans (blessure.js)
 }
 // v20.0 : FILTRE MATÉRIEL COMMUN (séance, soins, rééducation, échauffement) — jamais un exercice impossible sans son alternative au même endroit
-const MAT_ALT = { molletisoL: 'molletiso', squatesp: 'chaise', ponthold: 'pont', isomtp: 'pont', ankleband: 'heelwalk', copenhague: 'gainlat', isorotext: 'isoepaule', rotext: 'isoepaule', rotint: 'isoepaule', facepull: 'superman', ytw: 'superman', bandpa: 'superman', tke: 'quadset', monster: 'clam', stepup: 'stepdown', goblet: 'xbodyweightsquat', sdtrh: 'xbuttliftbridge', rowh: 'superman', pallof: 'deadbug', elev: 'isoepaule' };
-const OPT_NOTE = { clam: 'Mini-bande facultative : sans, fais-le à vide, lentement.', isowrist: 'Sans haltère : une bouteille d’eau pleine (1 L ≈ 1 kg).', wristecc: 'Sans haltère : une bouteille d’eau pleine (1 L ≈ 1 kg).', poignet: 'Sans haltère : une bouteille d’eau pleine.', marteau: 'Sans haltères : deux bouteilles d’eau pleines.', grip: 'Sans balle : une chaussette roulée en boule.', extdoigts: 'Sans élastique : un élastique de bureau, ou ouvre grand la main contre ta résistance.' };
+const MAT_ALT = { molletisoL: 'molletiso', squatesp: 'chaise', ponthold: 'pont', isomtp: 'pont', ankleband: 'heelwalk', copenhague: 'gainlat', adductel: 'serrage', hipthrust1: 'glutepont1', isorotext: 'isoepaule', rotext: 'isoepaule', rotint: 'isoepaule', facepull: 'superman', ytw: 'superman', bandpa: 'superman', tke: 'quadset', monster: 'clam', stepup: 'stepdown', goblet: 'xbodyweightsquat', sdtrh: 'xbuttliftbridge', rowh: 'superman', pallof: 'deadbug', elev: 'isoepaule' };
+const OPT_NOTE = { glisse: 'Chaussettes sur parquet ou carrelage : ça marche aussi bien qu’une serviette.', serrage: 'Sans ballon : un coussin ferme ou une serviette roulée.', mollettalon: 'Sans marche : fais-le au sol, serviette roulée sous les orteils.', clam: 'Mini-bande facultative : sans, fais-le à vide, lentement.', isowrist: 'Sans haltère : une bouteille d’eau pleine (1 L ≈ 1 kg).', wristecc: 'Sans haltère : une bouteille d’eau pleine (1 L ≈ 1 kg).', poignet: 'Sans haltère : une bouteille d’eau pleine.', marteau: 'Sans haltères : deux bouteilles d’eau pleines.', grip: 'Sans balle : une chaussette roulée en boule.', extdoigts: 'Sans élastique : un élastique de bureau, ou ouvre grand la main contre ta résistance.' };
 // exercice faisable tel quel ? sinon son alternative sans matériel (ou null)
 function matSwap(mv) { const m = mvById(mv); if (!m || matOk(m) || OPT_NOTE[mv]) return mv; const a = MAT_ALT[mv] && mvById(MAT_ALT[mv]); return a && matOk(a) ? a.id : null; }
 function matPass(s, keep) {
@@ -193,7 +201,7 @@ function guardSession(s, opt = {}) {
 function injCard(x) {
   const i = x.i, p = i.reh && PROGRAMS.find(q => q.id === i.reh);
   return `<div class="card" style="margin-top:8px;border-color:rgba(56,189,248,.45)"><b>🩹 ${esc(i.n)}</b><div class="mu tiny">${['', 'vigilance', 'prudence', 'zone protégée'][x.l]} · ${H_STATUS[x.h.status] || ''}</div>
-    <div class="small" style="margin-top:6px;line-height:1.5">💡 ${esc(i.tip)}${i.run && x.l >= 2 ? `<br>🔁 Course remplacée par ${i.run === 'natation' ? 'la natation' : 'le vélo'} dans tes programmes.` : ''}${i.pre.length ? `<br>➕ Soins ajoutés à tes séances : ${i.pre.filter(mvById).map(mv => esc(mvName({ mv }))).join(', ')}.` : ''}</div>
+    <div class="small" style="margin-top:6px;line-height:1.5">💡 ${esc(i.tip)}${i.run && x.l >= 2 ? `<br>🔁 Course remplacée par ${i.run === 'natation' ? 'la natation' : 'le vélo'} dans tes programmes.` : ''}${i.pre.length && injWeeks(x.h) < injWait(x.h)[1] ? `<br>⏳ Aucun soin ajouté pour l’instant : trop tôt, c’est ton kiné qui guide.` : i.pre.length ? `<br>➕ Soins ajoutés à tes séances : ${i.pre.filter(mvById).map(mv => esc(mvName({ mv }))).join(', ')}.` : ''}</div>
     ${p ? `<button class="btn sm w" style="margin-top:8px" onclick="openProg('${p.id}')">${p.ic} Programme conseillé : ${esc(p.nom)}</button>` : ''}</div>`;
 }
 // sélecteur de blessure précise (formulaire santé)

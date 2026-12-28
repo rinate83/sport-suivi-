@@ -86,7 +86,8 @@ function pgFind(snaps) {
   Object.entries(cnt).forEach(([id, D]) => { const n = D.length - curN(id); D.sort(); if (n < 1 || daysSince(D.at(-1)) > 60 || out.some(e => e.G.id === id) || pgList().some(e => e.G.id === id) || (S.progDone || []).includes(id) || (PDEF[id] && id !== (cur || {}).id && !S[PDEF[id]])) return;
     if (cur && cur.id === id && daysSince(cur.start) > 10) return; const p0 = PROGRAMS.find(p => p.id === id); if (!p0 || p0.reh) return; // rééducation : jamais avancée sur une estimation
     const e = pgEntry({ id, start: D[0], done: [], v22: 1 }, pgDef(id), { est: 1 }); if (!e) return; const K = progSessions(pgBuild(e)).map((s, i) => s.key || String(i)); e.G.done = K.slice(0, n); add(e); });
-  return out.filter(e => !pgList().some(x => pgSame(x, e) && x.G.done.length >= e.G.done.length));
+  // v31.0 : le second programme suivi en même temps n’est pas perdu non plus (il était aussi rangé dans « En pause »)
+  const two = S.prog2 && S.prog2.G; return out.filter(e => !(two && two.id === e.G.id && (two.start === e.G.start || (two.done || []).length >= e.G.done.length)) && !pgList().some(x => pgSame(x, e) && x.G.done.length >= e.G.done.length));
 }
 async function progRescue() {
   if (S.progScan || !S.profile.prenom && !S.sessions.length) return; const O = [];

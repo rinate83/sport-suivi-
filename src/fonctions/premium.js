@@ -221,7 +221,7 @@ function rehPhaseInfo() {
   if (!S.prog || !/^reh_/.test(S.prog.id)) return null; const p = PROGRAMS.find(x => x.id === S.prog.id), nx = nextProgSession(); if (!p || !nx) return null; const raw = progSessions(p).find(s => s.key === nx.s.key); if (!raw || typeof raw.phase !== 'number') return null; nx.s.phase = raw.phase;
   const done = progSessions(p).filter(s => S.prog.done.includes(s.key)), lastPh = done.length ? Math.max(...done.map(s => s.phase || 0)) : 0;
   const gates = S.prog.gates || [], passed = gates.some(g => g.ph === nx.s.phase && g.ok);
-  return { p, nx, ph: nx.s.phase, from: lastPh, need: nx.s.phase > lastPh && nx.s.phase > 0 && !passed, crit: p.phases[nx.s.phase - 1] ? p.phases[nx.s.phase - 1][2] : '' };
+  const wk0 = p.phases.slice(0, nx.s.phase).reduce((a, x) => a + x[1], 0); return { p, nx, last: nx.s.phase === p.phases.length - 1, op: !!(REH_DOC[p.id] || {}).op, early: daysSince(S.prog.start) < (wk0 - 1) * 7 ? wk0 : 0, ph: nx.s.phase, from: lastPh, need: nx.s.phase > lastPh && nx.s.phase > 0 && !passed, crit: p.phases[nx.s.phase - 1] ? p.phases[nx.s.phase - 1][2] : '' };
 }
 function rehGateSheet() {
   const I = rehPhaseInfo(); if (!I) return; const pain = S.sessions.filter(s => s.prog === I.p.id && s.pain != null).slice(-3).map(s => s.pain);
@@ -229,16 +229,17 @@ function rehGateSheet() {
     <div class="card small"><b>Critère du programme :</b> ${esc(I.crit)}</div>
     <label class="f">Douleur au repos, ce matin (0 à 10)<input class="in" id="rgR" type="number" min="0" max="10" inputmode="numeric" value="0"></label>
     <div class="mu tiny">Douleur pendant tes 3 dernières séances : ${pain.length ? pain.join(' · ') : 'non notée'}</div>
-    <label class="row tgl" style="margin-top:10px"><span style="flex:1">Amplitude complète, comme du côté sain</span><input type="checkbox" id="rgA"></label>
+    <label class="row tgl" style="margin-top:10px"><span style="flex:1">${I.last ? 'Amplitude complète, comme du côté sain' : 'Amplitude qui progresse, sans gonflement'}</span><input type="checkbox" id="rgA"></label>
     <label class="row tgl"><span style="flex:1">Je remplis le critère du programme ci-dessus</span><input type="checkbox" id="rgC"></label>
+    ${I.last ? '<label class="row tgl"><span style="flex:1">Je me sens en confiance, sans crainte de me blesser</span><input type="checkbox" id="rgP"></label>' : ''}
     <label class="f">Force : test du côté blessé / côté sain (facultatif)</label><div class="row" style="gap:8px"><input class="in" id="rgF1" inputmode="decimal" placeholder="blessé (reps ou s)"><input class="in" id="rgF2" inputmode="decimal" placeholder="sain"></div>
     <div class="mu tiny">Ex. nombre de répétitions sur une jambe, ou secondes de gainage d’un côté. Repère : au moins 80 % du côté sain.</div>
-    <label class="row tgl" style="margin-top:10px"><span style="flex:1">Mon kiné ou médecin est d’accord</span><input type="checkbox" id="rgK"></label>
+    <label class="row tgl" style="margin-top:10px"><span style="flex:1">Mon kiné ou médecin est d’accord${I.last && I.op ? ' (obligatoire après une opération, une rupture ou une fracture)' : ''}</span><input type="checkbox" id="rgK"></label>
     <button class="btn pri w" style="margin-top:12px" onclick="rehGateSave()">Vérifier</button>`);
 }
 function rehGateSave() {
   const I = rehPhaseInfo(); if (!I) return; const rest = +$('#rgR').value || 0, pain = S.sessions.filter(s => s.prog === I.p.id && s.pain != null).slice(-3).map(s => +s.pain), f1 = +String($('#rgF1').value).replace(',', '.'), f2 = +String($('#rgF2').value).replace(',', '.'), ratio = f1 && f2 ? f1 / f2 : null;
-  const fails = []; if (rest > 2) fails.push(`douleur au repos ${rest}/10 (max 2)`); if (pain.some(p => p > 3)) fails.push('douleur > 3 pendant une séance récente'); if (!$('#rgA').checked) fails.push('amplitude pas encore complète'); if (!$('#rgC').checked) fails.push('critère du programme pas encore rempli'); if (ratio != null && ratio < .8) fails.push(`force à ${Math.round(ratio * 100)} % du côté sain (80 % visés)`);
+  const fails = []; if (rest > 2) fails.push(`douleur au repos ${rest}/10 (max 2)`); if (pain.some(p => p > 3)) fails.push('douleur > 3 pendant une séance récente'); if (!$('#rgA').checked) fails.push(I.last ? 'amplitude pas encore complète' : 'amplitude bloquée ou gonflement'); if (I.last && $('#rgP') && !$('#rgP').checked) fails.push('confiance pas encore revenue'); if (I.last && I.op && !$('#rgK').checked) fails.push('accord du kiné ou du médecin nécessaire'); if (I.early) fails.push(`trop tôt : ${I.early} semaines prévues avant cette phase, le temps de cicatrisation compte aussi`); if (!$('#rgC').checked) fails.push('critère du programme pas encore rempli'); if (ratio != null && ratio < .8) fails.push(`force à ${Math.round(ratio * 100)} % du côté sain (80 % visés)`);
   const ok = !fails.length; S.prog.gates = (S.prog.gates || []).concat({ ph: I.ph, d: today(), ok, rest, pain, ratio: ratio && Math.round(ratio * 100), kine: $('#rgK').checked, fails }); save();
   if (ok) { closeSheet(); render(); toast(`🟢 Feu vert : phase « ${I.p.phases[I.ph][0]} » débloquée${$('#rgK').checked ? '' : '. Pense à prévenir ton kiné.'}`, 5000); }
   else sheet(`<h2>🟠 Pas encore</h2><p class="small">On reste dans la phase actuelle une semaine de plus :</p><ul class="small">${fails.map(f => `<li>${esc(f)}</li>`).join('')}</ul><p class="mu small">C’est normal et ça évite la rechute. Refais le contrôle dans quelques jours.</p><button class="btn pri w" onclick="closeSheet();rehBack()">Refaire une semaine de la phase actuelle</button><button class="btn ghost w" style="margin-top:8px" onclick="closeSheet()">Fermer</button>`);
