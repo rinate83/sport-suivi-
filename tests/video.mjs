@@ -2,7 +2,7 @@
 // comptage, répétitions partielles, perte de détection, bruit, vitesse, fautes. Lancer : node tests/video.mjs
 import fs from 'fs'; import vm from 'vm';
 const ctx = { Math, console, isFinite, Number, Object, Array, JSON }; vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(new URL('../src/video/va-moteur.js', import.meta.url), 'utf8') + '\n;this.VA_FICHES=VA_FICHES;this.vaEngine=vaEngine;this.vaRep=vaRep;this.vaFauteTxt=vaFauteTxt;this.vaMeasure=vaMeasure;this.vaSmoother=vaSmoother;this.vaSummary=vaSummary;this.vaCalib=vaCalib;this.vaCoach=vaCoach;', ctx);
+vm.runInContext(fs.readFileSync(new URL('../src/video/va-moteur.js', import.meta.url), 'utf8') + '\n;this.VA_FICHES=VA_FICHES;this.vaEngine=vaEngine;this.vaRep=vaRep;this.vaFauteTxt=vaFauteTxt;this.vaMeasure=vaMeasure;this.vaSmoother=vaSmoother;this.vaSummary=vaSummary;this.vaCalib=vaCalib;this.vaCoach=vaCoach;this.vaBody=vaBody;this.vaDetail=vaDetail;', ctx);
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return u - 3; };
 let fails = 0, tests = 0; const ok = (n, c, x = '') => { tests++; if (!c) { fails++; console.log('✗', n, x); } };
 
@@ -98,5 +98,24 @@ for (const [k, F] of Object.entries(ctx.VA_FICHES)) {
   ok('fiche ' + k + ' : vitesse définie', !!F.vp && !!F.conc);
   ok('fiche ' + k + ' : conseils écrits', ['amplitude', 'rapide', 'asym', 'buste'].every(f => typeof ctx.vaFauteTxt(F, f) === 'string') && !!F.place && !!F.cat && !!F.consigne);
 }
+
+// 12) v29.0 : même mouvement en 3D filmé sous 5 angles et 2 hauteurs, avec une profondeur mal estimée : même compte, bonnes acceptées, moitiés refusées
+{ const RAD = Math.PI / 180, IX = { G: { ep: 11, co: 13, po: 15, ha: 23, ge: 25, ch: 27, ta: 29, pi: 31 }, D: { ep: 12, co: 14, po: 16, ha: 24, ge: 26, ch: 28, ta: 30, pi: 32 } };
+  const squat = k => { const th = (180 - k) * RAD, a = th * .42, L = (4 + (174 - k) * .36) * RAD, kn = [Math.sin(a) * .43, .08 + Math.cos(a) * .43], hi = [kn[0] - Math.sin(th - a) * .43, kn[1] + Math.cos(th - a) * .43], sh = [hi[0] + Math.sin(L) * .5, hi[1] + Math.cos(L) * .5]; return s => ({ ep: [sh[0], sh[1], s * .19], ha: [hi[0], hi[1], s * .11], ge: [kn[0], kn[1], s * .16], ch: [0, .08, s * .16], ta: [-.05, .02, s * .16], pi: [.18, .02, s * .2], co: [sh[0] + .2, sh[1] - .12, s * .22], po: [sh[0] + .42, sh[1] - .05, s * .18] }); };
+  const curl = e => s => { const f = (180 - e) * RAD; return { ep: [0, 1.4, s * .19], co: [.02, 1.11, s * .21], po: [.02 + Math.sin(f) * .26, 1.11 - Math.cos(f) * .26, s * .21], ha: [0, .92, s * .12], ge: [.02, .5, s * .12], ch: [0, .08, s * .12], ta: [-.05, .02, s * .12], pi: [.18, .02, s * .14] }; };
+  const shoot = (body, az, h) => { const a = az * RAD, dist = 2.6, pt = Math.atan2(h - .75, dist), l2 = [], l3 = []; for (let i = 0; i < 33; i++) { l2[i] = { x: 0, y: 0, z: 0, v: .9 }; l3[i] = { x: 0, y: 0, z: 0, v: .9 }; }
+    for (const [S, s] of [['G', 1], ['D', -1]]) { const B = body(s); for (const k in IX[S]) { const [x, y, z] = B[k], X = -x * Math.sin(a) + z * Math.cos(a), zc = dist - (x * Math.cos(a) + z * Math.sin(a)), yc = y - h, Y = yc * Math.cos(pt) + zc * Math.sin(pt), Z = zc * Math.cos(pt) - yc * Math.sin(pt); l2[IX[S][k]] = { x: 240 + 520 * X / Z + gauss() * 1.5, y: 320 - 520 * Y / Z + gauss() * 1.5, z: 0, v: .9 }; l3[IX[S][k]] = { x: X + gauss() * .006, y: -Y + gauss() * .006, z: (Z - dist) * .6 + gauss() * .02, v: .9 }; } } return [l2, l3]; };
+  const film = (fk, body, top, bas, az, h) => { const F = ctx.VA_FICHES[fk], E = ctx.vaEngine(F, null), sm = ctx.vaSmoother(), B = ctx.vaBody(), Q = []; let t = 0; const hold = (a, s) => { for (let i = 0; i < s * 24; i++) Q.push(a); }; hold(top, 1); for (let r = 0; r < 8; r++) { for (let i = 0; i < 30; i++) Q.push(top - (top - bas) * (.5 - .5 * Math.cos(Math.PI * i / 30))); hold(bas, .15); for (let i = 0; i < 24; i++) Q.push(bas + (top - bas) * (.5 - .5 * Math.cos(Math.PI * i / 24))); hold(top, .5); }
+    Q.forEach(a => { t += 1000 / 24; const [l2, l3] = shoot(body(a), az, h); E.step(ctx.vaMeasure(F, sm(l2, t, 'a'), sm(l3, t, 'w'), .5, B), t); }); return E.reps; };
+  for (const h of [.3, 1.1]) for (const az of [0, 20, 45, 70, 90]) for (const [fk, b, top, bas, mi] of [['squat', squat, 174, 85, 130], ['curl', curl, 168, 48, 105]]) {
+    const R1 = film(fk, b, top, bas, az, h), R2 = film(fk, b, top, mi, az, h); ok(`${fk}, caméra à ${az}° et ${h} m : 8 comptées et validées`, R1.length === 8 && R1.every(r => r.valid), JSON.stringify(R1.map(r => r.min)));
+    ok(`${fk} à moitié, ${az}° et ${h} m : comptées, jamais validées`, R2.length === 8 && R2.every(r => !r.valid), JSON.stringify(R2.map(r => r.min))); }
+  const N = film('squat', squat, 174, 85, 90, 1.1); ok('de profil, les genoux sont « non jugés », jamais notés au hasard', N.every(r => r.nj.includes('genoux') && !r.f.includes('genoux')) && ctx.vaDetail(ctx.VA_FICHES.squat, N, null, 'squat').nj.length > 0); }
+
+// 13) vraies vidéos (points relevés par le modèle sur des projets sous licence MIT, voir tests/donnees/video-reelles.json)
+{ const D = JSON.parse(fs.readFileSync(new URL('./donnees/video-reelles.json', import.meta.url), 'utf8'));
+  for (const c of D.clips) { const F = ctx.VA_FICHES[c.fk], E = ctx.vaEngine(F, null), sm = ctx.vaSmoother(), B = ctx.vaBody();
+    c.f.forEach((f, i) => { const t = (i + 1) * 1000 / 15; if (!f) return E.step({ ok: false }, t); const a = [], w = []; for (let k = 0; k < 33; k++) { a[k] = { x: 0, y: 0, z: 0, v: 0 }; w[k] = { x: 0, y: 0, z: 0, v: 0 }; } D.pts.forEach((p, j) => { const q = f.slice(j * 6, j * 6 + 6), v = q[2] / 100; a[p] = { x: q[0] / 1000 * c.W, y: q[1] / 1000 * c.H, z: 0, v }; w[p] = { x: q[3] / 1000, y: q[4] / 1000, z: q[5] / 1000, v }; }); E.step(ctx.vaMeasure(F, sm(a, t, 'a'), sm(w, t, 'w'), .5, B), t); }); E.fin(c.f.length * 1000 / 15);
+    ok(`vraie vidéo, ${c.nom} : ${c.n} répétitions`, E.reps.length === c.n, E.reps.length); } }
 
 console.log(fails ? `${fails}/${tests} tests vidéo en échec` : `${tests} tests vidéo réussis`); process.exit(fails ? 1 : 0);

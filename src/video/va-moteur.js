@@ -36,7 +36,7 @@ const VA_FICHES = {
   squat: {
     id: 'squat-poids-du-corps', nom: 'Squat', mv: 'xbodyweightsquat', mvAlt: 'squat', metric: 'genou', vue: 'diagonale',
     consigne: 'Pose ton téléphone debout, à 2–3 m, un peu en diagonale devant toi. Tout ton corps doit être visible, des pieds à la tête.',
-    pts: ['ha', 'ge', 'ch'], tronc: true, buste: 58, sym: true, rapide: .55, cat: 'Jambes', place: 'Téléphone debout, en diagonale',
+    pts: ['ha', 'ge', 'ch'], tronc: true, buste: 58, sym: true, rapide: .55, cat: 'Jambes', place: 'Téléphone debout, tous les angles',
     seuils: { haut: 160, basCible: 95, basValide: 118, hyst: 8, phaseMin: 170, basValideMax: 128 },
     scoring: { amplitude: .4, tempo: .2, symetrie: .2, stabilite: .2 },
     zones: { genou: { variante: 'squatchaise', conseil: 'Descends seulement dans une amplitude sans douleur.' }, dos: { conseil: 'Garde le buste fier, arrête si le dos tire.' } },
@@ -46,7 +46,7 @@ const VA_FICHES = {
   squatchaise: {
     id: 'squat-chaise', nom: 'Squat sur chaise (amplitude réduite)', mv: 'squatchaise', metric: 'genou', vue: 'diagonale',
     consigne: 'Place une chaise derrière toi. Téléphone debout à 2–3 m, en diagonale devant toi, corps entier visible.',
-    pts: ['ha', 'ge', 'ch'], tronc: true, buste: 58, sym: true, rapide: .55, cat: 'Jambes', place: 'Téléphone debout, en diagonale',
+    pts: ['ha', 'ge', 'ch'], tronc: true, buste: 58, sym: true, rapide: .55, cat: 'Jambes', place: 'Téléphone debout, tous les angles',
     seuils: { haut: 160, basCible: 105, basValide: 125, hyst: 8, phaseMin: 170, basValideMax: 135 },
     scoring: { amplitude: .35, tempo: .25, symetrie: .2, stabilite: .2 },
     zones: {}, securite: ['Arrête la série si une douleur apparaît.', 'Touche la chaise sans t’y laisser tomber.'],
@@ -54,8 +54,8 @@ const VA_FICHES = {
   },
   pompe: {
     id: 'pompes', nom: 'Pompes', mv: 'pompe', metric: 'coude', vue: 'profil', horiz: true, ligne: 'ch',
-    consigne: 'Pose ton téléphone au sol, à 2 m, sur le côté : on doit te voir de profil, des mains aux pieds.',
-    pts: ['ep', 'co', 'po', 'ha', 'ch'], gainage: true, rapide: .45, cat: 'Haut du corps', place: 'Téléphone au sol, de profil', couche: true,
+    consigne: 'Pose ton téléphone au sol, à 2 m, sur le côté ou en biais : on doit te voir des mains aux pieds.',
+    pts: ['ep', 'co', 'po', 'ha', 'ch'], gainage: true, rapide: .45, cat: 'Haut du corps', place: 'Téléphone au sol, de biais ou de profil', couche: true,
     calTop: 'Calibration : en haut, bras tendus, ne bouge plus 2 secondes', calRep: 'Maintenant : une pompe lente, aussi bas que tu peux sans douleur', depart: 'Mets-toi en position, bras tendus : c’est parti',
     seuils: { haut: 150, basCible: 85, basValide: 108, hyst: 8, phaseMin: 150, basValideMax: 118 },
     scoring: { amplitude: .45, tempo: .2, symetrie: 0, stabilite: .35 },
@@ -65,8 +65,8 @@ const VA_FICHES = {
   },
   pompegenoux: {
     id: 'pompes-genoux', nom: 'Pompes sur les genoux', mv: 'pompegenoux', metric: 'coude', vue: 'profil', horiz: true, ligne: 'ge',
-    consigne: 'Pose ton téléphone au sol, à 2 m, sur le côté : on doit te voir de profil, des mains aux genoux.',
-    pts: ['ep', 'co', 'po', 'ha', 'ge'], gainage: true, rapide: .45, cat: 'Haut du corps', place: 'Téléphone au sol, de profil', couche: true,
+    consigne: 'Pose ton téléphone au sol, à 2 m, sur le côté ou en biais : on doit te voir des mains aux genoux.',
+    pts: ['ep', 'co', 'po', 'ha', 'ge'], gainage: true, rapide: .45, cat: 'Haut du corps', place: 'Téléphone au sol, de biais ou de profil', couche: true,
     calTop: 'Calibration : en haut, bras tendus, ne bouge plus 2 secondes', calRep: 'Maintenant : une pompe lente, aussi bas que tu peux sans douleur', depart: 'Mets-toi en position, bras tendus : c’est parti',
     seuils: { haut: 150, basCible: 90, basValide: 112, hyst: 8, phaseMin: 150, basValideMax: 122 },
     scoring: { amplitude: .45, tempo: .2, symetrie: 0, stabilite: .35 },
@@ -75,7 +75,7 @@ const VA_FICHES = {
   },
   // ---- v16.1 : nouveaux exercices. inv = le mouvement OUVRE l'angle (mesure m = 360 − angle, pour garder « repos haut → cible basse »)
   fentes: {
-    id: 'fentes', nom: 'Fentes', mv: 'fentes', metric: 'genou', cote: 'min', vue: 'diagonale', cat: 'Jambes', place: 'Téléphone debout, en diagonale',
+    id: 'fentes', nom: 'Fentes', mv: 'fentes', metric: 'genou', cote: 'min', vue: 'diagonale', cat: 'Jambes', place: 'Téléphone debout, tous les angles',
     consigne: 'Pose ton téléphone debout, à 2–3 m, un peu en diagonale. Tout ton corps doit être visible. Alterne les jambes : chaque fente compte.',
     pts: ['ha', 'ge', 'ch'], tronc: true, buste: 45, rapide: .5,
     seuils: { haut: 150, basCible: 95, basValide: 120, hyst: 8, phaseMin: 170, basValideMax: 130 },
@@ -117,8 +117,8 @@ const VA_FICHES = {
     validation: { statut: 'à valider', precision: null, notes: 'Angle épaule-hanche-genou, fermeture.' }
   },
   curl: {
-    id: 'curl-biceps', nom: 'Curl biceps', mv: 'curl', metric: 'coude', cote: 'min', vue: 'profil', cat: 'Haut du corps', place: 'Téléphone debout, de profil',
-    consigne: 'Pose ton téléphone debout à 2 m, sur le côté : on doit te voir de profil, de la tête aux hanches. Haltères, bouteilles ou élastique. (De face, la caméra voit mal le coude plié.)',
+    id: 'curl-biceps', nom: 'Curl biceps', mv: 'curl', metric: 'coude', cote: 'min', vue: 'profil', cat: 'Haut du corps', place: 'Téléphone debout, tous les angles',
+    consigne: 'Pose ton téléphone debout à 2 m, de face ou de biais : on doit te voir de la tête aux hanches, les deux bras visibles. Haltères, bouteilles ou élastique.',
     pts: ['ep', 'co', 'po'], tronc: true, buste: 22, rapide: .4,
     calTop: 'Calibration : bras tendus le long du corps, ne bouge plus 2 secondes', calRep: 'Maintenant : un curl lent, jusqu’en haut', depart: 'Bras tendus : c’est parti',
     seuils: { haut: 150, basCible: 55, basValide: 80, hyst: 8, phaseMin: 150, basValideMax: 90 },
@@ -171,6 +171,40 @@ const VA_FICHES = {
     zones: { epaule: { conseil: 'Tractions assistées (élastique) et amplitude sans douleur.' }, coude: { conseil: 'Arrête si le coude fait mal.' } }, securite: ['Barre bien fixée.', 'Arrête si l’épaule fait mal.'],
     validation: { statut: 'à valider', precision: null, notes: 'Angle du coude ; jambes pas obligatoires dans le cadre.' }
   },
+  // ---- v29.0 : exercices de salle
+  sdt: {
+    id: 'souleve-de-terre', nom: 'Soulevé de terre', mv: 'sdt', metric: 'hanche', inv: true, vue: 'profil', cat: 'Jambes', place: 'Téléphone debout, de profil ou en biais',
+    consigne: 'Pose ton téléphone debout, à 2–3 m, sur le côté ou un peu en biais, hors de l’axe des disques. On doit te voir de la tête aux pieds.',
+    pts: ['ep', 'ha', 'ge'], rapide: 0, conc: 'descente', vp: 'ep',
+    calTop: 'Calibration : en bas, mains sur la barre, ne bouge plus 2 secondes', calRep: 'Maintenant : une répétition lente, jusqu’à être bien droit', depart: 'En place, mains sur la barre : c’est parti',
+    seuils: { haut: 270, basCible: 192, basValide: 208, hyst: 8, phaseMin: 200, basValideMax: 213 },
+    scoring: { amplitude: 1, tempo: 0, symetrie: 0, stabilite: 0 },
+    conseils: { amplitude: 'Termine bien droit : hanches et genoux tendus, fessiers serrés, sans te pencher en arrière.' }, voix: { amplitude: 'Finis bien droit.' },
+    zones: { dos: { conseil: 'Charge légère, dos plat ; arrête si le bas du dos tire.' } }, securite: ['Dos plat du début à la fin : la caméra ne sait pas juger la courbure de ton dos.'],
+    validation: { statut: 'bêta', precision: null, notes: 'Peu de vidéos de contrôle.' }
+  },
+  couche: {
+    id: 'developpe-couche', nom: 'Développé couché', mv: 'dc', metric: 'coude', vue: 'face', haute: true, plan: 'L', cat: 'Haut du corps', place: 'Téléphone en hauteur, en biais', couche: true, essai: true,
+    consigne: 'Pose ton téléphone à hauteur du banc ou plus haut, en biais côté tête ou pieds. Tes deux épaules, coudes et mains doivent rester visibles, sans disque devant toi.',
+    pts: ['ep', 'co', 'po'], rapide: .5, conc: 'montee', vp: 'po',
+    calTop: 'Calibration : bras tendus, ne bouge plus 2 secondes', calRep: 'Maintenant : une répétition lente, jusqu’à la poitrine', depart: 'Bras tendus : c’est parti',
+    seuils: { haut: 150, basCible: 80, basValide: 98, hyst: 8, phaseMin: 180, basValideMax: 106 },
+    scoring: { amplitude: .6, tempo: .4, symetrie: 0, stabilite: 0 },
+    conseils: { amplitude: 'Descends la barre jusqu’à la poitrine, si tes épaules le permettent.', rapide: 'Contrôle la descente : 2 secondes.' }, voix: { amplitude: 'Jusqu’à la poitrine.', rapide: 'Plus lentement.' },
+    zones: { epaule: { variante: 'pompegenoux', conseil: 'Descends moins bas, coudes à 45° du corps.' } }, securite: ['Ne t’entraîne pas lourd sans pareur ou sans sécurités.'],
+    validation: { statut: 'essai', precision: null, notes: 'La barre, les disques et le banc cachent souvent le corps.' }
+  },
+  rowing: {
+    id: 'rowing-penche', nom: 'Rowing penché', mv: 'rowb', metric: 'coude', cote: 'min', plan: 'S', vue: 'profil', cat: 'Haut du corps', place: 'Téléphone debout, de profil', essai: true,
+    consigne: 'Pose ton téléphone debout, à 2–3 m, sur le côté : on doit te voir de profil, de la tête aux genoux, barre ou haltères visibles.',
+    pts: ['ep', 'co', 'po'], rapide: .3, conc: 'descente', vp: 'co',
+    calTop: 'Calibration : penché, bras tendus, ne bouge plus 2 secondes', calRep: 'Maintenant : un tirage lent, coudes vers l’arrière', depart: 'Penché, bras tendus : c’est parti',
+    seuils: { haut: 150, basCible: 85, basValide: 103, hyst: 8, phaseMin: 150, basValideMax: 110 },
+    scoring: { amplitude: .7, tempo: .3, symetrie: 0, stabilite: 0 },
+    conseils: { amplitude: 'Tire les coudes plus loin vers l’arrière, jusqu’au ventre.', rapide: 'Tire sans à-coup, et contrôle le retour.' }, voix: { amplitude: 'Coudes plus loin.', rapide: 'Sans à-coup.' },
+    zones: { dos: { conseil: 'Préfère un rowing buste appuyé si le bas du dos tire.' } }, securite: ['Dos plat : arrête si le bas du dos tire.'],
+    validation: { statut: 'essai', precision: null, notes: 'Pas encore de vidéo de contrôle.' }
+  },
   jj: {
     id: 'jumping-jacks', nom: 'Jumping jacks', mv: 'jj', metric: 'epaule', inv: true, vue: 'face', cat: 'Cardio', place: 'Téléphone debout, de face',
     consigne: 'Pose ton téléphone debout à 2–3 m, face à toi. Tout ton corps doit être visible, bras levés compris.',
@@ -183,6 +217,9 @@ const VA_FICHES = {
     validation: { statut: 'à valider', precision: null, notes: 'Angle hanche-épaule-coude ; rythme rapide accepté.' }
   }
 };
+// v29.0 : plan du mouvement (S = de côté, F = de face, L = entre les deux), mains au-dessus du coude (haute), corps au sol (sol : profil nécessaire)
+['pompe', 'pompegenoux', 'dips'].forEach(k => VA_FICHES[k].plan = 'L'); ['elev', 'jj', 'tractions', 'devepaules'].forEach(k => VA_FICHES[k].plan = 'F');
+['tractions', 'devepaules'].forEach(k => VA_FICHES[k].haute = true); ['pont', 'situp'].forEach(k => VA_FICHES[k].sol = true);
 // phase de poussée (concentrique) et point du corps suivi pour la vitesse en m/s
 VA_FICHES.squat.conc = 'montee'; VA_FICHES.squat.vp = 'ha';
 VA_FICHES.squatchaise.conc = 'montee'; VA_FICHES.squatchaise.vp = 'ha';
@@ -200,7 +237,7 @@ VA_FICHES.tractions.conc = 'descente'; VA_FICHES.tractions.vp = 'ep';
 VA_FICHES.jj.conc = 'descente'; VA_FICHES.jj.vp = 'po';
 // v17.5 : amplitude validée plus proche de la cible (une demi-répétition ne passe plus)
 Object.values(VA_FICHES).forEach(F => { const s0 = F.seuils; s0.basValide = Math.round(s0.basCible + (s0.basValide - s0.basCible) * .65); s0.basValideMax = Math.round(s0.basCible + (s0.basValideMax - s0.basCible) * .75); });
-VA_FICHES.curl.coudes = true;
+VA_FICHES.curl.balance = 16; VA_FICHES.curl.coudes = true; VA_FICHES.curl.deux = true;
 // fautes détectées (seulement celles mesurables de façon répétable) et conseils, au tutoiement
 const VA_FAUTES = {
   amplitude: { court: 'PLUS BAS', sev: 2, txt: 'Descends un peu plus bas', squat: 'Descends un peu plus bas, hanches vers l’arrière.', pompe: 'Descends la poitrine plus près du sol.', voix: 'Un peu plus bas.' },
@@ -211,6 +248,7 @@ const VA_FAUTES = {
   talons: { court: 'TALONS AU SOL', sev: 1, txt: 'Garde les talons au sol', squat: 'Garde les talons au sol : pousse le poids vers l’arrière du pied.', voix: 'Talons au sol.' },
   verrou: { sev: 2, txt: 'Reviens complètement à la position de départ', squat: 'Relève-toi complètement entre les répétitions.', pompe: 'Tends complètement les bras en haut.', voix: 'Reviens complètement.', court: 'JUSQU’AU BOUT' },
   genoux: { sev: 2, txt: 'Genoux qui rentrent', squat: 'Genoux qui rentrent : pousse-les vers l’extérieur, dans l’axe des pieds.', voix: 'Genoux vers l’extérieur.', court: 'GENOUX DEHORS' },
+  pieds: { sev: 1, txt: 'Pieds trop serrés', squat: 'Écarte un peu les pieds : à la largeur de tes épaules.', voix: 'Pieds plus écartés.', court: 'PIEDS ÉCARTÉS' },
   coudes: { sev: 2, txt: 'Coudes qui avancent', txt2: '', voix: 'Coudes collés.', court: 'COUDES COLLÉS' },
   fesses: { court: 'FESSES BASSES', sev: 2, txt: 'Descends un peu les fesses', pompe: 'Descends les fesses : le corps forme une planche bien droite.', voix: 'Fesses plus basses.' }
 };
@@ -223,105 +261,185 @@ const vaFauteVoix = (F, k) => (F.voix && F.voix[k]) || VA_FAUTES[k].voix;
 // mot court, en capitales, lisible à 3 m
 const vaCourt = (F, k) => (F.court && F.court[k]) || VA_FAUTES[k].court || 'CORRIGE';
 
+// ---------- le corps filmé (v29.0) : vraie orientation face à la caméra et vraies longueurs, apprises pendant la série ----------
+// La profondeur estimée par une seule caméra est toujours trop courte ; la hauteur, elle, est juste sous tous les angles.
+// On retient donc la vraie longueur de chaque segment, et on déduit son inclinaison de sa seule hauteur : le résultat ne dépend plus de l'angle de prise de vue.
+const VA_SGS = [['ep', 'co'], ['co', 'po'], ['ep', 'ha'], ['ha', 'ge'], ['ge', 'ch']];
+const vaLen3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
+const vaRamp = (x, a, b) => { const t = vaClamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function vaBody() {
+  const B = { S: {}, L: {}, rot: null, n: 0 };
+  B.see = (P, vis = .5) => {
+    if (!P) return; B.n++; const a = P[11], b = P[12], c = P[23], d = P[24];
+    // orientation : 0 = de face ou de dos, 1 = de profil (ligne des épaules et des hanches)
+    if ([a, b, c, d].every(p => p && p.v >= .3)) { const dx = Math.abs(a.x - b.x) + Math.abs(c.x - d.x), dz = Math.abs((a.z || 0) - (b.z || 0)) + Math.abs((c.z || 0) - (d.z || 0)), r = dx + dz > .05 ? dz / Math.hypot(dx, dz) : null; if (r != null) B.rot = B.rot == null ? r : B.rot + .08 * (r - B.rot); }
+    VA_SGS.forEach(([u, w]) => { const k = u + w, Q = B.S[k] = B.S[k] || []; ['G', 'D'].forEach(s => { const p = P[VA_SIDES[s][u]], q = P[VA_SIDES[s][w]]; if (p && q && p.v >= vis && q.v >= vis) Q.push(vaLen3(p, q)); }); if (Q.length > 400) Q.splice(0, Q.length - 400);
+      if (Q.length && (B.n < 20 || B.n % 10 === 0)) { const o = Q.slice().sort((x, y) => x - y); B.L[k] = o[Math.min(o.length - 1, Math.floor(o.length * .85))]; } });
+  };
+  // inclinaison d'un segment par rapport à la verticale (0° = vertical), dans le sens voulu : up = 1 si « b » doit être au-dessus de « a »
+  B.inc = (k, a, b, up) => { const l = Math.max(B.L[k] || 0, vaLen3(a, b) * .97); return l ? Math.acos(vaClamp((a.y - b.y) * up / l, -1, 1)) * 180 / Math.PI : NaN; };
+  return B;
+}
+const vaVue = r => r == null ? null : r < .42 ? 'face' : r < .86 ? 'biais' : 'profil';
+const vaKey = (a, b) => VA_SGS.some(x => x[0] === a && x[1] === b) ? a + b : b + a;
+
 // ---------- lecture d'une image : points lissés → mesures ----------
-// lm2 : points image (x,y en pixels), lm3 : points « monde » (mètres) ; chacun avec v = visibilité 0–1
-function vaMeasure(F, lm2, lm3, vis = 0.5) {
-  const ok = s => F.pts.every(k => lm2[VA_SIDES[s][k]] && lm2[VA_SIDES[s][k]].v >= vis), sides = ['G', 'D'].filter(ok);
+// lm2 : points image (x,y en pixels), lm3 : points « monde » (mètres) ; chacun avec v = visibilité 0–1 ; B = vaBody() de la série
+function vaMeasure(F, lm2, lm3, vis = 0.5, B = null) {
+  // pour compter, seuls les trois points de l'articulation comptent ; les autres critères sont jugés seulement si leurs points sont visibles
+  const K = VA_METRIC[F.metric], ok = s => K.every(k => lm2[VA_SIDES[s][k]] && lm2[VA_SIDES[s][k]].v >= vis * .6), sides = ['G', 'D'].filter(ok);
   if (!sides.length) return { ok: false };
-  // v17.5 : de profil, l'angle dans l'image est l'angle réel (plan du mouvement) et plus stable que la profondeur estimée ;
-  // de face ou en diagonale, la 3D corrige la perspective
-  const prof = F.vue === 'profil', K = VA_METRIC[F.metric], ang = s => { const S = VA_SIDES[s], P = !prof && lm3 && lm3[S[K[1]]] ? lm3 : lm2, a = vaAng(P[S[K[0]]], P[S[K[1]]], P[S[K[2]]]); return F.inv ? 360 - a : a; };
-  const visOf = s => F.pts.reduce((a, k) => a + lm2[VA_SIDES[s][k]].v, 0);
+  const W = lm3 && B ? lm3 : null, rot = B ? B.rot : null, sg = F.haute ? -1 : 1;
+  if (W) B.see(W);
+  // le mouvement est-il dans le plan de l'image ? alors l'angle vu est l'angle réel ; sinon on le déduit des hauteurs
+  const plan = rot == null ? 1 : F.plan === 'F' ? vaRamp(Math.sqrt(1 - rot * rot), .8, .97) : F.plan === 'L' ? 0 : vaRamp(rot, .8, .96);
+  const ang = s => {
+    const S = VA_SIDES[s], a2 = vaAng(lm2[S[K[0]]], lm2[S[K[1]]], lm2[S[K[2]]]); let a = a2;
+    if (W && plan < 1) {
+      const p = W[S[K[0]]], c = W[S[K[1]]], d = W[S[K[2]]], v3 = vaAng(p, c, d); let v;
+      if (F.sol) v = v3;
+      else if (F.metric === 'epaule') v = 180 - B.inc(vaKey(K[1], K[2]), c, d, 1);
+      else v = 180 - B.inc(vaKey(K[0], K[1]), c, p, sg) - B.inc(vaKey(K[1], K[2]), c, d, -sg);
+      // la 3D voit l'articulation trop ouverte, les hauteurs la voient trop fermée : leur moyenne est la plus proche du vrai (vérifié sur vidéos)
+      if (isFinite(v)) a = plan * a2 + (1 - plan) * (Math.max(0, v) + v3) / 2;
+    }
+    return F.inv ? 360 - a : a;
+  };
+  const visOf = s => K.reduce((a, k) => a + lm2[VA_SIDES[s][k]].v, 0), prof = rot != null ? rot > .86 : F.vue === 'profil';
   const A = sides.map(ang).filter(isFinite); if (!A.length) return { ok: false };
-  if (F.cote === 'min' && !prof) { const j = A.indexOf(Math.min(...A)); const out = { ok: true, m: A[j], side: sides[j], sym: null }, S = VA_SIDES[sides[j]], ep = lm2[S.ep], ha = lm2[S.ha]; if (F.tronc && ep && ha && ep.v >= vis && ha.v >= vis) out.tilt = vaTilt(ha, ep); return out; }
-  const best = sides.length === 2 ? (visOf('G') >= visOf('D') ? 'G' : 'D') : sides[0];
-  // de profil : seulement le côté vers la caméra (l'autre est caché et bruité) ; sinon moyenne si les deux côtés sont cohérents
-  const m = !prof && A.length === 2 && Math.abs(A[0] - A[1]) < 25 ? (A[0] + A[1]) / 2 : ang(best);
-  const out = { ok: true, m, side: best, sym: A.length === 2 ? Math.abs(A[0] - A[1]) : null };
-  const S = VA_SIDES[best], ep = lm2[S.ep], ha = lm2[S.ha];
-  if (F.tronc && ep && ha && ep.v >= vis) out.tilt = vaTilt(ha, ep);
-  // genoux qui rentrent (vue de face ou diagonale) : écart des genoux comparé à celui des chevilles
-  if (F.metric === 'genou' && !prof) { const G = VA_SIDES.G, D = VA_SIDES.D, kg = lm2[G.ge], kd = lm2[D.ge], cg = lm2[G.ch], cd = lm2[D.ch], hg = lm2[G.ha], hd = lm2[D.ha];
-    if ([kg, kd, cg, cd, hg, hd].every(p => p && p.v >= vis)) { const aw = Math.abs(cg.x - cd.x), hw = Math.abs(hg.x - hd.x), tl = vaDist(vaMid(lm2[G.ep], lm2[D.ep]), vaMid(hg, hd)); if (aw > 8 && hw > tl * .25) out.valg = Math.abs(kg.x - kd.x) / aw; } }
-  // coudes qui avancent (curl) : angle hanche-épaule-coude
-  if (F.coudes) { const co = lm2[S.co]; if (ep && ha && co && co.v >= vis) out.sh = vaAng(ha, ep, co); }
-  if (F.metric === 'genou') { const he = lm2[S.ch + 2], pi = lm2[S.pi]; if (he && pi && he.v >= vis && pi.v >= vis) { const L = vaDist(he, pi); if (L > 4) out.heel = (pi.y - he.y) / L; } }
+  const best = sides.length === 2 ? (visOf('G') >= visOf('D') ? 'G' : 'D') : sides[0], out = { ok: true, side: best, sym: null, rot, vue: vaVue(rot) };
+  if (F.deux && !prof && sides.length === 2) out.bras = A; // bras alternés : chacun est suivi séparément
+  if (F.haute) { const w = W || lm2, S1 = VA_SIDES[best]; out.bas = w[S1.po].y > w[S1.co].y + (W ? .06 : 0); } // mains sous les coudes : pas encore en position
+  if (F.cote === 'min' && !prof) { const j = A.indexOf(Math.min(...A)); out.m = A[j]; out.side = sides[j]; }
+  else { out.m = !prof && A.length === 2 ? (A[0] + A[1]) / 2 : ang(best); if (A.length === 2) out.sym = Math.abs(A[0] - A[1]); }
+  const S = VA_SIDES[out.side], ep = lm2[S.ep], ha = lm2[S.ha], seen = (...L0) => L0.every(k => lm2[S[k]] && lm2[S[k]].v >= vis);
+  // buste : inclinaison réelle, même vu de face ou de biais
+  if (F.tronc && ep && ha && seen('ep', 'ha')) out.tilt = W ? plan * vaTilt(ha, ep) + (1 - plan) * B.inc('epha', vaMid(W[23], W[24]), vaMid(W[11], W[12]), 1) : vaTilt(ha, ep);
+  // genoux qui rentrent et écart des pieds : seulement de face ou de biais léger
+  if (F.metric === 'genou' && F.cote !== 'min' && (rot == null ? !prof : rot < .62)) { const G = VA_SIDES.G, D = VA_SIDES.D, kg = lm2[G.ge], kd = lm2[D.ge], cg = lm2[G.ch], cd = lm2[D.ch], hg = lm2[G.ha], hd = lm2[D.ha];
+    if ([kg, kd, cg, cd, hg, hd].every(p => p && p.v >= vis)) { const aw = Math.abs(cg.x - cd.x), hw = Math.abs(hg.x - hd.x), tl = vaDist(vaMid(lm2[G.ep], lm2[D.ep]), vaMid(hg, hd)), ew = Math.abs(lm2[G.ep].x - lm2[D.ep].x); if (aw > 8 && hw > tl * .22) out.valg = Math.abs(kg.x - kd.x) / aw; if (ew > tl * .3) out.pieds = aw / ew; } }
+  // coudes qui avancent (curl) : inclinaison du bras
+  if (F.coudes && ep && ha && seen('co')) out.sh = W && !prof ? B.inc('epco', W[S.co], W[S.ep], 1) : vaAng(ha, ep, lm2[S.co]);
+  if (F.metric === 'genou' && (rot == null || rot > .35)) { const he = lm2[S.ch + 2], pi = lm2[S.pi]; if (he && pi && he.v >= vis && pi.v >= vis) { const L = vaDist(he, pi); if (L > 4) out.heel = (pi.y - he.y) / L; } }
   if (F.horiz) {
-    const bout = lm2[S[F.ligne]]; if (ep && ha && bout && bout.v >= vis * .8) { out.sag = vaSag(ep, ha, bout); out.flat = Math.atan2(Math.abs(bout.y - ep.y), Math.abs(bout.x - ep.x)) * 180 / Math.PI; }
+    const bout = lm2[S[F.ligne]];
+    if (ep && ha && bout && bout.v >= vis * .8) {
+      const w0 = W && W[S.ep], w1 = W && W[S[F.ligne]], ln = w0 ? vaLen3(w0, w1) : 0, lv = Math.max(ln, .92 * ((B && B.L.epha || 0) + (B && B.L.hage || 0) + (F.ligne === 'ch' ? B && B.L.gech || 0 : 0))); // corps couché : peu de hauteur entre épaules et pieds, sous tous les angles
+      out.flat = ln ? Math.asin(vaClamp(Math.abs(w1.y - w0.y) / lv, 0, 1)) * 180 / Math.PI : Math.atan2(Math.abs(bout.y - ep.y), Math.abs(bout.x - ep.x)) * 180 / Math.PI;
+      if (!ln || Math.hypot(w1.x - w0.x, w1.y - w0.y) / ln > .8) out.sag = vaSag(ep, ha, bout); // alignement : seulement si le corps est vu en longueur
+    }
   }
   return out;
 }
 
-// ---------- machine à états : haut → descente → bas → montée → haut = 1 répétition ----------
-function vaEngine(F, cal) {
+// ---------- comptage (v29.0) : chaque aller-retour est repéré sur TON amplitude, sans exiger un angle de départ précis ----------
+function vaEngine(F, cal) { return F.deux ? vaDeux(F, cal) : vaUn(F, cal); }
+// bras alternés (curl) : un compteur par bras ; si les deux bras finissent ensemble, c'est une seule répétition
+function vaDeux(F, cal) {
+  const G = vaUn(F, cal), D = vaUn(F, cal), U = vaUn(F, cal), E = { F, T: U.T, reps: [], phase: 'attente', cur: null, heels: U.heels }, own = { G, D };
+  // une répétition qui recouvre la précédente, vue par l'autre bras, est la même
+  const add = (r, src, ev) => {
+    const l = E.reps[E.reps.length - 1]; r.src = src;
+    if (l && l.src !== src && (Math.abs(l.tMin - r.tMin) < 400 || Math.min(l.t1, r.t1) - Math.max(l.t0, r.t0) > .5 * Math.min(l.t1 - l.t0, r.t1 - r.t0))) { if (r.min < l.min && r.valid && !l.valid) Object.assign(l, r); return; }
+    E.reps.push(r); if (ev) ev.push({ k: 'rep', r });
+  };
+  E.step = (mz, t) => {
+    const deux = mz && mz.ok && mz.bras, ev = [];
+    U.step(mz, t).forEach(e => { if (e.k !== 'rep') ev.push(e); else if (!deux) add(e.r, 'U', ev); });
+    if (deux) ['G', 'D'].forEach((k, i) => own[k].step({ ...mz, m: mz.bras[i], sym: null }, t).forEach(e => { if (e.k === 'rep') add(e.r, k, ev); }));
+    else if (!mz || !mz.ok) { G.step(mz, t); D.step(mz, t); }
+    const a = deux ? (G.cur ? G : D) : U; E.cur = a.cur; E.phase = a.phase; return ev;
+  };
+  E.stop = () => { [G, D, U].forEach(x => { x.cur = null; x.phase = 'attente'; }); E.cur = null; E.phase = 'attente'; };
+  E.fin = t => { ['G', 'D'].forEach(k => own[k].fin(t).forEach(e => add(e.r, k))); U.fin(t).forEach(e => add(e.r, 'U')); return []; };
+  return E;
+}
+function vaUn(F, cal) {
   const s0 = F.seuils, T = { haut: (cal && cal.haut) || s0.haut, basCible: (cal && cal.basCible) || s0.basCible, basValide: (cal && cal.basValide) || s0.basValide, H: s0.hyst, pm: s0.phaseMin };
-  const E = { F, T, phase: 'attente', reps: [], cur: null, peak: -1e9, heels: [], lostAt: null, lockUntil: 0, lastOk: 0, events: [] };
+  const E = { F, T, phase: 'attente', reps: [], cur: null, heels: [], lostAt: null, lastOk: 0, rots: [], amp: [], tops: [] }, A0 = T.haut - T.basValide;
+  let top = null, tTop = 0, rest = [], bad = 0, Q = []; // point haut depuis la dernière répétition
+  const med = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[b.length >> 1] : null; };
+  const typ = () => E.amp.length >= 2 ? med(E.amp.slice(-6)) : A0; // amplitude habituelle de la personne
+  const reset = () => { E.cur = null; top = null; rest = []; Q = []; };
   E.step = (mz, t) => {
     const ev = [];
-    if (!mz || !mz.ok) { // détection perdue : on ne compte rien, la répétition en cours est annulée
+    if (!mz || !mz.ok || !isFinite(mz.m)) { // corps perdu : rien n'est inventé ; une coupure très courte est tolérée
       if (E.lostAt === null) E.lostAt = t;
-      if (t - E.lostAt > 350 && E.phase !== 'perdu') { if (E.cur) ev.push({ k: 'annule' }); E.cur = null; E.phase = 'perdu'; ev.push({ k: 'perdu' }); }
+      if (t - E.lostAt > 450 && E.phase !== 'perdu') { if (E.cur) ev.push({ k: 'annule' }); reset(); E.phase = 'perdu'; ev.push({ k: 'perdu' }); }
       return ev;
     }
-    E.lostAt = null; E.lastOk = t; const m = mz.m;
-    if (F.horiz && mz.flat != null && mz.flat > 40) { // pompes : il faut être en position de planche
-      if (E.cur) { E.cur = null; ev.push({ k: 'annule' }); } if (E.phase !== 'attente') { E.phase = 'attente'; ev.push({ k: 'position' }); } return ev;
+    E.lostAt = null; E.lastOk = t; Q.push([t, mz.m]); while (Q.length > 7 || (Q.length > 3 && t - Q[0][0] > 210)) Q.shift(); const m = med(Q.map(q => q[1])); // un point isolé faux ne compte pas
+    if (mz.rot != null) { E.rots.push(mz.rot); if (E.rots.length > 600) E.rots.shift(); }
+    if (F.horiz && mz.flat != null) { // pompes : il faut être en position de planche
+      bad = mz.flat > 45 ? bad || t : 0; if (bad && t - bad > 250) { if (E.cur) ev.push({ k: 'annule' }); reset(); if (E.phase !== 'attente') { E.phase = 'attente'; ev.push({ k: 'position' }); } return ev; }
     }
-    if (E.phase === 'attente' || E.phase === 'perdu') { if (m >= T.haut - T.H) { E.phase = 'haut'; E.peak = m; ev.push({ k: 'pret' }); } return ev; }
+    if (F.haute && mz.bas != null) { bad = mz.bas ? bad || t : 0; if (bad && t - bad > 600) { if (E.cur) ev.push({ k: 'annule' }); reset(); E.phase = 'attente'; return ev; } }
+    if (E.phase === 'attente' || E.phase === 'perdu') { E.phase = 'haut'; ev.push({ k: 'pret' }); top = null; }
+    const H = vaClamp(typ() * .28, 9, 26);
     if (E.phase === 'haut') {
-      E.peak = Math.max(E.peak ?? -1e9, m); if (mz.heel != null) { E.heels.push(mz.heel); if (E.heels.length > 60) E.heels.shift(); }
-      if (m < T.haut - T.H - 2 && t >= E.lockUntil) { const hb = E.heels.slice().sort((a, b) => a - b); E.phase = 'descente'; const ref = E.refTop; E.refTop = Math.max(E.refTop ?? -1e9, E.peak); E.cur = { t0: t, min: m, tMin: t, tilt: mz.tilt || 0, sagMax: -1, sagMin: 1, sym: [], top: E.peak, ref, heel0: hb.length ? hb[hb.length >> 1] : null, heelMax: -1e9 }; E.peak = -1e9; }
+      if (top === null || m >= top) { top = m; tTop = t; } else if (m > top - Math.max(5, H * .45)) tTop = t; // encore en haut : le départ n'est pas donné
+      if (mz.heel != null) { E.heels.push(mz.heel); if (E.heels.length > 60) E.heels.shift(); } if (mz.tilt != null) { rest.push(mz.tilt); if (rest.length > 40) rest.shift(); }
+      if (m < top - H) { const ref = E.tops.length >= 3 ? med(E.tops.slice(1).slice(-8)) : null; E.tops.push(top); E.phase = 'descente'; E.cur = { t0: tTop, min: m, tMin: t, tilt: mz.tilt || 0, tilt0: med(rest), sagMax: -1, sagMin: 1, sym: [], top, ref, heel0: med(E.heels), heelMax: -1e9, pic: -1e9 }; rest = []; }
       return ev;
     }
     const c = E.cur; if (!c) { E.phase = 'haut'; return ev; }
-    if (mz.tilt != null) c.tilt = Math.max(c.tilt, mz.tilt);
-    if (mz.heel != null) c.heelMax = Math.max(c.heelMax, mz.heel);
-    if (mz.valg != null && m <= T.basValide + 10) c.valg = Math.min(c.valg ?? 9, mz.valg);
+    if (mz.tilt != null) { c.tilt = Math.max(c.tilt, mz.tilt); c.tn = (c.tn || 0) + 1; }
+    if (mz.heel != null && m <= c.min + 18) (c.hl = c.hl || []).push(mz.heel);
+    if (mz.pieds != null) (c.pieds = c.pieds || []).push(mz.pieds);
+    if (mz.valg != null && m <= c.min + 15) (c.vg = c.vg || []).push(mz.valg);
     if (mz.sh != null) { c.shMin = Math.min(c.shMin ?? 999, mz.sh); c.shMax = Math.max(c.shMax ?? -1, mz.sh); }
-    if (mz.sag != null) { c.sagMax = Math.max(c.sagMax, mz.sag); c.sagMin = Math.min(c.sagMin, mz.sag); }
-    if (E.phase === 'descente') {
-      if (m < c.min) { c.min = m; c.tMin = t; if (mz.sym != null) c.sym.push(mz.sym); }
-      if (m > c.min + T.H) E.phase = 'montee';
-      if (m >= T.haut - T.H) { E.phase = 'haut'; E.cur = null; } // remonté sans vraie descente : rien
-      return ev;
-    }
-    if (E.phase === 'montee') {
-      if (m < c.min - 2) { E.phase = 'descente'; c.min = m; c.tMin = t; return ev; }
-      if (m >= T.haut - T.H) {
-        E.phase = 'haut'; E.cur = null;
-        const depth = T.haut - c.min, d1 = c.tMin - c.t0, d2 = t - c.tMin;
-        if (depth < Math.min(22, (T.haut - T.basValide) * .8) || d1 < T.pm || d2 < T.pm * .8) return ev; // petit mouvement ou bruit : ni compté ni signalé
-        const r = vaRep(F, T, c, t); E.reps.push(r); E.lockUntil = t + 250; ev.push({ k: 'rep', r });
-      }
-    }
+    if (mz.sag != null) (c.sg = c.sg || []).push(mz.sag);
+    if (m < c.min) { c.min = m; c.tMin = t; c.pic = -1e9; E.phase = 'descente'; if (mz.sym != null) c.sym.push(mz.sym); return ev; }
+    const amp = c.top - c.min;
+    if (E.phase === 'descente') { if (m > c.min + Math.max(8, amp * .22)) E.phase = 'montee'; else return ev; }
+    if (m > c.pic) { c.pic = m; c.tPic = t; }
+    // fin de la répétition : presque revenu, ou reparti dans l'autre sens après être bien remonté
+    const fini = m >= c.top - Math.max(6, amp * .14), repart = c.pic >= c.min + amp * .58 && m < c.pic - Math.max(8, amp * .16), calme = c.pic >= c.min + amp * .58 && t - c.tPic > 450;
+    if (!fini && !repart && !calme) return ev;
+    return clore(c, t, fini, m, ev);
+  };
+  // fin de série ou de vidéo : la dernière répétition compte si elle est presque terminée
+  E.fin = t => { const c = E.cur, ev = []; if (c && E.phase === 'montee' && c.pic >= c.min + (c.top - c.min) * .6) { c.tPic = c.tPic || t; clore(c, t, false, c.pic, ev); } return ev; };
+  E.stop = () => { reset(); E.phase = 'attente'; };
+  const clore = (c, t, fini, m, ev) => {
+    const amp = c.top - c.min, t1 = fini ? t : c.tPic, d1 = c.tMin - c.t0, d2 = t1 - c.tMin; E.cur = null; E.phase = 'haut'; top = fini ? m : c.pic; tTop = t1;
+    if (amp < Math.max(F.ampMin || 24, typ() * .39) || d1 < T.pm || d2 < T.pm * .8) return ev; // petit mouvement ou bruit : ni compté ni signalé
+    const sgs = (c.sg || []).sort((x, y) => x - y); if (sgs.length > 3) { c.sagMax = sgs[Math.floor(sgs.length * .92)]; c.sagMin = sgs[Math.floor(sgs.length * .08)]; }
+    if (c.vg && c.vg.length > 2) c.valg = med(c.vg);
+    if (c.hl && c.hl.length > 3) c.heelMax = med(c.hl); if (c.pieds) c.pd = med(c.pieds);
+    c.rot = E.rots.length ? med(E.rots.slice(-60)) : null; E.amp.push(amp);
+    const r = vaRep(F, T, c, t1); E.reps.push(r); ev.push({ k: 'rep', r });
     return ev;
   };
   return E;
 }
 // bilan d'une répétition : validité, fautes, sous-scores
 function vaRep(F, T, c, tEnd) {
-  const f = [], d1 = (c.tMin - c.t0) / 1000, d2 = (tEnd - c.tMin) / 1000;
+  const f = [], nj = [], d1 = (c.tMin - c.t0) / 1000, d2 = (tEnd - c.tMin) / 1000, vue = vaVue(c.rot);
   const valid = c.min <= T.basValide;
   if (!valid) f.push('amplitude');
-  if (F.buste && c.tilt > F.buste) f.push('buste');
+  // curl : c'est le balancement qui compte (écart avec la position de départ), pas l'inclinaison
+  const pli = F.balance && c.tilt0 != null ? c.tilt - c.tilt0 : c.tilt, lim = F.balance && c.tilt0 != null ? F.balance : F.buste;
+  if (F.buste) { if (c.tn === undefined && c.rot != null) nj.push('buste'); else if (pli > lim) f.push('buste'); }
   if (F.rapide && d1 < F.rapide) f.push('rapide');
-  const sb = c.sym.slice(-3).sort((a, b) => a - b), sym = sb.length ? sb[sb.length >> 1] : null; if (F.sym && F.vue === 'face' && sym != null && sym > 28) f.push('asym'); // de biais, la profondeur estimée fausse l'écart gauche/droite // médiane près du bas : un point isolé ne suffit pas
-  const heel = c.heel0 != null && c.heelMax > -1e8 ? c.heelMax - c.heel0 : null; if (heel != null && heel > .5) f.push('talons');
-  if (F.gainage) { if (c.sagMax > .13) f.push('hanches'); else if (c.sagMin < -.17) f.push('fesses'); }
-  if (!F.inv && c.ref != null && c.ref > -1e8 && c.top < c.ref - 12) f.push('verrou');
-  if (c.valg != null && c.valg < .78) f.push('genoux');
+  const sb = c.sym.slice(-3).sort((a, b) => a - b), face = vue ? vue === 'face' : F.vue === 'face', sym = sb.length && (F.vue !== 'face' || face) ? sb[sb.length >> 1] : null;
+  if (F.sym && F.vue === 'face') { if (!face || sym == null) nj.push('asym'); else if (sym > 28) f.push('asym'); } // médiane près du bas : un point isolé ne suffit pas
+  const heel = c.heel0 != null && c.heelMax > -1e8 ? c.heelMax - c.heel0 : null; if (heel != null && heel > .5) f.push('talons'); else if (heel == null && F.metric === 'genou' && c.rot != null) nj.push('talons');
+  if (F.gainage) { if (c.sagMax <= -1 && c.rot != null) nj.push('hanches'); else if (c.sagMax > .13) f.push('hanches'); else if (c.sagMin < -.17) f.push('fesses'); }
+  if (!F.inv && c.ref != null && c.ref > -1e8 && c.top < c.ref - 14) f.push('verrou');
+  if (F.metric === 'genou' && F.cote !== 'min') { if (c.valg == null && c.rot != null) nj.push('genoux'); else if (c.valg != null && c.valg < .78) f.push('genoux'); if (c.pd != null && c.pd < .55) f.push('pieds'); }
   if (c.shMax != null && c.shMax - c.shMin > 32) f.push('coudes');
   const W = F.scoring, sc = {};
   sc.amplitude = vaClamp((T.haut - c.min) / Math.max(10, T.haut - T.basCible), 0, 1);
   sc.tempo = !F.rapide ? null : d1 >= 1 ? 1 : d1 <= .4 ? .35 : .35 + (d1 - .4) / .6 * .65;
-  if (W.symetrie) sc.symetrie = sym == null ? null : vaClamp(1 - (sym - 8) / 25, 0, 1);
-  sc.stabilite = F.buste ? vaClamp(1 - (c.tilt - (F.buste - 13)) / 25, 0, 1) : F.gainage ? vaClamp(1 - (Math.max(c.sagMax, -c.sagMin) - .08) / .2, 0, 1) : null;
+  if (W.symetrie) sc.symetrie = sym == null || nj.includes('asym') ? null : vaClamp(1 - (sym - 8) / 25, 0, 1);
+  sc.stabilite = F.buste && !nj.includes('buste') ? vaClamp(1 - (pli - (lim - 13)) / 25, 0, 1) : F.gainage && !nj.includes('hanches') ? vaClamp(1 - (Math.max(c.sagMax, -c.sagMin) - .08) / .2, 0, 1) : null;
   let tot = 0, w = 0; Object.keys(sc).forEach(k => { if (sc[k] != null && W[k]) { tot += W[k] * sc[k]; w += W[k]; } });
   // chaque défaut coûte des points : une répétition « moyenne » ne peut plus avoir une bonne note
   const pen = f.filter(k => k !== 'amplitude').reduce((a, k) => a + [0, 7, 14, 22][VA_FAUTES[k].sev], 0);
   const score = Math.max(0, Math.round((w ? tot / w * 100 : 0) - pen));
   const q = !valid || score < 60 || f.some(k => VA_FAUTES[k].sev >= 3) ? 'mauvais' : f.length || score < 85 || sc.amplitude < .9 ? 'moyen' : 'bien';
-  return { t0: c.t0, tMin: c.tMin, t1: tEnd, min: Math.round(c.min), valid, f, sc, score, q, d1: +d1.toFixed(2), d2: +d2.toFixed(2), tilt: Math.round(c.tilt), sym: sym == null ? null : Math.round(sym), top: Math.round(c.top), sag: c.sagMax > -1 ? +Math.max(c.sagMax, -c.sagMin).toFixed(2) : null, sagSens: c.sagMax >= -c.sagMin ? 'bas' : 'haut', heel: heel == null ? null : +heel.toFixed(2) };
+  return { t0: c.t0, tMin: c.tMin, t1: tEnd, min: Math.round(c.min), valid, f, nj, vue, sc, score, q, d1: +d1.toFixed(2), d2: +d2.toFixed(2), tilt: Math.round(pli), sym: sym == null ? null : Math.round(sym), top: Math.round(c.top), sag: c.sagMax > -1 ? +Math.max(c.sagMax, -c.sagMin).toFixed(2) : null, sagSens: c.sagMax >= -c.sagMin ? 'bas' : 'haut', heel: heel == null ? null : +heel.toFixed(2) };
 }
 
 // ---------- calibration personnelle : position de départ tenue 2 s, puis 1 répétition lente ----------
@@ -372,11 +490,16 @@ const VA_POURQUOI = {
   amplitude: 'Sur une amplitude incomplète, le muscle ne travaille que sur une partie du mouvement : tu progresses moins.',
   buste: 'Trop penché, c’est le bas du dos qui prend le travail à la place des muscles visés.',
   rapide: 'Une descente trop rapide, c’est moins de contrôle et plus de chocs pour les articulations ; la descente lente construit la force.',
+  pieds: 'Pieds trop serrés : moins d’équilibre, et la descente est vite limitée.',
+  genoux: 'Un genou qui rentre pendant l’effort fatigue l’articulation.',
+  verrou: 'Sans revenir à la position de départ, tu raccourcis le mouvement.',
+  coudes: 'Quand les coudes avancent, l’épaule prend une partie du travail du biceps.',
   asym: 'Un côté compense l’autre : avec le temps, le déséquilibre s’installe.',
   hanches: 'Hanches qui tombent = bas du dos cambré pendant l’effort.',
   fesses: 'Fesses trop hautes : la pompe est raccourcie, bras et abdos travaillent moins.',
   talons: 'Talons qui décollent = poids sur l’avant du pied : genoux plus sollicités, équilibre fragile.'
 };
+const VA_NJ = { genoux: ['Genoux qui rentrent, écart des pieds', 'filme de face'], talons: ['Talons au sol', 'filme de profil ou de biais, pieds visibles'], asym: ['Équilibre gauche / droite', 'filme bien en face'], hanches: ['Alignement du corps', 'filme de profil, de la tête aux pieds'], buste: ['Inclinaison du buste', 'garde les épaules et les hanches dans l’image'] };
 const VA_VERROU = { squat: 'Tu ne te relèves pas complètement entre les répétitions.', squatchaise: 'Tu ne te relèves pas complètement entre les répétitions.', fentes: 'Tu ne te relèves pas complètement entre les fentes.', sdtr: 'Tu ne te redresses pas complètement en haut.', pompe: 'Bras pas complètement tendus en haut.', pompegenoux: 'Bras pas complètement tendus en haut.', dips: 'Bras pas complètement tendus en haut.', curl: 'Bras pas complètement tendus en bas.', tractions: 'Bras pas complètement tendus en bas.', situp: 'Tu ne redescends pas jusqu’au sol.' };
 const VA_ART = { genou: 'genou', coude: 'coude', hanche: 'hanche', epaule: 'épaule' };
 function vaDetail(F, reps, cal, fk) {
@@ -397,15 +520,14 @@ function vaDetail(F, reps, cal, fk) {
   const S = reps.map(r => r.sym).filter(x => x != null);
   if (F.sym && S.length) { const ms = avg(S), ps = Math.round(avg(reps.map(r => r.sc.symetrie).filter(x => x != null)) * 100); crit.push({ k: 'symetrie', nom: 'Gauche / droite', pct: ps, txt: ms < 15 ? `Équilibré : écart moyen ${Math.round(ms)}°.` : `Écart moyen ${Math.round(ms)}° entre tes deux côtés (au-delà de 15°, un côté compense).` }); }
   // 4) stabilité : buste ou gainage
-  if (F.buste) { const tl = reps.map(r => r.tilt), mt = Math.round(avg(tl)), ps = Math.round(avg(reps.map(r => r.sc.stabilite).filter(x => x != null)) * 100); crit.push({ k: 'stabilite', nom: F.metric === 'coude' ? 'Buste immobile' : 'Buste', pct: ps, txt: mt <= F.buste ? `Stable : penché au plus de ${mt}° en moyenne (limite ${F.buste}°).` : `Penché jusqu’à ${mt}° en moyenne : au-delà de ${F.buste}°, ${F.metric === 'coude' ? 'c’est l’élan qui travaille' : 'le dos prend le relais'}.` }); }
+  if (F.buste) { const tl = reps.map(r => r.tilt), mt = Math.round(avg(tl)), ps = Math.round(avg(reps.map(r => r.sc.stabilite).filter(x => x != null)) * 100); crit.push({ k: 'stabilite', nom: F.metric === 'coude' ? 'Buste immobile' : 'Buste', pct: ps, txt: mt <= (F.balance || F.buste) ? `Stable : ${F.balance ? 'il bouge' : 'penché'} de ${mt}° au plus en moyenne (limite ${F.balance || F.buste}°).` : `${F.balance ? 'Il bouge' : 'Penché'} jusqu’à ${mt}° en moyenne : au-delà de ${F.balance || F.buste}°, ${F.metric === 'coude' ? 'c’est l’élan qui travaille' : 'le dos prend le relais'}.` }); }
   if (F.gainage) { const sg = reps.map(r => r.sag).filter(x => x != null), ps = Math.round(avg(reps.map(r => r.sc.stabilite).filter(x => x != null)) * 100); if (sg.length) { const ms = avg(sg), sens = reps.filter(r => r.sagSens === 'bas').length >= n / 2 ? 'hanches trop basses' : 'fesses trop hautes'; crit.push({ k: 'stabilite', nom: 'Gainage', pct: ps, txt: ms < .1 ? 'Corps bien droit, de la tête aux pieds.' : `Corps pas tout à fait droit (${sens}) : écart d’environ ${Math.round(ms * 100)} % de ta longueur de buste.` }); } }
   // 5) retour complet à la position de départ (verrouillage)
-  const tops = reps.map(r => r.top).filter(x => x != null && x > -1e8);
-  if (!F.inv && VA_VERROU[fk] && tops.length >= 3) { const best = Math.max(...tops), bad = reps.filter(r => r.top != null && best - r.top > 12).length; if (bad) mal.push({ k: 'verrou', titre: VA_VERROU[fk], mesure: `${bad} répétition${bad > 1 ? 's' : ''} sur ${n}.`, pourquoi: 'Sans revenir à la position de départ, tu raccourcis le mouvement et tu ne relâches jamais la tension au bon endroit.', comment: 'Marque une courte pause, position de départ complète, avant de repartir.' }); }
+  if (!F.inv && VA_VERROU[fk]) { const bad = reps.filter(r => r.f.includes('verrou')).length; if (bad > 1) mal.push({ k: 'verrou', titre: VA_VERROU[fk], mesure: `${bad} répétitions sur ${n}.`, pourquoi: 'Sans revenir à la position de départ, tu raccourcis le mouvement et tu ne relâches jamais la tension au bon endroit.', comment: 'Marque une courte pause, position de départ complète, avant de repartir.' }); }
   // 6) fautes, de la plus importante à la moins importante
   const cnt = {}; reps.forEach(r => r.f.forEach(k => cnt[k] = (cnt[k] || 0) + 1));
-  const ex = { amplitude: `${art} ${verbe} à ${Math.round(avg(mins))}° en moyenne, cible ≈ ${cible}°.`, rapide: `descente en ${fr(d1)} s en moyenne.`, buste: F.buste ? `jusqu’à ${Math.round(Math.max(...reps.map(r => r.tilt)))}° (limite ${F.buste}°).` : '', asym: S.length ? `écart jusqu’à ${Math.round(Math.max(...S))}°.` : '', talons: 'repéré sur le côté le mieux vu.', hanches: '', fesses: '' };
-  Object.entries(cnt).sort((a, b) => VA_FAUTES[b[0]].sev * b[1] - VA_FAUTES[a[0]].sev * a[1]).forEach(([k, c]) => mal.push({ k, titre: vaFauteTxt(F, k).split(/ ?[:—]/)[0], mesure: `${c} répétition${c > 1 ? 's' : ''} sur ${n}${ex[k] ? ' · ' + ex[k] : ''}`, pourquoi: (F.pourquoi && F.pourquoi[k]) || VA_POURQUOI[k], comment: vaFauteTxt(F, k) }));
+  const ex = { amplitude: `${art} ${verbe} à ${Math.round(avg(mins))}° en moyenne, cible ≈ ${cible}°.`, rapide: `descente en ${fr(d1)} s en moyenne.`, buste: F.buste ? `jusqu’à ${Math.round(Math.max(...reps.map(r => r.tilt)))}° (limite ${F.balance || F.buste}°).` : '', asym: S.length ? `écart jusqu’à ${Math.round(Math.max(...S))}°.` : '', talons: 'repéré sur le côté le mieux vu.', hanches: '', fesses: '' };
+  Object.entries(cnt).sort((a, b) => VA_FAUTES[b[0]].sev * b[1] - VA_FAUTES[a[0]].sev * a[1]).filter(([k]) => k !== 'verrou').forEach(([k, c]) => mal.push({ k, titre: vaFauteTxt(F, k).split(/ ?[:—]/)[0], mesure: `${c} répétition${c > 1 ? 's' : ''} sur ${n}${ex[k] ? ' · ' + ex[k] : ''}`, pourquoi: (F.pourquoi && F.pourquoi[k]) || VA_POURQUOI[k], comment: vaFauteTxt(F, k) }));
   mal.sort((a, b) => (b.k === 'verrou' ? 1.5 : VA_FAUTES[b.k].sev) - (a.k === 'verrou' ? 1.5 : VA_FAUTES[a.k].sev));
   // 7) évolution pendant la série (fatigue)
   if (n >= 6) {
@@ -415,6 +537,8 @@ function vaDetail(F, reps, cal, fk) {
     if (F.rapide && t1 > .5 && t2 < t1 * .7) serie.push(`Tu accélères en fin de série (descente ${fr(t1)} s → ${fr(t2)} s) : garde le même tempo jusqu’au bout.`);
     if (!serie.length) serie.push('Série régulière du début à la fin : pas de signe de fatigue.');
   }
+  // ce que la caméra ne pouvait pas voir sous cet angle : dit clairement, jamais noté au hasard
+  const nj = Object.keys(VA_NJ).filter(k => reps.filter(r => (r.nj || []).includes(k)).length > n / 2).map(k => VA_NJ[k]);
   const V = reps.map(r => r.vm).filter(x => x != null && x > 0);
   if (V.length >= 2) {
     const vx = Math.max(...reps.map(r => r.vx || 0)); crit.push({ k: 'vitesse', nom: 'Vitesse de poussée', pct: null, txt: `${fr(avg(V))} m/s en moyenne, pic à ${fr(vx)} m/s.` });
@@ -424,5 +548,5 @@ function vaDetail(F, reps, cal, fk) {
   if (n >= 3) { const sc = reps.map(r => r.valid ? r.score : 0), b = sc.indexOf(Math.max(...sc)), w = sc.indexOf(Math.min(...sc)); if (sc[b] - sc[w] >= 8) serie.push(`Meilleure répétition : n° ${b + 1} (${sc[b]}/100). Moins bonne : n° ${w + 1} (${reps[w].valid ? sc[w] + '/100' : 'non validée'}). Revois-les dans la vidéo pour voir la différence.`); }
   crit.filter(c => c.pct != null && c.pct >= 85).forEach(c => bien.push(`${c.nom} : ${c.pct} %`));
   const R = reps.map((r, i) => ({ i: i + 1, pct: Math.round(r.sc.amplitude * 100), deg: deg(r.min), d1: r.d1, d2: r.d2, f: r.f, valid: r.valid, t0: r.t0, vm: r.vm ?? null }));
-  return { crit, bien, mal, serie, reps: R };
+  return { crit, bien, mal, serie, nj, vue: reps[n - 1].vue || null, reps: R };
 }

@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '28.0', APP_DATE = '2026-12-27';
+const APP_VERSION = '29.0', APP_DATE = '2026-12-27';
 const CHANGELOG = [
+  ['29.0', '28/12/2026', 'Analyse vidéo refaite : tes répétitions sont comptées de face, de biais ou de profil, sur ton amplitude à toi. Bras alternés reconnus au curl. Un point que la caméra ne peut pas voir est « non jugé », plus jamais noté au hasard. Nouveau : analyse une vidéo de ta galerie, soulevé de terre, et à l’essai développé couché et rowing. La calibration se refait à ta prochaine série.'],
   ['28.0', '27/12/2026', 'Fin de séance : des images à partager (tonnage, parcours, allures, circuit, muscles, sommets, record, ticket), en story ou en publication, avec ta photo si tu veux. Puis « Suivant » ouvre le détail. Courbes refaites partout : plus nettes, record marqué, et tu lis chaque point en glissant le doigt.'],
   ['27.1', '27/12/2026', 'Échauffement : tu choisis sa durée (5, 8, 12 ou 15 min), comprise dans la séance. Mode guidé avec chrono et voix, ou libre.'],
   ['27.0.3', '27/12/2026', 'Charge : sous le chiffre, « kg / haltère » pour les haltères, « kg au total » pour les poulies (poids des deux côtés). Retour au calme : position conseillée dès le début (allongé ou debout) et vibration au rythme de la bulle (Android).'],
