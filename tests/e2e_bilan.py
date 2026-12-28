@@ -36,7 +36,7 @@ try:
             if J('RC.fmt') != 'story': J('rcFmt()')
             W(200); shot('ecran-' + sid); J('recapClose()')
         # départ caché par défaut, partage prêt, suivant
-        J("recapOpen('R')"); g.wait_for_selector('#rcp canvas'); W(800); check('départ et arrivée cachés par défaut', J("RC.hide === 1 && rcTrim(RC.P).length < RC.P.length") and 'cachés' in g.inner_text('#rcHide')); g.wait_for_function("RC.file", timeout=9000); check('image prête avant de toucher Partager', J("RC.file && RC.file.type === 'image/jpeg' && RC.file.size > 20000"))
+        J("recapOpen('R')"); g.wait_for_selector('#rcp canvas'); W(800); check('départ et arrivée cachés par défaut', J("RC.hide === 1 && rcTrim(RC.P).length < RC.P.length") and 'cachés' in g.inner_text('#rcHide')); [W(200) for _ in range(45) if not J("!!RC.file")]; check('image prête avant de toucher Partager', J("RC.file && RC.file.type === 'image/jpeg' && RC.file.size > 20000"))
         J("window.__sh = null; sendShare = o => { window.__sh = o.file.name; }; 0"); g.click('#rcp .btn.pri'); W(200); check('Partager envoie l’image', (J('window.__sh') or '').startswith('bogatyr-')); g.click('#rcp .rc-b .btn:not(.pri)'); W(500); check('Suivant ouvre le détail', not J("!!document.querySelector('#rcp')") and 'Course du matin' in g.inner_text('#sheetBg')); shot('detail-R'); J('closeSheet()')
         J("openSession('F')"); W(400); shot('detail-F'); J('closeSheet()')
         # photo

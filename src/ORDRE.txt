@@ -89,6 +89,7 @@ fonctions/articulations.js
 fonctions/onglets.js
 fonctions/pages.js
 fonctions/echauffement.js
+fonctions/mouvement.js
 fonctions/courbes.js
 fonctions/bilan-image.js
 fonctions/capture.js

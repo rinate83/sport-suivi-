@@ -448,7 +448,7 @@ function inviteLinks() {
 }
 // invitation reçue avant la création du profil : gardée, et ouverte dès que l’écran est libre
 function coachPendOpen() {
-  if (!S.pendCoach) return; const neu = !(S.health || {}).done && !S.sessions.length && !S.profile.start; if (neu || document.querySelector('#land,#onb,#igate,#live,#guide,#gps,#sheetBg,#askBg,.bog-splash')) { clearTimeout(window.__cpT); window.__cpT = setTimeout(coachPendOpen, 1500); return; }
+  if (!S.pendCoach) return; const neu = !(S.health || {}).done && !S.sessions.length && !S.profile.start; if (neu || document.querySelector('#land,#onb,#igate,#live,#guide,#gps,#sheetBg,#askBg')) { clearTimeout(window.__cpT); window.__cpT = setTimeout(coachPendOpen, 1500); return; }
   const c = S.pendCoach; delete S.pendCoach; save(); coachJoinForm(c);
 }
 function copyTxt(t, ok) { try { navigator.clipboard.writeText(t).then(() => toast(ok, 3500), () => sheet(`<h2>Copie ce texte</h2><textarea class="in" rows="4" readonly onclick="this.select()">${esc(t)}</textarea>`)); } catch (e) { sheet(`<h2>Copie ce texte</h2><textarea class="in" rows="4" readonly>${esc(t)}</textarea>`); } }

@@ -135,7 +135,7 @@ function recapClose() { const e = $('#rcp'); if (e) { e.remove(); document.body.
 function recapNext() { const id = RC && RC.s.id; recapClose(); if (id) openSession(id); }
 // après l’enregistrement : attend que l’écran soit libre (retour au calme, question, niveau gagné)
 function recapSoon(id, n = 0) {
-  clearTimeout(recapSoon.t); recapSoon.t = setTimeout(() => { const s = S.sessions.find(x => x.id === id); if (!s || s.mini || n > 1500) return; if (document.querySelector('#sheetBg,#askBg,#zen,#live,#guide,#gps,#wodT,.rankup,.bog-splash')) return recapSoon(id, n + 1); recapOpen(id); }, n ? 400 : 700);
+  clearTimeout(recapSoon.t); recapSoon.t = setTimeout(() => { const s = S.sessions.find(x => x.id === id); if (!s || s.mini || n > 1500) return; if (document.querySelector('#sheetBg,#askBg,#zen,#live,#guide,#gps,#wodT,.rankup')) return recapSoon(id, n + 1); recapOpen(id); }, n ? 400 : 700);
 }
 function rcRender() {
   const { K, fmt, i } = RC, tr = K[i][0] === 'trace';

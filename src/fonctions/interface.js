@@ -111,7 +111,7 @@ function go(v, p = {}) {
   const back = p._back; p = Object.assign({}, p); delete p._back;
   if (v === 'sport' && p.sp !== route.sp) { spTab = 'suivi'; libQ = ''; libG = 'Tous'; }
   if (!back && route && (route.v !== v || JSON.stringify(route) !== JSON.stringify(Object.assign({ v }, p)))) { RSTACK.push(Object.assign({}, route)); if (RSTACK.length > 40) RSTACK.shift(); }
-  route = Object.assign({ v }, p); render(); window.scrollTo(0, 0); if (!back) navPage();
+  route = Object.assign({ v }, p); MV.bk = back; render(); window.scrollTo(0, 0); if (!back) navPage();
 }
 // v21.9 : l’écran en cours est gardé si la page est rechargée (même onglet)
 function rtKeep() { try { sessionStorage.setItem('bgRt', JSON.stringify({ route, progT, trT, SOCT })); } catch (e) {} }
@@ -154,7 +154,7 @@ function plFixIn(root) { try { if (!root) return; const tw = document.createTree
 const A11Y_IC = { x: 'Fermer', trash: 'Supprimer', check: 'Valider', plus: 'Ajouter', minus: 'Retirer', edit: 'Modifier', play: 'Démarrer', pause: 'Pause', right: 'Ouvrir', left: 'Retour', info: 'Informations', save: 'Enregistrer', share: 'Partager', flame: 'Série de jours', search: 'Rechercher' };
 const A11Y_TX = { '✕': 'Fermer', '×': 'Fermer', '−': 'Moins', '-': 'Moins', '+': 'Plus', '＋': 'Ajouter', '✓': 'Valider', '✔': 'Valider', '⇄': 'Remplacer', '⏸': 'Pause', '▶': 'Reprendre', '↑': 'Monter', '↓': 'Descendre', '⧉': 'Dupliquer', '☆': 'Ajouter aux favoris', '★': 'Retirer des favoris', '🗑': 'Supprimer', '✏️': 'Modifier', '✏': 'Modifier', '🎥': 'Vidéo', '❓': 'Aide', 'ⓘ': 'Informations' };
 function a11yFix(root) { try { (root || document).querySelectorAll('button:not([aria-label]),[role="button"]:not([aria-label])').forEach(b => { let t = (b.textContent || '').trim(); const ei = !t && b.querySelector('svg.ei'); if (ei) t = ei.dataset.e; if (t.length > 2 && !/^\p{Extended_Pictographic}/u.test(t)) return; const sv = b.querySelector('svg[data-ic]'), l = (sv && !t && A11Y_IC[sv.dataset.ic]) || A11Y_TX[t] || A11Y_TX[t.replace(/\uFE0F/g, '')]; if (l) b.setAttribute('aria-label', l); }); } catch (e) {} }
-function sheet(html) { closeSheet(); const b = document.createElement('div'); b.className = 'sheet-bg'; b.id = 'sheetBg'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.innerHTML = `<div class="sheet"><div class="grab"></div><button class="sheet-x" aria-label="Fermer" onclick="closeSheet()">✕</button>${html}</div>`; b.addEventListener('click', e => { if (e.target === b) closeSheet(); }); document.body.appendChild(b); swipeClose(b.firstChild); plFixIn(b); a11yFix(b); }
+function sheet(html) { const was = $('.sheet-bg'); if (was) was.remove(); /* v30.0 : une feuille qui en remplace une autre ne rejoue pas l’ouverture */ const b = document.createElement('div'); b.className = 'sheet-bg' + (was ? ' swap' : ''); b.id = 'sheetBg'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.innerHTML = `<div class="sheet"><div class="grab"></div><button class="sheet-x" aria-label="Fermer" onclick="closeSheet()">✕</button>${html}</div>`; b.addEventListener('click', e => { if (e.target === b) closeSheet(); }); document.body.appendChild(b); swipeClose(b.firstChild); plFixIn(b); a11yFix(b); }
 /* Confirmation dans l'appli (remplace confirm() du navigateur : lisible, gros boutons, jamais bloquée par le téléphone).
    ask('Question ?', { ok: 'Oui', no: 'Annuler', danger: true }) → Promise<boolean> */
 function ask(msg, o = {}) {
@@ -165,10 +165,10 @@ function ask(msg, o = {}) {
     b.innerHTML = `<div class="ask"><p class="ask-t"></p>${parts.length ? '<p class="mu small ask-d"></p>' : ''}<div class="grid2"><button class="btn" data-a="0"></button><button class="btn ${o.danger === false ? 'pri' : 'dan'}" data-a="1"></button></div></div>`;
     b.querySelector('.ask-t').textContent = t; if (parts.length) b.querySelector('.ask-d').textContent = parts.join('\n\n');
     const [bn, by] = b.querySelectorAll('button'); bn.textContent = o.no || 'Annuler'; by.textContent = o.ok || 'Confirmer';
-    const done = v => { b.remove(); document.removeEventListener('keydown', kd, true); res(v); };
+    const done = v => { mvOut(b, b.firstChild, { transform: 'scale(.97)' }, 140); document.removeEventListener('keydown', kd, true); res(v); };
     const kd = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); } else if (e.key === 'Enter') { e.preventDefault(); done(true); } };
     bn.onclick = () => done(false); by.onclick = () => done(true); b.addEventListener('click', e => { if (e.target === b) done(false); });
     document.addEventListener('keydown', kd, true); document.body.appendChild(b); setTimeout(() => by.focus(), 30); try { haptic(8); } catch (e) {}
   });
 }
-function closeSheet() { const b = $('#sheetBg'); if (b) b.remove(); }
+function closeSheet() { const b = $('#sheetBg'); if (!b) return; mvOut(b, b.firstChild, { transform: innerWidth >= 700 ? 'translateY(34px)' : 'translateY(100%)' }, 200); if (b.isConnected) queueMicrotask(navSync); }

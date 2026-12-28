@@ -262,9 +262,8 @@ async function importObj(d) {
   }
 }
 function savePain() {
-  const P = S.pain || {}, n = {};
-  $$('.painrow input').forEach(i => { const v = +i.value, z = i.dataset.z; if (v > 0) n[z] = { lvl: v, since: P[z] && P[z].lvl > 0 ? P[z].since : today() }; });
-  S.pain = n; save(); closeSheet(); render();
+  const n = painRead();
+  S.pain = n; save(); closeSheet(); render(); mvSoft($$('#view .hbl .hero-n, #view .hbl .hero-t, #view .today-al, #view .hk b, #view .sc-san .sc-t'));
   if (typeof L !== 'undefined' && L && !L.tplMode && typeof livePainAdapt === 'function') return livePainAdapt(); // v19.3 : la séance en cours s’adapte tout de suite
   if (Object.values(n).some(p => p.lvl >= 4) && !repOn()) return repOffer(); // v22.2 : proposé dès la déclaration
   const bad = Object.entries(n).filter(([, p]) => p.lvl >= 7 || daysSince(p.since) > 7);

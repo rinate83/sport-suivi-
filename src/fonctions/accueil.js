@@ -83,17 +83,6 @@ function bogC(g, opt = {}) { // légende des bogatyrs
     <text x="190" y="238" ${RUSSO} font-size="12" letter-spacing="4" fill="${BG.g}">${esc(opt.tag || 'LÉGENDE DU JOUR')}</text>`, { ...opt, aria: g[0] + ' · ' + g[1] });
 }
 function bogOfDay(k, opt) { const i = BOG_ORDER[((k % BOG_ORDER.length) + BOG_ORDER.length) % BOG_ORDER.length]; return BOG_ALL[i](opt); }
-// écran plein de lancement / record : rayons rouges, casque, « AU COMBAT ! »
-function bogSplash(title, sub, ms = 1400) {
-  if (S.manga === false || S.calm) return;
-  const rays = Array.from({ length: 20 }, (_, i) => { const a = i * 18 * Math.PI / 180, b = (i * 18 + 7) * Math.PI / 180; return `<path d="M195 420 L${(195 + 900 * Math.cos(a)).toFixed(0)} ${(420 + 900 * Math.sin(a)).toFixed(0)} L${(195 + 900 * Math.cos(b)).toFixed(0)} ${(420 + 900 * Math.sin(b)).toFixed(0)} Z" fill="#1fb457"/>`; }).join('');
-  const d = document.createElement('div'); d.className = 'bog-splash';
-  d.innerHTML = `<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-400" y="-400" width="1200" height="1700" fill="${BG.r}"/>${rays}<path d="M-400 785 L800 350 L800 440 L-400 875 Z" fill="${BG.k}"/><circle cx="195" cy="318" r="142" fill="${BG.k}"/>${bogHelm(105, 250, 180, BG.r)}
-    <text x="195" y="606" text-anchor="middle" ${RUSSO} font-size="${title.length > 12 ? 34 : 44}" fill="${BG.c}">${esc(title)}</text>
-    ${bogWrap(sub || '', 28).slice(0, 2).map((l, i) => `<text x="195" y="${740 + i * 30}" text-anchor="middle" ${INTER} font-size="22" font-weight="800" fill="${BG.c}">${esc(l)}</text>`).join('')}</svg>`;
-  document.body.appendChild(d); try { haptic([20, 30, 40]); } catch (e) {}
-  setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 350); }, ms);
-}
 // ---------- Récap de la semaine à partager (image) ----------
 async function weekRecapImage(off = 0) {
   const w = weekStats(off), L = w.L || [], a = w.a, b = new Date(a); b.setDate(b.getDate() + 6);
@@ -195,7 +184,7 @@ function hcTrends(y, m) {
 // ---------- Accueil : une ligne d’alerte utile, au plus ----------
 function todayAlert(nx) {
   // v22.2 : douleur ou reprise d’abord : la séance proposée en tient compte
-  if (careOn()) return `<div class="today-al" onclick="go('sante')" style="cursor:pointer">🩹 ${esc(careWhy()[0].toUpperCase() + careWhy().slice(1))}. Séance adaptée ›</div>`;
+  if (careOn()) return `<div class="today-al" onclick="go('sante')" style="cursor:pointer">🩹 ${esc(careWhy()[0].toUpperCase() + careWhy().slice(1))}. ${nx && nx.s && nx.s.painRemoved ? `Séance adaptée\u00a0: ${esc(nx.s.painRemoved[0])}` : 'Séance adaptée'} ›</div>`;
   const R = muscleRecov();
   if (nx && nx.s && nx.s.items) {
     const Z = [...new Set(nx.s.items.filter(it => { const m = mvById(it.mv); return m && m.cat === 'force' && !(typeof isWarm === 'function' && isWarm(it)); }).flatMap(it => (mvById(it.mv) || {}).pk || []))].filter(k => R[k] < 50).sort((a, b) => R[a] - R[b]);
@@ -243,7 +232,6 @@ function liveResumeCard() {
 function vHome() {
   // Accueil minimaliste (façon Hevy / Apple Forme) : 1. la bande du jour, 2. la séance du jour + Démarrer, 3. la semaine en une ligne,
   // 4. un seul rappel à la fois (les autres derrière « N rappels »). Le carrousel, la forme, les plateaux… sont dans Progrès.
-  const w = weekStats(), goal = weekGoal(), p = clamp(Math.round(w.n / goal * 100), 0, 100); // un seul compteur partout : le nombre de séances de la semaine
   const nx = nextProgSession(), r = readyToday(), tp = plannedMap().get(today()), doneToday = S.sessions.filter(x => x.date === today()), ph = phase(), PPH = nx ? progPlan(nx) : null;
   let h = liveResumeCard() + homeStrip() + coachMsgCard() + coachSeaCard();
   // ---- la séance du jour
@@ -254,8 +242,7 @@ function vHome() {
   h += doneToday.length ? `<div class="card today min">${decoArt(null)}<div class="t-k">${title}</div><div class="t-n">${sub}</div>${duoOn() && duoToday() || secondSession(doneToday, nx)}</div>` : homeHero(nx, PPH, title, sub, meta, r, ph);
   h += homeState();
   // ---- la semaine en une ligne
-  h += `<button class="card wk-line" onclick="go('sports',{t:'apercu'})"><div class="ring sm" style="--p:${p}" role="img" aria-label="${w.n} séance${w.n > 1 ? 's' : ''} sur ${goal}"><div><b>${w.n}/${goal}</b></div></div>
-    <div class="t"><b>Cette semaine</b><small>${w.n ? [hmin(w.min) || '', w.km ? fr(w.km, 1).replace(/,0$/, '') + ' km' : '', streak() > 1 ? streak() + ' jours d’affilée' : ''].filter(Boolean).join(', ') || `${w.n} séance${w.n > 1 ? 's' : ''}` : 'Pas encore de séance'}</small></div>${ic('right')}</button>`;
+  h += helmGauge(); // v30.0 : l’arc du casque remplace l’anneau de la semaine
   const hA = h; h = homeCal(1); /* v21.3 : le calendrier du mois sur Aujourd’hui, à la demande de Nat (confirmé en v22.3) ; les analyses du carrousel restent dans Suivi › Historique */
   if (typeof lvlUpCard === 'function') h += lvlUpCard() || (typeof pbLvlCard === 'function' ? pbLvlCard() : '');
   // ---- un seul rappel affiché, les autres regroupés
@@ -368,7 +355,7 @@ function calendar() {
   const y = calMonth.getFullYear(), m = calMonth.getMonth(), first = new Date(y, m, 1), start = monday(first), plan = plannedDays(), td = today();
   const byDay = {};
   S.sessions.forEach(s => { (byDay[s.date] = byDay[s.date] || []).push(s); });
-  const cur = new Date(); const isCur = cur.getFullYear() === y && cur.getMonth() === m;
+  const cur = new Date(), cw0 = ymd(monday(cur)), cw1 = ymdAdd(cw0, 6); const isCur = cur.getFullYear() === y && cur.getMonth() === m;
   let h = `<div class="cal-h cal2-h"><div><b class="cap1 cal2-m">${first.toLocaleDateString('fr-FR', { month: 'long' })}</b> <span class="mu cal2-y">${y}</span></div>
     <div class="row" style="gap:6px">${isCur ? '' : `<button class="cal2-today" onclick="calMonth=new Date(${cur.getFullYear()},${cur.getMonth()},1);haptic(6);render()">Aujourd’hui</button>`}<button aria-label="Mois précédent" onclick="calMonth=new Date(${y},${m - 1},1);render()">${ic('left')}</button><button aria-label="Mois suivant" onclick="calMonth=new Date(${y},${m + 1},1);render()">${ic('right')}</button></div></div>
     <div class="cal cal2">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => `<div class="dn${i > 4 ? ' we' : ''}">${d}</div>`).join('')}<div class="dn wk" title="Séances de la semaine / objectif">sem.</div>`;
@@ -382,9 +369,9 @@ function calendar() {
       const min = L.reduce((a, s) => a + (+s.dur || 0), 0), lvl = !L.length ? 0 : min >= 75 ? 4 : min >= 45 ? 3 : min >= 25 ? 2 : 1;
       const main = L.length ? [...L].sort((p, q) => (+q.dur || 0) - (+p.dur || 0))[0].sport : null, col = main && SPORTS[main] ? SPORTS[main].c : 'var(--ac)';
       const prevA = i > 0 && days[i - 1].L.length, nextA = i < 6 && days[i + 1].L.length, others = [...new Set(L.map(s => s.sport))].filter(x => x !== main).slice(0, 2);
-      const cls = ['d', d.getMonth() !== m ? 'out' : '', k === td ? 'today' : '', L.length ? 'act l' + lvl + (calDark(col, lvl) ? ' dk' : '') : '', L.length && prevA ? 'jl' : '', L.length && nextA ? 'jr' : '', plan.has(k) && !L.length && k >= td ? 'plan' : '', S.avail[k] ? 'av-' + S.avail[k] : '', k > td ? 'fut' : ''].filter(Boolean).join(' ');
+      const cls = ['d', d.getMonth() !== m ? 'out' : '', k === td ? 'today' : '', k >= cw0 && k <= cw1 ? 'cw' : '', L.length ? 'act l' + lvl + (calDark(col, lvl) ? ' dk' : '') : '', L.length && prevA ? 'jl' : '', L.length && nextA ? 'jr' : '', plan.has(k) && !L.length && k >= td ? 'plan' : '', S.avail[k] ? 'av-' + S.avail[k] : '', k > td ? 'fut' : ''].filter(Boolean).join(' ');
       const lab = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + (L.length ? ` : ${L.length} séance${L.length > 1 ? 's' : ''}, ${hmin(min) || ''}` : plan.has(k) ? ' : séance prévue' : '');
-      h += `<button class="${cls}" style="--c:${col}" onclick="openDay('${k}')" aria-label="${esc(lab)}"><span class="n">${d.getDate()}</span>${L.length > 1 ? `<span class="x">${L.length}</span>` : ''}${others.length ? `<span class="dots">${others.map(x => `<i style="background:${SPORTS[x] ? SPORTS[x].c : '#999'}"></i>`).join('')}</span>` : ''}</button>`;
+      h += `<button class="${cls}" style="--c:${col}" data-k="${k}" onclick="openDay('${k}')" aria-label="${esc(lab)}"><span class="n">${d.getDate()}</span>${L.length > 1 ? `<span class="x">${L.length}</span>` : ''}${others.length ? `<span class="dots">${others.map(x => `<i style="background:${SPORTS[x] ? SPORTS[x].c : '#999'}"></i>`).join('')}</span>` : ''}</button>`;
     });
     const p = Math.min(1, act / goal), C = 2 * Math.PI * 11, ok = act >= goal;
     const fut = !past;
@@ -395,29 +382,12 @@ function calendar() {
 }
 function enhance() {
   plFixIn($('#view')); a11yFix($('#view')); a11yFix($('#top'));
-  const key = route.v + (route.sp || '') + (route.v === 'sport' ? spTab : '') + (route.v === 'programmes' ? progF : '');
-  const fresh = key !== lastKey; lastKey = key;
-  if (fresh && !reduced()) {
-    [...$('#view').children].forEach((el, i) => { el.style.setProperty('--i', Math.min(i, 12)); el.classList.add('rise'); });
-    countUp(); fillBars(); ringFill();
-    if ($('#weekChart')) { const t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / 700); weekChart(1 - Math.pow(1 - k, 3)); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); }
-  }
+  const key = [route.v, route.s || '', route.sp || '', route.w || '', route.g || '', route.v === 'sport' ? spTab : '', route.v === 'programmes' ? trT + progF : '', route.v === 'sports' ? progT : ''].join('|');
+  const fresh = key !== lastKey, back = MV.bk; lastKey = key; MV.bk = 0;
+  if (fresh) mvScreen(back); mvPage(); // v30.0 : le contenu est posé tout de suite, le mouvement s’ajoute (mouvement.js)
   const cal = $('#view .cal'); if (cal) swipeCal(cal.parentElement);
   $$('#view .li[onclick^="openSession"]').forEach(swipeDelete);
 }
-// chiffres qui défilent jusqu'à leur valeur
-function countUp() {
-  $$('#view .kpi .v, #view .ring b, #view .hero [data-count]').forEach(el => {
-    const tn = [...el.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent)); if (!tn) return;
-    const m = tn.textContent.match(/(\d+(?:[.,]\d+)?)/); if (!m) return;
-    const target = parseFloat(m[1].replace(',', '.')), dec = (m[1].split(/[.,]/)[1] || '').length, pre = tn.textContent.slice(0, m.index), post = tn.textContent.slice(m.index + m[1].length);
-    if (!target) return; const t0 = performance.now(), D = 800;
-    const st = t => { const k = Math.min(1, (t - t0) / D), v = target * (1 - Math.pow(1 - k, 3)); tn.textContent = pre + v.toFixed(dec) + post; if (k < 1) requestAnimationFrame(st); };
-    requestAnimationFrame(st);
-  });
-}
-function fillBars() { $$('#view .pbar i').forEach(i => { const w = i.style.width; i.style.width = '0'; requestAnimationFrame(() => requestAnimationFrame(() => { i.style.width = w; })); }); }
-function ringFill() { const r = $('#view .ring'); if (!r) return; const p = +getComputedStyle(r).getPropertyValue('--p') || 0, t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / 900); r.style.setProperty('--p', (p * (1 - Math.pow(1 - k, 3))).toFixed(1)); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); }
 // calendrier : balayer pour changer de mois
 function swipeCal(box) {
   if (box.dataset.sw || box.closest('.hcar')) return; box.dataset.sw = 1; let x0 = null, y0 = 0;

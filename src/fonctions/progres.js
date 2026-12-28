@@ -412,8 +412,8 @@ function swipeClose(sh) {
   let y0 = null, dy = 0;
   sh.addEventListener('touchstart', e => { if (sh.scrollTop > 0) return; y0 = e.touches[0].clientY; dy = 0; sh.style.transition = 'none'; }, { passive: true });
   sh.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 0) sh.style.transform = `translateY(${dy}px)`; }, { passive: true });
-  sh.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; sh.style.transition = 'transform .25s ease';
-    if (dy > 110) { sh.style.transform = 'translateY(100%)'; haptic(10); setTimeout(closeSheet, 200); } else sh.style.transform = ''; });
+  sh.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; sh.style.transition = `transform .2s ${MV_S}`;
+    if (dy > 110) { haptic(10); closeSheet(); } else sh.style.transform = ''; });
 }
 // ===================== PAGE SPORTS =====================
 function vSports() {

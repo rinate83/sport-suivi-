@@ -18,7 +18,10 @@ function chInk() { const c = getComputedStyle(document.body), v = (k, d) => (c.g
 const chDay = (t, y) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(y ? { year: 'numeric' } : {}) });
 function chDraw(c, series, opt = {}) {
   if (!c) return; const ser = series.map(s => ({ ...s, pts: [...s.pts].filter(p => isFinite(p[1])).sort((a, b) => a[0] - b[0]).reduce((L, p) => { const q = L.at(-1); if (q && q[0] === p[0] && !opt.bars) { if (!opt.rec || p[1] > q[1]) L[L.length - 1] = p; } else L.push(p); return L; }, []) })); // deux séances le même jour : un seul point
-  CHQ.set(c, { ser, opt, cur: null }); chPaint(c); chTouch(c);
+  const Q = { ser, opt, cur: null, k: 1 }; CHQ.set(c, Q); chPaint(c); chTouch(c);
+  // v30.0 : la courbe se trace la première fois qu’elle est vue ; ensuite seulement si ses données changent
+  const sig = 'ch' + JSON.stringify(ser.map(s => s.pts)); if (MV.done.has(sig) || reduced() || !ser.some(s => s.pts.length > 1)) return;
+  mvSee(c, () => { if (MV.done.has(sig) || mvHid(c) || CHQ.get(c) !== Q) return; MV.done.add(sig); mvRun(700, k => { if (CHQ.get(c) !== Q) return; Q.k = Q.cur != null ? 1 : k; chPaint(c); }, c); });
 }
 function chPaint(c) {
   const Q = CHQ.get(c); if (!Q) return; const { ser, opt } = Q, w = c.clientWidth || 320, h = opt.h || 210, k = Math.min(3, window.devicePixelRatio || 2), g = c.getContext('2d'), I = chInk(), F = (z, b = 500) => `${b} ${z}px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Roboto,sans-serif`;
@@ -40,16 +43,18 @@ function chPaint(c) {
   const cur = Q.cur;
   if (opt.bars) {
     const av = S0.pts.reduce((a, p) => a + p[1], 0) / n0, cc = col(S0, 0), wd = Math.min(24, bw * .62);
-    S0.pts.forEach((p, i) => { const on = cur != null ? i === cur : i === n0 - 1, y = Y(p[1]), hh = B - y; g.globalAlpha = on ? 1 : .42; g.fillStyle = cc; if (p[1] > 0) { g.beginPath(); const r = Math.min(4, wd / 2, hh), x = X(p[0], i) - wd / 2; g.moveTo(x, B); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.lineTo(x + wd - r, y); g.quadraticCurveTo(x + wd, y, x + wd, y + r); g.lineTo(x + wd, B); g.fill(); } g.globalAlpha = 1; });
+    S0.pts.forEach((p, i) => { const on = cur != null ? i === cur : i === n0 - 1, y = B - (B - Y(p[1])) * Q.k, hh = B - y; g.globalAlpha = on ? 1 : .42; g.fillStyle = cc; if (p[1] > 0) { g.beginPath(); const r = Math.min(4, wd / 2, hh), x = X(p[0], i) - wd / 2; g.moveTo(x, B); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.lineTo(x + wd - r, y); g.quadraticCurveTo(x + wd, y, x + wd, y + r); g.lineTo(x + wd, B); g.fill(); } g.globalAlpha = 1; });
     if (av > 0) { g.setLineDash([3, 4]); g.strokeStyle = I.mu; g.beginPath(); g.moveTo(L, Y(av)); g.lineTo(R, Y(av)); g.stroke(); g.setLineDash([]); }
     const p = S0.pts[cur ?? n0 - 1], ref = av; chHead(g, F, I, w, chNum(p[1], u), cur == null ? (opt.now || 'Cette semaine') : 'Semaine du ' + chDay(p[0]), `moyenne ${chNum(ref, u)}`, I.mu);
   } else {
+    if (Q.k < 1) { g.save(); g.beginPath(); g.rect(0, 0, L + (w - L) * Q.k, h); g.clip(); }
     ser.forEach((s, i) => { if (!s.pts.length) return; const cc = col(s, i), P = s.pts.map(p => [X(p[0]), Y(p[1])]);
       if (main.length === 1 && !s.dash) { const G = g.createLinearGradient(0, top, 0, B); G.addColorStop(0, chA(cc, .28)); G.addColorStop(1, chA(cc, 0)); g.beginPath(); chPath(g, P); g.lineTo(P.at(-1)[0], B); g.lineTo(P[0][0], B); g.closePath(); g.fillStyle = G; g.fill(); }
       if (s.dash) g.setLineDash([5, 5]); g.beginPath(); chPath(g, P); g.strokeStyle = cc; g.lineWidth = s.dash ? 1.5 : 2.25; g.lineJoin = g.lineCap = 'round'; g.stroke(); g.setLineDash([]);
       if (s.dash || s.nodots) return; const dot = (p, r, f) => { g.beginPath(); g.arc(p[0], p[1], r + 2, 0, 7); g.fillStyle = I.card; g.fill(); g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fillStyle = f; g.fill(); };
       if (main.length === 1 && P.length <= 14) P.forEach(p => dot(p, 2.2, cc)); if (cur == null) dot(P.at(-1), 4.5, cc);
       if (one && opt.rec && P.length > 2) { let b = 0; s.pts.forEach((p, j) => { if (p[1] > s.pts[b][1]) b = j; }); if (cur == null) { const gold = I.light ? '#9a6700' : '#fbbf24'; dot(P[b], 4.5, gold); if (b < P.length - 1) { g.font = F(11, 700); g.fillStyle = gold; const t = 'Record ' + chNum(s.pts[b][1], u), z = g.measureText(t).width; g.textAlign = 'left'; g.fillText(t, Math.max(L, Math.min(R - z, P[b][0] - z / 2)), P[b][1] - 10); } } } });
+    if (Q.k < 1) g.restore();
     const at = (s, t) => s.pts.reduce((b, p) => Math.abs(p[0] - t) < Math.abs(b[0] - t) ? p : b, s.pts[0]);
     if (cur != null) {
       const x = X(cur); g.strokeStyle = I.mu; g.lineWidth = 1; g.beginPath(); g.moveTo(x, top - 4); g.lineTo(x, B); g.stroke();

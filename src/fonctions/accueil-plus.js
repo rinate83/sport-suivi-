@@ -15,7 +15,7 @@ function hhWeek() {
   if (P) (duoOn() ? duoItems().map(i => [i.date, i.s]) : ppSchedule(P)).forEach(([d, s]) => { plan[d] = plan[d] || s; });
   const days = Array.from({ length: 7 }, (_, i) => { const d = ymd(new Date(mon.getTime() + i * 864e5 + 12 * 36e5)), S0 = S.sessions.filter(x => x.date === d), pl = plan[d];
     const mt = evAt(d), ico = S0.length ? (SPORTS[S0[0].sport] || { ic: '✅' }).ic : mt ? evWe(mt)[3] : pl ? '📌' : d < t ? '·' : '';
-    return `<div class="hw-d ${d === t ? 'now' : ''} ${S0.length ? 'ok' : ''}"><small>${'LMMJVSD'[i]}</small><span>${ico}</span><em>${!S0.length && mt ? evWe(mt)[0] : S0.length ? hmin(S0.reduce((a, x) => a + (+x.dur || 0), 0)) || '✓' : pl ? esc(pl.nom.replace(/^Sem\. \d+ · /, '').split(/ [·(]/)[0].slice(0, 8)) : ''}</em></div>`; }).join('');
+    return `<div data-k="${d}" class="hw-d ${d === t ? 'now' : ''} ${S0.length ? 'ok' : ''}"><small>${'LMMJVSD'[i]}</small><span>${ico}</span><em>${!S0.length && mt ? evWe(mt)[0] : S0.length ? hmin(S0.reduce((a, x) => a + (+x.dur || 0), 0)) || '✓' : pl ? esc(pl.nom.replace(/^Sem\. \d+ · /, '').split(/ [·(]/)[0].slice(0, 8)) : ''}</em></div>`; }).join('');
   const w = weekStats0 ? weekStats0() : { n: 0, min: 0 };
   return `<div class="hw">${days}</div><div class="mu tiny hc-1l" style="text-align:center;margin-top:8px">${P ? `📌 = séance du programme conseillée ce jour-là · ${progPlanLine(P).replace(/<[^>]+>/g, '')}` : `${w.n} séance${w.n > 1 ? 's' : ''} cette semaine · ${hmin(w.min) || '0 min'}`}</div>`;
 }

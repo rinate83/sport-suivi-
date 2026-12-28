@@ -213,29 +213,35 @@ function filterPain(s) {
 }
 // v19.3 : douleur signalée PENDANT la séance → ce qui reste à faire s’adapte immédiatement
 // 4-6/10 : exercices qui chargent la zone remplacés (ou arrêtés), séries déjà faites gardées, soins doux ajoutés ; ≥ 7/10 : on propose d’arrêter
-function livePainAdapt() {
-  const zs = activePain(), P = S.pain || {}; if (!L || !L.items) { if (zs.length) toast('🩹 Noté : les prochaines séances seront adaptées.', 4000); return; }
-  if (!zs.length) { renderLive(); return toast(Object.values(S.pain || {}).some(p => p.lvl > 0) ? '✅ Douleur légère (moins de 4/10) : la séance reste la même. Si elle monte, signale-la.' : '✅ Aucune douleur signalée', 4500); }
-  const max = Math.max(0, ...zs.map(z => (P[z] || {}).lvl || 0)), ch = [];
-  L.items = L.items.flatMap(it => {
+// le calcul seul (v30.0) : lu par l’enregistrement ET par l’aperçu en direct du formulaire de douleur
+function livePainCalc(items) {
+  const zs = activePain(), P = S.pain || {}, max = Math.max(0, ...zs.map(z => (P[z] || {}).lvl || 0)), ch = []; if (!zs.length) return { items, ch, max };
+  items = items.flatMap(it => {
     if (isSoin(it) || !zoneHit(it.mv, zs)) return [it];
     const done = it.sets.filter(z => z.done), left = it.sets.filter(z => !z.done); if (!left.length) return [it];
     const a = max <= 6 ? safeAlt(it.mv, zs, 1) : null;
     if (a) { ch.push(`${mvName(it)} → ${a.n}`); return [...(done.length ? [{ ...it, sets: done }] : []), { ...it, mv: a.id, n: undefined, sug: null, sets: left.map(z => ({ ...z, kg: '', done: false })) }]; }
     ch.push(`${mvName(it)} arrêté`); return done.length ? [{ ...it, sets: done }] : [];
   });
-  if (max <= 6) { const add = L.items.some(k => k.soin) ? [] : careSoins().filter(a => !L.items.some(k => k.mv === a.mv));
-    if (add.length) { L.items.push(...liveItems({ items: add }, {})); ch.push('soins doux ajoutés à la fin : ' + add.map(a => mvName(a)).join(', ')); } }
+  if (max <= 6) { const add = items.some(k => k.soin) ? [] : careSoins().filter(a => !items.some(k => k.mv === a.mv));
+    if (add.length) { items.push(...liveItems({ items: add }, {})); ch.push('soins doux ajoutés à la fin : ' + add.map(a => mvName(a)).join(', ')); } }
+  return { items, ch, max };
+}
+function livePainAdapt() {
+  const zs = activePain(), P = S.pain || {}; if (!L || !L.items) { if (zs.length) toast('🩹 Noté : les prochaines séances seront adaptées.', 4000); return; }
+  if (!zs.length) { renderLive(); return toast(Object.values(S.pain || {}).some(p => p.lvl > 0) ? '✅ Douleur légère (moins de 4/10) : la séance reste la même. Si elle monte, signale-la.' : '✅ Aucune douleur signalée', 4500); }
+  const { items, ch, max } = livePainCalc(L.items); L.items = items;
   renderLive();
   if (max >= 7) return ask('Douleur forte (' + max + '/10)\n\nArrête la séance ici : ce que tu as fait est enregistré. Glace, repos relatif, et si ça dure ou gonfle, consulte.', { ok: 'Terminer ici', no: 'Continuer sans la zone', danger: false }).then(o => { if (o) finishLive(); else toast(ch.length ? '🛡️ ' + ch.slice(0, 3).join(' · ') : '🛡️ Évite tout ce qui réveille la douleur', 5000); });
   toast(ch.length ? '🛡️ Séance adaptée : ' + ch.slice(0, 3).join(' · ') : '🛡️ Rien à changer dans ce qui reste. Arrête un exercice si la douleur dépasse 3/10.', 6000);
 }
 function painForm() {
-  const P = S.pain || {};
+  const P = S.pain || {}; PN.k.clear();
   sheet(`<h2>🩹 Douleurs</h2><p class="mu small">Indique une gêne de 0 (rien) à 10. À partir de 4/10, les exercices qui chargent la zone sont remplacés, et des soins doux sont ajoutés : un tendon ou une articulation guérit en bougeant, avec une douleur ≤ 3/10 pendant l’exercice. À 7/10 et plus, rien n’est ajouté : repos relatif et avis médical.</p>
-    ${Object.entries(ZONES).map(([z, n]) => `<div class="painrow"><span>${n}</span><input type="range" min="0" max="10" value="${P[z] ? P[z].lvl : 0}" data-z="${z}" aria-label="Douleur ${esc((ZONES[z] || z).toLowerCase())}, de 0 à 10" oninput="this.nextElementSibling.textContent=this.value"><b>${P[z] ? P[z].lvl : 0}</b></div>`).join('')}
-    <button class="btn pri w" style="margin-top:14px" onclick="savePain()">Enregistrer</button>
-    <p class="mu tiny" style="margin-top:10px">Ceci n’est pas un diagnostic. Douleur forte (7/10 ou plus), qui dure plus d’une semaine, gonflement, fourmillements ou douleur la nuit : consulte un médecin ou un kinésithérapeute.</p>`);
+    ${Object.entries(ZONES).map(([z, n]) => `<div class="painrow"><span>${n}</span><input type="range" min="0" max="10" value="${P[z] ? P[z].lvl : 0}" data-z="${z}" aria-label="Douleur ${esc((ZONES[z] || z).toLowerCase())}, de 0 à 10" oninput="this.nextElementSibling.textContent=this.value;painLive()"><b>${P[z] ? P[z].lvl : 0}</b></div>`).join('')}
+    <p class="mu tiny" style="margin-top:10px">Ceci n’est pas un diagnostic. Douleur forte (7/10 ou plus), qui dure plus d’une semaine, gonflement, fourmillements ou douleur la nuit : consulte un médecin ou un kinésithérapeute.</p>
+    <div class="pn-dock"><div id="pnRec" class="pn" aria-live="polite"><div class="pn-h"><b class="pn-s"></b><span class="pn-c"><span class="pn-c1"></span><span class="pn-c2"></span></span></div><div class="pn-n"></div><div class="pn-r"></div><div class="pn-w"></div></div>
+    <button class="btn pri w" onclick="savePain()">Enregistrer</button></div>`); painLive();
 }
 // nom d’une zone, y compris le ventre (grossesse, césarienne), qui n’est pas dans la liste des douleurs
 function zNom(z) { return ZONES[z] || { ventre: 'Ventre' }[z] || String(z || ''); }

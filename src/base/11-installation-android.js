@@ -20,12 +20,13 @@ const needInstall = () => !STANDALONE() && (IOS || ANDROID) && !S.installAsked;
 const OVERLAY = '.rankup, #guide, #sheetBg, #live, #ced';
 const NAVB = { ign: 0, open: false };
 if (typeof MutationObserver !== 'undefined' && document.body) new MutationObserver(navSync).observe(document.body, { childList: true });
-window.addEventListener('popstate', () => {
+window.addEventListener('popstate', e => {
+  MV.skip = e.hasUAVisualTransition ? 1 : 0; // le téléphone a déjà animé le retour (glissé depuis le bord) : pas une deuxième fois
   if (NAVB.ign) { NAVB.ign--; return; }
   const t = overlayTop();
   if (t) {
-    const [sel, e] = t;
-    if (sel === '.rankup') e.remove();
+    const [sel, o] = t;
+    if (sel === '.rankup') o.remove();
     else if (sel === '#sheetBg') closeSheet();
     else if (sel === '#ced') ceClose();
     else if (sel === '#guide') { ask('Arrêter la séance guidée ?', { ok: 'Arrêter' }).then(o => { if (o) guideEnd(); }); }
