@@ -78,6 +78,18 @@ try:
     try: g.wait_for_function("()=>S.sessions.length===2&&!!S.sessions.at(-1).hrd",timeout=20000); ok=True
     except Exception: ok=False
     ck('pouls de la montre ajouté ensuite, sans deuxième séance',ok and J("()=>S.sessions.length===2&&!L&&!S.watch.inb.length"),J("()=>JSON.stringify([S.sessions.length,!!L,S.watch.inb&&S.watch.inb.length,(S.sessions.at(-1)||{}).hrd])"))
+    # séance libre : commencée au téléphone, rejointe par la montre, puis un exercice ajouté en route
+    J("()=>{clearTimeout(recapSoon.t);document.querySelectorAll('#rcp').forEach(e=>e.remove());closeSheet();startLive({sport:'muscu',nom:'Séance libre',items:[]},{skipPrep:true})}"); g.wait_for_timeout(500); ck('séance libre vide : pas encore de bouton',not J("()=>!!$('#wdB')")); J("()=>{L.items.push(newItem('squat'));L.items[0].sets=[{reps:5,kg:60},{reps:5,kg:60},{reps:5,kg:60}];renderLive()}"); g.wait_for_timeout(400); ck('bouton dès le premier exercice',J("()=>!!$('#wdB')")); shot('libre')
+    J("()=>{L.start-=300000;toggleSet(0,0);L.items[0].sets[0].feel='j';restStop();closeSheet();renderLive()}"); g.wait_for_timeout(300); w('touche','start'); J("()=>wdJoin()"); g.wait_for_timeout(500)
+    for _ in range(60):
+        if any('Séance libre' in x for x in w('textes')): break
+        g.wait_for_timeout(500)
+    if w('touche','start')==1: w('touche','start')
+    vite('la montre rejoint : la série déjà faite y est',lambda: fm()=='100' or fm()); vite('le chrono du téléphone est gardé',lambda: abs(w('temps')-J("()=>Math.round(liveMs()/1000)"))<=2 and w('temps')>290 or w('temps'))
+    if w('phase')==5: w('touche','start')
+    if w('phase')==5: w('touche','start')
+    w('touche','start'); vite('série suivante validée sur la montre → téléphone',lambda: J("()=>__fait()")==fm() and fm()=='110' or [fm(),J("()=>__fait()")]); J("()=>{L.items.push(newItem('dc'));renderLive()}"); vite('exercice ajouté au téléphone → montre',lambda: len(w('noms'))==2 or w('noms')); ck('rien de perdu',fm().startswith('110'),fm())
+    n=J("()=>S.sessions.length"); J("()=>finishLive()"); g.wait_for_timeout(500); J("saveLive()"); vite('séance libre terminée au téléphone → la montre s’arrête',lambda: w('phase')==7 or w('phase'),12000); g.wait_for_timeout(4000); ck('une seule séance enregistrée',J("()=>S.sessions.length")==n+1 and not J("()=>!!L"))
     ck('aucune erreur dans la page',not er,er[:3]); w('vivre',False); b.close()
 finally: srv.kill()
 print(f'\nDélais (serveur local) : médiane {sorted(DEL)[len(DEL)//2]:.0f} ms, maximum {max(DEL):.0f} ms\n{N[0]} réussis, {N[1]} ratés'); sys.exit(1 if N[1] else 0)

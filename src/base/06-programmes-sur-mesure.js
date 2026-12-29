@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '33.0.1', APP_DATE = '2026-12-29';
+const APP_VERSION = '33.1', APP_DATE = '2026-12-29';
 const CHANGELOG = [
+  ['33.1', '29/12/2026', 'Montre : « Continuer sur ma montre » dans la séance en cours. Marche pour la séance libre et pour une séance déjà commencée ; un exercice ajouté sur le téléphone arrive sur la montre.'],
   ['33.0.1', '29/12/2026', 'Montre reliée : « Avant de commencer » s’affiche toujours, avec le bouton « Faire sur ma montre », même si tu avais masqué cet écran.'],
   ['33.0', '29/12/2026', 'Montre et téléphone en direct : la même séance sur les deux. Une série validée d’un côté apparaît de l’autre, avec le repos, les charges et la pause. Remets à jour l’appli de la montre pour en profiter.'],
   ['32.0.1', '29/12/2026', 'Montre Garmin : une séance coupée puis reprise sur la montre n’est plus comptée deux fois quand elle arrive aussi par Strava.'],
