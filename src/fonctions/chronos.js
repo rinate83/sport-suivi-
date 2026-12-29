@@ -515,7 +515,7 @@ function restStart(sec, i, j) {
 function restDone() { const d = rest && rest.done; restStop(); if (d) d(); }
 function restStop() { if (rest) clearInterval(rest.t); rest = null; const b = $('#restbar'); if (b) b.remove(); }
 function countdown(sec, label, done) {
-  restStop(); let r = sec; const b = document.createElement('div'); b.className = 'restbar'; b.id = 'restbar'; b.style.background = '#1a1530'; b.style.borderColor = 'rgba(129,140,248,.6)';
+  restStop(); let r = sec; const end = Date.now() + sec * 1000; const b = document.createElement('div'); b.className = 'restbar'; b.id = 'restbar'; b.style.background = '#1a1530'; b.style.borderColor = 'rgba(129,140,248,.6)';
   b.innerHTML = `<span class="big" id="restT" style="color:#a5b4fc">${mmss(r)}</span><div style="flex:1"><b>${esc(label)}</b><div class="mu tiny">C’est parti, tiens bon !</div></div><button class="btn sm" onclick="restDone()">Fini</button>`;
-  document.body.appendChild(b); beep(880, 150); say(label + ', ' + sayDur(sec)); rest = { done, end: Date.now() + sec * 1000, hold: 1, t: setInterval(() => { r--; if (r === 10 && sec > 20) say('Dix secondes'); const t = $('#restT'); if (t) t.textContent = mmss(Math.max(0, r)); if (r === 3 || r === 2 || r === 1) beep(660, 100); if (r <= 0) { beep(990, 450); say('Terminé'); restDone(); } }, 1000) };
+  document.body.appendChild(b); beep(880, 150); say(label + ', ' + sayDur(sec)); rest = { done, end, hold: 1, t: setInterval(() => { const n = Math.ceil((rest.end - Date.now()) / 1000 - .02); if (n === r) return; r = n; if (r === 10 && sec > 20) say('Dix secondes'); const t = $('#restT'); if (t) t.textContent = mmss(Math.max(0, r)); if (r === 3 || r === 2 || r === 1) beep(660, 100); if (r <= 0) { beep(990, 450); say('Terminé'); restDone(); } }, 200) };
 }

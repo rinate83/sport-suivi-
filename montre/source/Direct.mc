@@ -28,7 +28,7 @@ class Direct {
         actif = Seance.cle.length() > 0 && Lien.lie();
         ph = false; c = curseur; vol = null; occupe = false; echec = 0; prochain = 0; des = 0;
         ombre = lignes();
-        ombre.remove("z");
+        ombre.remove("z"); ombre.remove("e"); ombre.remove("k");
         reprise = rallumee;
         Seance.sale = !rallumee;
     }
@@ -44,6 +44,16 @@ class Direct {
         var z = Seance.X[k][X_SETS][n];
         return (z[Z_FAIT] ? "1|" : "0|") + z[Z_VAL] + "|" + (z[Z_KG] == null ? "" : z[Z_KG].format("%.2f")) + "|" + z[Z_RESS] + "|" + (z[Z_FAIT] ? z[Z_QUAND] - Seance.t0 : 0);
     }
+    // chrono en cours « série|fin de la mise en place|fin » ; « - » = arrêté avant la fin ; « 0 » = rien
+    function chrono() {
+        if ((a.phase == P_PLACE || a.phase == P_CHRONO) && Seance.pause == 0) { return Seance.i + "|" + Seance.j + "|" + ((a.phase == P_PLACE ? a.fin : a.finC - Seance.serie()[Z_VAL]) + ecart) + "|" + (a.finC + ecart); }
+        var v = ombre.get("k");
+        if (v == null) { return "0"; }
+        var f = Seance.couper(v, "|");
+        if (f.size() < 4 || Seance.ent(f[3]) <= heure()) { return "0"; }
+        var i = Seance.ent(f[0]), j = Seance.ent(f[1]);
+        return i < Seance.X.size() && j < Seance.X[i][X_SETS].size() && !Seance.X[i][X_SETS][j][Z_FAIT] ? "-" : "0";
+    }
     function lignes() {
         var L = {};
         for (var k = 0; k < Seance.X.size(); k++) {
@@ -54,11 +64,15 @@ class Direct {
         L.put("c", Seance.i + "|" + Seance.j);
         L.put("r", a.phase == P_REPOS && Seance.pause == 0 ? (a.fin + ecart) + "|" + a.duree : "0");
         L.put("p", Seance.pause > 0 && a.phase != P_EFFORT ? "" + (Seance.pause + ecart) : "0");
+        L.put("e", a.phase == P_ECHAUF ? "0" : "1");
+        L.put("k", chrono());
         L.put("z", "" + (Seance.t0 + ecart));
         return L;
     }
     // un repos arrivé au bout se termine des deux côtés : rien à dire
     function pareil(k, vieux, neuf) {
+        // un chrono fini se voit à sa série validée
+        if (k.equals("k") && neuf.equals("0")) { return true; }
         if (vieux == null) { return false; }
         if (vieux.equals(neuf)) { return true; }
         if (k.equals("r") && neuf.equals("0")) { return Seance.ent(vieux) <= heure() + 1; }
@@ -122,7 +136,7 @@ class Direct {
         if (data["vieux"] != null) { actif = false; return; }
         if (!envoi && dure >= tenue - 1 && tenue > 0) { bons++; if (bons > 4 && tenue < 8) { tenue++; bons = 0; } }
         var e = data["t"] instanceof Lang.Number ? data["t"] - t : 0;
-        ecart = e >= 3 || e <= -3 ? e : 0;
+        ecart = e >= 2 || e <= -2 ? e : 0;
         var avant = ph;
         ph = data["ph"] == 1;
         var pris = vol, rang = data["me"];
@@ -222,8 +236,10 @@ class Direct {
         if (D.get("p") != null) { var v = Seance.ent(D.get("p")) > 0; if (v != (Seance.pause > 0) && a.phase != P_EFFORT) { a.pauser(); } }
         if (D.get("z") != null) { var y = Seance.ent(D.get("z")) - ecart, d = y - Seance.t0; if (y > 1000000 && (d > 2 || d < -2)) { Seance.t0 = y; a.decaler(d); } }
         a.suivreTelephone(faite, D.get("c") == null ? null : Seance.couper(D.get("c"), "|"), D.get("r") == null ? null : Seance.couper(D.get("r"), "|"), ecart);
+        if (D.get("e") != null && D.get("e").equals("1") && a.phase == P_ECHAUF) { a.aLaSerie(); a.vibrer(1); }
+        if (D.get("k") != null) { a.chronoTelephone(Seance.couper(D.get("k"), "|"), ecart); ombre.put("k", D.get("k")); }
         var L = lignes();
-        for (n = 0; n < K.size(); n++) { if (L.get(K[n]) != null) { ombre.put(K[n], L.get(K[n])); } }
+        for (n = 0; n < K.size(); n++) { if (!K[n].equals("k") && L.get(K[n]) != null) { ombre.put(K[n], L.get(K[n])); } }
         // ce qui en découle (série suivante, repos) est déjà connu du téléphone
         ombre.put("c", L.get("c")); ombre.put("r", L.get("r"));
     }

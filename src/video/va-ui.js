@@ -74,7 +74,7 @@ function vaRender() {
 }
 function vaBar() {
   const b = $('#vaBar'); if (!b || !VA) return; const s = VA.step;
-  if (s === 'cadrage') b.innerHTML = `<button class="btn vid-op" onclick="VA.step='choix';vaStopAll();vaRender()">Retour</button><button class="btn pri" id="vaGo" onclick="vaArm()">${VA.armed ? '⏳ En attente…' : 'Démarrer'}</button>${VA.force && !VA.frameOk ? `<button class="btn ghost vid-op w" style="grid-column:1/-1" onclick="vaStartSet(true)">Démarrer sans attendre le cadrage</button>` : ''}`;
+  if (s === 'cadrage') b.innerHTML = `${vaCamHtml()}<button class="btn vid-op" onclick="VA.step='choix';vaStopAll();vaRender()">Retour</button><button class="btn pri" id="vaGo" onclick="vaArm()">${VA.armed ? '⏳ En attente…' : 'Démarrer'}</button>${VA.force && !VA.frameOk ? `<button class="btn ghost vid-op w" style="grid-column:1/-1" onclick="vaStartSet(true)">Démarrer sans attendre le cadrage</button>` : ''}`;
   else if (s === 'calib') b.innerHTML = `<button class="btn vid-op" onclick="vaCalSkip()">Passer la calibration</button><span></span>`;
   else if (s === 'direct') b.innerHTML = `<button class="btn vid-op" onclick="vaPause()">${VA.paused ? '▶ Reprendre' : '⏸ Pause'}</button><button class="btn pri" onclick="vaEndSet()">Terminer la série</button>`;
 }
@@ -107,17 +107,38 @@ async function vaLoad(prog) {
   try { VA_PL = await mk('GPU'); } catch (e) { VA_PL = await mk('CPU'); }
   VA_PL.m = M; prog(1); return VA_PL;
 }
+// ---------- caméra avant ou arrière, et zoom ----------
+// 0,5× = objectif très large (matériel) ; au-dessus de 1× = recadrage : l’analyse lit la partie agrandie, les points sont remis dans l’image entière
+// S.vaCam = { d: 1 si caméra arrière, z }
+const vaCam = () => { const c = S.vaCam || {}; return { d: c.d ? 1 : 0, z: [.5, 1, 1.5, 2].includes(c.z) ? c.z : 1 }; };
+const vaZ = () => Math.max(1, vaCam().z);
+function vaLens() { const c = vaCam(); return c.d && c.z < 1 && VA.ultra ? { deviceId: { exact: VA.ultra } } : { facingMode: c.d ? 'environment' : 'user' }; }
+// ce que cet appareil sait faire : zoom réglable vers le large, ou objectif très large séparé (connu une fois la caméra autorisée)
+async function vaLensOk(st) {
+  const t = st.getVideoTracks()[0], c = vaCam(); VA.dos = !!c.d; let cap = {}; try { cap = t.getCapabilities ? t.getCapabilities() : {}; } catch (e) { /* navigateur ancien */ }
+  const hz = cap.zoom && cap.zoom.min < 1 ? cap.zoom.min : 0; if (!VA.ultra && !hz) try { const u = (await navigator.mediaDevices.enumerateDevices()).find(x => x.kind === 'videoinput' && /ultra/i.test(x.label)); if (u) VA.ultra = u.deviceId; } catch (e) { /* liste refusée */ }
+  if (!VA) return; VA.large = VA.ultra ? 2 : hz ? 1 : 0; if (hz) try { await t.applyConstraints({ advanced: [{ zoom: c.z < 1 ? Math.max(hz, .5) : 1 }] }); } catch (e) { /* zoom refusé : image normale */ }
+  if (c.z < 1 && !VA.large) S.vaCam = { d: c.d, z: 1 };
+}
+function vaZoomCss() { const e = $('#vaStage'); if (!e) return; e.classList.toggle('dos', !!VA.dos); e.style.setProperty('--vz', vaZ()); }
+function vaCamSet(d, z) {
+  const c = vaCam(), n = { d: d ?? c.d, z: z ?? c.z }; if (n.z < 1 && VA.large === 2) n.d = d === 0 ? 0 : 1; if (n.z < 1 && !n.d && VA.large === 2) n.z = 1; if (n.d === c.d && n.z === c.z) return;
+  S.vaCam = n; save(); haptic(8); VA.frameOk = false; VA.frameOkSince = 0; vaMsg('');
+  if (n.d !== c.d || n.z < 1 || c.z < 1) { VA.run = false; cancelAnimationFrame(VA.raf); vaStopStream(); vaBar(); return vaCamera(); }
+  VA.sm = vaSmoother(); VA.body = vaBody(); vaZoomCss(); vaBar();
+}
+const vaCamHtml = () => { const c = vaCam(); return `<div class="vid-cam" role="group" aria-label="Caméra et zoom"><button class="btn sm vid-op" onclick="vaCamSet(${c.d ? 0 : 1})" aria-label="Caméra ${c.d ? 'arrière' : 'avant'}, changer">${c.d ? 'Arrière' : 'Avant'} ⇄</button>${(VA.large ? [.5] : []).concat([1, 1.5, 2]).map(z => `<button class="btn sm vid-op ${c.z === z ? 'on' : ''}" aria-pressed="${c.z === z}" aria-label="Zoom ${fr(z, z % 1 ? 1 : 0)}" onclick="vaCamSet(null,${z})">${fr(z, z % 1 ? 1 : 0)}×</button>`).join('')}</div>`; };
 async function vaCamera() {
   const v = $('#vaV'); if (!v || !VA) return;
   try {
-    const st0 = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } } }); if (!VA) { st0.getTracks().forEach(t => t.stop()); return; } VA.stream = st0;
+    const st0 = await navigator.mediaDevices.getUserMedia({ audio: false, video: { ...vaLens(), width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } } }); if (!VA) { st0.getTracks().forEach(t => t.stop()); return; } VA.stream = st0; await vaLensOk(st0);
   } catch (e) {
     const n = e && e.name; VA.err = n === 'NotAllowedError' || n === 'SecurityError' ? { t: 'Accès à la caméra refusé', d: 'Pour l’autoriser : Réglages du téléphone › Safari (ou ton navigateur) › Caméra › Autoriser, puis reviens ici. Tu peux aussi noter ta série à la main.', retry: `VA.step='cadrage';vaRender();vaCamera()` }
       : n === 'NotFoundError' || n === 'OverconstrainedError' ? { t: 'Aucune caméra trouvée', d: 'Cet appareil n’a pas de caméra utilisable.' } : n === 'NotReadableError' ? { t: 'Caméra déjà utilisée', d: 'Une autre appli utilise la caméra (appel vidéo, appareil photo…). Ferme-la, puis réessaie.', retry: `VA.step='cadrage';vaRender();vaCamera()` } : { t: 'La caméra n’a pas démarré', d: String(e && e.message || e).slice(0, 120) };
     VA.step = 'erreur'; return vaRender();
   }
   if (!VA || !$('#vaC') || !v.isConnected) { try { (VA && VA.stream || { getTracks: () => [] }).getTracks().forEach(t => t.stop()); } catch (e) {} return; } // fermé pendant l'ouverture de la caméra : on coupe le flux
-  VA.video = v; VA.lastVT = null; // nouvelle balise vidéo à chaque série
+  vaZoomCss(); vaBar(); VA.video = v; VA.lastVT = null; // nouvelle balise vidéo à chaque série
   v.srcObject = VA.stream; try { await v.play(); } catch (e) {}
   VA.sm = vaSmoother(); VA.body = vaBody(); VA.pc = null; VA.frameOkSince = 0; VA.firstOk = 0; VA.run = true; VA.every = 1; VA.n = 0; VA.dms = 0; VA.cnv = $('#vaC'); VA.cx = VA.cnv.getContext('2d');
   clearInterval(VA.lt); VA.lt = setInterval(() => { if (VA && VA.run) vaLight(); }, 1000);
@@ -138,13 +159,19 @@ function vaLoop() {
   if (!VA || !VA.run) return; VA.raf = requestAnimationFrame(vaLoop);
   const v = VA.video || (VA.video = $('#vaV')); if (!v || v.readyState < 2 || VA.paused || v.currentTime === VA.lastVT) return; VA.lastVT = v.currentTime;
   if (++VA.n % VA.every) return; // appareil lent : on analyse une image sur deux, l'affichage reste fluide
-  const t = performance.now(); let r; try { r = vaDetect(v, t); } catch (e) { return; }
+  const t = performance.now(); let r; try { r = vaSee(v, t); } catch (e) { return; }
   const ms = performance.now() - t; VA.dms = VA.dms * .9 + ms * .1; VA.every = VA.dms > 55 ? 3 : VA.dms > 34 ? 2 : 1;
   if (VA.dms > (S.vaModel === 'rapide' ? 180 : 90) && !VA.slowWarn && VA.n > 60) { VA.slowWarn = 1; toast(S.vaModel === 'rapide' ? 'Ton téléphone analyse lentement : fais tes répétitions calmement, le comptage sera plus fiable' : 'Ton téléphone analyse lentement : passe en mode « rapide » dans les réglages de l’analyse', 5000); }
   vaOnPose(r, t, v.videoWidth, v.videoHeight);
 }
 // le modèle exige des temps toujours croissants, même après l'analyse d'une vidéo importée
 let VA_TS = 0; function vaDetect(v, t) { VA_TS = Math.max(VA_TS + 1, Math.round(t)); return VA_PL.detectForVideo(v, VA_TS); }
+function vaSee(v, t) {
+  const z = vaZ(), W = v.videoWidth, H = v.videoHeight; if (z === 1) return vaDetect(v, t);
+  const c = VA.crop || (VA.crop = document.createElement('canvas')), w = Math.round(W / z), h = Math.round(H / z), o = (1 - 1 / z) / 2; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  c.getContext('2d').drawImage(v, (W - w) / 2, (H - h) / 2, w, h, 0, 0, w, h); const r = vaDetect(c, t);
+  return { worldLandmarks: r.worldLandmarks, landmarks: (r.landmarks || []).map(L => L.map(p => ({ ...p, x: p.x / z + o, y: p.y / z + o }))) };
+}
 function vaPick1(r, W, H) { // plusieurs personnes (salle de sport) : on suit toujours la même, la plus grande au départ
   const L = r.landmarks || [], ctr = P => [(P[11].x + P[12].x + P[23].x + P[24].x) / 4, (P[11].y + P[12].y + P[23].y + P[24].y) / 4], keep = i => { if (VA && i >= 0) VA.pc = ctr(L[i]); return i; }; if (!L.length) return { i: -1 }; if (L.length === 1) return { i: keep(0) };
   if (VA && VA.pc && VA.step !== 'cadrage') { const d = L.map(P => { const c = ctr(P); return Math.hypot((c[0] - VA.pc[0]) * W, (c[1] - VA.pc[1]) * H); }); return { i: keep(d[0] <= d[1] ? 0 : 1) }; }
@@ -186,6 +213,7 @@ function vaChecks(lm2, W, H, multi) {
   if (enCours && sides.length) return { ok: true }; // pendant la série, un pied ou une main au bord du cadre n'annule rien
   if (!sides.length) { const feet = [27, 28].every(i => lm2[i].v < .5), head = lm2[0].v < .5; return { ok: false, msg: F.vue === 'profil' ? 'On doit voir ' + (F.metric === 'coude' ? 'tes bras et ton corps' : 'tes épaules, hanches et genoux') : feet && F.metric === 'genou' ? 'On ne voit pas tes pieds : recule d’un pas' : head ? 'On ne voit pas ta tête : recule un peu' : F.metric === 'genou' ? 'Tout ton corps doit être visible' : 'On doit voir tes épaules, coudes et mains' }; }
   const S0 = VA_SIDES[sides[0]], pts = [lm2[0], ...F.pts.map(k => lm2[S0[k]])].filter(p => p && p.v >= .5);
+  { const z = vaZ(); if (z > 1) pts.forEach((p, i) => { pts[i] = { ...p, x: (p.x - W / 2) * z + W / 2, y: (p.y - H / 2) * z + H / 2 }; }); }
   const ys = pts.map(p => p.y), xs = pts.map(p => p.x), span = Math.max((Math.max(...xs) - Math.min(...xs)) / W, (Math.max(...ys) - Math.min(...ys)) / H);
   if (pts.some(p => p.x < W * .02 || p.x > W * .98 || p.y < H * .015 || p.y > H * .99)) return { ok: false, msg: 'Tu sors du cadre : recule d’un pas' };
   if (span > .95) return { ok: false, msg: 'Trop près : recule d’un pas' };
@@ -207,7 +235,7 @@ function vaDraw(lm2, W, H, ok) {
   if (VA.step !== 'direct' || !VA.CK) return; // repères numérotés, comme dans « Revoir ma série » (le canvas est en miroir : on retourne le texte)
   const P = {}; [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach(i => { if (lm2[i].v >= .4) P[i] = lm2[i]; });
   const rad = Math.max(12, W / 34); x.font = `bold ${Math.round(rad * 1.2)}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle';
-  VA.CK.filter(c => c.live).forEach((c, i) => { const q = c.at(P); if (!q) return; const sg = i % 2 ? 1 : -1, ox = q.x + sg * rad * 1.7, oy = q.y - rad * .5; x.strokeStyle = 'rgba(163,230,53,.8)'; x.lineWidth = 2; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(ox, oy); x.stroke(); x.fillStyle = '#a3e635'; x.beginPath(); x.arc(ox, oy, rad, 0, 7); x.fill(); x.save(); x.translate(ox, oy); x.scale(-1, 1); x.fillStyle = '#0b0f0e'; x.fillText(String(i + 1), 0, 1); x.restore(); });
+  VA.CK.filter(c => c.live).forEach((c, i) => { const q = c.at(P); if (!q) return; const sg = i % 2 ? 1 : -1, ox = q.x + sg * rad * 1.7, oy = q.y - rad * .5; x.strokeStyle = 'rgba(163,230,53,.8)'; x.lineWidth = 2; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(ox, oy); x.stroke(); x.fillStyle = '#a3e635'; x.beginPath(); x.arc(ox, oy, rad, 0, 7); x.fill(); x.save(); x.translate(ox, oy); x.scale(VA.dos ? 1 : -1, 1); x.fillStyle = '#0b0f0e'; x.fillText(String(i + 1), 0, 1); x.restore(); });
 }
 // tableau de bord en direct : phase, valeurs des repères, vitesse (mis à jour ~6 fois par seconde)
 function vaHud(mz, t) {

@@ -21,7 +21,10 @@ function warmPlan() {
     ...mob.map(t => ({ ph: 'Mobilité', t, sec: each })), ...Z.map(k => ({ ph: 'Activation', t: wuMove(k, n), d: ZN[k], sec: each }))];
   return { min, Z, card, steps, ap: approachMin(L.items) };
 }
+// une série validée (ici ou sur la montre) = l’échauffement est derrière
+const warmOff = () => !!L.warmDone || (L.items || []).some(it => it.sets.some(z => z.done));
 function warmCard() {
+  if (L && !L.tplMode && !L.warmDone && warmOff()) { L.warmDone = 1; wuStop(); }
   if (!L || L.tplMode || !L.items || !L.items.length || L.warmDone || L.sport === 'mobilite') return '';
   const W = warmPlan(); if (!W.min) return '';
   const free = S.warmMode === 'l';

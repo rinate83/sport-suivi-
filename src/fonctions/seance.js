@@ -846,11 +846,18 @@ async function setIn(i, j, f, el) {
   if (f === 'kg' && +old !== n && z.w !== 'E') { let c = 0; it.sets.forEach((q, k) => { if (k > j && !q.done && q.w !== 'E' && q.w !== 'D' && (q.kg === '' || q.kg == null || +q.kg === +old)) { q.kg = n; c++; const e = document.querySelector(`[data-kg="${i},${k}"]`); if (e) { e.value = String(n).replace('.', ','); nFit(e); } } }); if (c) toast(`${String(n).replace('.', ',')} kg reporté sur ${c > 1 ? 'les ' + c + ' séries suivantes' : 'la série suivante'}`, 1600); }
   liveSaved();
 }
+// série au temps : mise en place jusqu’à p, puis tenue jusqu’à e (heures en ms) ; fol = lancée par la montre, qui la validera
+function holdGo(i, j, p, e, fol) {
+  const M = L, it = L.items[i], z = it.sets[j];
+  const fini = () => { if (L !== M || z.done) return; cadOff(); cardAfter(it, z); z.done = true; z.t = Date.now(); i = L.items.indexOf(it); if (i < 0) return; renderLive(); setDoneFx(i, j); restCheckLong(i, j); afterSet(i, j); };
+  const go = () => { const n = Date.now(); if (n < p - 700) { p = n; e = n + z.sec * 1000; fol = 0; } countdown(Math.max(1, Math.ceil((e - n) / 1000)), mvName(it), () => { const t = Date.now(); if (fol && t >= e - 700) return void setTimeout(fini, WLK && WLK.ph ? 4000 : 0); if (fol) z.sec = Math.max(1, Math.round((t - p) / 1000)); fini(); }); rest.end = e; rest.h = [it, j, p, e]; cadOn(cardSpm(it, z)); };
+  const pr = Math.ceil((p - Date.now()) / 1000); if (pr <= 0) return go(); countdown(pr, 'Mets-toi en place', go); rest.end = p; rest.h = [it, j, p, e];
+}
 function toggleSet(i, j) {
   const ae = document.activeElement; if (ae && ae.tagName === 'INPUT' && ae.blur) ae.blur(); // une saisie en cours est prise en compte et le clavier se ferme
   if (L && L.pause) livePause(); // valider une série relance la séance
   const it = L.items[i], z = it.sets[j];
-  if (z.sec != null && !z.done) { const go = () => { countdown(z.sec, mvName(it), () => { cadOff(); cardAfter(it, z); z.done = true; z.t = Date.now(); renderLive(); setDoneFx(i, j); restCheckLong(i, j); afterSet(i, j); }); cadOn(cardSpm(it, z)); }; const pr = S.prepSec ?? 5; return pr ? countdown(pr, 'Mets-toi en place', go) : go(); }
+  if (z.sec != null && !z.done) { const p = Date.now() + (S.prepSec ?? 5) * 1000; return holdGo(i, j, p, p + z.sec * 1000); }
   if (!z.done && z.sec == null && !(+z.reps >= 1)) { toast('Indique d’abord le nombre de répétitions'); return; }
   z.done = !z.done; if (z.done) { z.t = Date.now(); if (it.tempo) z.tp = tpOn(it) ? 1 : 0; } else { delete z.t; delete z.tp; L.cur = [i, j]; } renderLive(); if (z.done) { setDoneFx(i, j); restCheckLong(i, j); afterSet(i, j); toast(`✓ ${mvName(it)} · série ${j + 1}${+z.reps ? ' · ' + z.reps + ' rép.' : ''}`, 1500); }
 }
