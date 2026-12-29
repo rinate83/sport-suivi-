@@ -3,7 +3,7 @@
 name: Montre
 on:
   push:
-    branches: [montre-garmin]
+    branches: [main]
     paths: ['montre/**', '.github/workflows/montre.yml']
 permissions:
   contents: write
