@@ -18,7 +18,8 @@ class Touches extends WatchUi.BehaviorDelegate {
         }
         else if (p == P_ECHAUF) { if (Seance.pause > 0) { a.pauser(); } else { a.aLaSerie(); Seance.garder(a.phase); } }
         else if (p == P_SERIE) { a.start(); }
-        else if (p == P_PLACE) { a.finDuTemps(); }
+        else if ((p == P_PLACE || p == P_CHRONO) && Seance.pause > 0) { a.pauser(); }
+        else if (p == P_PLACE) { a.vibrer(2); a.partirChrono(); }
         else if (p == P_CHRONO) { a.arreterChrono(); }
         else if (p == P_REPOS) { if (Seance.pause > 0) { a.pauser(); } else if (a.question) { a.repondre("j"); } else { a.aLaSerie(); Seance.garder(a.phase); } }
         else if (p == P_EFFORT) { a.enregistrer(); }
@@ -51,7 +52,7 @@ class Touches extends WatchUi.BehaviorDelegate {
         if (p == P_ACCUEIL) { return false; }
         if (p == P_SERIE) { if (Seance.ex()[X_KG] && !Seance.serie()[Z_TEMPS]) { a.champ = 1 - a.champ; } else { onMenu(); } }
         else if (p == P_REPOS) { a.corriger(); }
-        else if (p == P_PLACE || p == P_CHRONO) { a.phase = P_SERIE; }
+        else if (p == P_PLACE || p == P_CHRONO) { a.phase = P_SERIE; Seance.sale = true; }
         else if (p == P_FIN) { a.accueil(); }
         else if (p == P_SORTIE && Sortie.t0 == 0) { a.jeterSortie(); }
         else { onMenu(); }

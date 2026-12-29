@@ -23,6 +23,8 @@ class BogatyrApp extends Application.AppBase {
     var ecran = 0;         // sortie : écran affiché
     var net = null;
     var direct = null;
+    // chrono d'une série : heure de fin, lancé par le téléphone ?, fin déjà signalée ?
+    var finC = 0, suivi = false, sonne = false;
     var sync = 0;
     var _tic = null;
     var flash = 0;
@@ -104,8 +106,13 @@ class BogatyrApp extends Application.AppBase {
     function compter(s) { duree = s < 1 ? 1 : s; fin = Seance.maintenant() + duree; }
     function reste() { var r = fin - (Seance.pause > 0 ? Seance.pause : Seance.maintenant()); return r < 0 ? 0 : r; }
     function finDuTemps() {
-        if (phase == P_PLACE) { vibrer(2); phase = P_CHRONO; compter(Seance.serie()[Z_VAL]); return; }
-        if (phase == P_CHRONO) { vibrer(3); serieFaite(); return; }
+        if (phase == P_PLACE) { vibrer(2); phase = P_CHRONO; fin = finC; duree = Seance.serie()[Z_VAL]; return; }
+        if (phase == P_CHRONO) {
+            if (!sonne) { sonne = true; vibrer(3); }
+            // lancé par le téléphone : c'est lui qui valide ; sans nouvelles, la montre le fait
+            if (suivi && direct.ph && Seance.maintenant() - fin < 4) { return; }
+            serieFaite(); return;
+        }
         vibrer(2); eclairer();
         aLaSerie();
     }
@@ -144,9 +151,24 @@ class BogatyrApp extends Application.AppBase {
         if (Seance.pause > 0) { pauser(); return; }
         var z = Seance.serie();
         if (z[Z_TEMPS]) {
-            if (Seance.place > 0) { phase = P_PLACE; compter(Seance.place); } else { phase = P_CHRONO; compter(z[Z_VAL]); }
+            if (Seance.place > 0) { phase = P_PLACE; compter(Seance.place); finC = fin + z[Z_VAL]; suivi = false; sonne = false; } else { partirChrono(); }
+            Seance.sale = true;
             vibrer(1);
         } else { vibrer(1); serieFaite(); }
+    }
+    function partirChrono() { phase = P_CHRONO; compter(Seance.serie()[Z_VAL]); finC = fin; suivi = false; sonne = false; Seance.sale = true; }
+    // chrono lancé (série, fin de la mise en place, fin) ou arrêté sur le téléphone
+    function chronoTelephone(f, ecart) {
+        if (phase < P_ECHAUF || phase > P_REPOS || Seance.pause > 0) { return; }
+        if (f.size() < 4) { if (f[0].equals("-") && (phase == P_PLACE || phase == P_CHRONO)) { aLaSerie(); vibrer(1); } return; }
+        var i = Seance.ent(f[0]), j = Seance.ent(f[1]), p = Seance.ent(f[2]) - ecart, e = Seance.ent(f[3]) - ecart, t = Seance.maintenant();
+        if (e <= t || i >= Seance.X.size() || j >= Seance.X[i][X_SETS].size()) { return; }
+        var z = Seance.X[i][X_SETS][j];
+        if (z[Z_FAIT] || !z[Z_TEMPS]) { return; }
+        Seance.i = i; Seance.j = j;
+        if (phase != P_PLACE && phase != P_CHRONO) { aLaSerie(); vibrer(1); }
+        finC = e; suivi = true; sonne = false;
+        if (p > t) { phase = P_PLACE; fin = p; duree = p - t; } else { phase = P_CHRONO; fin = e; duree = z[Z_VAL] < e - t ? e - t : z[Z_VAL]; }
     }
     function serieFaite() {
         var i = Seance.i, j = Seance.j;
@@ -191,7 +213,7 @@ class BogatyrApp extends Application.AppBase {
     function pauser() {
         if (Seance.pause > 0) {
             var d = Seance.maintenant() - Seance.pause;
-            Seance.t0 += d; fin += d;
+            Seance.t0 += d; fin += d; finC += d;
             decaler(d);
             Seance.pause = 0; Fit.reprise();
         } else { Seance.pause = Seance.maintenant(); Fit.pause(); }

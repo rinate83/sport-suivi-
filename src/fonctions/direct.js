@@ -8,16 +8,21 @@ const wdNow = () => Math.round(Date.now() / 1000) + (WLK ? WLK.off : 0);
 function wdLines() {
   const O = {}, off = WLK ? WLK.off : 0, t0 = Math.round(L.start / 1000);
   L.items.forEach((it, i) => { it.sets.forEach((z, j) => { O[i + '.' + j] = [z.done ? 1 : 0, z.sec != null ? Math.max(1, Math.round(+z.sec) || 1) : Math.max(1, Math.round(+z.reps) || 10), wdKg(z.kg), z.feel || '', z.done && z.t ? Math.max(0, Math.round(z.t / 1000) - t0) : 0].join('|'); }); O['x' + i] = `${clamp(Math.round(+it.rest || 0), 0, 600)}|${it.wl ? 1 : 0}`; });
-  const c = liveCur(); if (c) O.c = c.join('|'); O.r = rest && !rest.hold && rest.i != null && !L.pause ? `${Math.round(rest.end / 1000) + off}|${Math.round(rest.tot)}` : '0'; O.p = L.pause ? String(Math.round(L.pause / 1000) + off) : '0'; O.z = String(t0 + off); return O;
+  const c = liveCur(); if (c) O.c = c.join('|'); O.r = rest && !rest.hold && rest.i != null && !L.pause ? `${Math.round(rest.end / 1000) + off}|${Math.round(rest.tot)}` : '0'; O.p = L.pause ? String(Math.round(L.pause / 1000) + off) : '0'; O.z = String(t0 + off); O.e = warmOff() ? '1' : '0'; O.k = wdHold(off); return O;
+}
+// chrono d’une série : « exercice|série|fin de la mise en place|fin » ; « - » = arrêté avant la fin ; « 0 » = rien
+function wdHold(off) {
+  if (rest && rest.h && !L.pause) { const [it, j, p, e] = rest.h, i = L.items.indexOf(it), s = Math.round(e / 1000) + off; if (i >= 0) return `${i}|${j}|${Math.round(p / 1000) + off}|${s}`; }
+  const f = String((L.wom || {}).k || '').split('|').map(Number), z = f.length === 4 && L.items[f[0]] && L.items[f[0]].sets[f[1]]; return z && !z.done && f[3] > wdNow() ? '-' : '0';
 }
 const wdSig = () => (wdTag(), JSON.stringify(L.items.map(it => [it.wu, it.mv, it.ss ? 1 : 0, it.sets.map(z => (z.sec != null ? 't' : 'r') + (z.w || ''))])));
-const wdSame = (k, a, b) => a === b || (k === 'r' && b === '0' && a != null && parseInt(a, 10) <= wdNow() + 1) || (k === 'z' && a != null && Math.abs(a - b) <= 2);
+const wdSame = (k, a, b) => a === b || (k === 'k' && b === '0') || (k === 'r' && b === '0' && a != null && parseInt(a, 10) <= wdNow() + 1) || (k === 'z' && a != null && Math.abs(a - b) <= 2);
 // chaque exercice garde une étiquette `wu` : si l’ordre change ici pendant que la montre valide, la série arrive quand même au bon exercice
 // L.wo = ordre décrit par l’ombre · L.wh[v] = ordre connu de la montre à la version v
 function wdTag() { const vu = new Set(); L.items.forEach(it => { if (!it.wu || vu.has(it.wu)) it.wu = (L.wn = (L.wn || 0) + 1); vu.add(it.wu); }); return L.items.map(it => it.wu); }
 const wdKey = (k, from, to) => { const m = k.match(/^(x?)(\d+)(\..+)?$/); if (!m) return k; const i = to.indexOf((from || [])[m[2]]); return i < 0 ? '' : m[1] + i + (m[3] || ''); };
-const wdCur = (v, from, to) => { const [i, j] = v.split('|'), n = to.indexOf((from || [])[i]); return n < 0 ? '' : n + '|' + j; };
-function wdAlign() { const O = wdTag(), P = L.wo || O; if (O.join() !== P.join()) { const N = {}; for (const k in L.wom) { const q = wdKey(k, P, O); if (q) N[q] = L.wom[k]; } if (N.c) N.c = wdCur(N.c, P, O); L.wom = N; } L.wo = O; return O; }
+const wdCur = (v, from, to) => { const [i, ...q] = v.split('|'), n = to.indexOf((from || [])[i]); return n < 0 ? '' : [n, ...q].join('|'); };
+function wdAlign() { const O = wdTag(), P = L.wo || O; if (O.join() !== P.join()) { const N = {}; for (const k in L.wom) { const q = wdKey(k, P, O); if (q) N[q] = L.wom[k]; } if (N.c) N.c = wdCur(N.c, P, O); if (/\|/.test(N.k || '')) N.k = wdCur(N.k, P, O) || '0'; L.wom = N; } L.wo = O; return O; }
 function wdDiff() { wdAlign(); const N = wdLines(), D = {}; for (const k in N) if (!wdSame(k, L.wom[k], N[k])) D[k] = N[k]; return D; }
 // ouvre la séance envoyée, vide ou déjà commencée sur la montre : les messages déjà passés la remettent à jour
 function wdOpen(k) {
@@ -45,9 +50,9 @@ async function wdLoop(W) {
     try {
       const K = await wtKeys(S.watch.c), r = await (await srv(`/montre/${K.id}/dir`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: W.ab.signal, body: JSON.stringify({ k: W.k, w: 't', c: L.wc || 0, h: txt ? 0 : 20, ...(txt ? { d: await wtSeal(txt, K) } : {}) }) })).json();
       if (WLK !== W) return; if (!r.ok) throw new Error(r.err || 'serveur'); if (r.vieux) { wdStop(); wdUi(); return; }
-      W.fail = 0; W.ph = r.ph; const o = r.t - Math.round(Date.now() / 1000); W.off = Math.abs(o) >= 3 ? o : 0;
+      W.fail = 0; W.ph = r.ph; const o = r.t - Math.round(Date.now() / 1000); W.off = Math.abs(o) >= 2 ? o : 0;
       if (txt) { if (ord) { W.sig = sig; L.wv++; L.wh[L.wv] = ord; L.wom = { ...V }; L.wo = ord; } else Object.assign(L.wom, V); }
-      const D = {}, VV = {}; if (V) for (const k in V) { const q = wdKey(k, ord0, wdAlign()); if (q) VV[q] = 1; } for (const [n, d] of r.e || []) { let t = ''; try { t = await wtOpen(d, K); } catch (e) { continue; } const mine = wdDiff(), now = L.wo; let from = L.wh[0]; t.split('\n').forEach(l => { const p = l.indexOf('='); if (p < 1) return; let k = l.slice(0, p), v = l.slice(p + 1); if (k === 'v') { from = L.wh[+v] || (ord && +v === L.wv + 1 ? ord : now); return; } k = wdKey(k, from, now); if (!k) return; if (k === 'c' && !(v = wdCur(v, from, now))) return; if (k === 'h') { W.h = +v || 0; W.hT = Date.now(); return; } if (txt && n < r.me && k in VV) return; if (k in mine) { L.wom[k] = v; return; } if (k === 'z' && L.wz) { delete L.wz; L.wom.z = v; return; } D[k] = v; }); W.seen = 1; }
+      const D = {}, VV = {}; if (V) for (const k in V) { const q = wdKey(k, ord0, wdAlign()); if (q) VV[q] = 1; } for (const [n, d] of r.e || []) { let t = ''; try { t = await wtOpen(d, K); } catch (e) { continue; } const mine = wdDiff(), now = L.wo; let from = L.wh[0]; t.split('\n').forEach(l => { const p = l.indexOf('='); if (p < 1) return; let k = l.slice(0, p), v = l.slice(p + 1); if (k === 'v') { from = L.wh[+v] || (ord && +v === L.wv + 1 ? ord : now); return; } k = wdKey(k, from, now); if (!k) return; if ((k === 'c' || (k === 'k' && v.includes('|'))) && !(v = wdCur(v, from, now))) return; if (k === 'h') { W.h = +v || 0; W.hT = Date.now(); return; } if (txt && n < r.me && k in VV) return; if (k in mine) { L.wom[k] = v; return; } if (k === 'z' && L.wz) { delete L.wz; L.wom.z = v; return; } D[k] = v; }); W.seen = 1; }
       if (WLK !== W) return; L.wc = r.c; if (Object.keys(D).length) wdApply(D); if ((r.e || []).length || txt) livePersist(); if (r.res) wtTick(1);
     } catch (e) { if (WLK !== W) return; if (e.name !== 'AbortError' || W.poll) { W.fail++; W.ph = 0; wdUi(); await nap(Math.min(15000, 1000 * W.fail)); } }
     finally { clearTimeout(lim); }
@@ -71,12 +76,20 @@ function wdApply(D) {
   const ae = document.activeElement, typing = ae && ae.tagName === 'INPUT' && ae.closest('#live'); if (touch && !typing) renderLive();
   if (D.r !== undefined || N.length) { const [e, tot] = String(D.r || '0').split('|').map(Number), left = Math.round(e - wdNow()); if (left > 1 && !L.pause) { const q = last || wdLast(); if (q) { restStart(Math.max(left, tot || left), q[0], q[1]); if (rest) { rest.end = (e - WLK.off) * 1000; } } } else if (rest && !rest.hold) restStop(); }
   if (N.length) haptic(15); const c = liveCur(); if (c && touch && !typing) liveGo(c[0], c[1]);
-  const M = wdLines(); for (const k in D) if (k in M) L.wom[k] = M[k]; if (M.c) L.wom.c = M.c; L.wom.r = M.r; L.wom.z = M.z;
+  if (D.e === '1' && !L.warmDone) { L.warmDone = 1; wuStop(); if (rest && rest.hold && !rest.h) restStop(); if (!typing) renderLive(); }
+  if (D.k !== undefined) wdChrono(D.k);
+  const M = wdLines(); for (const k in D) if (k in M) L.wom[k] = k === 'k' ? D.k : M[k]; if (M.c) L.wom.c = M.c; L.wom.r = M.r; L.wom.z = M.z;
+}
+// la montre lance ou arrête un chrono : le même, à la même heure de fin, sur le téléphone
+function wdChrono(v) {
+  if (v === '-') { if (rest && rest.h) { cadOff(); restStop(); } return; } const f = v.split('|').map(Number); if (f.length !== 4 || f.some(x => !Number.isFinite(x)) || L.pause) return;
+  const [i, j] = f, p = (f[2] - WLK.off) * 1000, e = (f[3] - WLK.off) * 1000, it = L.items[i], z = it && it.sets[j]; if (!z || z.done || z.sec == null || e <= Date.now() || e - Date.now() > 36e5) return;
+  if (rest && rest.h && rest.h[0] === it && rest.h[1] === j && Math.abs(rest.h[3] - e) < 900) return; if (typeof MET !== 'undefined' && MET) metStop(); L.cur = [i, j]; holdGo(i, j, p, e, 1);
 }
 function wdLast() { let b = null; L.items.forEach((it, i) => it.sets.forEach((z, j) => { if (z.done && z.t && (!b || z.t >= b[2])) b = [i, j, z.t]; })); return b; }
 // séance déjà en cours (séance libre, ou commencée au téléphone) : la montre la rejoint, avec ce qui est déjà fait
 async function wdJoin() {
-  if (!L || L.wk || !wtCan(L)) return; const k = String(Date.now()), M = L, b = $('#wdB'), O = JSON.parse(JSON.stringify(L)); O.warm = 0; O.items.forEach(it => it.sets.forEach(z => { z.done = false; delete z.t; delete z.feel; }));
+  if (!L || L.wk || !wtCan(L)) return; const k = String(Date.now()), M = L, b = $('#wdB'), O = JSON.parse(JSON.stringify(L)); O.warm = warmOff() || L.sport === 'mobilite' ? 0 : warmPlan().min || 0; O.items.forEach(it => it.sets.forEach(z => { z.done = false; delete z.t; delete z.feel; }));
   const txt = wtPlan(O, k), n = O.items.reduce((a, it) => a + it.sets.length, 0); if (n > 90 || txt.length > 5800) return toast('Séance trop longue pour la montre : retire quelques exercices.', 4000);
   if (b) { b.disabled = true; b.textContent = 'Envoi…'; } await wtLock();
   try {

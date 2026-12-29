@@ -1,8 +1,8 @@
 #!/bin/bash
-# Lancé dans le kit Garmin par .github/workflows/montre.yml. La clé de signature est créée à chaque fois et jamais gardée.
+# Lancé dans le kit Garmin par .github/workflows/montre.yml. Clé de signature : /cle/k.der si elle existe (permanente), sinon une clé jetable.
 exec > /sortie/journal.txt 2>&1
 D=${1:-fenix6}
-openssl genrsa 4096 2>/dev/null | openssl pkcs8 -topk8 -inform PEM -outform DER -out /tmp/k.der -nocrypt
+if [ -s /cle/k.der ]; then cp /cle/k.der /tmp/k.der; echo "clé permanente"; else openssl genrsa 4096 2>/dev/null | openssl pkcs8 -topk8 -inform PEM -outform DER -out /tmp/k.der -nocrypt; echo "clé jetable"; fi
 echo "== fichier"; monkeyc -f monkey.jungle -d "$D" -o /sortie/Bogatyr.prg -y /tmp/k.der -r -w; echo "code $?"
 echo "== fichier Pro et Sapphire"; monkeyc -f monkey.jungle -d fenix6pro -o /sortie/Bogatyr_Pro.prg -y /tmp/k.der -r -w; echo "code $?"
 echo "== boutique"; monkeyc -e -f monkey.jungle -o /sortie/Bogatyr.iq -y /tmp/k.der -r -w; echo "code $?"

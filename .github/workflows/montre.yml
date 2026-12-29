@@ -5,6 +5,7 @@ on:
   push:
     branches: [main, montre-essai]
     paths: ['montre/**', '.github/workflows/montre.yml']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -13,12 +14,26 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      # Clé de signature permanente (la boutique Garmin l'exige pour les mises à jour) : créée une fois, gardée chiffrée sur la branche « montre-cle ».
+      # La phrase qui l'ouvre est le secret CLE_GARMIN, saisi par Nat dans GitHub. Sans lui : clé jetable, comme avant.
+      - name: Clé de signature
+        env:
+          CLE_GARMIN: ${{ secrets.CLE_GARMIN }}
+        run: |
+          mkdir -p cle; [ ${#CLE_GARMIN} -ge 16 ] || { echo "pas de secret CLE_GARMIN (16 caractères au moins) : clé jetable"; exit 0; }
+          D="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"; O="-aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -pass env:CLE_GARMIN"
+          if git ls-remote --exit-code "$D" refs/heads/montre-cle >/dev/null; then
+            git fetch -q "$D" montre-cle; git show FETCH_HEAD:cle.enc > /tmp/cle.enc; openssl enc -d $O -in /tmp/cle.enc -out cle/k.der || { rm -f cle/k.der; echo "phrase différente de la première fois"; exit 1; }
+          else
+            openssl genrsa 4096 2>/dev/null | openssl pkcs8 -topk8 -inform PEM -outform DER -out cle/k.der -nocrypt; mkdir /tmp/depot; openssl enc -salt $O -in cle/k.der -out /tmp/depot/cle.enc
+            cd /tmp/depot; git init -q -b montre-cle; git config user.name montre; git config user.email montre@users.noreply.github.com; git add -A; git commit -q -m "Clé de signature chiffrée"; git push -q "$D" montre-cle || { rm -f "$GITHUB_WORKSPACE/cle/k.der"; exit 1; }
+          fi
       - name: Fabriquer et essayer
         run: |
           mkdir -p sortie
           CODE=$(tr -dc 'A-HJ-NP-Z2-9' </dev/urandom | head -c 12 || true); node tests/montre-direct.mjs envoie "$CODE" > /tmp/direct.txt 2>&1 || true
           (timeout 1100 node tests/montre-direct.mjs suit "$CODE" > /tmp/suit.txt 2>&1 || true) &
-          docker run --rm -e CODE="$CODE" --entrypoint /bin/bash -v "$PWD/montre:/app" -v "$PWD/sortie:/sortie" -w /app ghcr.io/matco/connectiq-tester:latest /app/fabriquer.sh || true
+          docker run --rm -e CODE="$CODE" --entrypoint /bin/bash -v "$PWD/montre:/app" -v "$PWD/sortie:/sortie" -v "$PWD/cle:/cle:ro" -w /app ghcr.io/matco/connectiq-tester:latest /app/fabriquer.sh || true
           sudo chown -R "$USER" sortie; cat /tmp/suit.txt >> /tmp/direct.txt; node tests/montre-direct.mjs releve "$CODE" >> /tmp/direct.txt 2>&1 || true; cat /tmp/direct.txt >> sortie/journal.txt; cat sortie/journal.txt || true
       - name: Déposer le résultat
         run: |
