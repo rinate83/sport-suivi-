@@ -1,0 +1,25 @@
+# Fabrique le fichier de la montre Garmin et lance les essais dans le simulateur officiel.
+# Accord de Nat le 29/12/2026 (outils Garmin, kit matco/connectiq-tester). Résultat déposé sur la branche « montre-fichier ».
+name: Montre
+on:
+  push:
+    branches: [montre-garmin]
+    paths: ['montre/**', '.github/workflows/montre.yml']
+permissions:
+  contents: write
+jobs:
+  fabriquer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fabriquer et essayer
+        run: |
+          mkdir -p sortie
+          docker run --rm --entrypoint /bin/bash -v "$PWD/montre:/app" -v "$PWD/sortie:/sortie" -w /app ghcr.io/matco/connectiq-tester:latest /app/fabriquer.sh || true
+          sudo chown -R "$USER" sortie; cat sortie/journal.txt || true
+      - name: Déposer le résultat
+        run: |
+          cd sortie; git init -q -b montre-fichier; git config user.name montre; git config user.email montre@users.noreply.github.com
+          git add -A; git commit -q -m "Fichier de la montre, depuis ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" montre-fichier
