@@ -89,6 +89,8 @@ await t('en direct : chaque côté reçoit l’autre, la demande ouverte répond
   w.D.reseau = false; w.touche('start'); await une(); const P = PLAN().split('\n').slice(2), sq = P.slice(0, 4), dc = P.slice(4, 7), re = P.slice(7);
   await dir('v=1\nm=1,0,2,3\nT=' + [...dc, ...sq, ...re].join('~') + '\n1.0=1|8|60.00|j|10\n1.1=1|7|62.50|j|200\n1.2=0|8|60.00||0\nc=0|0\nr=0'); w.D.reseau = true; for (let i = 0; i < 6; i++) { w.avancer(13); await une(); }
   assert.equal(SE(w).vers, 1); assert.ok(SE(w).X[1][0].startsWith('Squat')); assert.equal(z(w, 1, 2)[5], true, 'validée hors réseau, gardée'); assert.equal(z(w, 0, 0)[5], false); r = await dir(); assert.match(r.L['1.2'] || r.L['0.2'] || '', /^1\|/);
+  // une réponse « introuvable » (serveur mis à jour pendant la séance) ne coupe pas le direct
+  w.D.reseau = true; SE(w).sale = true; SE(w).X[3][1] = 50; A(w).direct.voir(); w.annules(); while (w.D.req.length) await w.une(async () => [404, { ok: false, err: 'inconnu' }]); w.annules(); assert.equal(A(w).direct.actif, true); w.avancer(16); await une(); r = await dir(); assert.equal(r.L.x3, '50|0', 'renvoyé après la panne');
   // terminé sur le téléphone : la montre envoie son résultat et s’arrête
   await dir('f=1'); w.avancer(25); await une(); await w.reseau(net); assert.equal(ph(w), 7); assert.equal(A(w).direct.actif, false); assert.equal((await post(K, 'out', { ack: [] }))[1].r.length, 1);
   const res = (await post(K, 'out', { ack: [] }))[1]; assert.ok(res.r.length === 1); assert.equal((await post(K, 'dir', { k: '1', w: 't', c: 0, h: 0 }))[1].vieux, 1); assert.equal((await post(K, 'dir', { k: 'x', w: 't', c: 0 }))[0], 400); assert.equal((await post(K, 'dir', { k: '1', w: 't', c: 0, d: 'Squat 60 kg' }))[0], 400);

@@ -111,6 +111,10 @@ Appli web installable (PWA) de suivi sportif, en JavaScript sans framework. Prop
 - **Ponytail** (plus petite modification qui marche) et **Unslop** (retouche du design). Ce fichier passe avant leurs consignes : aucun test, garde-fou de blessure, texte ou fonction retiré pour raccourcir le code.
 - **Unslop** : jamais lancé sans que Nat le demande pour un écran précis ; audit et direction montrés d’abord, rien modifié avant son accord. Les choix validés (sombre et vert, une scène par page, calendrier, casque, icônes) ne changent pas.
 
+## Ne pas perdre de temps (demandé par Nat le 29/12/2026)
+- **Base d’exercices** (catalogue, consignes `libx-consignes.json`, images, voix) : ne la lire, régénérer ou retester que si le changement touche aux exercices. Chercher par `grep` ciblé, jamais de lecture en entier.
+- Pendant le travail, lancer seulement les tests de la partie modifiée. La liste complète ci-dessous : une seule fois, à la fin, quand du code partagé de l’appli change. Changement limité à `montre/` : `node tests/montre.mjs`, `e2e_montre.py`, `e2e_direct.py` suffisent.
+
 ## Avant chaque mise en ligne
 1. `sh build.sh`
 2. `node tests/unit.mjs` · `node tests/worker.mjs` · `node tests/video.mjs` · `python3 tests/e2e_smoke.py` · `python3 tests/e2e_coach.py` · `python3 tests/e2e_equipe.py` · `python3 tests/e2e_semaine.py` · `python3 tests/e2e_securite.py` · `python3 tests/e2e_ouverture.py` · `python3 tests/e2e_capture.py` · `python3 tests/e2e_programmes.py` · `python3 tests/e2e_reprise.py` · `python3 tests/e2e_pages.py` · `python3 tests/e2e_bilan.py` · `python3 tests/e2e_mouvement.py` · `node tests/montre.mjs` · `python3 tests/e2e_montre.py` · `python3 tests/e2e_direct.py` (tout doit passer ; Cloudflare relance unit + worker et bloque le déploiement en cas d’échec)

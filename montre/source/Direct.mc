@@ -111,7 +111,8 @@ class Direct {
         if (code != 200 || !(data instanceof Lang.Dictionary) || data["ok"] != true) {
             if (envoi) { vol = null; Seance.sale = true; }
             else if (code == -300 || code == -2 || code == -3 || code == 0) { tenue = tenue > 2 ? tenue - 2 : 0; bons = 0; }
-            if (code == 404 || code == 409 || code == 400) { actif = false; return; }
+            // serveur en train d'être mis à jour, boîte absente : on réessaie plus tard, jamais d'arrêt définitif
+            if (code == 404 || code == 409 || code == 400) { ph = false; echec = 1; prochain = t + 15; return; }
             echec = echec > 4 ? 5 : echec + 1;
             if (echec > 1) { ph = false; }
             prochain = t + (echec > 3 ? 12 : echec * 2 - 1);
