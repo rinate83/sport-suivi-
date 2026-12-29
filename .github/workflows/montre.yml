@@ -3,7 +3,7 @@
 name: Montre
 on:
   push:
-    branches: [main]
+    branches: [main, montre-essai]
     paths: ['montre/**', '.github/workflows/montre.yml']
 permissions:
   contents: write
@@ -16,8 +16,9 @@ jobs:
       - name: Fabriquer et essayer
         run: |
           mkdir -p sortie
-          docker run --rm --entrypoint /bin/bash -v "$PWD/montre:/app" -v "$PWD/sortie:/sortie" -w /app ghcr.io/matco/connectiq-tester:latest /app/fabriquer.sh || true
-          sudo chown -R "$USER" sortie; cat sortie/journal.txt || true
+          CODE=$(tr -dc 'A-HJ-NP-Z2-9' </dev/urandom | head -c 12 || true); node tests/montre-direct.mjs envoie "$CODE" > /tmp/direct.txt 2>&1 || true
+          docker run --rm -e CODE="$CODE" --entrypoint /bin/bash -v "$PWD/montre:/app" -v "$PWD/sortie:/sortie" -w /app ghcr.io/matco/connectiq-tester:latest /app/fabriquer.sh || true
+          sudo chown -R "$USER" sortie; node tests/montre-direct.mjs releve "$CODE" >> /tmp/direct.txt 2>&1 || true; cat /tmp/direct.txt >> sortie/journal.txt; cat sortie/journal.txt || true
       - name: Déposer le résultat
         run: |
           cd sortie; git init -q -b montre-fichier; git config user.name montre; git config user.email montre@users.noreply.github.com

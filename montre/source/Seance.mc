@@ -186,7 +186,8 @@ module Seance {
             return "On monte : " + (tg + 2) + " rép.";
         }
         if (f.equals("d")) {
-            x[X_REPOS] = x[X_REPOS] + 30 > 600 ? 600 : x[X_REPOS] + 30;
+            var rp = (x[X_REPOS] == 0 ? 90 : x[X_REPOS]) + 30;
+            x[X_REPOS] = rp > 600 ? 600 : rp;
             if (kg > 0) {
                 if ((x[X_CIBLE] > 0 && tg < x[X_CIBLE]) || R.size() > 1) {
                     var a = kg * 0.92, b = kg - pas(x, kg);

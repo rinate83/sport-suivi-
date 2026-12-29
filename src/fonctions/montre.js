@@ -123,11 +123,13 @@ function wtParse(t) {
 function wtStamp(s, R) {
   const end = new Date((R.t0 + R.sec) * 1000); s.date = ymd(new Date(R.t0 * 1000)); s.ts = end.getTime(); s.wst = R.t0 * 1000;
   if (R.avg) s.hrd = { avg: R.avg, max: R.max || R.avg, kcal: R.kcal || hrKcal(R.avg, R.sec / 60), rec: null, src: 'montre', pts: R.hr && R.hr.length > 2 ? R.hr : null };
-  const T = S.sessions.filter(x => x !== s && x.ext && x.ext.src === 'strava' && x.ext.start && wtNear(x, s.wst)); if (T.length) { s.stv = T.map(x => x.ext.strava); S.sessions = S.sessions.filter(x => !T.includes(x)); }
+  const T = S.sessions.filter(x => x !== s && x.ext && x.ext.src === 'strava' && x.ext.start && wtNear(x, s)); if (T.length) { s.stv = T.map(x => x.ext.strava); S.sessions = S.sessions.filter(x => !T.includes(x)); }
 }
 // Strava donne l’heure locale : on compare les deux lectures possibles
-const wtNear = (x, t) => [Date.parse(x.ext.start + ':00Z'), new Date(x.ext.start).getTime()].some(v => Math.abs(v - t) < 6e5);
-const wtTwin = start => { const t = start instanceof Date ? start.getTime() : Date.parse(start); return S.sessions.some(x => x.wst && Math.abs(x.wst - t) < 6e5); };
+// une activité qui commence pendant la séance de la montre est la même (montre éteinte puis rallumée = deux fichiers Garmin)
+const wtIn = (v, s) => v > s.wst - 6e5 && v < Math.max(s.wst, s.ts || 0) + 6e5;
+const wtNear = (x, s) => [Date.parse(x.ext.start + ':00Z'), new Date(x.ext.start).getTime()].some(v => wtIn(v, s));
+const wtTwin = start => { const t = start instanceof Date ? start.getTime() : Date.parse(start); return S.sessions.some(x => x.wst && wtIn(t, x)); };
 function wtSeance(k, R) {
   const q = (S.watch.sent || []).find(x => x.k === R.plan); S.watch.got = (S.watch.got || []).concat(R.plan).slice(-60);
   if (!q) { const s = { id: uid(), sport: 'muscu', nom: 'Séance sur la montre', dur: exactDur(R.sec), secR: R.sec, rpe: R.eff || undefined, notes: 'Détail des séries indisponible : la séance a été préparée sur un autre téléphone.', items: null }; wtStamp(s, R); addSession(s); wtDone(k); return; }

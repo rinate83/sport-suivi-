@@ -1,0 +1,4 @@
+project.manifest = manifest-direct.xml
+project.typecheck = 0
+base.sourcePath = source;direct
+base.resourcePath = resources

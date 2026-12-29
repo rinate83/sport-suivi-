@@ -168,6 +168,7 @@ class BogatyrApp extends Application.AppBase {
         question = false;
         // « à fond » : 30 s de repos en plus, tout de suite
         var plus = Seance.X[derniere[0]][X_REPOS] - avant;
+        if (plus > 30) { plus = 30; }
         if (plus > 0) { fin += plus; duree += plus; }
         vibrer(1); Seance.garder(phase);
     }

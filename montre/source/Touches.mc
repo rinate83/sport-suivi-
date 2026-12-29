@@ -103,7 +103,7 @@ class Choix extends WatchUi.Menu2InputDelegate {
         }
         WatchUi.popView(WatchUi.SLIDE_DOWN);
         if (k == :actualiser) { a.sync = 0; a.net.echec = 0; a.net.etat = "Recherche..."; a.net.lancer(); }
-        else if (k == :finir) { a.finirSortie(); }
+        else if (k == :finir) { if (a.phase == P_EFFORT) { a.enregistrer(); } else { a.finirSortie(); } }
         else if (k == :sauver) { a.enregistrer(); }
         else if (k == :pause) { a.pauser(); }
         else if (k == :mal) { a.douleur(); }
