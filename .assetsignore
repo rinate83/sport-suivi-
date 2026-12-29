@@ -12,3 +12,4 @@ wrangler.jsonc
 .nojekyll
 .lint
 eslint.config.mjs
+.claude
