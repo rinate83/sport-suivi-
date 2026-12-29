@@ -68,10 +68,32 @@ module Essais {
         Storage.clearValues();
         return ok;
     }
+    // largeur de chaque signe, pour tests/donnees/montre-polices.json
     (:test)
     function polices(log) {
         var F = [Graphics.FONT_XTINY, Graphics.FONT_TINY, Graphics.FONT_SMALL, Graphics.FONT_MEDIUM, Graphics.FONT_LARGE, Graphics.FONT_NUMBER_MILD, Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_THAI_HOT], dc = dessin();
-        for (var k = 0; k < F.size(); k++) { log.debug("police " + k + " : " + dc.getFontHeight(F[k]) + " " + dc.getTextWidthInPixels("12:34", F[k]) + (k < 5 ? " " + dc.getTextWidthInPixels("Développé couché haltères", F[k]) : "")); }
+        var S = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyzàâäçéèêëîïôöùûüÀÂÇÉÈÊËÎÏÔÙÛœŒ°²";
+        for (var k = 0; k < F.size(); k++) {
+            var r = "LARGEUR " + k + " " + dc.getFontHeight(F[k]) + " " + dc.getFontAscent(F[k]);
+            for (var n = 0; n < S.length(); n++) { r += " " + dc.getTextWidthInPixels(S.substring(n, n + 1), F[k]); }
+            System.println(r);
+        }
+        return true;
+    }
+    // mémoire dans le pire cas : sortie très longue, puis envoi
+    (:test)
+    function memoire(log) {
+        var m0 = System.getSystemStats().usedMemory;
+        Seance.lire(PLAN);
+        var m1 = System.getSystemStats().usedMemory;
+        Sortie.zero(0); Coeur.zero();
+        for (var k = 0; k < 799; k++) { Sortie.T.add(k * 20); Sortie.A.add(4885000 + k); Sortie.O.add(235000 + k); Sortie.H.add(100 + k % 50); }
+        for (var k = 0; k < 599; k++) { Coeur.L.add(120 + k % 60); }
+        var m2 = System.getSystemStats().usedMemory, P = Sortie.parts("1", 5, 100, [120, 150], 0), m3 = System.getSystemStats().usedMemory;
+        Lien.deriver("ABCDEFGHJKLM");
+        var c = Lien.fermer(P[0]), m4 = System.getSystemStats().usedMemory;
+        System.println("MEMOIRE depart " + m0 + ", seance " + (m1 - m0) + ", parcours " + (m2 - m1) + ", morceaux " + (m3 - m2) + ", chiffre " + (m4 - m3) + ", envoi " + c.length() + ", parts " + P.size());
+        Sortie.zero(0); Coeur.zero(); Seance.X = [];
         return true;
     }
 }

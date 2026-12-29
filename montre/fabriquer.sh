@@ -8,4 +8,11 @@ echo "== essais"; monkeyc -f monkey-essais.jungle -d "$D" -o /tmp/essais.prg -y 
 rm -f /sortie/*.xml /sortie/*.json
 export DISPLAY=:1; Xvfb :1 -screen 0 1280x1024x24 & simulator >/dev/null 2>&1 & sleep 8
 timeout 240 monkeydo /tmp/essais.prg "$D" -t; echo "fin $?"
+pkill -f simulator; sleep 2; rm -rf /tmp/com.garmin* /tmp/GARMIN
+echo "== photos"; monkeyc -f monkey-demo.jungle -d "$D" -o /tmp/demo.prg -y /tmp/k.der -r -w; echo "code $?"
+(apt-get update && apt-get install -y imagemagick) >/dev/null 2>&1
+simulator >/dev/null 2>&1 & sleep 8
+timeout 95 monkeydo /tmp/demo.prg "$D" & 
+for i in $(seq -w 1 42); do sleep 2; import -window root /sortie/p$i.png 2>/dev/null; done; wait %3 2>/dev/null
+rm -rf /sortie/external-mir /sortie/gen /sortie/internal-mir
 ls -l /sortie
