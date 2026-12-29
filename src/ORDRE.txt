@@ -96,6 +96,7 @@ fonctions/capture.js
 fonctions/mes-programmes.js
 fonctions/deux-programmes.js
 fonctions/montre.js
+fonctions/direct.js
 video/va-moteur.js
 video/va-ui.js
 # [app] : second <script>

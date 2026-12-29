@@ -28,16 +28,18 @@ class Touches extends WatchUi.BehaviorDelegate {
             else if (Sortie.arret > 0) { Sortie.relancer(); a.vibrer(1); }
             else { Sortie.pauser(); a.vibrer(1); Sortie.garder(); }
         }
+        a.direct.voir();
         WatchUi.requestUpdate();
         return true;
     }
     function bouger(s) {
         var p = a.phase;
         if (p == P_ACCUEIL) { a.page = (a.page - s + 4) % 4; }
-        else if (p == P_SERIE) { if (a.champ == 1) { Seance.reglerKg(s); } else { Seance.reglerVal(s); } }
-        else if (p == P_REPOS) { if (a.question) { a.repondre(s > 0 ? "f" : "d"); } else { a.repos(15 * s); } }
+        else if (p == P_SERIE) { if (a.champ == 1) { Seance.reglerKg(s); } else { Seance.reglerVal(s); } a.direct.plusTard(1); }
+        else if (p == P_REPOS) { if (a.question) { a.repondre(s > 0 ? "f" : "d"); } else { a.repos(15 * s); a.direct.plusTard(1); } }
         else if (p == P_EFFORT) { a.effort = a.effort == 0 ? (s > 0 ? 6 : 5) : a.effort + s; if (a.effort > 10) { a.effort = 10; } if (a.effort < 1) { a.effort = 1; } }
         else if (p == P_SORTIE) { a.ecran = (a.ecran - s + 3) % 3; }
+        a.direct.voir();
         WatchUi.requestUpdate();
         return true;
     }
@@ -53,6 +55,7 @@ class Touches extends WatchUi.BehaviorDelegate {
         else if (p == P_FIN) { a.accueil(); }
         else if (p == P_SORTIE && Sortie.t0 == 0) { a.jeterSortie(); }
         else { onMenu(); }
+        a.direct.voir();
         WatchUi.requestUpdate();
         return true;
     }
@@ -86,7 +89,7 @@ class Choix extends WatchUi.Menu2InputDelegate {
     function initialize(app) { Menu2InputDelegate.initialize(); a = app; }
     function onSelect(item) {
         var k = item.getId();
-        if (k instanceof Lang.Number) { WatchUi.popView(WatchUi.SLIDE_DOWN); a.allerA(k); return; }
+        if (k instanceof Lang.Number) { WatchUi.popView(WatchUi.SLIDE_DOWN); a.allerA(k); a.direct.voir(); return; }
         if (k == :liste) {
             var m = new WatchUi.Menu2({ :title => "Exercices" });
             for (var n = 0; n < Seance.X.size(); n++) {
@@ -108,6 +111,7 @@ class Choix extends WatchUi.Menu2InputDelegate {
         else if (k == :pause) { a.pauser(); }
         else if (k == :mal) { a.douleur(); }
         else if (k == :terminer) { a.terminer(); }
+        a.direct.voir();
         WatchUi.requestUpdate();
     }
 }

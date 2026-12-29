@@ -22,6 +22,7 @@ class BogatyrApp extends Application.AppBase {
     var bilan = null;
     var ecran = 0;         // sortie : écran affiché
     var net = null;
+    var direct = null;
     var sync = 0;
     var _tic = null;
     var flash = 0;
@@ -31,6 +32,7 @@ class BogatyrApp extends Application.AppBase {
     function onStart(state) {
         Lien.charger();
         net = new Reseau(method(:planRecu));
+        direct = new Direct(self);
         Coeur.allumer();
         chargerPlan();
         if (Storage.getValue("sortie") != null) { reprendreSortie(); }
@@ -96,6 +98,7 @@ class BogatyrApp extends Application.AppBase {
                 else if (r <= 3) { vibrer(1); }
             }
         }
+        if (enSeance()) { direct.voir(); }
         WatchUi.requestUpdate();
     }
     function compter(s) { duree = s < 1 ? 1 : s; fin = Seance.maintenant() + duree; }
@@ -116,6 +119,7 @@ class BogatyrApp extends Application.AppBase {
         vibrer(1);
         if (Seance.echauf > 0) { phase = P_ECHAUF; compter(Seance.echauf * 60); } else { aLaSerie(); }
         Seance.garder(phase);
+        direct.debut(0, false);
     }
     function reprendreSeance() {
         if (!Seance.reprendre()) { return; }
@@ -126,6 +130,7 @@ class BogatyrApp extends Application.AppBase {
         sortie = false;
         phase = ph == P_EFFORT || Seance.faites() == Seance.total() ? P_EFFORT : P_SERIE;
         if (phase == P_SERIE) { champ = 0; if (Seance.serie()[Z_FAIT]) { placer(); } }
+        direct.debut(Seance.curseur, true);
     }
     // va à la première série libre après la dernière faite
     function placer() {
@@ -202,6 +207,34 @@ class BogatyrApp extends Application.AppBase {
         Seance.i = k; Seance.j = n;
         aLaSerie(); Seance.garder(phase);
     }
+    // « Terminer » touché sur le téléphone : la montre envoie son pouls et s'arrête
+    function finTelephone() {
+        if (phase == P_EFFORT) { enregistrer(); return; }
+        if (Seance.pause > 0) { pauser(); }
+        if (Seance.faites() == 0) { abandonner(); return; }
+        sortie = false; effort = 0;
+        Seance.pause = Seance.maintenant(); Fit.pause();
+        enregistrer();
+    }
+    // une série validée, un exercice choisi ou un repos changé sur le téléphone
+    function suivreTelephone(faite, c, r, ecart) {
+        if (phase < P_ECHAUF || phase > P_REPOS) { return; }
+        if (faite == null && c == null && r == null) { return; }
+        var ici = !Seance.serie()[Z_FAIT], n = null;
+        // une tenue chronométrée en cours sur la montre n'est pas interrompue par un simple déplacement
+        if ((phase == P_PLACE || phase == P_CHRONO) && ici) { return; }
+        if (c != null && c.size() == 2) { n = [Seance.ent(c[0]), Seance.ent(c[1])]; if (n[0] >= Seance.X.size() || !Seance.libre(n[0], n[1])) { n = null; } }
+        if (n == null && !ici) { n = Seance.suivante(Seance.i, Seance.j); }
+        if (n != null) { Seance.i = n[0]; Seance.j = n[1]; }
+        if (Seance.faites() >= Seance.total()) { terminer(); return; }
+        if (faite != null) { derniere = faite; question = Seance.X[faite[0]][X_SETS][faite[1]][Z_RESS].length() == 0 && Seance.demander(faite[0], faite[1]); mot = ""; }
+        else if (question && derniere != null && Seance.X[derniere[0]][X_SETS][derniere[1]][Z_RESS].length() > 0) { question = false; }
+        var f = r == null ? 0 : Seance.ent(r[0]) - ecart;
+        if (f > Seance.maintenant() + 1 && derniere != null) { phase = P_REPOS; fin = f; duree = r.size() > 1 && Seance.ent(r[1]) > 0 ? Seance.ent(r[1]) : 1; if (duree < reste()) { duree = reste(); } }
+        else if (r != null || faite != null || phase == P_ECHAUF || Seance.pause > 0) { aLaSerie(); }
+        champ = 0;
+        vibrer(1); Seance.garder(phase);
+    }
     // retire les séries qui restent sur l'exercice et passe au suivant
     function passer() {
         for (var k = 0; k < Seance.X.size(); k++) {
@@ -221,6 +254,7 @@ class BogatyrApp extends Application.AppBase {
         Seance.garder(phase); Coeur.garder();
     }
     function abandonner() {
+        direct.arreter();
         Fit.finir(false); Seance.oublier(); Storage.deleteValue("fc");
         phase = P_ACCUEIL; page = 0; sync = 0; chargerPlan();
     }
@@ -259,6 +293,7 @@ class BogatyrApp extends Application.AppBase {
 
     // ---------- enregistrement ----------
     function enregistrer() {
+        direct.arreter();
         var id = Seance.maintenant().toString(), kcal = Fit.kcal(), cm = Coeur.bilan();
         if (sortie) {
             bilan = [Sortie.NOMS[Sortie.type], Sortie.kmTxt(Sortie.dist) + " km", Sortie.temps(), cm[0]];

@@ -85,6 +85,7 @@ class Vue extends WatchUi.View {
         dc.drawText(x + 16, y, f, fc, Graphics.TEXT_JUSTIFY_LEFT);
         dc.setColor(GRIS, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x + l, y, f, t, Graphics.TEXT_JUSTIFY_RIGHT);
+        if (a.direct != null && a.direct.actif && a.direct.ph) { dc.setColor(VERT, Graphics.COLOR_TRANSPARENT); dc.fillCircle(x + l + 8, y + hf / 2, 3); }
         return y + hf;
     }
     // petite aide à côté d'un bouton : 0 = START, 1 = RETOUR, 2 = HAUT, 3 = BAS

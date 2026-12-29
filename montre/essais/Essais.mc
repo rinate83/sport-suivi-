@@ -42,6 +42,24 @@ module Essais {
         Seance.garder(P_SERIE);
         return Seance.reprendre() && Seance.X[0][X_SETS][0][Z_FAIT] && Seance.kgTxt(22.5).equals("22,5");
     }
+    // une validation et un exercice déplacé sur le téléphone, appliqués sur la montre
+    (:test)
+    function suivi(log) {
+        var a = Application.getApp();
+        if (a.net == null) { a.net = new Reseau(a.method(:planRecu)); }
+        Seance.lire(PLAN); Seance.t0 = Seance.maintenant() - 60; Seance.pause = 0;
+        a.phase = P_SERIE; a.derniere = null; a.direct = new Direct(a);
+        var d = a.direct, D = {}; d.debut(0, false); d.note = {};
+        d.lire("v=0\n0.0=1|8|62.50|j|50\nc=0|1\nr=" + (Seance.maintenant() + 90) + "|120", D, null);
+        d.appliquer(D);
+        log.debug("phase " + a.phase + " serie " + Seance.i + "." + Seance.j + " reste " + a.reste());
+        if (!Seance.X[0][X_SETS][0][Z_FAIT] || Seance.X[0][X_SETS][0][Z_KG] != 62.5 || a.phase != P_REPOS || Seance.j != 1) { return false; }
+        Seance.sale = false; D = {}; d.note = {};
+        d.lire("v=1\nm=1,0\nT=E|Rowing|90|0|1|0|1|||8||0|kg~s|0|8|50||~E|Squat barre|120|0|1|0|1||2|8||0|kg~s|0|8|60||~s|0|8|60||\n1.0=1|8|62.50|j|50\n1.1=0|8|60.00||0\n0.0=0|8|50.00||0\nc=1|1\nr=0", D, null);
+        d.appliquer(D); d.arreter(); a.phase = P_ACCUEIL;
+        log.debug("exercices " + Seance.X.size() + " version " + Seance.vers + " serie " + Seance.i + "." + Seance.j);
+        return Seance.X.size() == 2 && Seance.vers == 1 && Seance.i == 1 && Seance.j == 1 && Seance.X[1][X_SETS][0][Z_FAIT];
+    }
     // toute la séance et tous les écrans, avec les vraies polices
     (:test)
     function parcours(log) {

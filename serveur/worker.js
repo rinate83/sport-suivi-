@@ -7,7 +7,7 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '5.5';
+const VERSION = '5.6';
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
@@ -62,12 +62,13 @@ export class Garde {
 // Contenu chiffré par le téléphone et la montre avec une clé que le serveur n’a pas. L’adresse (128 bits, tirée du code) sert de droit d’accès. Effacée après 60 jours sans usage.
 const M_ID = /^[0-9a-f]{32}$/, M_B64 = /^[A-Za-z0-9+/=]+$/, M_VIE = 60 * 864e5;
 export class Montre {
-  constructor(state) { this.s = state.storage; }
+  constructor(state) { this.s = state.storage; this.att = {}; this.vu = {}; this.dir = null; }
   async alarm() { await this.s.deleteAll(); }
   async fetch(req) { return new Response(JSON.stringify(await this.faire(await req.json())), { headers: { 'Content-Type': 'application/json' } }); }
   async faire(o) {
     const m = (await this.s.get('m')) || null, S = this.s, now = Date.now(), vit = async () => { if (S.setAlarm && (!m || now - (m.al || 0) > 864e5)) { await S.setAlarm(now + M_VIE); return now; } return (m || {}).al || 0; };
-    if (o.op === 'efface') { await S.deleteAll(); if (S.deleteAlarm) await S.deleteAlarm(); return { ok: true }; }
+    if (o.op === 'dir') return this.direct(o, m);
+    if (o.op === 'efface') { this.dir = null; for (const w in this.att) this.att[w](); await S.deleteAll(); if (S.deleteAlarm) await S.deleteAlarm(); return { ok: true }; }
     if (o.op === 'plan') { // téléphone : dépose la séance
       if (!m && !o.neuf) return { ok: false, neuf: 1 };
       const v = String(Math.max(now, m ? +m.v + 1 : 0)); await S.put('d', o.d); await S.put('m', { ...(m || {}), v, al: await vit() }); return { ok: true, v };
@@ -79,16 +80,32 @@ export class Montre {
     }
     if (o.op === 'put') { // montre : dépose un morceau de résultat ; le même morceau renvoyé deux fois ne compte qu’une fois
       const R = (await S.get('r')) || {}; if (!R[o.k]) { if (Object.keys(R).length >= 20) return { ok: false, err: 'boîte pleine' }; R[o.k] = o.n; await S.put('r', R); }
-      if (o.i >= R[o.k]) return { ok: false, err: 'morceau invalide' }; await S.put(`p:${o.k}:${String(o.i).padStart(3, '0')}`, o.d); return { ok: true };
+      if (o.i >= R[o.k]) return { ok: false, err: 'morceau invalide' }; await S.put(`p:${o.k}:${String(o.i).padStart(3, '0')}`, o.d); if (o.i === R[o.k] - 1) { const D = this.dir || (await S.get('dm')); if (D && D.n && +o.k * 1000 > +D.k) { this.dir = D; D.fini = o.k; await S.put('dm', D); } if (this.att.t) this.att.t(); } return { ok: true };
     }
     if (o.op === 'out') { // téléphone : efface ce qu’il a bien reçu, puis relève les résultats complets
       const R = (await S.get('r')) || {}; let ch = 0;
       for (const k of o.ack) if (R[k]) { for (let i = 0; i < R[k]; i++) await S.delete(`p:${k}:${String(i).padStart(3, '0')}`); delete R[k]; ch = 1; }
-      if (ch) await S.put('r', R); const L = [];
+      if (ch) await S.put('r', R); const V = this.dir || (await S.get('dm')); if (V && V.fini && o.ack.includes(V.fini)) { this.dir = V; const n = V.n; V.n = 0; delete V.fini; await S.put('dm', V); for (let i = 1; i <= n; i++) await S.delete('e:' + i); } // séance finie et reçue : le suivi en direct est effacé aussi
+      const L = [];
       for (const k of Object.keys(R)) { const P = []; for (let i = 0; i < R[k]; i++) { const d = await S.get(`p:${k}:${String(i).padStart(3, '0')}`); if (!d) break; P.push(d); } if (P.length === R[k]) L.push({ k, p: P }); if (L.length >= 5) break; }
-      return { ok: true, v: m.v, pris: m.pris || '', vu: m.vu || 0, r: L };
+      return { ok: true, v: m.v, pris: m.pris || '', vu: m.vu || 0, r: L, ...(await (async () => { const d = this.dir || (await S.get('dm')); return d && d.n ? { dk: d.k, dn: d.n } : {}; })()) };
     }
     return { ok: false, err: 'inconnu' };
+  }
+  // v5.6 : séance suivie en direct. Chaque changement est un message chiffré numéroté ; `w` = m (montre) ou t (téléphone), `c` = dernier numéro reçu.
+  // Sans nouveauté, la demande reste ouverte `h` secondes : la réponse part dès que l’autre valide. `ph` = l’autre a donné signe de vie il y a moins de 45 s.
+  async direct(o, m) {
+    const S = this.s, au = o.w === 'm' ? 't' : 'm'; if (!m) return { ok: false, err: 'inconnu' };
+    if (!this.dir) { const x = (await S.get('dm')) || { k: '0', n: 0 }; if (!this.dir) this.dir = x; }
+    let D = this.dir;
+    if (+o.k > +D.k) { const vieux = D.n; this.dir = D = { k: o.k, n: 0 }; for (const w in this.att) this.att[w](); await S.put('dm', D); for (let i = 1; i <= vieux; i++) await S.delete('e:' + i); }
+    if (o.k !== D.k) return { ok: true, vieux: 1, c: o.c, me: 0, e: [], ph: 0, t: Math.floor(Date.now() / 1000) };
+    this.vu[o.w] = Date.now(); if (this.att[o.w]) this.att[o.w](); // une nouvelle demande du même côté remplace la précédente
+    let me = 0; if (o.d) { if (D.n >= 1500) return { ok: false, err: 'séance trop longue' }; me = ++D.n; await Promise.all([S.put('e:' + me, { w: o.w, d: o.d }), S.put('dm', D)]); if (this.att[au]) this.att[au](); }
+    const max = o.w === 'm' ? 4 : 60, lire = async () => { const E = []; let c = o.c, g = 0; for (let i = o.c + 1; i <= D.n && E.length < max; i++) { const x = await S.get('e:' + i); if (!x) break; c = i; if (x.w !== o.w) { E.push([i, x.d]); if (o.w === 'm' && (g += x.d.length) > 5000) break; } } return { E, c }; };
+    let r = await lire();
+    if (!r.E.length && o.h > 0 && this.dir === D) { let t = 0; await new Promise(f => { const fin = () => { clearTimeout(t); if (this.att[o.w] === fin) delete this.att[o.w]; f(); }; this.att[o.w] = fin; t = setTimeout(fin, o.h * 1000); }); r = await lire(); }
+    const now = Date.now(); if (o.h > 0) this.vu[o.w] = now; return { ok: true, c: r.c, me, e: r.E, ...(o.w === 't' && Object.keys((await S.get('r')) || {}).length ? { res: 1 } : {}), ph: now - (this.vu[au] || 0) < 45000 ? 1 : 0, t: Math.floor(now / 1000) };
   }
 }
 const M_LOC = new Map(); // tests et serveur local : mêmes boîtes, en mémoire
@@ -98,7 +115,7 @@ async function mCall(env, id, o) {
 }
 async function montre(req, env, id, quoi) {
   if (!M_ID.test(id || '')) return json({ ok: false, err: 'adresse invalide' }, 400);
-  if (limited(req, 'montre', 90)) return json({ ok: false, err: 'trop de demandes' }, 429);
+  if (limited(req, quoi === 'dir' ? 'montred' : 'montre', quoi === 'dir' ? 300 : 90)) return json({ ok: false, err: 'trop de demandes' }, 429);
   if (req.method === 'DELETE') return json(await mCall(env, id, { op: 'efface' }));
   if (req.method !== 'POST') return json({ ok: false, err: 'inconnu' }, 404);
   if (+(req.headers.get('Content-Length') || 0) > 60000) return json({ ok: false, err: 'trop gros' }, 413);
@@ -109,6 +126,7 @@ async function montre(req, env, id, quoi) {
   if (quoi === 'plan') { if (!dOk(16000)) return json({ ok: false, err: 'données invalides' }, 400); let r = await mCall(env, id, { op: 'plan', d: o.d }); if (r.neuf) { await env.G.neuf('montre'); r = await mCall(env, id, { op: 'plan', d: o.d, neuf: 1 }); } return json(r); }
   if (quoi === 'get') { const r = await mCall(env, id, { op: 'get', v: String(o.v || '0').slice(0, 20) }); return json(r, r.ok ? 200 : 404); }
   if (quoi === 'put') { if (!dOk(30000) || !/^\d{1,12}$/.test(o.k) || !Number.isInteger(o.i) || o.i < 0 || !Number.isInteger(o.n) || o.n < 1 || o.n > 12) return json({ ok: false, err: 'données invalides' }, 400); const r = await mCall(env, id, { op: 'put', k: String(o.k), i: o.i, n: o.n, d: o.d }); return json(r, r.ok ? 200 : r.err === 'inconnu' ? 404 : 409); }
+  if (quoi === 'dir') { if ((o.d != null && !dOk(9000)) || !/^\d{1,15}$/.test(o.k) || !['m', 't'].includes(o.w) || !Number.isInteger(o.c) || o.c < 0) return json({ ok: false, err: 'données invalides' }, 400); const r = await mCall(env, id, { op: 'dir', k: String(o.k), w: o.w, c: o.c, h: Math.max(0, Math.min(25, +o.h || 0)), ...(o.d ? { d: o.d } : {}) }); return json(r, r.ok ? 200 : r.err === 'inconnu' ? 404 : 409); }
   if (quoi === 'out') { const r = await mCall(env, id, { op: 'out', ack: Array.isArray(o.ack) ? o.ack.filter(k => /^\d{1,12}$/.test(k)).slice(0, 20) : [] }); return json(r, r.ok ? 200 : 404); }
   return json({ ok: false, err: 'inconnu' }, 404);
 }

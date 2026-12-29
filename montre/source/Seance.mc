@@ -23,6 +23,9 @@ module Seance {
     var t0 = 0;          // début (secondes)
     var pause = 0;       // début de la pause en cours, 0 sinon
     var mal = 0;         // une douleur a été signalée
+    var sale = false;    // quelque chose a changé : à dire au téléphone
+    var vers = 0;        // nombre de changements d'exercices reçus du téléphone
+    var curseur = 0;     // dernier message reçu du téléphone
 
     function maintenant() { return Time.now().value(); }
 
@@ -43,6 +46,7 @@ module Seance {
 
     // renvoie true si le texte contient une séance ; les réglages (cfg) sont lus dans tous les cas
     function lire(txt) {
+        curseur = 0; sale = false; vers = 0;
         X = []; nom = ""; cle = ""; i = 0; j = 0; t0 = 0; pause = 0; mal = 0;
         var L = couper(txt, "\n");
         for (var n = 0; n < L.size(); n++) {
@@ -52,13 +56,26 @@ module Seance {
                 cfg = { "t" => ent(f[3]), "fc" => ent(f[4]), "r0" => ent(f[5]), "w0" => f[6], "r1" => ent(f[7]), "r2" => ent(f[8]), "w1" => f[9] };
             } else if (a.equals("S") && f.size() >= 5) {
                 nom = f[1]; minutes = ent(f[2]); echauf = ent(f[3]); place = ent(f[4]);
-            } else if (a.equals("E") && f.size() >= 13) {
-                X.add([f[1], ent(f[2]), ent(f[3]) == 1, ent(f[4]) == 1, ent(f[5]), ent(f[6]) == 1, f[7], f[8].length() == 0 ? null : ent(f[8]), ent(f[9]), f[10], ent(f[11]) == 1, f[12], [], false]);
-            } else if (a.equals("s") && f.size() >= 6 && X.size() > 0) {
-                X[X.size() - 1][X_SETS].add([ent(f[1]) == 1, ent(f[2]), reel(f[3]), f[4], f[5].length() == 0 ? null : ent(f[5]), false, "", 0]);
-            }
+            } else if (a.equals("E") || a.equals("s")) { ligne(X, f, a); }
         }
         return X.size() > 0;
+    }
+    // un exercice (E) ou une série (s) du plan
+    function ligne(Y, f, a) {
+            if (a.equals("E") && f.size() >= 13) {
+                Y.add([f[1], ent(f[2]), ent(f[3]) == 1, ent(f[4]) == 1, ent(f[5]), ent(f[6]) == 1, f[7], f[8].length() == 0 ? null : ent(f[8]), ent(f[9]), f[10], ent(f[11]) == 1, f[12], [], false]);
+            } else if (a.equals("s") && f.size() >= 6 && Y.size() > 0) {
+                Y[Y.size() - 1][X_SETS].add([ent(f[1]) == 1, ent(f[2]), reel(f[3]), f[4], f[5].length() == 0 ? null : ent(f[5]), false, "", 0]);
+            }
+    }
+    // exercices changés sur le téléphone pendant la séance (remplacement, série ajoutée...)
+    function recharger(txt) {
+        var L = couper(txt, "~"), Y = [];
+        for (var n = 0; n < L.size(); n++) { var f = couper(L[n], "|"); ligne(Y, f, f[0]); }
+        for (var k = 0; k < Y.size(); k++) { if (Y[k][X_SETS].size() == 0) { return false; } }
+        if (Y.size() == 0) { return false; }
+        X = Y; i = 0; j = 0;
+        return true;
     }
 
     // ---------- enchaînement ----------
@@ -233,12 +250,13 @@ module Seance {
 
     // ---------- sauvegarde à chaque série : une coupure ne fait rien perdre ----------
     function garder(phase) {
-        Storage.setValue("live", { "nom" => nom, "cle" => cle, "min" => minutes, "ech" => echauf, "pl" => place, "X" => X, "i" => i, "j" => j, "t0" => t0, "p" => pause, "mal" => mal, "ph" => phase, "at" => maintenant() });
+        Storage.setValue("live", { "nom" => nom, "cle" => cle, "min" => minutes, "ech" => echauf, "pl" => place, "X" => X, "i" => i, "j" => j, "t0" => t0, "p" => pause, "mal" => mal, "ph" => phase, "cu" => curseur, "ve" => vers, "at" => maintenant() });
+        sale = true;
     }
     function reprendre() {
         var o = Storage.getValue("live");
         if (o == null) { return false; }
-        nom = o["nom"]; cle = o["cle"]; minutes = o["min"]; echauf = o["ech"]; place = o["pl"]; X = o["X"]; i = o["i"]; j = o["j"]; t0 = o["t0"]; mal = o["mal"];
+        nom = o["nom"]; cle = o["cle"]; minutes = o["min"]; echauf = o["ech"]; place = o["pl"]; X = o["X"]; i = o["i"]; j = o["j"]; t0 = o["t0"]; mal = o["mal"]; curseur = o["cu"] == null ? 0 : o["cu"]; vers = o["ve"] == null ? 0 : o["ve"];
         // l'arrêt ne compte pas dans la durée
         pause = o["p"] > 0 ? o["p"] : o["at"];
         return true;
@@ -247,7 +265,7 @@ module Seance {
 
     // ---------- résultat pour Bogatyr ----------
     function resultat(id, effort, kcal, cm) {
-        var r = "R|1|" + id + "|S|" + t0 + "|" + temps() + "|" + effort + "|" + kcal + "|" + cm[0] + "|" + cm[1] + "|" + mal + "|" + cle;
+        var r = "R|1|" + id + "|S|" + t0 + "|" + temps() + "|" + effort + "|" + kcal + "|" + cm[0] + "|" + cm[1] + "|" + mal + "|" + cle + "|" + vers;
         for (var k = 0; k < X.size(); k++) {
             var s = X[k][X_SETS];
             for (var n = 0; n < s.size(); n++) {

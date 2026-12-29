@@ -316,7 +316,7 @@ function saveLive() {
   if (!s.items && !(s.blocks || []).some(b => b.done)) miniTag(s);
   if (L.cardio && L.cardio.length) s.cardio = L.cardio.map(x => ({ ...x }));
   if ($('#fiPain')) s.pain = +$('#fiPain').value;
-  const wt = L.wt; if (wt) wtStamp(s, wt);
+  const wt = L.wt, wk = L.wk; if (wt) wtStamp(s, wt); if (wk) { s.wk = wk; wdFin(wk, !!L.wc && !wt); }
   if (typeof jbFinishPainSave === 'function') jbFinishPainSave(s);
   PG_HOLD = 1; setTimeout(() => { PG_HOLD = 0; if (duoOn()) render(); }, 0); // le tour change après l’enregistrement complet
   if (L.src && L.src.type === 'prog' && S.prog && pgForSrc(L.src)) { s.prog = S.prog.id; s.pu = pgU(S.prog); S.prog.done.push(L.src.key); }

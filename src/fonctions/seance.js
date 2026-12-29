@@ -207,6 +207,7 @@ function liveClear() { try { localStorage.removeItem(LIVEKEY); } catch (e) {} sv
 async function liveResumeCheck() {
   let o = null; try { o = JSON.parse(localStorage.getItem(LIVEKEY)); } catch (e) {}
   if (!o) try { const t = await svGet('live'); if (t) { o = JSON.parse(t); localStorage.setItem(LIVEKEY, t); } } catch (e) {}
+  if (o && o.wk && !L && wtOn() && Date.now() - (o.at || 0) < 18 * 36e5) return liveResume(); // suivie avec la montre : on rouvre sans question
   if (o && !L && Date.now() - (o.at || 0) < 18 * 36e5) {
     const n = o.items ? o.items.reduce((a, it) => a + it.sets.filter(z => z.done).length, 0) : (o.blocks || []).filter(b => b.done).length;
     sheet(`<h2>⏯️ Séance en cours retrouvée</h2><p class="mu small">« ${esc(o.nom || SPORTS[o.sport].nom)} » commencée à ${new Date(o.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ${n} ${o.items ? 'série(s) validée(s)' : 'étape(s) faite(s)'}. L’appli a été fermée avant la fin : rien n’est perdu.</p>
@@ -226,6 +227,7 @@ function liveResume(finish) {
   let o = null; try { o = JSON.parse(localStorage.getItem(LIVEKEY)); } catch (e) {} if (!o) return closeSheet();
   closeSheet(); const restEnd = o.restEnd; delete o.at; delete o.restEnd; L = o; pgForSrc(L.src);
   document.body.style.overflow = 'hidden'; renderLive(); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss(liveMs() / 1000); }, 1000); awakeOn();
+  if (L.wk && !finish) wdRun();
   if (finish) return finishLive();
   if (restEnd > Date.now() + 3000) { const ns = (() => { for (let i = 0; i < L.items.length; i++) for (let j = L.items[i].sets.length - 1; j >= 0; j--) if (L.items[i].sets[j].done) return [i, j]; return null; })(); if (ns) { restStart(Math.round((restEnd - Date.now()) / 1000), ns[0], ns[1]); } }
   toast('⏯️ Séance reprise'); setTimeout(timerCheck, 600);
@@ -799,7 +801,7 @@ function renderLive() {
   const sp = SPORTS[L.sport], force = !!L.items, hasKg0 = L.sport === 'muscu';
   let h = `<div class="lh lh2"><div class="lh-row"><button class="back btn sm ghost" onclick="quitLive()" aria-label="Quitter">${ic('x')}</button><span class="lh-sp">${sp.ic} ${sp.nom}${L.tplMode ? ' · séance type' : ''}</span><span style="flex:1"></span>
     ${S.easy && !L.tplMode ? `<button class="icob" onclick="lexiqueSheet()" aria-label="Lexique">${ic('help')}</button>` : ''}${L.tplMode || !L.items || S.easy ? '' : `<button class="icob" onclick="duoToggle()" aria-label="Mode partenaire" aria-pressed="${!!L.duo}" style="${L.duo ? 'background:rgba(167,139,250,.25)' : ''}">${ic('users')}</button>`}${L.tplMode ? '' : `<button class="icob" id="vBtn" onclick="sndSheet()" aria-label="Son de la séance">${sndIc()}</button>${L.tplMode ? '' : `<button class="icob" onclick="painForm()" aria-label="Signaler une douleur" title="Signaler une douleur">${ic('aid')}</button>`}`}${L.tplMode ? '' : `<span class="svpill" id="svPill" title="Chaque série est sauvegardée automatiquement">💾 ✓</span><button class="icob" onclick="livePause()" aria-label="${L.pause ? 'Reprendre' : 'Mettre en pause'}">${ic(L.pause ? 'play' : 'pause')}</button>`}<button class="btn sm ${L.tplMode || !force || L.items.every(it => it.sets.every(z => z.done)) ? 'pri' : ''} lh-fin" onclick="finishLive()" aria-label="${L.tplMode ? 'Enregistrer' : 'Terminer la séance'}"><span class="lh-fin-i">${ic('check')}</span><span class="lh-fin-t">${L.tplMode ? 'Enregistrer' : 'Terminer'}</span></button></div>
-    <div class="lh-nm"><input class="in lh-name" value="${esc(L.nom)}" onchange="L.nom=this.value" aria-label="Nom de la séance" placeholder="Nom de la séance">${L.tplMode ? '' : `<span class="clock" id="liveClock">${mmss(liveMs() / 1000)}</span>`}</div>${liveProg()}</div>`;
+    <div class="lh-nm"><input class="in lh-name" value="${esc(L.nom)}" onchange="L.nom=this.value" aria-label="Nom de la séance" placeholder="Nom de la séance">${L.tplMode ? '' : `<span class="clock" id="liveClock">${mmss(liveMs() / 1000)}</span>`}</div>${liveProg()}${wdPill()}</div>`;
   if (L.pause) h += `<div class="card" style="margin:10px 16px;border-color:rgba(34,197,94,.6);text-align:center"><b>⏸ Séance en pause</b><div class="mu small">Le chrono est arrêté. Reprends quand tu veux.</div><button class="btn pri w" style="margin-top:8px" onclick="livePause()">▶️ Reprendre</button></div>`;
   if (force) {
     h += L.items.map((it, i) => {
@@ -889,13 +891,14 @@ function pickExo(at) {
 }
 async function quitLive() {
   if (!L) return; if (L.tplMode) { PEN_GO = null; endLive(); return; }
+  if (L.wk && wtOn()) { if (await ask('Arrêter de suivre sur le téléphone ?\n\nLa séance continue sur ta montre et arrivera ici à la fin. Pour l’enregistrer maintenant, touche plutôt « Terminer ».', { ok: 'Arrêter de suivre', no: 'Continuer', danger: false }) && L) wdLeave(); return; }
   const n = L.items ? L.items.reduce((a, it) => a + it.sets.filter(z => z.done).length, 0) : (L.blocks || []).filter(b => b.done).length;
   const ok = await ask(n ? `Quitter sans enregistrer ?
 
 ${n} ${n > 1 ? 'séries validées seront perdues' : 'série validée sera perdue'}. Pour les garder, touche plutôt « Terminer ».` : 'Quitter la séance ?\n\nRien n’a encore été validé : rien ne sera enregistré.', { ok: 'Quitter', no: 'Continuer la séance' });
   if (ok && L) { PEN_GO = null; endLive(); toast('Séance abandonnée'); }
 }
-function endLive() { if (L && L.wt) wtDone(L.wt.k); liveClear(); clearInterval(liveTick); clearInterval(L && L.t2); restStop(); awakeOff(); L = null; const el = $('#live'); if (el) el.remove(); document.body.style.overflow = ''; }
+function endLive() { if (L && L.wt) wtDone(L.wt.k); wdStop(); liveClear(); clearInterval(liveTick); clearInterval(L && L.t2); restStop(); awakeOff(); L = null; const el = $('#live'); if (el) el.remove(); document.body.style.overflow = ''; }
 // v18.5 (lois UX) — gradient d'objectif : la barre avance à chaque série validée, et « plus que N » quand la fin approche
 function liveProg() {
   if (!L || !L.items || L.tplMode) return ''; const W = L.items.filter(it => !(typeof isWarm === 'function' && isWarm(it))).flatMap(it => it.sets.filter(z => z.w !== 'E')), n = W.length, d = W.filter(z => z.done).length; if (!n) return '';

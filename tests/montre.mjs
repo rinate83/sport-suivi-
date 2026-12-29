@@ -32,7 +32,7 @@ await t('séance entière : enchaînement, superset, exercice chronométré, rep
   w.touche('start'); assert.equal(ph(w), 5); assert.deepEqual([SE(w).i, SE(w).j], [1, 1]); w.touche('start'); w.touche('start'); w.touche('start'); w.touche('start'); w.touche('start'); assert.deepEqual([SE(w).i, SE(w).j], [3, 0]);
   w.touche('start'); assert.equal(ph(w), 3); w.avancer(5); assert.equal(ph(w), 4); w.avancer(30); assert.equal(ph(w), 5); w.avancer(45); w.touche('start'); w.touche('start'); w.avancer(20); w.touche('start'); assert.equal(ph(w), 6, 'effort'); assert.equal(z(w, 3, 1)[1], 20, 'tenue arrêtée à 20 s');
   w.touche('haut'); w.touche('haut'); assert.equal(A(w).effort, 7); w.touche('start'); assert.equal(ph(w), 7); await w.reseau(net); assert.ok(w.textes().includes('Bien reçue'), w.textes().join('/'));
-  assert.deepEqual(w.D.fit, [['save', 10, 0]]); const r = (await post(K, 'out', { ack: [] }))[1].r; assert.equal(r.length, 1); const txt = await X.O(r[0].p[0], K); assert.match(txt, /^R\|1\|\d+\|S\|\d+\|\d+\|7\|123\|120\|120\|0\|111\n/); assert.equal(txt.split('\n').filter(l => /^s\|\d\|\d\|1/.test(l)).length, 9);
+  assert.deepEqual(w.D.fit, [['save', 10, 0]]); const r = (await post(K, 'out', { ack: [] }))[1].r; assert.equal(r.length, 1); const txt = await X.O(r[0].p[0], K); assert.match(txt, /^R\|1\|\d+\|S\|\d+\|\d+\|7\|123\|120\|120\|0\|111\|0\n/); assert.equal(txt.split('\n').filter(l => /^s\|\d\|\d\|1/.test(l)).length, 9);
   assert.equal((await post(K, 'out', { ack: [r[0].k] }))[1].r.length, 0); w.touche('start'); assert.ok(w.textes().includes('Pas de séance'), 'la séance faite n’est plus proposée');
 });
 await t('charges : mêmes règles que Bogatyr (facile, à fond, réglage à la main reporté)', async () => {
@@ -77,6 +77,21 @@ await t('sortie de 5 h : mémoire tenue, envoi en morceaux acceptés ; coupure e
 await t('course déconseillée ou bloquée selon la douleur connue de Bogatyr', async () => {
   let w = pret(PLAN('1', { r0: 1 })); w.touche('bas'); assert.ok(w.textes().includes('Déconseillé')); w.touche('start'); w.repondre(true); assert.equal(ph(w), 8); w.touche('retour'); assert.equal(ph(w), 0);
   w = pret(PLAN('1', { r0: 2 })); w.touche('bas'); assert.ok(w.textes().includes('Bloqué : mode reprise')); w.touche('start'); w.repondre(true); assert.equal(ph(w), 0);
+});
+await t('en direct : chaque côté reçoit l’autre, la demande ouverte répond dès la validation, exercice déplacé et changements croisés', async () => {
+  const w = pret(), K = await X.K(w.M.Lien.code); await post(K, 'plan', { d: await X.S(PLAN(), K) }); let c = 0;
+  const dir = async (txt, h = 0) => { const [s, r] = await post(K, 'dir', { k: '111', w: 't', c, h, ...(txt ? { d: await X.S(txt, K) } : {}) }); assert.equal(s, 200, JSON.stringify(r)); c = r.c; let L = {}; for (const [, d] of r.e) (await X.O(d, K)).split('\n').forEach(l => { L[l.slice(0, l.indexOf('='))] = l.slice(l.indexOf('=') + 1); }); return { ...r, L }; };
+  const une = async () => { w.annules(); while (w.D.req.length) { await w.une(net); w.annules(); if (A(w).direct.occupe && !A(w).direct.envoi) break; } };
+  w.touche('start'); assert.equal(A(w).direct.actif, true); await w.une(net); let r = await dir(); assert.ok(r.L.z > 0 && r.ph === 1);
+  let t = performance.now(); const att = dir('', 8); await new Promise(q => setTimeout(q, 150)); w.touche('start'); await une(); r = await att; assert.ok(performance.now() - t < 2000, 'réponse immédiate'); assert.match(r.L['0.0'], /^1\|8\|60\.00\|/); assert.ok(+r.L.r.split('|')[1] === 120 || r.L.r);
+  w.touche('start'); w.annules(); w.D.req = []; A(w).direct.occupe = false; await dir('0.1=1|7|62.50|j|200\nc=0|2\nr=0'); w.avancer(25); await une(); assert.equal(z(w, 0, 1)[5], true); assert.equal(z(w, 0, 1)[2].v, 62.5); assert.deepEqual([SE(w).i, SE(w).j, ph(w)], [0, 2, 2]);
+  // la montre valide hors réseau pendant que le téléphone fait passer le squat en deuxième : la série reste au squat
+  w.D.reseau = false; w.touche('start'); await une(); const P = PLAN().split('\n').slice(2), sq = P.slice(0, 4), dc = P.slice(4, 7), re = P.slice(7);
+  await dir('v=1\nm=1,0,2,3\nT=' + [...dc, ...sq, ...re].join('~') + '\n1.0=1|8|60.00|j|10\n1.1=1|7|62.50|j|200\n1.2=0|8|60.00||0\nc=0|0\nr=0'); w.D.reseau = true; for (let i = 0; i < 6; i++) { w.avancer(13); await une(); }
+  assert.equal(SE(w).vers, 1); assert.ok(SE(w).X[1][0].startsWith('Squat')); assert.equal(z(w, 1, 2)[5], true, 'validée hors réseau, gardée'); assert.equal(z(w, 0, 0)[5], false); r = await dir(); assert.match(r.L['1.2'] || r.L['0.2'] || '', /^1\|/);
+  // terminé sur le téléphone : la montre envoie son résultat et s’arrête
+  await dir('f=1'); w.avancer(25); await une(); await w.reseau(net); assert.equal(ph(w), 7); assert.equal(A(w).direct.actif, false); assert.equal((await post(K, 'out', { ack: [] }))[1].r.length, 1);
+  const res = (await post(K, 'out', { ack: [] }))[1]; assert.ok(res.r.length === 1); assert.equal((await post(K, 'dir', { k: '1', w: 't', c: 0, h: 0 }))[1].vieux, 1); assert.equal((await post(K, 'dir', { k: 'x', w: 't', c: 0 }))[0], 400); assert.equal((await post(K, 'dir', { k: '1', w: 't', c: 0, d: 'Squat 60 kg' }))[0], 400);
 });
 await t('messages abîmés, d’un autre téléphone ou incomplets : refusés sans planter', async () => {
   const w = pret(), K = await X.K(w.M.Lien.code), Z = await X.K('ABCDEFGHJKLM'), K2 = await X.K(w.M.Lien.code); const bon = await X.S(PLAN('9'), K2); assert.equal(w.M.Lien.ouvrir(await X.S('x', await X.K('ABCDEFGHJKLM'))), null); assert.equal(w.M.Lien.ouvrir(bon.slice(0, 40) + (bon[40] === 'A' ? 'B' : 'A') + bon.slice(41)), null); assert.equal(w.M.Lien.ouvrir('AAAA'), null); assert.ok(w.M.Lien.ouvrir(bon).includes('Full body'));

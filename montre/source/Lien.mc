@@ -118,19 +118,24 @@ class Reseau {
     var etat = "";
     var echec = 0;
     var recu = null;       // appelé quand une nouvelle séance arrive
-    var _cle = null, _n = 0, _depuis = 0;
+    var _cle = null, _n = 0, _depuis = 0, _gen = 0, _retour = null;
 
     function initialize(cb) { recu = cb; }
 
     function demande(quoi, corps, cb) {
         occupe = true;
+        _gen++;
         _depuis = Seance.maintenant();
+        _retour = new Retour(cb, _gen);
         Communications.makeWebRequest(Lien.URL + Lien.id + "/" + quoi, corps, {
             :method => Communications.HTTP_REQUEST_METHOD_POST,
             :headers => { "Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON },
             :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
-        }, cb);
+        }, _retour.appel());
     }
+    // le suivi en direct vient d'annuler toutes les demandes : celle-ci n'aura plus de réponse utile
+    function couper() { _gen++; occupe = false; }
+    function perime(g) { return g != _gen; }
     // envoie d'abord ce qui attend, puis demande s'il y a une nouvelle séance
     function lancer() {
         if (occupe && Seance.maintenant() - _depuis < 60) { return; }
@@ -146,7 +151,8 @@ class Reseau {
         var v = Storage.getValue("v");
         demande("get", { "v" => v == null ? "0" : v }, method(:surPlan));
     }
-    function surEnvoi(c, data) {
+    function surEnvoi(c, data, g) {
+        if (perime(g)) { return; }
         occupe = false;
         if (c == 200 && data instanceof Lang.Dictionary && data["ok"] == true) {
             echec = 0;
@@ -156,7 +162,8 @@ class Reseau {
         } else { echec++; etat = Lien.erreurTxt(c); }
         WatchUi.requestUpdate();
     }
-    function surPlan(c, data) {
+    function surPlan(c, data, g) {
+        if (perime(g)) { return; }
         occupe = false;
         if (c == 200 && data instanceof Lang.Dictionary && data["ok"] == true) {
             echec = 0;

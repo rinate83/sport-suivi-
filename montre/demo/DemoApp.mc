@@ -12,7 +12,7 @@ class DemoApp extends BogatyrApp {
         var n = pas / 4;
         if (n == 1) { Storage.setValue("lie", true); Seance.X = []; }
         else if (n == 2) { Storage.setValue("plan", PLAN); chargerPlan(); }
-        else if (n == 3) { commencer(); Coeur.fc = 128; }
+        else if (n == 3) { commencer(); Coeur.fc = 128; direct.actif = true; direct.ph = true; }
         else if (n == 4) { aLaSerie(); }
         else if (n == 5) { champ = 1; Seance.reglerKg(1); }
         else if (n == 6) { start(); }

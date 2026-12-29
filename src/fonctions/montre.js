@@ -19,19 +19,20 @@ async function wtOpen(s, K) {
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-CBC', iv: r.slice(0, 16) }, K.kc, r.slice(16, n)));
 }
 // la montre n’a ni emoji ni guillemets typographiques, et « | » sépare les champs
-const wtTxt = (t, n) => String(t || '').replace(/[’‘]/g, "'").replace(/[–—]/g, '-').replace(/×/g, 'x').replace(/[^ -{}~àâäçéèêëîïôöùûüœÀÂÇÉÈÊËÎÏÔÙÛŒ°²]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
+const wtTxt = (t, n) => String(t || '').replace(/[’‘]/g, "'").replace(/[–—]/g, '-').replace(/×/g, 'x').replace(/[^ -{}àâäçéèêëîïôöùûüœÀÂÇÉÈÊËÎÏÔÙÛŒ°²]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 const wtRisks = () => ['course', 'velo', 'marche'].map(k => sportRisk(k) ? (repOn() ? 2 : 1) : 0);
 const wtCare = () => JSON.stringify([careZones(), wtRisks()]);
 const wtHead = k => { const r = wtRisks(); return ['B', 1, k, Math.floor(Date.now() / 1000), hrMax(), r[0], '', r[1], r[2], ''].join('|'); };
 function wtNote(it) { return wtTxt(it.test ? 'Maximum de reps' : it.amrap ? 'Dernière : maximum' : it.tempo && tpOn(it) ? 'Tempo ' + (tempoCode(it.tempo) || '') : it.iso ? 'Isométrie' : '', 22); }
-function wtPlan(O, k) {
-  const L0 = [wtHead(k), ['S', wtTxt(O.nom, 40) || 'Séance', wtMin(O), O.warm || 0, S.prepSec ?? 5].join('|')];
+const wtPlan = (O, k) => [wtHead(k), ['S', wtTxt(O.nom, 40) || 'Séance', wtMin(O), O.warm || 0, S.prepSec ?? 5].join('|'), ...wtItems(O)].join('\n');
+function wtItems(O) {
+  const L0 = [];
   O.items.forEach(it => {
     const m = mvById(it.mv) || {}, bw = O.sport === 'muscu' && (m.mat === 'Aucun' || (/^aucun/i.test(m.mat || '') && noWeights())) && !it.lest && !it.sets.some(z => +z.kg > 0), hasKg = O.sport === 'muscu' && !bw, kg0 = Math.max(0, ...it.sets.map(z => +z.kg || 0)), e = loadEq(it.mv, kg0);
     L0.push(['E', wtTxt(mvName(it), 44) || 'Exercice', clamp(Math.round(+it.rest || 0), 0, 600), it.ss ? 1 : 0, hasKg ? 1 : 0, e === 'kb' ? 2 : e === 'db' ? 1 : 0, BIG.includes(it.mv) || isPoly(m) ? 1 : 0, wtTxt(repSide(it.mv), 8), it.rir ?? '', +it.target || 0, wtNote(it), it.soin ? 1 : 0, hasKg && /haltère/i.test(kgUnit(m)) ? 'kg/halt.' : 'kg'].join('|'));
     it.sets.forEach(z => L0.push(['s', z.sec != null ? 1 : 0, z.sec != null ? clamp(+z.sec || 30, 5, 3600) : clamp(+z.reps || 10, 1, 500), hasKg && +z.kg ? +z.kg : '', z.w || '', it.rv && z.r != null ? +z.r : ''].join('|')));
   });
-  return L0.join('\n');
+  return L0;
 }
 const wtMin = O => Math.round(sessMin(O));
 async function wtApi(q, body, c = S.watch && S.watch.c) { const K = await wtKeys(c); return api(`/montre/${K.id}/${q}`, body); }
@@ -74,13 +75,13 @@ async function wtSend(sess, opt) {
   await wtLock();
   try {
     const K = await wtKeys(S.watch.c), r = await wtApi('plan', { d: await wtSeal(txt, K) }), W = S.watch; W.v = r.v; W.care = wtCare(); W.cur = k; W.sentAt = Date.now(); W.sent = (W.sent || []).concat({ k, L: O }).slice(-6); save(); haptic([15, 40, 15]);
-    sheet(`<h2>⌚ Séance envoyée</h2><p class="small" style="line-height:1.55"><b>${esc(O.nom || 'Ta séance')}</b> t’attend. Ouvre Bogatyr sur ta montre et appuie sur <b>START</b>. Tu peux ranger ton téléphone.</p><p class="mu small" style="line-height:1.5">Une fois finie, la séance arrive ici dès que tu rouvres l’appli.</p><button class="btn pri w" onclick="closeSheet()">C’est noté</button>`); wtTick(1);
+    sheet(`<h2>⌚ Séance envoyée</h2><p class="small" style="line-height:1.55"><b>${esc(O.nom || 'Ta séance')}</b> t’attend. Ouvre Bogatyr sur ta montre et appuie sur <b>START</b>. </p><button class="btn pri w" onclick="wdOpen('${k}')">Suivre aussi sur le téléphone</button><p class="mu small" style="line-height:1.5;margin:6px 2px 12px">Même séance des deux côtés : tu valides où tu veux. Fiches d’exercices, métronome et analyse vidéo restent sur le téléphone.</p><button class="btn w" onclick="closeSheet()">Ranger mon téléphone</button>`); wtTick(1);
   } catch (e) { if (b) { b.disabled = false; b.textContent = '⌚ Faire sur ma montre'; } toast('⚠️ ' + (e instanceof TypeError ? 'Pas de réseau : la séance n’est pas partie.' : e.message), 4500); }
   finally { WT_BUSY = 0; }
 }
 // une douleur ou une blessure a changé depuis l’envoi : la séance préparée n’est plus sûre, on la retire de la montre
 async function wtCareCheck() {
-  const W = S.watch; if (!W || !W.care || W.care === wtCare()) return; const had = W.cur && !(W.got || []).includes(W.cur);
+  const W = S.watch; if (!W || !W.care || W.care === wtCare() || (L && L.wk && L.wk === W.cur)) return; const had = W.cur && !(W.got || []).includes(W.cur);
   try { const K = await wtKeys(W.c), c = wtCare(), r = await wtApi('plan', { d: await wtSeal(wtHead(''), K) }); W.v = r.v; W.care = c; W.cur = ''; save(); if (had) toast('⌚ Ta douleur a changé : la séance préparée est retirée de ta montre. Renvoie-la, elle sera adaptée.', 5500); } catch (e) { /* réessayé au prochain passage */ }
 }
 
@@ -96,7 +97,7 @@ async function wtPull(manual) {
       if (t) { W.inb = (W.inb || []).concat({ k: x.k, t }); neuf++; } W.got = (W.got || []).concat('r' + x.k).slice(-60); W.ack = (W.ack || []).concat(x.k); ch = 1;
     }
     if (ch) save(); if (neuf) { haptic([20, 40, 20]); setTimeout(wtPull, 1500); } else if (manual) toast('⌚ Rien de nouveau. Sur la montre, la fin de séance doit afficher « Bien reçue ».', 4500);
-    if ($('#wtSt') && (W.inb || []).length) closeSheet(); wtShow();
+    if ($('#wtSt') && (W.inb || []).length) closeSheet(); wtShow(); if (r.dn && !(W.got || []).includes(r.dk)) wdOffer(r.dk);
   } catch (e) { if (/inconnu/.test(e.message || '') && S.watch === W) { try { const K = await wtKeys(W.c), r = await api(`/montre/${K.id}/plan`, { d: await wtSeal(wtHead(''), K) }); W.v = r.v; W.cur = ''; save(); } catch (x) { /* réseau */ } } else if (manual) toast('⚠️ ' + (e instanceof TypeError ? 'Pas de réseau' : e.message), 4000); }
   finally { WT_BUSY = 0; }
 }
@@ -105,7 +106,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 window.addEventListener('online', () => wtTick(1));
 const wtFree = () => !L && !(typeof G !== 'undefined' && G) && !document.querySelector('#sheetBg,#askBg,#zen,#live,#guide,#gps,#wodT,#rcp,.rankup') && !localStorage.getItem(LIVEKEY);
 function wtShow(n = 0) {
-  clearTimeout(wtShow.t); const Q = (S.watch || {}).inb || []; if (!Q.length) return; if (!wtFree()) { if (n < 900) wtShow.t = setTimeout(() => wtShow(n + 1), 1000); return; }
+  clearTimeout(wtShow.t); const Q = (S.watch || {}).inb || []; if (!Q.length) return; const ici = L && L.wk && !L.wx && !document.querySelector('#askBg') && Q.find(x => { const R = wtParse(x.t); return R && R.type === 'S' && R.plan === L.wk; }); if (ici) return wtSeance(ici.k, wtParse(ici.t)); if (!wtFree()) { if (n < 900) wtShow.t = setTimeout(() => wtShow(n + 1), 1000); return; }
   const x = Q[0], R = wtParse(x.t); if (!R) { wtDone(x.k); errLog('montre : résultat incomplet', 'wtShow'); return; }
   if (R.type === 'G') wtSortie(x.k, R); else wtSeance(x.k, R);
 }
@@ -113,7 +114,7 @@ function wtDone(k) { const W = S.watch; if (!W || !W.inb) return; W.inb = W.inb.
 function wtParse(t) {
   const R = { sets: [], hr: null, trk: [] }; let ok = 0;
   String(t).split('\n').forEach(l => { const f = l.split('|'), n = i => { const v = +f[i]; return Number.isFinite(v) ? v : 0; };
-    if (f[0] === 'R' && f[1] === '1') { ok = 1; Object.assign(R, { type: f[3] === 'G' ? 'G' : 'S', t0: n(4), sec: clamp(n(5), 0, 864e2), eff: clamp(n(6), 0, 10), kcal: clamp(n(7), 0, 20000), avg: clamp(n(8), 0, 240), max: clamp(n(9), 0, 240), mal: n(10), plan: /^\d*$/.test(f[11] || '') ? f[11] : '', sp: ['course', 'velo', 'marche'].includes(f[12]) ? f[12] : 'course', m: clamp(n(13), 0, 1e6), dp: clamp(n(14), 0, 2e4) }); }
+    if (f[0] === 'R' && f[1] === '1') { ok = 1; Object.assign(R, { type: f[3] === 'G' ? 'G' : 'S', t0: n(4), sec: clamp(n(5), 0, 864e2), eff: clamp(n(6), 0, 10), kcal: clamp(n(7), 0, 20000), avg: clamp(n(8), 0, 240), max: clamp(n(9), 0, 240), mal: n(10), plan: /^\d*$/.test(f[11] || '') ? f[11] : '', v: n(12), sp: ['course', 'velo', 'marche'].includes(f[12]) ? f[12] : 'course', m: clamp(n(13), 0, 1e6), dp: clamp(n(14), 0, 2e4) }); }
     else if (f[0] === 's') R.sets.push([n(1), n(2), n(3), clamp(n(4), 0, 3600), f[5] === '' ? null : clamp(n(5), 0, 600), /^[fjd]$/.test(f[6]) ? f[6] : '', n(7)]);
     else if (f[0] === 'H') { const [p, L0] = String(f[1] || '').split(';'), v = (L0 || '').split(',').map(Number); if (+p > 0) R.hr = v.map((x, i) => [i * p, x]).filter(x => x[1] >= 25 && x[1] <= 240); }
     else if (f[0] === 'P') { let a = 0, b = 0, c = 0; String(f[1] || '').split(';').forEach(q => { const [w, x, y, z] = q.split(','); a += +w; b += +x; c += +y; if ([a, b, c].every(Number.isFinite) && Math.abs(b) <= 9e6 && Math.abs(c) <= 18e6) R.trk.push([b / 1e5, c / 1e5, z === '' || z == null ? null : +z, a]); }); } });
@@ -131,11 +132,14 @@ const wtIn = (v, s) => v > s.wst - 6e5 && v < Math.max(s.wst, s.ts || 0) + 6e5;
 const wtNear = (x, s) => [Date.parse(x.ext.start + ':00Z'), new Date(x.ext.start).getTime()].some(v => wtIn(v, s));
 const wtTwin = start => { const t = start instanceof Date ? start.getTime() : Date.parse(start); return S.sessions.some(x => x.wst && wtIn(t, x)); };
 function wtSeance(k, R) {
-  const q = (S.watch.sent || []).find(x => x.k === R.plan); S.watch.got = (S.watch.got || []).concat(R.plan).slice(-60);
+  const q = (S.watch.sent || []).find(x => x.k === R.plan); S.watch.got = (S.watch.got || []).concat(R.plan).slice(-60); if (S.watch.cur === R.plan) S.watch.cur = '';
+  // déjà enregistrée depuis le téléphone : on n’ajoute que ce que la montre a mesuré
+  const deja = S.sessions.find(x => x.wk && x.wk === R.plan); if (deja) { const ts = deja.ts, date = deja.date; wtStamp(deja, R); deja.ts = ts; deja.date = date; wtDone(k); render(); toast(deja.hrd ? '⌚ Pouls de la montre ajouté à ta séance' : '⌚ Montre synchronisée', 3000); return; }
   if (!q) { const s = { id: uid(), sport: 'muscu', nom: 'Séance sur la montre', dur: exactDur(R.sec), secR: R.sec, rpe: R.eff || undefined, notes: 'Détail des séries indisponible : la séance a été préparée sur un autre téléphone.', items: null }; wtStamp(s, R); addSession(s); wtDone(k); return; }
-  const O = JSON.parse(JSON.stringify(q.L)); O.start = R.t0 * 1000; O.pause = (R.t0 + R.sec) * 1000; O.wt = { k, t0: R.t0, sec: R.sec, avg: R.avg, max: R.max, kcal: R.kcal, hr: R.hr, mal: R.mal };
-  R.sets.forEach(([i, j, d, v, kg, f, t]) => { const it = O.items[i], z = it && it.sets[j]; if (!z) return; z.done = !!d; if (z.sec != null) z.sec = v; else z.reps = v; if (kg != null) z.kg = kg; if (!d) return; if (f) z.feel = f; z.t = (R.t0 + t) * 1000; if (it.tempo) z.tp = tpOn(it) ? 1 : 0; });
-  const D = O.items.flatMap(it => it.sets.filter(z => z.done).map(z => [it, z])).sort((a, b) => a[1].t - b[1].t); D.forEach(([, z]) => { z.done = false; }); D.forEach(([it, z]) => { z.done = true; prMark(it, z, O.items); }); // dans l’ordre où les séries ont été faites
+  const O = L && L.wk === R.plan ? JSON.parse(JSON.stringify(L)) : JSON.parse(JSON.stringify(q.L)), suivi = L && L.wk === R.plan; if (suivi) { wdStop(); L.wt = 0; restStop(); if (typeof MET !== 'undefined' && MET) metStop(); closeSheet(); } delete O.wk; delete O.wom; delete O.wo; O.start = R.t0 * 1000; O.pause = (R.t0 + R.sec) * 1000; O.wt = { k, t0: R.t0, sec: R.sec, avg: R.avg, max: R.max, kcal: R.kcal, hr: R.hr, mal: R.mal };
+  const de = (O.wh || [])[R.v], vers = i => !de ? i : O.items.findIndex(it => it.wu === de[i]);
+  R.sets.forEach(([i, j, d, v, kg, f, t]) => { const it = O.items[vers(i)], z = it && it.sets[j]; if (!z || (suivi && !d && z.done)) return; z.done = !!d; if (z.sec != null) z.sec = v; else z.reps = v; if (kg != null) z.kg = kg; if (!d) return; if (f) z.feel = f; z.t = (R.t0 + t) * 1000; if (it.tempo) z.tp = tpOn(it) ? 1 : 0; });
+  const D = O.items.flatMap(it => it.sets.filter(z => z.done).map(z => [it, z])).sort((a, b) => a[1].t - b[1].t); D.forEach(([, z]) => { z.done = false; if (suivi) z.pr = false; }); D.forEach(([it, z]) => { z.done = true; prMark(it, z, O.items); }); // dans l’ordre où les séries ont été faites
   O.at = Date.now(); localStorage.setItem(LIVEKEY, JSON.stringify(O)); liveResume(true);
   if (R.eff) { const b = $$('#sheetBg .rpe-b')[R.eff - 1]; if (b) b.click(); }
   toast('⌚ Séance reçue de ta montre : vérifie et enregistre', 3500);
