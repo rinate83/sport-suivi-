@@ -89,7 +89,7 @@ class Vue extends WatchUi.View {
     }
     // petite aide à côté d'un bouton : 0 = START, 1 = RETOUR, 2 = HAUT, 3 = BAS
     function bouton(dc, k, t, coul) {
-        var f = Graphics.FONT_XTINY, hf = dc.getFontHeight(f), y = (h * (k == 0 ? 0.30 : (k == 1 ? 0.70 : (k == 2 ? 0.50 : 0.70)))).toNumber() - hf / 2, d = large(y, hf) / 2;
+        var f = k == 1 ? Graphics.FONT_XTINY : Graphics.FONT_TINY, hf = dc.getFontHeight(f), y = (h * (k == 0 ? 0.30 : (k == 1 ? 0.70 : (k == 2 ? 0.50 : 0.70)))).toNumber() - hf / 2, d = large(y, hf) / 2;
         dc.setColor(coul, Graphics.COLOR_TRANSPARENT);
         if (k < 2) { dc.drawText(w / 2 + d - 4, y, f, t, Graphics.TEXT_JUSTIFY_RIGHT); }
         else { dc.drawText(w / 2 - d + 4, y, f, t, Graphics.TEXT_JUSTIFY_LEFT); }
@@ -107,7 +107,7 @@ class Vue extends WatchUi.View {
         var l1 = dc.getTextWidthInPixels(e, f), l2 = s.length() == 0 ? 0 : dc.getTextWidthInPixels(s, g), g0 = x - (l1 + l2) / 2;
         dc.setColor(coul, Graphics.COLOR_TRANSPARENT);
         dc.drawText(g0, y, f, e, Graphics.TEXT_JUSTIFY_LEFT);
-        if (l2 > 0) { dc.drawText(g0 + l1, y + dc.getFontHeight(f) - dc.getFontHeight(g) - (dc.getFontHeight(f) * 0.12).toNumber(), g, s, Graphics.TEXT_JUSTIFY_LEFT); }
+        if (l2 > 0) { dc.drawText(g0 + l1, y + dc.getFontAscent(f) - dc.getFontAscent(g), g, s, Graphics.TEXT_JUSTIFY_LEFT); }
     }
     function largeur(dc, t, f) {
         var v = t.find(",");
@@ -174,7 +174,7 @@ class Vue extends WatchUi.View {
         if (Seance.pause > 0) { ligne(dc, h / 2 - dc.getFontHeight(Graphics.FONT_LARGE) / 2, "En pause", 0, OR); ligne(dc, (h * 0.66).toNumber(), "START : reprendre", 3, GRIS); return; }
         y = titre(dc, y, x[X_NOM], BLANC);
         // zone des chiffres : entre le nom et les deux lignes du bas
-        var ht = dc.getFontHeight(Graphics.FONT_XTINY), bas = (h * 0.90).toNumber() - 2 * ht, place = bas - y, tv = z[Z_TEMPS] ? Seance.duree(z[Z_VAL]) : "" + z[Z_VAL], tk = kg ? (z[Z_KG] == null ? "0" : Seance.kgTxt(z[Z_KG])) : "";
+        var ht = dc.getFontHeight(Graphics.FONT_XTINY), hs = dc.getFontHeight(Graphics.FONT_TINY), bas = (h * 0.91).toNumber() - ht - hs + 4, place = bas - y, tv = z[Z_TEMPS] ? Seance.duree(z[Z_VAL]) : "" + z[Z_VAL], tk = kg ? (z[Z_KG] == null ? "0" : Seance.kgTxt(z[Z_KG])) : "";
         var f = CHIFFRES[3], mx = large(y, place - ht);
         for (var k = 0; k < 4; k++) { if (dc.getFontHeight(CHIFFRES[k]) + ht <= place + 6 && (kg ? largeur(dc, tv, CHIFFRES[k]) + largeur(dc, tk, CHIFFRES[k]) + 40 : largeur(dc, tv, CHIFFRES[k])) <= mx) { f = CHIFFRES[k]; break; } }
         var hf = dc.getFontHeight(f), yn = y + (place - hf - ht) / 2, yu = yn + hf - 2, u = z[Z_TEMPS] ? "tenir" : (x[X_COTE].length() > 0 ? "par " + x[X_COTE] : "rép.");
@@ -194,9 +194,9 @@ class Vue extends WatchUi.View {
             dc.drawText(w / 2, yu, Graphics.FONT_XTINY, u, CT);
         }
         var s = z[Z_TYPE].equals("E") ? "Échauffement" : (z[Z_TYPE].equals("D") ? "Dégressive" : "Série " + (Seance.j + 1) + " sur " + n);
-        ligne(dc, bas, s, 4, BLANC);
+        ligne(dc, bas, s, 3, BLANC);
         var note = a.mot.length() > 0 ? a.mot : (x[X_SOIN] ? "Soin : léger" : (x[X_NOTE].length() > 0 ? x[X_NOTE] : (x[X_RIR] != null ? "Garde " + x[X_RIR] + " rép." : "")));
-        ligne(dc, bas + ht - 2, note, 4, a.mot.length() > 0 ? OR : GRIS);
+        ligne(dc, bas + hs - 4, note, 4, a.mot.length() > 0 ? OR : GRIS);
         repere(dc, VERT);
     }
     function minuteur(dc, haut, bas) {
