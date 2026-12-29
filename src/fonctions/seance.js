@@ -699,7 +699,7 @@ function prepSheet(sess, opt) {
   sheet(`<h2>⏱️ Avant de commencer</h2><p class="mu small">${its.length} exercice${its.length > 1 ? 's' : ''} · durée réelle estimée : <b id="prepDur" style="color:var(--tx)">${durOf(sess, opt)} min</b>${warmMin(sess) ? `, dont ${warmMin(sess) + approachMin(its)} min d’échauffement` : ''}. Repos${soinTxt(sess) ? ' et soins' : ''} compris.<br><span class="tiny">${durParts(sess, opt)}</span></p>${careNotes(sess)}
     ${typeof jbPrepHtml === 'function' ? jbPrepHtml(sess) : ''}${sess.jbSwap && sess.jbSwap.length ? `<div class="mu tiny" style="margin-top:6px">✓ Remplacés pour décharger : ${esc(sess.jbSwap.join(' · '))}</div>` : ''}
     ${warmMin(sess) ? `<h3 class="sec">Échauffement</h3>${warmChips('warmPick', warmMin(sess))}<p class="mu tiny" style="margin-top:4px">${S.warmDur && warmMin(sess) < S.warmDur ? `Limité à ${warmMin(sess)} min sur une séance courte. ` : ''}Compris dans la durée de la séance.</p>` : ''}
-    <div style="margin-top:12px">${go}</div>
+    <div style="margin-top:12px">${go}${wtBtn(sess)}</div>
     <details class="fin-more" style="margin-top:12px"><summary>⏱️ Régler les repos</summary>
     <h3 class="sec">Repos pour tous les exercices</h3><div class="chips" style="flex-wrap:wrap">${[30, 45, 60, 90, 120, 180].map(v => `<button class="chip" onclick="PREP.sess.items.forEach(i=>{if(i.rest)i.rest=${v}});prepSheet(PREP.sess,PREP.opt)">${restTxt(v)}</button>`).join('')}</div>
     <h3 class="sec">Exercice par exercice</h3>
@@ -773,15 +773,20 @@ function liveItems(sess, opt = {}) {
   return items;
 }
 function liveTune(items, src) { applySuggestions(items); rmApply(items); applyDeload(items); if (typeof applyRepShift === 'function') { applyRepShift(items); if (src && src.type === 'prog') applyWeekAdj(items); applySeason(items); } return repKg(items); }
+// la séance prête à être faite, ici ou sur la montre
+function liveObj(sess, opt = {}) {
+  const o = { sport: sess.sport, nom: sess.nom, items: liveItems(sess, opt),
+    blocks: sess.blocks ? sess.blocks.map(b => ({ ...b, done: false })) : null, start: Date.now(), src: opt.src && opt.src.type === 'prog' && S.prog ? { ...opt.src, pu: pgU(S.prog) } : opt.src || null, warm: sess.items ? warmMin(sess.items.length ? asLive(sess, opt) : { ...sess, items: [] }) : null, tplMode: !!opt.tplMode, dist: sess.dist || '', gw: sess.gw || null };
+  if (o.items && o.src && o.src.type === 'prog') o.items.forEach(it => { it.pl = plOf(it); it.pm = it.mv; }); // prévu, gardé pour comparer avec ce qui est fait
+  return o;
+}
 function startLive(sess, opt = {}) {
   if (sess && sess.bike && !(opt || {}).tplMode) return bkGo({ ...sess, src: opt.src && opt.src.type === 'prog' && S.prog ? { ...opt.src, pu: pgU(S.prog) } : opt.src || null });
   if (!opt.guarded && !opt.tplMode && typeof guardSession === 'function') { sess = guardSession(sess, opt); opt = { ...opt, guarded: 1 }; }
   if (sess.careWarn && !opt.careOk && !opt.tplMode) { const w = sess.careWarn; careAsk(sess.nom || 'Cette séance', w).then(o => { if (o) startLive(sess, { ...opt, careOk: 1 }); }); return; }
-  if (!opt.skipPrep && !opt.tplMode && sess.items && sess.items.length && S.prepSheet !== false) return prepSheet(sess, opt);
+  if (!opt.skipPrep && !opt.tplMode && sess.items && sess.items.length && (S.prepSheet !== false || WT_FORCE)) return prepSheet(sess, opt);
   closeSheet();
-  L = { sport: sess.sport, nom: sess.nom, items: liveItems(sess, opt),
-    blocks: sess.blocks ? sess.blocks.map(b => ({ ...b, done: false })) : null, start: Date.now(), src: opt.src && opt.src.type === 'prog' && S.prog ? { ...opt.src, pu: pgU(S.prog) } : opt.src || null, warm: sess.items ? warmMin(sess.items.length ? asLive(sess, opt) : { ...sess, items: [] }) : null, tplMode: !!opt.tplMode, dist: sess.dist || '', gw: sess.gw || null };
-  if (L.items && L.src && L.src.type === 'prog') L.items.forEach(it => { it.pl = plOf(it); it.pm = it.mv; }); // prévu, gardé pour comparer avec ce qui est fait
+  L = liveObj(sess, opt);
   document.body.style.overflow = 'hidden'; renderLive(); if (!L.tplMode) { haptic([20, 30, 40]); mvAnim($('#live'), [{ transform: 'translateY(34px)' }, { transform: 'none' }], 220); if (S.voice) { vxLoad('base'); vxLoad('noms'); } say('C’est parti : ' + (L.nom || SPORTS[L.sport].nom)); } if (sess.painRemoved && sess.painRemoved.length) setTimeout(() => toast(`🛡️ Adapté pour protéger : ${(sess.painZones || []).map(z => (typeof H_ZONES === 'function' && H_ZONES()[z] || z).toLowerCase()).join(', ')} — ` + sess.painRemoved.slice(0, 3).join(' · '), 5000), 1500); if (sess.healthSwap && sess.healthSwap.length) setTimeout(() => toast(`🛡️ ${sess.healthSwap.length} adaptation${sess.healthSwap.length > 1 ? 's' : ''} pour toi : ${fem(sess.healthSwap[0])}${sess.healthSwap.length > 1 ? '…' : ''}`, 4500), 2300); if (sess.healthWarn && sess.healthWarn.length) setTimeout(() => toast(`⚠️ Déconseillé avec ta blessure ou ta douleur : ${sess.healthWarn.slice(0, 3).join(', ')}. Touche ⇄ pour remplacer.`, 6000), 1500); if (sess.phase && PH[sess.phase]) setTimeout(() => toast(PH[sess.phase][0] + ' Phase ' + PH[sess.phase][1] + ' : séance ajustée', 3000), 3200); clearInterval(liveTick); liveTick = setInterval(() => { const c = $('#liveClock'); if (c) c.textContent = mmss(liveMs() / 1000); }, 1000);
   awakeOn(); // l’écran ne se verrouille pas pendant la séance
 }
@@ -847,6 +852,15 @@ function toggleSet(i, j) {
   if (!z.done && z.sec == null && !(+z.reps >= 1)) { toast('Indique d’abord le nombre de répétitions'); return; }
   z.done = !z.done; if (z.done) { z.t = Date.now(); if (it.tempo) z.tp = tpOn(it) ? 1 : 0; } else { delete z.t; delete z.tp; L.cur = [i, j]; } renderLive(); if (z.done) { setDoneFx(i, j); restCheckLong(i, j); afterSet(i, j); toast(`✓ ${mvName(it)} · série ${j + 1}${+z.reps ? ' · ' + z.reps + ' rép.' : ''}`, 1500); }
 }
+// marque la série si c’est un record (1 = nouveau, 2 = encore amélioré, 0 = non). v18.7 : les séries déjà validées de la séance comptent aussi
+function prMark(it, z, items) {
+  if (!z.kg || !z.reps) return 0; const v = e1rm(+z.kg, +z.reps), slow = setSlow(it, z); let best = 0, cur = 0, celebrated = false;
+  S.sessions.forEach(s => (s.items || []).forEach(x => { if (x.mv === it.mv) x.sets.forEach(q => { if (q.done && q.kg && q.reps && setSlow(x, q) === slow) best = Math.max(best, e1rm(+q.kg, +q.reps)); }); }));
+  items.forEach(x => { if (x.mv === it.mv) x.sets.forEach(q => { if (q !== z && q.done && q.kg && q.reps && setSlow(x, q) === slow) { cur = Math.max(cur, e1rm(+q.kg, +q.reps)); if (q.pr) celebrated = true; } }); });
+  if (!(best && v > Math.max(best, cur) + 0.01 && v <= best * 1.6 + 20 && !z.pr)) return 0;
+  z.pr = true; items.forEach(x => { if (x.mv === it.mv) x.sets.forEach(q => { if (q !== z) q.pr = false; }); }); // un seul record par exercice et par séance : le meilleur
+  return celebrated ? 2 : 1;
+}
 function setDoneFx(i, j) {
   haptic(15); liveSaved();
   const rows = $$('#live .ex')[i] ? $$('#live .ex')[i].querySelectorAll('.set:not(:first-of-type)') : [], row = [...$$('#live .ex')[i].querySelectorAll('.set')].filter(r => r.querySelector('.n'))[j];
@@ -854,17 +868,9 @@ function setDoneFx(i, j) {
   const it = L.items[i], z = it.sets[j];
   if (it.sets.every(s => s.done)) { const card = $$('#live .ex')[i]; card && card.classList.add('allDone'); }
   // record : meilleur 1RM estimé jamais fait sur ce mouvement
-  if (z.kg && z.reps) {
-    const v = e1rm(+z.kg, +z.reps), slow = setSlow(it, z); let best = 0;
-    S.sessions.forEach(s => (s.items || []).forEach(x => { if (x.mv === it.mv) x.sets.forEach(q => { if (q.done && q.kg && q.reps && setSlow(x, q) === slow) best = Math.max(best, e1rm(+q.kg, +q.reps)); }); }));
-    // v18.7 : les séries déjà validées de CETTE séance comptent aussi (sinon chaque série à la même charge refaisait « nouveau record »)
-    let cur = 0, celebrated = false; L.items.forEach(x => { if (x.mv === it.mv) x.sets.forEach(q => { if (q !== z && q.done && q.kg && q.reps && setSlow(x, q) === slow) { cur = Math.max(cur, e1rm(+q.kg, +q.reps)); if (q.pr) celebrated = true; } }); });
-    if (best && v > Math.max(best, cur) + 0.01 && v <= best * 1.6 + 20 && !z.pr) {
-      z.pr = true; L.items.forEach(x => { if (x.mv === it.mv) x.sets.forEach(q => { if (q !== z) q.pr = false; }); }); // un seul record par exercice et par séance : le meilleur
-      if (celebrated) toast(`🏅 Record encore amélioré : 1RM ≈ ${Math.round(v)} kg`, 2500);
-      else { confetti(70); toast(`🏅 Nouveau record${slow ? ' en tempo' : ''} sur ${mvName(it)} ! 1RM ≈ ${Math.round(v)} kg`, 3500); haptic([30, 40, 30]); }
-    }
-  }
+  const r = prMark(it, z, L.items);
+  if (r === 2) toast(`🏅 Record encore amélioré : 1RM ≈ ${Math.round(e1rm(+z.kg, +z.reps))} kg`, 2500);
+  else if (r) { confetti(70); toast(`🏅 Nouveau record${setSlow(it, z) ? ' en tempo' : ''} sur ${mvName(it)} ! 1RM ≈ ${Math.round(e1rm(+z.kg, +z.reps))} kg`, 3500); haptic([30, 40, 30]); }
   liveNext(i, j); // l’écran passe tout seul à la suite
 }
 const setTx1 = z => z.sec != null ? `, ${secTxt(+z.sec || 0)}` : +z.reps ? `, ${z.reps}${+z.kg ? ` × ${kgTxt(+z.kg)} kg` : ' répétitions'}` : '';
@@ -889,7 +895,7 @@ async function quitLive() {
 ${n} ${n > 1 ? 'séries validées seront perdues' : 'série validée sera perdue'}. Pour les garder, touche plutôt « Terminer ».` : 'Quitter la séance ?\n\nRien n’a encore été validé : rien ne sera enregistré.', { ok: 'Quitter', no: 'Continuer la séance' });
   if (ok && L) { PEN_GO = null; endLive(); toast('Séance abandonnée'); }
 }
-function endLive() { liveClear(); clearInterval(liveTick); clearInterval(L && L.t2); restStop(); awakeOff(); L = null; const el = $('#live'); if (el) el.remove(); document.body.style.overflow = ''; }
+function endLive() { if (L && L.wt) wtDone(L.wt.k); liveClear(); clearInterval(liveTick); clearInterval(L && L.t2); restStop(); awakeOff(); L = null; const el = $('#live'); if (el) el.remove(); document.body.style.overflow = ''; }
 // v18.5 (lois UX) — gradient d'objectif : la barre avance à chaque série validée, et « plus que N » quand la fin approche
 function liveProg() {
   if (!L || !L.items || L.tplMode) return ''; const W = L.items.filter(it => !(typeof isWarm === 'function' && isWarm(it))).flatMap(it => it.sets.filter(z => z.w !== 'E')), n = W.length, d = W.filter(z => z.done).length; if (!n) return '';
@@ -970,5 +976,5 @@ function seanceApercu() {
     ${r && r.mode === 'rest' ? '<div class="sug down">😴 Ta forme du jour conseille du repos : « Démarrer » proposera plutôt de la mobilité.</div>' : light ? '<div class="sug down">🟠 Version courte, adaptée à ta forme du jour.</div>' : ''}
     <div class="ap-list">${body || '<p class="mu small">Pas de détail pour cette séance.</p>'}</div>
     <p class="mu tiny" style="margin-top:8px">Les charges viennent de ton historique et de tes tests : tu pourras tout ajuster pendant la séance. Touche un exercice pour voir comment le faire.</p>
-    <button class="btn pri w big-cta" style="margin-top:12px" onclick="closeSheet();startAdapted()">${ic('play')}Démarrer</button>`);
+    <button class="btn pri w big-cta" style="margin-top:12px" onclick="closeSheet();startAdapted()">${ic('play')}Démarrer</button>${its && wtCan(sess) ? '<button class="btn w" style="margin-top:8px" onclick="wtApercu()">⌚ Faire sur ma montre</button>' : ''}`);
 }

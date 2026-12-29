@@ -12,6 +12,7 @@ const PRIV_KINDS = [
   ['coach', '🎓 Mon coach', () => !!S.myCoach],
   ['coachpro', '📋 Mon espace coach', () => !!(S.coach && S.coach.space)],
   ['strava', '🟧 Strava', () => !!(S.strava && S.strava.k)],
+  ['montre', '⌚ Ma montre Garmin', () => !!(S.watch && S.watch.c)],
   ['stats', '📊 Aider à améliorer Bogatyr', () => !!(S.consent || {}).stats]];
 
 /* ===================== Rapport de problème (sans traceur) =====================

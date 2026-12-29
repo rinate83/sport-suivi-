@@ -155,7 +155,7 @@ async function importFiles(files) {
   const out = $('#impOut'); let added = 0, dup = 0, bad = 0, seen = 0;
   const known = new Set(S.sessions.filter(x => x.ext).map(x => x.ext.start + x.sport));
   const src = $('#impSrc') ? $('#impSrc').value : 'fichier';
-  const take = (acts) => acts.forEach(a => { if (!a.start || isNaN(a.start) || !a.sec) return; const s = pwApply(toSession(a, src), a), k = s.ext.start + s.sport; if (known.has(k)) { dup++; return; } known.add(k); S.sessions.push(s); if (!S.profile.sports.includes(s.sport)) S.profile.sports.push(s.sport); added++; });
+  const take = (acts) => acts.forEach(a => { if (!a.start || isNaN(a.start) || !a.sec) return; if (wtTwin(a.start)) { dup++; return; } const s = pwApply(toSession(a, src), a), k = s.ext.start + s.sport; if (known.has(k)) { dup++; return; } known.add(k); S.sessions.push(s); if (!S.profile.sports.includes(s.sport)) S.profile.sports.push(s.sport); added++; });
   const one = async (name, data) => {
     seen++; if (out && seen % 10 === 0) out.innerHTML = `<div class="aiload"><i></i><i></i><i></i> ${seen} fichiers lus…</div>`;
     try {
@@ -224,10 +224,10 @@ function migrate(o) {
 async function idbAll() { const d = await idb(); return new Promise(r => { const out = {}, q = d.transaction('ph').objectStore('ph').openCursor(); q.onsuccess = () => { const c = q.result; if (c) { out[c.key] = c.value; c.continue(); } else r(out); }; q.onerror = () => r(out); }); }
 async function exportData() { bkChoose(); }
 // v25.2 : un fichier sans mot de passe ne contient aucune clé (amis, coach, Strava, admin). Le reste est complet.
-const bkNoKeys = o => { const c = { ...o, _nokeys: 1 }; ['adminKey', 'social', 'strava', 'myCoach', 'pendCoach', 'pushId', 'syncCode'].forEach(k => delete c[k]); c.pushOn = 0; if (c.coach) { c.coach = { ...c.coach }; delete c.coach.space; delete c.coach.old; } return c; };
+const bkNoKeys = o => { const c = { ...o, _nokeys: 1 }; ['adminKey', 'social', 'strava', 'myCoach', 'pendCoach', 'pushId', 'syncCode', 'watch'].forEach(k => delete c[k]); c.pushOn = 0; if (c.coach) { c.coach = { ...c.coach }; delete c.coach.space; delete c.coach.old; } return c; };
 // restauration d’un tel fichier : les liens déjà présents sur ce téléphone sont gardés
 function bkKeepKeys(d, cur) {
-  if (!d._nokeys) return d; delete d._nokeys; ['adminKey', 'social', 'strava', 'myCoach', 'pushId', 'pushOn', 'syncCode'].forEach(k => { if (cur[k] != null) d[k] = cur[k]; });
+  if (!d._nokeys) return d; delete d._nokeys; ['adminKey', 'social', 'strava', 'myCoach', 'pushId', 'pushOn', 'syncCode', 'watch'].forEach(k => { if (cur[k] != null) d[k] = cur[k]; });
   if (cur.coach && cur.coach.space) d.coach = { ...(d.coach || {}), space: cur.coach.space, ...(cur.coach.old ? { old: cur.coach.old } : {}) }; return d;
 }
 async function exportGo(pw) {
@@ -316,11 +316,13 @@ function saveLive() {
   if (!s.items && !(s.blocks || []).some(b => b.done)) miniTag(s);
   if (L.cardio && L.cardio.length) s.cardio = L.cardio.map(x => ({ ...x }));
   if ($('#fiPain')) s.pain = +$('#fiPain').value;
+  const wt = L.wt; if (wt) wtStamp(s, wt);
   if (typeof jbFinishPainSave === 'function') jbFinishPainSave(s);
   PG_HOLD = 1; setTimeout(() => { PG_HOLD = 0; if (duoOn()) render(); }, 0); // le tour change après l’enregistrement complet
   if (L.src && L.src.type === 'prog' && S.prog && pgForSrc(L.src)) { s.prog = S.prog.id; s.pu = pgU(S.prog); S.prog.done.push(L.src.key); }
   if ($('#fiTpl').checked) { const tp = toTemplate(s, s.nom); tp.items && tp.items.forEach(it => it.sets.forEach(z => delete z.done)); S.templates.push(tp); }
   duoSave(); closeSheet(); endLive(); addSession(s); if (typeof actShare === 'function') actShare(s, true); rehAfterSave(s); diffAfterSave(s); confetti(140); haptic([20, 50, 20]); recapSoon(s.id);
+  if (wt && wt.mal) { painForm(); toast('🩹 Tu as signalé une douleur sur la montre : indique où, tes prochaines séances s’adapteront.', 5000); }
   if (s.prog) { const nx = nextProgSession(); if (!nx) { S.progFinished = (S.progFinished || 0) + 1; S.progDone = (S.progDone || []).concat(s.prog); save(); } if (!nx) toast('🏆 Programme terminé ! Refais le test pour mesurer tes progrès.', 5000); }
 }
 function saveTestProfile() {

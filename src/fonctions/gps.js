@@ -286,7 +286,7 @@ async function stravaSync(manual) {
     while (more && rounds++ < 4) {
       const r = await api('/strava/acts', { k: V.k, after, max: 4 }); more = r.more;
       for (const a of r.acts) {
-        after = Math.max(after, Math.floor(new Date(a.start).getTime() / 1000) + 1); if (known.has(a.id)) continue;
+        after = Math.max(after, Math.floor(new Date(a.start).getTime() / 1000) + 1); if (known.has(a.id) || wtTwin(a.start)) continue; // déjà reçue directement de la montre
         const sport = STRAVA_TYPE(a.type), sp = SPORTS[sport] || SPORTS.autre, start = (a.local || a.start).slice(0, 16);
         if (starts.has(start + sport) || (a.start && starts.has(String(a.start).slice(0, 16) + sport))) continue; // déjà importée par fichier (heure locale ou UTC)
         const s = { id: uid(), date: start.slice(0, 10), sport, nom: a.name || sp.nom, dur: Math.max(1, Math.round((a.sec || a.el || 0) / 60)), rpe: 0, notes: '', ext: { src: 'strava', strava: a.id, start, hr: a.hr ? Math.round(a.hr) : null, hrmax: a.hrmax || null, kcal: a.kj ? Math.round(a.kj) : null } };
@@ -318,6 +318,7 @@ function stravaCard() {
   return `<div class="card row" style="gap:12px;border-color:rgba(252,82,0,.5)"><span style="font-size:26px">🟧</span><div style="flex:1"><b>Connecter Strava</b><div class="mu tiny">Tes sorties (montre Garmin, Apple Watch, Coros…) arrivent toutes seules, avec parcours et pouls.</div></div><button class="btn sm pri" style="background:#c94000;border-color:#c94000;color:#fff" onclick="stravaConnect()">Connecter</button></div>`;
 }
 function stravaBoot() {
+  wtTick(1); if (((S.watch || {}).inb || []).length) setTimeout(wtShow, 2500);
   const q = new URLSearchParams(location.search); if (q.get('strava') === 'ok') { history.replaceState(null, '', location.pathname); setTimeout(() => toast('🟧 Strava connecté : import des activités…', 3000), 600); }
   if (STV().k) { stravaStatus().then(() => { if (STV().on && Date.now() - (STV().at || 0) > 36e5) stravaSync(); }); }
   if (typeof statsSend === 'function') setTimeout(() => statsSend(), 8000);

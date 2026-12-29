@@ -16,7 +16,7 @@ function privCard() {
     <div class="grid2"><button class="btn" onclick="privacySheet()">Voir mes données</button><button class="btn pri" onclick="privAccept();render();toast('Merci !')">J’ai compris</button></div></div>`;
 }
 // v20.1 : versions des textes légaux (une seule source ; un test vérifie que chaque page affiche la même)
-const LEGAL_DOCS = [['cgu.html', 'Conditions d’utilisation', '2026-12-22'], ['confidentialite.html', 'Politique de confidentialité', '2026-12-27'], ['mentions-legales.html', 'Mentions légales', '2026-12-27']];
+const LEGAL_DOCS = [['cgu.html', 'Conditions d’utilisation', '2026-12-22'], ['confidentialite.html', 'Politique de confidentialité', '2026-12-29'], ['mentions-legales.html', 'Mentions légales', '2026-12-27']];
 function privacySheet() {
   const C = S.consent || {}, fmt = d => d && d.length >= 10 ? fmtDate(d, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   sheet(`<h2>🔒 Tes données</h2><p class="small" style="line-height:1.5">Pas de compte, pas de publicité, pas de cookie publicitaire ni de pistage. <b>Tout reste sur ce téléphone</b> (profil, santé, séances, mesures, photos, tracés). Rien ne part sans ton accord, et ce qui part vers le serveur Bogatyr est soit <b>chiffré</b> sur le téléphone, soit sans donnée de santé.</p>
@@ -43,6 +43,7 @@ async function privRevokeRaw(k) {
   if (k === 'coachpro' && S.coach && (!S.coach.space || await q(api(`/coach/${S.coach.space.id}/del`, auth()).catch(gone)))) { delete S.coach; CLIST = null; CDATA = {}; }
   if (k === 'social' && socOn()) { const keep = coachAny(); if (await q(api('/me', { ...auth(), ...(keep ? { keep: 1 } : {}) }, 'DELETE'))) { if (keep) S.social = { uid: SO().uid, key: SO().key, tech: 1, pushedAt: Date.now() }; else delete S.social; } }
   if ((k === 'coach' || k === 'coachpro') && !fail && SO().tech && !coachAny() && await q(api('/me', auth(), 'DELETE'))) delete S.social;
+  if (k === 'montre' && S.watch && S.watch.c) { if (await q(wtKeys(S.watch.c).then(K => api(`/montre/${K.id}`, null, 'DELETE')))) { delete S.watch; WTK.c = ''; } }
   if (k === 'strava' && S.strava && S.strava.k) { if (await q(api('/strava/off', { k: S.strava.k }))) delete S.strava; }
   if (k === 'stats' && (S.statsIds || []).length) { if (await q(api('/stats', { ids: S.statsIds }, 'DELETE'))) { delete S.statsIds; delete S.statsSent; } }
   if (k === 'ai') { try { localStorage.removeItem(AIK); } catch (e) {} delete S.aiChat; delete S.aiLast; delete S.aiWeek; }

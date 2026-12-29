@@ -13,9 +13,9 @@
   "assets": { "directory": ".", "binding": "ASSETS" },
   // base de stockage : Cloudflare la crée automatiquement au premier déploiement
   "kv_namespaces": [{ "binding": "DB" }],
-  // garde du quota : compte les écritures du jour sans utiliser la base (inclus dans l’offre gratuite). Ne pas retirer.
-  "durable_objects": { "bindings": [{ "name": "GARDE", "class_name": "Garde" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Garde"] }],
+  // garde du quota : compte les écritures du jour sans utiliser la base (inclus dans l’offre gratuite). Montre : boîte de liaison avec la montre Garmin. Ne retirer ni l’une ni l’autre.
+  "durable_objects": { "bindings": [{ "name": "GARDE", "class_name": "Garde" }, { "name": "MONTRE", "class_name": "Montre" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Garde"] }, { "tag": "v2", "new_sqlite_classes": ["Montre"] }],
   // rappels : toutes les 15 minutes
   "triggers": { "crons": ["*/15 * * * *"] }
 }

@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '31.0', APP_DATE = '2026-12-28';
+const APP_VERSION = '32.0', APP_DATE = '2026-12-29';
 const CHANGELOG = [
+  ['32.0', '29/12/2026', 'Ta séance sur ta montre Garmin (Fenix 6, à l’essai). Envoie-la depuis « Avant de commencer », valide tes séries avec les boutons, dis si c’était facile ou à fond : la charge suivante s’adapte. Repos, pouls et sorties GPS compris. À la fin, tout revient dans Bogatyr, chiffré.'],
   ['31.0', '28/12/2026', 'Rééducation revue avec les recommandations médicales récentes. Neuf programmes en plus : claquage des ischios, rupture du tendon d’Achille, douleur sous le talon, hanche, adducteurs, prothèse de genou, prothèse de hanche, ménisque recousu, coiffe réparée. L’appli te prévient si tu commences trop tôt après une opération, et chaque programme dit quoi vérifier avant de reprendre ton sport.'],
   ['30.0', '28/12/2026', 'Bogatyr en mouvement. Les écrans s’affichent tout de suite et glissent dans le sens où tu vas, les boutons répondent au doigt. Le casque d’Aujourd’hui se remplit avec ta semaine, ou avec ta capacité retrouvée pendant une reprise. Quand tu règles une douleur, tu vois aussitôt ce que devient ta séance, et pourquoi. Plus d’écran plein au lancement : le chrono est visible dès la première seconde.'],
   ['29.0', '28/12/2026', 'Analyse vidéo refaite : tes répétitions sont comptées de face, de biais ou de profil, sur ton amplitude à toi. Bras alternés reconnus au curl. Un point que la caméra ne peut pas voir est « non jugé », plus jamais noté au hasard. Nouveau : analyse une vidéo de ta galerie, soulevé de terre, et à l’essai développé couché et rowing. La calibration se refait à ta prochaine série.'],

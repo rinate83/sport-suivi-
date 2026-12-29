@@ -7,7 +7,7 @@
 //   - Déclencheur Cron   */15 * * * *
 // Aucune clé à créer : le serveur fabrique lui-même ses clés de notification au premier appel.
 // =====================================================================
-const VERSION = '5.4';
+const VERSION = '5.5';
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const CONTACT = 'https://rinate83.github.io/sport-suivi-/';
 
@@ -57,12 +57,67 @@ export class Garde {
     return { ok: false };
   }
 }
+// ---------- v5.5 : boîte de la montre ----------
+// Une petite boîte par liaison téléphone-montre (Durable Object) : la montre voit une séance dès qu’elle est envoyée, sans l’attente de KV ni ses écritures.
+// Contenu chiffré par le téléphone et la montre avec une clé que le serveur n’a pas. L’adresse (128 bits, tirée du code) sert de droit d’accès. Effacée après 60 jours sans usage.
+const M_ID = /^[0-9a-f]{32}$/, M_B64 = /^[A-Za-z0-9+/=]+$/, M_VIE = 60 * 864e5;
+export class Montre {
+  constructor(state) { this.s = state.storage; }
+  async alarm() { await this.s.deleteAll(); }
+  async fetch(req) { return new Response(JSON.stringify(await this.faire(await req.json())), { headers: { 'Content-Type': 'application/json' } }); }
+  async faire(o) {
+    const m = (await this.s.get('m')) || null, S = this.s, now = Date.now(), vit = async () => { if (S.setAlarm && (!m || now - (m.al || 0) > 864e5)) { await S.setAlarm(now + M_VIE); return now; } return (m || {}).al || 0; };
+    if (o.op === 'efface') { await S.deleteAll(); if (S.deleteAlarm) await S.deleteAlarm(); return { ok: true }; }
+    if (o.op === 'plan') { // téléphone : dépose la séance
+      if (!m && !o.neuf) return { ok: false, neuf: 1 };
+      const v = String(Math.max(now, m ? +m.v + 1 : 0)); await S.put('d', o.d); await S.put('m', { ...(m || {}), v, al: await vit() }); return { ok: true, v };
+    }
+    if (!m) return { ok: false, err: 'inconnu' };
+    if (o.op === 'get') { // montre : demande la séance
+      const n = o.v !== m.v; if (n || now - (m.vu || 0) > 6e4) await S.put('m', { ...m, vu: now, pris: m.v, al: await vit() });
+      return { ok: true, v: m.v, ...(n ? { d: await S.get('d') } : {}) };
+    }
+    if (o.op === 'put') { // montre : dépose un morceau de résultat ; le même morceau renvoyé deux fois ne compte qu’une fois
+      const R = (await S.get('r')) || {}; if (!R[o.k]) { if (Object.keys(R).length >= 20) return { ok: false, err: 'boîte pleine' }; R[o.k] = o.n; await S.put('r', R); }
+      if (o.i >= R[o.k]) return { ok: false, err: 'morceau invalide' }; await S.put(`p:${o.k}:${String(o.i).padStart(3, '0')}`, o.d); return { ok: true };
+    }
+    if (o.op === 'out') { // téléphone : efface ce qu’il a bien reçu, puis relève les résultats complets
+      const R = (await S.get('r')) || {}; let ch = 0;
+      for (const k of o.ack) if (R[k]) { for (let i = 0; i < R[k]; i++) await S.delete(`p:${k}:${String(i).padStart(3, '0')}`); delete R[k]; ch = 1; }
+      if (ch) await S.put('r', R); const L = [];
+      for (const k of Object.keys(R)) { const P = []; for (let i = 0; i < R[k]; i++) { const d = await S.get(`p:${k}:${String(i).padStart(3, '0')}`); if (!d) break; P.push(d); } if (P.length === R[k]) L.push({ k, p: P }); if (L.length >= 5) break; }
+      return { ok: true, v: m.v, pris: m.pris || '', vu: m.vu || 0, r: L };
+    }
+    return { ok: false, err: 'inconnu' };
+  }
+}
+const M_LOC = new Map(); // tests et serveur local : mêmes boîtes, en mémoire
+async function mCall(env, id, o) {
+  if (env.MONTRE) { const r = await env.MONTRE.get(env.MONTRE.idFromName(id)).fetch('https://montre/', { method: 'POST', body: JSON.stringify(o) }); if (!r.ok) throw new Error('montre'); return r.json(); }
+  let b = M_LOC.get(id); if (!b) M_LOC.set(id, b = new Montre({ storage: memStore() })); return b.faire(o);
+}
+async function montre(req, env, id, quoi) {
+  if (!M_ID.test(id || '')) return json({ ok: false, err: 'adresse invalide' }, 400);
+  if (limited(req, 'montre', 90)) return json({ ok: false, err: 'trop de demandes' }, 429);
+  if (req.method === 'DELETE') return json(await mCall(env, id, { op: 'efface' }));
+  if (req.method !== 'POST') return json({ ok: false, err: 'inconnu' }, 404);
+  if (+(req.headers.get('Content-Length') || 0) > 60000) return json({ ok: false, err: 'trop gros' }, 413);
+  const txt = await req.text(); if (txt.length > 60000) return json({ ok: false, err: 'trop gros' }, 413);
+  let o; try { o = JSON.parse(txt); } catch (e) { return json({ ok: false, err: 'données invalides' }, 400); }
+  if (!o || typeof o !== 'object') return json({ ok: false, err: 'données invalides' }, 400);
+  const dOk = mx => typeof o.d === 'string' && o.d.length >= 80 && o.d.length <= mx && M_B64.test(o.d);
+  if (quoi === 'plan') { if (!dOk(16000)) return json({ ok: false, err: 'données invalides' }, 400); let r = await mCall(env, id, { op: 'plan', d: o.d }); if (r.neuf) { await env.G.neuf('montre'); r = await mCall(env, id, { op: 'plan', d: o.d, neuf: 1 }); } return json(r); }
+  if (quoi === 'get') { const r = await mCall(env, id, { op: 'get', v: String(o.v || '0').slice(0, 20) }); return json(r, r.ok ? 200 : 404); }
+  if (quoi === 'put') { if (!dOk(30000) || !/^\d{1,12}$/.test(o.k) || !Number.isInteger(o.i) || o.i < 0 || !Number.isInteger(o.n) || o.n < 1 || o.n > 12) return json({ ok: false, err: 'données invalides' }, 400); const r = await mCall(env, id, { op: 'put', k: String(o.k), i: o.i, n: o.n, d: o.d }); return json(r, r.ok ? 200 : r.err === 'inconnu' ? 404 : 409); }
+  if (quoi === 'out') { const r = await mCall(env, id, { op: 'out', ack: Array.isArray(o.ack) ? o.ack.filter(k => /^\d{1,12}$/.test(k)).slice(0, 20) : [] }); return json(r, r.ok ? 200 : 404); }
+  return json({ ok: false, err: 'inconnu' }, 404);
+}
 class Refus extends Error { constructor(why) { super('garde'); this.why = why; } }
 const G_TXT = { heure: 'Beaucoup d’inscriptions depuis cette connexion : réessaie dans une heure.', connexion: 'Limite du jour atteinte pour cette connexion. Tes données restent sur ton téléphone : réessaie demain.', jour: 'Le serveur est très demandé aujourd’hui : réessaie demain. L’appli marche sans lui, tes données restent sur ton téléphone.' };
 // une box ou un téléphone en IPv6 change souvent la fin de son adresse : on garde le début (/64)
 const ipKey = req => { const ip = req.headers.get('CF-Connecting-IP') || ''; if (!ip.includes(':')) return ip; const [a, b = ''] = ip.split('::'), A = a.split(':').filter(Boolean), B = b.split(':').filter(Boolean); return (ip.includes('::') ? [...A, ...Array(Math.max(0, 8 - A.length - B.length)).fill('0'), ...B] : A).slice(0, 4).map(x => x.replace(/^0+(?=.)/, '').toLowerCase()).join(':'); };
 const G_LOC = new WeakMap(); // sans Durable Object (tests, panne) : même compte, gardé par cette instance du serveur
-const memStore = () => { const m = new Map(); return { get: async k => m.get(k), put: async (k, v) => { m.set(k, v); }, deleteAll: async () => m.clear() }; };
+const memStore = () => { const m = new Map(); return { get: async k => m.get(k), put: async (k, v) => { m.set(k, v); }, deleteAll: async () => m.clear(), delete: async k => m.delete(k) }; };
 async function gCall(env, o) {
   o.max = +env.QUOTA_JOUR || 0;
   if (env.GARDE) try { const r = await env.GARDE.get(env.GARDE.idFromName('jour')).fetch('https://garde/', { method: 'POST', body: JSON.stringify(o) }); if (r.ok) return await r.json(); } catch (e) { console.error('garde', e); }
@@ -678,7 +733,7 @@ const SRV = {
     if (!env.DB) return json({ ok: false, err: 'Liaison KV « DB » manquante (voir LISEZMOI)' }, 500);
     const u0 = new URL(req.url);
     // appli hébergée sur le même projet : une adresse inconnue (ex. /sport-suivi-/, ancien lien) renvoie vers l’appli au lieu d’une page 404
-    if (env.ASSETS && !/^\/(api|vapid|sub|test|msg|sync|me|grp|top|coach|strava|fr|act|feed|react|ch|health|stats|bug)(\/|$)/.test(u0.pathname) && req.method === 'GET') return Response.redirect(u0.origin + '/' + u0.search, 302);
+    if (env.ASSETS && !/^\/(api|vapid|sub|test|msg|sync|me|grp|top|coach|strava|fr|act|feed|react|ch|health|stats|bug|montre)(\/|$)/.test(u0.pathname) && req.method === 'GET') return Response.redirect(u0.origin + '/' + u0.search, 302);
     const u = new URL(req.url), [, a, b] = u.pathname.replace(/^\/api(?=\/|$)/, '').split('/'); // accepte /api/… (appli et serveur sur le même projet)
     try {
       if (!a) return json({ ok: true, app: 'Bogatyr', v: VERSION });
@@ -725,6 +780,7 @@ const SRV = {
       if (a === 'health') { const t0 = Date.now(); let kv = true; try { await env.DB.get('health'); } catch (e) { kv = false; } return json({ ok: kv, v: VERSION, kv, ms: Date.now() - t0, t: new Date().toISOString() }, kv ? 200 : 503); } // surveillance (ex. UptimeRobot)
       if (a === 'stats') return stats(req, env, b);
       if (a === 'bug') return bug(req, env, b);
+      if (a === 'montre') return await montre(req, env, b, u.pathname.replace(/^\/api/, '').split('/')[3]);
       if (['me', 'grp', 'top', 'coach', 'report', 'fr', 'act', 'feed', 'react', 'ch'].includes(a)) { const r = await social(req, env, a, b, u.pathname.replace(/^\/api/, '').split('/')[3], u.pathname.replace(/^\/api/, '').split('/')[4]); if (r) return r; }
       return json({ ok: false, err: 'inconnu' }, 404);
     } catch (e) { if (e instanceof Refus) return json({ ok: false, err: G_TXT[e.why] || G_TXT.jour, code: 'quota' }, e.why === 'heure' ? 429 : 503); console.error(e); if (/limit exceeded|quota|exceeded/i.test(String(e && e.message))) return json({ ok: false, err: 'Le serveur a atteint sa limite du jour. Tes données restent sur ton téléphone : réessaie demain.', code: 'quota' }, 503); return json({ ok: false, err: 'erreur du serveur' }, 500); }
