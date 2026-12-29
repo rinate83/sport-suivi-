@@ -1,0 +1,327 @@
+clé jetable
+== fichier
+BUILD SUCCESSFUL
+code 0
+== fichier Pro et Sapphire
+BUILD SUCCESSFUL
+code 0
+== boutique
+BUILDING FOR 5 DEVICES
+1 OUT OF 5 DEVICES BUILT
+2 OUT OF 5 DEVICES BUILT
+3 OUT OF 5 DEVICES BUILT
+4 OUT OF 5 DEVICES BUILT
+5 OUT OF 5 DEVICES BUILT
+BUILD SUCCESSFUL
+code 0
+== essais
+BUILD SUCCESSFUL
+code 0
+------------------------------------------------------------------------------
+Executing test Essais.chiffrement...
+DEBUG (21:42): id fef99b8b6a31681e59b78f9a741bce1a
+DEBUG (21:42): texte S|D??velopp??|??
+PASS
+------------------------------------------------------------------------------
+Executing test Essais.lecture...
+DEBUG (21:42): Full body A 4 9
+PASS
+------------------------------------------------------------------------------
+Executing test Essais.charges...
+DEBUG (21:42): On monte : 65 kg
+DEBUG (21:42): M??me charge, +30 s
+PASS
+------------------------------------------------------------------------------
+Executing test Essais.suivi...
+DEBUG (21:42): phase 5 serie 0.1 reste 90
+DEBUG (21:42): exercices 2 version 1 serie 1.1
+PASS
+------------------------------------------------------------------------------
+Executing test Essais.parcours...
+DEBUG (21:42): ??tapes 23, s??ries 9
+DEBUG (21:42): m??moire 148336 / 8383928
+PASS
+------------------------------------------------------------------------------
+Executing test Essais.polices...
+LARGEUR 0 19 15 4 4 5 8 8 10 9 3 5 5 7 8 4 6 5 5 8 8 8 8 8 8 8 8 8 8 4 4 7 8 7 7 12 9 9 9 9 8 8 9 10 4 8 9 8 12 10 10 9 10 9 9 9 9 9 12 9 9 8 4 4 6 7 8 7 8 8 5 8 8 4 4 8 4 12 8 8 8 8 5 7 5 8 7 10 7 7 7 7 7 7 7 8 8 8 8 4 4 8 8 8 8 8 9 9 9 8 8 8 8 4 4 10 9 9 12 13 6 5
+LARGEUR 1 29 23 5 6 7 12 12 15 14 4 8 8 11 11 6 9 7 8 12 12 12 12 12 12 12 12 12 12 6 6 10 12 11 10 18 14 13 13 13 11 11 14 14 6 11 13 11 18 14 14 13 14 13 13 13 13 14 18 13 13 12 6 6 9 11 12 11 12 11 8 12 12 6 6 11 6 17 12 12 12 12 8 11 7 12 11 15 11 10 11 11 11 11 11 11 11 11 11 6 6 12 12 12 12 12 14 14 13 11 11 11 11 6 6 14 13 13 18 20 9 8
+LARGEUR 2 32 25 6 7 8 13 13 17 15 4 8 8 12 12 6 9 8 9 13 13 13 13 13 13 13 13 13 13 7 7 12 13 12 12 20 16 15 15 15 13 12 15 16 7 13 14 12 20 16 16 15 16 14 14 14 15 15 20 15 14 14 7 7 10 12 13 12 13 12 9 13 13 7 6 12 7 19 13 13 13 13 9 12 8 13 12 17 12 12 12 12 12 12 12 12 12 12 12 7 7 13 13 13 13 13 16 16 15 13 13 13 13 7 7 16 15 15 20 22 10 9
+LARGEUR 3 37 30 7 8 10 16 15 20 18 5 10 10 14 15 8 11 9 10 15 15 15 15 15 15 15 15 15 15 8 8 14 15 14 14 23 18 17 17 17 15 15 18 19 8 15 17 15 23 19 18 17 18 17 17 17 17 18 23 17 17 16 8 8 12 14 15 14 15 15 10 15 15 8 8 15 8 23 15 15 15 15 10 14 9 15 14 19 14 14 14 14 14 14 14 15 15 15 15 8 8 15 15 15 15 15 18 18 17 15 15 15 15 8 8 18 17 17 24 26 12 10
+LARGEUR 4 40 32 8 9 11 17 17 21 19 5 11 11 15 16 8 12 10 11 17 17 17 17 17 17 17 17 17 17 9 8 15 17 15 15 25 20 19 19 19 16 16 19 20 9 16 18 16 25 20 20 19 20 18 18 18 19 19 25 19 18 18 9 9 13 16 16 15 16 16 11 17 16 8 8 16 8 25 16 17 16 17 11 15 10 16 15 21 15 15 15 16 16 16 15 16 16 16 16 9 9 17 17 16 16 16 20 20 19 16 16 16 16 9 9 20 19 19 26 28 13 11
+LARGEUR 5 60 44 11 30 30 32 30 34 30 30 30 30 30 26 30 15 9 19 23 23 23 23 23 23 23 23 23 23 9 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 16 30
+LARGEUR 6 74 54 14 37 37 38 37 42 37 37 37 37 37 31 37 18 11 23 27 27 27 27 27 27 27 27 27 27 11 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 20 37
+LARGEUR 7 100 73 17 50 50 52 50 57 50 50 50 50 50 40 50 24 16 31 40 40 40 40 40 40 40 40 40 40 16 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 29 50
+LARGEUR 8 114 83 19 57 57 59 57 65 57 57 57 57 57 45 57 27 18 36 45 45 45 45 45 45 45 45 45 45 18 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 57 33 57
+PASS
+------------------------------------------------------------------------------
+Executing test Essais.memoire...
+MEMOIRE depart 75200, seance 2496, parcours 19592, morceaux 11616, chiffre 7088, envoi 3352, parts 9
+PASS
+
+==============================================================================
+RESULTS
+Test:                               Status:
+Essais.chiffrement                  PASS
+Essais.lecture                      PASS
+Essais.charges                      PASS
+Essais.suivi                        PASS
+Essais.parcours                     PASS
+Essais.polices                      PASS
+Essais.memoire                      PASS
+Ran 7 tests
+
+PASSED (passed=7, failed=0, errors=0)
+fin 1
+== échange avec le vrai serveur
+BUILD SUCCESSFUL
+code 0
+DIRECT m??moire 68920 sur 126784
+DIRECT phase 0 reseau [] file 0 exercices 2
+RESEAU 1005 demande 2 envoie 24
+RESEAU 1146 recu 2/2 code 200
+RESEAU 1146 demande 3 attend 4
+DIRECT m??moire 70400 sur 126784
+DIRECT phase 2 reseau [] file 0 exercices 2
+RESEAU 4335 recu 3/3 code 200
+RESEAU 4336 demande 4 envoie 16
+RESEAU 4515 recu 4/4 code 200
+RESEAU 4515 demande 5 attend 4
+RESEAU 5309 recu 5/5 code 200
+RESEAU 5311 demande 6 envoie 16
+RESEAU 5451 recu 6/6 code 200
+RESEAU 5451 demande 7 attend 4
+RESEAU 6210 recu 7/7 code 200
+RESEAU 6211 demande 8 envoie 16
+RESEAU 6376 recu 8/8 code 200
+RESEAU 6376 demande 9 attend 4
+DIRECT m??moire 70416 sur 126784
+RESEAU 7161 recu 9/9 code 200
+RESEAU 7163 demande 10 envoie 16
+RESEAU 7307 recu 10/10 code 200
+RESEAU 7307 demande 11 attend 4
+DIRECT m??moire 70448 sur 126784
+RESEAU 8088 recu 11/11 code 200
+RESEAU 8089 demande 12 envoie 16
+RESEAU 8246 recu 12/12 code 200
+RESEAU 8246 demande 13 attend 4
+RESEAU 9001 recu 13/13 code 200
+RESEAU 9003 demande 14 envoie 16
+RESEAU 9117 recu 14/14 code 200
+RESEAU 9118 demande 15 attend 4
+RESEAU 9877 recu 15/15 code 200
+RESEAU 9878 demande 16 envoie 16
+DIRECT m??moire 70624 sur 126784
+RESEAU 10051 recu 16/16 code 200
+RESEAU 10051 demande 17 attend 4
+RESEAU 10861 recu 17/17 code 200
+RESEAU 10862 demande 18 envoie 16
+DIRECT m??moire 70632 sur 126784
+RESEAU 11009 recu 18/18 code 200
+RESEAU 11009 demande 19 attend 4
+RESEAU 11772 recu 19/19 code 200
+RESEAU 11773 demande 20 envoie 16
+RESEAU 12029 recu 20/20 code 200
+RESEAU 12030 demande 21 attend 4
+RESEAU 12784 recu 21/21 code 200
+RESEAU 12786 demande 22 envoie 16
+RESEAU 12945 recu 22/22 code 200
+RESEAU 12945 demande 23 attend 4
+RESEAU 14000 change seule 1
+RESEAU 14001 annule 23
+RESEAU 14001 recu 23/24 code -1003
+RESEAU 14001 demande 25 envoie 16
+RESEAU 14107 recu 25/25 code 200
+RESEAU 14107 demande 26 attend 4
+RESEAU 17001 change seule 2
+RESEAU 17002 annule 26
+RESEAU 17002 recu 26/27 code -1003
+RESEAU 17002 demande 28 envoie 16
+RESEAU 17095 recu 28/28 code 200
+RESEAU 17096 demande 29 attend 4
+RESEAU 20000 change seule 3
+RESEAU 20001 annule 29
+RESEAU 20001 recu 29/30 code -1003
+RESEAU 20001 demande 31 envoie 16
+RESEAU 20102 recu 31/31 code 200
+RESEAU 20103 demande 32 attend 4
+RESEAU 23001 change seule 4
+RESEAU 23001 annule 32
+RESEAU 23001 recu 32/33 code -1003
+RESEAU 23002 demande 34 envoie 16
+RESEAU 23104 recu 34/34 code 200
+RESEAU 23105 demande 35 attend 4
+RESEAU 26001 change seule 5
+RESEAU 26001 annule 35
+RESEAU 26001 recu 35/36 code -1003
+RESEAU 26001 demande 37 envoie 16
+RESEAU 26110 recu 37/37 code 200
+RESEAU 26110 demande 38 attend 4
+RESEAU 29000 change seule 6
+RESEAU 29001 annule 38
+RESEAU 29001 recu 38/39 code -1003
+RESEAU 29001 demande 40 envoie 16
+RESEAU 29127 recu 40/40 code 200
+RESEAU 29127 demande 41 attend 4
+RESEAU 32000 change seule 7
+RESEAU 32001 annule 41
+RESEAU 32001 recu 41/42 code -1003
+RESEAU 32001 demande 43 envoie 16
+RESEAU 32122 recu 43/43 code 200
+RESEAU 32122 demande 44 attend 4
+RESEAU 35000 change seule 8
+RESEAU 35001 annule 44
+RESEAU 35001 recu 44/45 code -1003
+RESEAU 35001 demande 46 envoie 16
+RESEAU 35096 recu 46/46 code 200
+RESEAU 35096 demande 47 attend 4
+RESEAU 36001 annule 47
+RESEAU 36001 recu 47/48 code -1003
+RESEAU 36001 demande 49 envoie 48
+RESEAU 36116 recu 49/49 code 200
+RESEAU 36116 demande 50 attend 4
+DIRECT phase 5 reseau [] file 0 exercices 2
+RESEAU 37001 annule 50
+RESEAU 37001 recu 50/51 code -1003
+RESEAU 37001 demande 52 envoie 26
+RESEAU 37107 recu 52/52 code 200
+RESEAU 37108 demande 53 attend 4
+RESEAU 38001 annule 53
+RESEAU 38001 recu 53/54 code -1003
+RESEAU 38001 demande 55 envoie 11
+RESEAU 38130 recu 55/55 code 200
+RESEAU 38130 demande 56 attend 4
+DIRECT phase 2 reseau [] file 0 exercices 2
+RESEAU 39002 annule 56
+RESEAU 39002 recu 56/57 code -1003
+RESEAU 39002 demande 58 envoie 49
+RESEAU 39126 recu 58/58 code 200
+RESEAU 39127 demande 59 attend 4
+DIRECT phase 5 reseau [] file 0 exercices 2
+RESEAU 40001 annule 59
+RESEAU 40001 recu 59/60 code -1003
+RESEAU 40001 demande 61 envoie 11
+RESEAU 40126 recu 61/61 code 200
+RESEAU 40126 demande 62 attend 4
+DIRECT phase 2 reseau [] file 0 exercices 2
+RESEAU 41001 annule 62
+RESEAU 41001 recu 62/63 code -1003
+RESEAU 41001 demande 64 envoie 35
+RESEAU 41100 recu 64/64 code 200
+RESEAU 41100 demande 65 attend 4
+DIRECT m??moire 70648 sur 126784
+DIRECT phase 3 reseau [] file 0 exercices 2
+RESEAU 42001 annule 65
+RESEAU 42001 recu 65/66 code -1003
+RESEAU 42001 demande 67 envoie 35
+RESEAU 42090 recu 67/67 code 200
+RESEAU 42090 demande 68 attend 4
+DIRECT phase 4 reseau [] file 0 exercices 2
+RESEAU 44002 annule 68
+RESEAU 44002 recu 68/69 code -1003
+RESEAU 44002 demande 70 envoie 20
+DIRECT m??moire 70832 sur 126784
+DIRECT phase 6 reseau [] file 0 exercices 2
+RESEAU 44003 annule 71
+RESEAU 44003 recu 70/72 code -1003
+DIRECT phase 7 reseau [] file 0 exercices 2
+DIRECT m??moire 70840 sur 126784
+== photos
+BUILD SUCCESSFUL
+code 0
+ECRAN 1 memoire 66928 / 126784
+ECRAN 2 memoire 69432 / 126784
+ECRAN 3 memoire 71016 / 126784
+ECRAN 4 memoire 71016 / 126784
+ECRAN 5 memoire 71016 / 126784
+ECRAN 6 memoire 71064 / 126784
+ECRAN 7 memoire 71080 / 126784
+ECRAN 8 memoire 71064 / 126784
+ECRAN 9 memoire 71072 / 126784
+ECRAN 10 memoire 71064 / 126784
+ECRAN 11 memoire 71064 / 126784
+ECRAN 12 memoire 71064 / 126784
+ECRAN 13 memoire 71064 / 126784
+ECRAN 14 memoire 71184 / 126784
+ECRAN 15 memoire 71184 / 126784
+ECRAN 16 memoire 71920 / 126784
+ECRAN 17 memoire 71920 / 126784
+ECRAN 18 memoire 71920 / 126784
+ECRAN 19 memoire 71920 / 126784
+ECRAN 20 memoire 71920 / 126784
+ECRAN 21 memoire 71920 / 126784
+total 5304
+-rw-r--r-- 1 root root 187162 Dec 29 21:42 Bogatyr.iq
+-rw-r--r-- 1 root root  63260 Dec 29 21:42 Bogatyr.prg
+-rw-r--r-- 1 root root  63260 Dec 29 21:42 Bogatyr_Pro.prg
+-rw-r--r-- 1 root root  10845 Dec 29 21:47 journal.txt
+-rw-r--r-- 1 root root   5813 Dec 29 21:45 p01.png
+-rw-r--r-- 1 root root   5813 Dec 29 21:45 p02.png
+-rw-r--r-- 1 root root   5813 Dec 29 21:45 p03.png
+-rw-r--r-- 1 root root   5813 Dec 29 21:45 p04.png
+-rw-r--r-- 1 root root 130129 Dec 29 21:45 p05.png
+-rw-r--r-- 1 root root 130129 Dec 29 21:45 p06.png
+-rw-r--r-- 1 root root 129427 Dec 29 21:45 p07.png
+-rw-r--r-- 1 root root 129427 Dec 29 21:45 p08.png
+-rw-r--r-- 1 root root 129912 Dec 29 21:45 p09.png
+-rw-r--r-- 1 root root 129912 Dec 29 21:46 p10.png
+-rw-r--r-- 1 root root 131199 Dec 29 21:46 p11.png
+-rw-r--r-- 1 root root 132382 Dec 29 21:46 p12.png
+-rw-r--r-- 1 root root 132378 Dec 29 21:46 p13.png
+-rw-r--r-- 1 root root 132679 Dec 29 21:46 p14.png
+-rw-r--r-- 1 root root 132664 Dec 29 21:46 p15.png
+-rw-r--r-- 1 root root 132064 Dec 29 21:46 p16.png
+-rw-r--r-- 1 root root 132413 Dec 29 21:46 p17.png
+-rw-r--r-- 1 root root 132305 Dec 29 21:46 p18.png
+-rw-r--r-- 1 root root 132286 Dec 29 21:46 p19.png
+-rw-r--r-- 1 root root 132301 Dec 29 21:46 p20.png
+-rw-r--r-- 1 root root 132310 Dec 29 21:46 p21.png
+-rw-r--r-- 1 root root 131456 Dec 29 21:46 p22.png
+-rw-r--r-- 1 root root 131463 Dec 29 21:46 p23.png
+-rw-r--r-- 1 root root 132421 Dec 29 21:46 p24.png
+-rw-r--r-- 1 root root 132321 Dec 29 21:46 p25.png
+-rw-r--r-- 1 root root 132017 Dec 29 21:46 p26.png
+-rw-r--r-- 1 root root 132023 Dec 29 21:46 p27.png
+-rw-r--r-- 1 root root 131420 Dec 29 21:46 p28.png
+-rw-r--r-- 1 root root 131376 Dec 29 21:46 p29.png
+-rw-r--r-- 1 root root 131071 Dec 29 21:46 p30.png
+-rw-r--r-- 1 root root 131071 Dec 29 21:46 p31.png
+-rw-r--r-- 1 root root 132171 Dec 29 21:46 p32.png
+-rw-r--r-- 1 root root 132171 Dec 29 21:46 p33.png
+-rw-r--r-- 1 root root 129605 Dec 29 21:46 p34.png
+-rw-r--r-- 1 root root 129605 Dec 29 21:46 p35.png
+-rw-r--r-- 1 root root 130227 Dec 29 21:46 p36.png
+-rw-r--r-- 1 root root 129750 Dec 29 21:46 p37.png
+-rw-r--r-- 1 root root 129755 Dec 29 21:46 p38.png
+-rw-r--r-- 1 root root 129508 Dec 29 21:47 p39.png
+-rw-r--r-- 1 root root 129524 Dec 29 21:47 p40.png
+-rw-r--r-- 1 root root 129951 Dec 29 21:47 p41.png
+-rw-r--r-- 1 root root 129951 Dec 29 21:47 p42.png
+dépôt 200 {"ok":true,"v":"1798580498928"}
+montre vue en direct 4 lignes
+aller-retour 1 295 ms
+aller-retour 2 228 ms
+aller-retour 3 226 ms
+aller-retour 4 234 ms
+aller-retour 5 221 ms
+aller-retour 6 185 ms
+aller-retour 7 241 ms
+aller-retour 8 244 ms
+aller-retour 9 323 ms
+aller-retour 10 220 ms
+changement seul reçu x1=201|0
+changement seul reçu x1=202|0
+changement seul reçu x1=203|0
+changement seul reçu x1=204|0
+changement seul reçu x1=205|0
+changement seul reçu x1=206|0
+changement seul reçu x1=207|0
+changement seul reçu x1=208|0
+MONTRE SEULE RÉUSSI
+DIRECT RÉEL : aller-retour médian 234 ms, maximum 323 ms
+relève 200 résultats 1 vue par la montre true
+R|1|1798580640|S|1798580597|43|6|0|0|0|0|777|0
+s|0|0|1|8|60.00|j|35
+s|0|1|1|18|60.00||38
+s|1|0|1|5|||43
+H|10;0,0,0,0,0
+ÉCHANGE RÉEL RÉUSSI · effacement 200
