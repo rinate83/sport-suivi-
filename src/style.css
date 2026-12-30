@@ -452,6 +452,8 @@ body:has(#gps) .sheet-bg{z-index:250}
 .nav.kb{opacity:0;pointer-events:none}.nav{transition:opacity .15s}
 /* bannières Bogatyr */
 @font-face{font-family:"Russo One";src:url(fonts/RussoOne.ttf) format("truetype");font-display:swap}
+@font-face{font-family:Anton;src:url(fonts/Anton.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(fonts/BarlowCondensed.woff2) format("woff2");font-display:swap}
 .bog{position:relative;margin:0 0 14px;border-radius:20px;overflow:hidden;cursor:pointer;box-shadow:0 10px 30px -16px rgba(0,0,0,.8)}
 .bog svg{display:block;width:100%;height:auto}
 .bog.slam{animation:bogIn .35s var(--ease)}
