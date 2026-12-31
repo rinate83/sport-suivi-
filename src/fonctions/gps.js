@@ -339,7 +339,7 @@ function ivSheet(k) {
     <div class="chips" style="margin:10px 0">${Object.entries(IVP).map(([id, x]) => `<button class="chip ${id === IVSEL ? 'on' : ''}" onclick="ivPick('${id}')">${x.sp === 'velo' ? '🚴' : '🏃'} ${esc(x.n)}${cr && x.sp === 'course' ? DOOR_BAD : ''}</button>`).join('')}</div>
     <div class="card" style="padding:12px"><b>${esc(p.n)}</b><div class="mu small" style="margin-top:4px;line-height:1.6">Échauffement ${Math.round(p.wu / 60)} min · ${rep} · récupération ${hmin2(p.off)} · retour au calme ${Math.round(p.cd / 60)} min</div></div>
     <label class="f">${p.sp === 'velo' ? 'Vitesse cible (km/h, facultatif)' : 'Allure cible par km (min:s)'}<input class="in" id="ivT" inputmode="decimal" placeholder="${p.sp === 'velo' ? 'ex. 32' : 'ex. 4:00'}" value="${tg ? (p.sp === 'velo' ? '' : pace(tg / 60)) : ''}"></label>
-    ${p.sp === 'course' && !vma ? '<p class="mu tiny">Astuce : renseigne ta VMA (S’entraîner › Sports › Course) et l’allure sera calculée pour toi.</p>' : p.pct ? `<p class="mu tiny">Calculée sur ta VMA de ${String(vma).replace('.', ',')} km/h (${Math.round(p.pct * 100)} %).</p>` : ''}
+    ${p.sp === 'course' && !vma ? '<p class="mu tiny">Astuce : renseigne ta VMA (Suivi › Corps › Me tester) et l’allure sera calculée pour toi.</p>' : p.pct ? `<p class="mu tiny">Calculée sur ta VMA de ${String(vma).replace('.', ',')} km/h (${Math.round(p.pct * 100)} %).</p>` : ''}
     <button class="btn pri w" style="margin-top:12px;font-size:17px;padding:15px" onclick="ivGo()">▶ Démarrer le fractionné</button>`);
 }
 function ivParse(v, sp) {

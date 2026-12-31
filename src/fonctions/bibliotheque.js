@@ -37,12 +37,12 @@ function libOpen(id) { LX.path.push(id); libRefresh(); const b = $('#libip') || 
 function libInner() {
   const base = libBase(), q = norm(LX.q.trim());
   const qk = LX.ctx === 'pick' && LX.mode === 'quick' && !LX.path.length;
-  // v27.0 : sur la page Exercices, la silhouette d’abord ; les filtres et la liste des muscles attendent dans des menus
-  const view = LX.ctx !== 'pick', nF = (LX.eq !== 'all') + !!LX.niv + !!LX.sec; let h = `<div class="seg" style="margin:10px 0">${LX.ctx === 'pick' ? `<button class="${qk ? 'on' : ''}" onclick="LX.mode='quick';LX.path=[];libRefresh()">⚡ Rapide</button>` : ''}<button class="${LX.mode === 'body' && !LX.path.length ? 'on' : ''}" onclick="LX.mode='body';LX.path=[];libRefresh()">🧍 Silhouette</button><button class="${LX.mode === 'tree' || LX.path.length ? 'on' : ''}" onclick="LX.mode='tree';libRefresh()">📁 Dossiers</button></div>
-`, FL = `<div class="chips hs">${EQG.map(([k, l]) => `<button class="chip ${LX.eq === k ? 'on' : ''}" onclick="LX.eq='${k}';libRefresh()">${l}</button>`).join('')}</div>
+  // v36.0 : sur la page Exercices, la recherche, la silhouette, puis quatre cases (cases.js) ; ailleurs, un retour à la silhouette et le filtre. Le choix pendant une séance ne change pas.
+  const view = LX.ctx !== 'pick', nF = (LX.eq !== 'all') + !!LX.niv + !!LX.sec, face = LX.mode === 'body' && !LX.path.length, FL = view ? '' : `<div class="chips hs">${EQG.map(([k, l]) => `<button class="chip ${LX.eq === k ? 'on' : ''}" onclick="LX.eq='${k}';libRefresh()">${l}</button>`).join('')}</div>
     <div class="chips hs" style="margin-top:6px">${[[0, 'Tous niveaux'], [1, fem('Débutant')], [2, 'Intermédiaire'], [3, fem('Avancé')]].map(([k, l]) => `<button class="chip ${LX.niv === k ? 'on' : ''}" onclick="LX.niv=${k};libRefresh()">${l}</button>`).join('')}
     <button class="chip ${LX.sec ? 'on' : ''}" onclick="LX.sec=!LX.sec;libRefresh()" title="Inclure les exercices où ce muscle travaille en second">+ muscles secondaires</button></div>`;
-  const FM = ['f', '🎚️', 'Filtrer', nF ? `${nF} actif${nF > 1 ? 's' : ''}` : '', FL, nF], top = view ? mnu('lib', [FM]) : FL;
+  let h = view ? '' : `<div class="seg" style="margin:10px 0"><button class="${qk ? 'on' : ''}" onclick="LX.mode='quick';LX.path=[];libRefresh()">⚡ Rapide</button><button class="${face ? 'on' : ''}" onclick="LX.mode='body';LX.path=[];libRefresh()">🧍 Silhouette</button><button class="${LX.mode === 'tree' || LX.path.length ? 'on' : ''}" onclick="LX.mode='tree';libRefresh()">📁 Dossiers</button></div>
+`; const fb = nF ? `<button class="chip on" onclick="libFiltSheet()">${nF} filtre${nF > 1 ? 's' : ''}</button>` : '', top = view ? `<div class="lib-bar">${face ? '<span></span>' : `<button class="sub-back" onclick="LX.mode='body';LX.path=[];libRefresh();window.scrollTo(0,0)">${ic('left')} Silhouette</button>`}${fb || '<button class="chip" onclick="libFiltSheet()">Filtrer</button>'}</div>` : FL;
   if (q) {
     const R = libSearch(LX.q, base);
     return h + top + `<div class="mu small" style="margin:12px 4px 8px">${R.length} résultat${R.length > 1 ? 's' : ''} pour « ${esc(LX.q)} »</div>${R.slice(0, 150).map(libRow).join('') || '<div class="empty">Aucun résultat</div>'}<button class="li" style="margin-top:8px" onclick="myExoForm(null, LX.q, LX.ctx === 'pick' ? 1 : 0)"><span class="em">✍️</span><span class="t"><b>${R.length ? 'Pas le bon ? ' : ''}Créer « ${esc(LX.q.trim())} »</b><small>Ajoute ton propre exercice, il sera gardé pour les prochaines fois</small></span>${ic('plus')}</button>${R.length > 150 ? '<div class="mu tiny" style="text-align:center">Affine la recherche pour voir la suite</div>' : ''}`;
@@ -52,7 +52,7 @@ function libInner() {
     const cnt = {}; Object.keys(ZN).forEach(k => cnt[k] = base.filter(m => (m.pk || []).includes(k) || (LX.sec && (m.sk || []).includes(k))).length);
     const mx = Math.max(1, ...Object.values(cnt));
     const pair = c => bodyPair(k => `rgba(${c},${(.25 + .65 * cnt[k] / mx).toFixed(2)})`, 'libZone');
-    if (view) return h + `<div class="sc sc-ex"><p>Touche un muscle pour voir ses exercices.</p>${pair('255,165,85')}</div>` + mnu('lib', [['m', '🗂️', 'Liste des muscles', Object.keys(ZN).length, Object.keys(ZN).map(k => mnr(ZN[k], cnt[k], `libZone('${k}')`)).join('') + '<p class="mu tiny" style="margin:8px 5px 0;line-height:1.45">Un exercice qui travaille plusieurs muscles est rangé dans chacun ; course, vélo et natation ne sont dans aucun : la somme ne donne donc pas le total.</p>'], FM]);
+    if (view) return (nF ? `<div class="lib-bar"><span></span>${fb}</div>` : '') + `<div class="sc sc-ex"><p>Touche un muscle pour voir ses exercices.</p>${pair('255,165,85')}</div>` + csLib();
     h += FL + `<p class="mu small" style="margin:12px 4px 4px">Touche un muscle pour voir ses exercices.</p>${pair('129,140,248')}
       <div class="zgrid">${Object.keys(ZN).map(k => `<button onclick="libZone('${k}')"><b>${ZN[k]}</b><small>${cnt[k]}</small></button>`).join('')}</div>`;
     return h;

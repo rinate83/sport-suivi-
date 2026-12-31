@@ -97,33 +97,6 @@ function rankUp(i) {
   el.innerHTML = `<div class="rays"></div><div class="ru-in"><div class="ru-t">NOUVEAU RANG</div>${emblem(i, 260, 1)}<div class="ru-n">${r.n}</div><div class="ru-q">${r.q}</div><button class="btn pri" onclick="this.closest('.rankup').remove()">Continuer</button></div>`;
   document.body.appendChild(el); confetti(160); haptic([40, 60, 40, 60, 80]); beep(660, 120); setTimeout(() => beep(880, 120), 140); setTimeout(() => beep(1175, 260), 280); say(`Nouveau rang : ${r.n} !`);
 }
-function vProgres() {
-  if (route.t) { progT = route.t; delete route.t; } if (progT === 'succes') { progT = 'apercu'; OPEN.succes = true; } if (progT === 'sports') progT = 'histo';
-  const soc = !socHid(); // mode débutant, première semaine : amis, défis et badges attendent la première séance
-  const T = [['apercu', 'Aperçu'], ['histo', 'Historique'], ['corps', 'Corps et tests'], ...(soc || progT === 'amis' ? [['amis', 'Amis']] : [])]; const V = (t, b) => `<h3 class="sec">${t}</h3>${b}`; // v21.0 : sections visibles, plus d’accordéon fermé
-  let h = `${objSpot('disque', 'os-t')}<h1 class="vh">Suivi</h1><div class="seg">${T.map(([k, l]) => `<button class="${progT === k ? 'on' : ''}" aria-pressed="${progT === k}" onclick="progT='${k}';render()">${l}</button>`).join('')}</div>`;
-  let P0; const P = new Proxy({}, { get: (_, k) => (P0 = P0 || profilSegs())[k] }); // v25.3 : calculé seulement par la page qui s’en sert
-  // badges hors séance (tests, mensurations…) : vérifiés une fois après l’affichage, seulement si les données ont changé
-  if (window.__bdgT !== S._ts) { window.__bdgT = S._ts; setTimeout(() => checkBadges(1), 600); }
-  // Aperçu : l’essentiel visible (carrousel du mois, phrase du mois, forme, objectifs), le détail replié
-  if (progT === 'apercu') { // v21.1 : un résumé, puis une ligne par rubrique (chaque ligne ouvre sa page)
-    const SB = { coup: ['👀', 'En un coup d’œil', () => homeKpis() + homeGlance() || '<div class="card empty">Pas encore de séance.</div>'], charge: ['⚖️', 'Charge de la semaine', () => (typeof chargeCard === 'function' ? chargeCard() : overloadCard())],
-      prog: ['💪', 'Mes progrès et records', () => progHtml() + (typeof projCard === 'function' ? projCard() : '') + (typeof vaProgressCard === 'function' ? vaProgressCard() : '')], recup: ['🔋', 'Récupération et muscles', () => recovHtml() + V('🫀 Muscles travaillés cette semaine', muscleMapCard())],
-      badges: ['🏅', 'Badges, rangs et série', () => rankCard() + P.succes], obj: ['🎯', 'Objectifs', () => goalsCard() + P.goals + (S.event && S.event.type && S.event.type !== 'compet' && phase() ? objCard() : '')],
-      outils: ['📊', 'Charges, bilans et partage', () => `<div class="grid2 tools2" style="margin:14px 0 4px"><button class="btn" onclick="go('charges')">📈 Mes charges</button><button class="btn" onclick="bilansSheet()">📊 Bilans & PDF</button><button class="btn" onclick="heatSheet()">🔥 Carte de chaleur</button><button class="btn" onclick="go('sports',{t:'histo'})">⚖️ Comparer</button><button class="btn" onclick="bilanSheet()">🗓️ Bilan de la semaine</button><button class="btn" onclick="monthReport()">📆 Rapport du mois</button></div>` + `<button class="btn ghost w" style="margin-top:12px" onclick="weekRecapImage(0)">📤 Partager ma semaine</button>`] };
-    const k = route.s && SB[route.s] ? route.s : null;
-    const sub = Object.fromEntries([['coup', 'Ma semaine, derniers records, projections, articulations, souvenir'], ['charge', 'Par articulation, comparée à d’habitude'], ['prog', 'Ce qui monte, stagne ou baisse'], ['recup', 'Qui est prêt, qui doit souffler'], ['badges', 'Ce que tu as débloqué'], ['obj', 'Semaine, date à viser'], ['outils', 'Courbes, PDF, carte de chaleur, comparer']].map(([x, d]) => [x, subRow('sports', x, SB[x][0], SB[x][1], d)]));
-    const amis = `<button class="li" onclick="progT='amis';render();window.scrollTo(0,0)"><span class="em">🏆</span><span class="t"><b>Défis et classement</b><small>Avec tes amis, si tu actives ton profil (facultatif)</small></span>${ic('right')}</button>`;
-    if (k) h = subHead('sports', 'Suivi', SB[k][0] + ' ' + SB[k][1]) + SB[k][2]();
-    else h = h.slice(h.indexOf('<div class="seg">')) + suScene() + vSuiviTop(SB, soc);
-  }
-  else if (progT === 'histo') h += homeCal() + histHtml(); /* calendrier actuel, inchangé */
-  else if (progT === 'corps') h += P.corps + mnu('corps', [['mes', '⚖️', 'Mesurer', '', mnr('Poids et mensurations', '', 'mesStart()') + mnr('Photo du mois', '', 'photoMonthSheet()') + mnr('Pouls au repos', (S.fcLog || []).length ? S.fcLog.at(-1).v + ' bpm' : '', 'fcRestSheet()') + mnr('Zones cardio', '', 'openCoach()')],
-    ['tests', '🧪', 'Tests', S.tests.length ? lvTxt(S.tests.at(-1)) : 'Jamais fait', mnr('Test de capacités', '25 min', 'startTest()') + mnr('Tests complémentaires', '', 'tmodHub()') + `<div class="mn-raw" style="padding-top:8px">${P.tests}</div>`]]);
-  else h += amisHtml() + `<div style="height:8px"></div>` + liRow('🎓', 'Coach', '« Mon coach » et « Espace coach » sont dans Moi', "go('profil')") + `<button class="li" style="margin-top:8px" onclick="go('defis')"><span class="em">🔗</span><span class="t"><b>Défis par lien</b><small>Sans compte : un lien qui circule entre amis</small></span>${ic('right')}</button>`;
-  $('#view').innerHTML = h;
-  if (progT === 'corps') { bodyChart(); drawTestEvo(); } if (progT === 'histo') hcarInit(); if (route.s === 'coup' && typeof hhInit === 'function') hhInit(); loadThumbs();
-}
 function bilansSheet() {
   sheet(`<h2>📊 Bilans</h2>
     <button class="li" onclick="closeSheet();bilanSheet()"><span class="em">🗓️</span><span class="t"><b>Bilan de la semaine</b><small>Séances, régularité, conseils pour la suivante</small></span>${ic('right')}</button>
@@ -195,8 +168,8 @@ function histList() {
 }
 function histRows() {
   const L = histList(); if (!L.length) return `<div class="card empty"><div class="e">${objArt('rouleau', 'empty-obj')}</div>${S.sessions.length ? 'Aucune séance ne correspond.' : 'Aucune séance pour l’instant.'}<br><button class="btn pri" style="margin-top:10px" onclick="logForm()">✍️ Ajouter une séance déjà faite</button></div>`;
-  let h = '', cur = '';
-  L.slice(0, HIST_N).forEach(s => { const m = s.date.slice(0, 7); if (m !== cur) { cur = m; const MT = sessTot(L.filter(x => x.date.startsWith(m))), min = MT.min;
+  let h = '', cur = ''; const tiles = !CMPSEL && !HIST_Q && !HIST_SP && !HIST_F && HIST_N <= 8; // v36.0 : les 8 dernières en cases ; recherche, comparaison et suite en lignes, plus faciles à parcourir
+  if (tiles) h = seaCols(L.slice(0, 8)); else L.slice(0, HIST_N).forEach(s => { const m = s.date.slice(0, 7); if (m !== cur) { cur = m; const MT = sessTot(L.filter(x => x.date.startsWith(m))), min = MT.min;
       h += `<h3 class="sec cap1" style="margin-top:14px">${parseD(m + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })} <span class="mu tiny" style="font-weight:400;text-transform:none">${MT.n} séance${MT.n > 1 ? 's' : ''}${MT.nMini ? ` + ${MT.nMini} éclair` : ''}${min ? ' · ' + hmin(min) : ''}</span></h3>`; }
     h += CMPSEL ? sessRow(s).replace(`onclick="openSession('${s.id}')"`, `onclick="cmpTap('${s.id}')"`).replace('<button class="li"', `<button class="li ${CMPSEL.includes(s.id) ? 'sel' : ''}"`) : sessRow(s); });
   if (CMPSEL) h = `<div class="card cmp-hint">⚖️ Touche ${CMPSEL.length ? '1 autre séance' : '2 séances'} du même sport à comparer <button class="btn sm ghost" onclick="cmpMode()">Annuler</button></div>` + h;
@@ -207,11 +180,11 @@ function histRun() { const e = $('#histL'); if (e) e.innerHTML = histRows(); con
 function histCount() { const T = sessTot(histList()); return `${T.n} séance${T.n > 1 ? 's' : ''}${T.nMini ? ` + ${T.nMini} éclair (non comptée${T.nMini > 1 ? 's' : ''})` : ''}${T.min ? ' · ' + hmin(T.min) : ''}`; }
 function histHtml() {
   const cnt = {}; S.sessions.forEach(s => cnt[s.sport] = (cnt[s.sport] || 0) + 1); const sps = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
-  const act = HIST_Q || HIST_SP; if (act) MNO.histo = MNO.histo || 'f'; // v27.0 : filtres et records par sport dans des menus, les dernières séances visibles
+  const act = HIST_F || HIST_Q || HIST_SP; // v36.0 : la recherche s’ouvre sous les cases, les records ont leur page
   const FL = `<input class="in" type="search" placeholder="Nom, sport, exercice…" value="${esc(HIST_Q)}" oninput="HIST_Q=this.value;HIST_N=40;histRun()" style="margin:12px 0 8px">
     ${sps.length > 1 ? `<div class="chips" style="flex-wrap:wrap;gap:6px"><button class="chip ${HIST_SP ? '' : 'on'}" onclick="HIST_SP='';HIST_N=40;render()">Tous (${S.sessions.length})</button>${sps.map(k => `<button class="chip ${HIST_SP === k ? 'on' : ''}" onclick="HIST_SP='${k}';HIST_N=40;render()">${(SPORTS[k] || SPORTS.autre).ic} ${esc((SPORTS[k] || SPORTS.autre).nom)} (${cnt[k]})</button>`).join('')}</div>` : ''}`;
-  return mnu('histo', [['f', '🔍', 'Chercher une séance', HIST_SP ? esc((SPORTS[HIST_SP] || SPORTS.autre).nom) : '', FL, act], ['r', '🏅', 'Records par sport', '', `<div class="mn-raw">${vSports()}</div>`]]) + `
-    <div class="row" style="justify-content:space-between;margin-top:8px"><span class="mu small" id="histC">${histCount()}</span><div class="row" style="gap:6px"><button class="btn sm ${CMPSEL ? 'on' : ''}" id="cmpMB" onclick="cmpMode()">⚖️ Comparer</button><button class="btn sm" onclick="expressLog()">✍️ Ajouter</button></div></div>
+  return csG([[3, 2, 'bleu', 'loupe', 'Chercher', act ? 'fermer la recherche' : 'une séance', "HIST_F=!(HIST_F||HIST_Q||HIST_SP);if(!HIST_F){HIST_Q='';HIST_SP='';HIST_N=8}render()", 'height:86%;right:-4%;top:-6%'], [3, 2, 'ocre', 'trophee', 'Records', 'par sport', suGo('rec'), 'height:72%;right:1%;top:-8%']]) + (act ? FL : '') + `
+    <div class="row" style="justify-content:space-between;margin-top:21px"><span class="mu small" id="histC">${histCount()}</span><div class="row" style="gap:6px"><button class="btn sm ${CMPSEL ? 'on' : ''}" id="cmpMB" onclick="cmpMode()">⚖️ Comparer</button><button class="btn sm" onclick="expressLog()">✍️ Ajouter</button></div></div>
     ${HIST_SP ? `<button class="li" style="margin-top:8px" onclick="go('sport',{sp:'${HIST_SP}'})"><span class="em">${(SPORTS[HIST_SP] || SPORTS.autre).ic}</span><span class="t"><b>Page ${esc((SPORTS[HIST_SP] || SPORTS.autre).nom)}</b><small>Records, courbes, séances types de ce sport</small></span>${ic('right')}</button>` : ''}
     <div id="histL">${histRows()}</div>`;
 }

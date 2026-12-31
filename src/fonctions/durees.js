@@ -77,8 +77,8 @@ function fitDur(s, T, opt = {}) {
     const m = () => { pair(); return sessMin(s); };
     if (T <= 20) s.items.forEach(it => { if (!it.soin) return; it.rest = Math.min(it.rest ?? 30, it.mv === 'alphabet' ? 15 : 30); while (nS(it) > 2) setAdd(it, -1); if (Array.isArray(it.sets)) it.sets.forEach(z => { if (z.sec > 30) z.sec = 30; }); else if (it.sec > 30) it.sec = 30; });
     for (let g = 0; g < 80 && m() > goal + .8; g++) {
-      const M = main(), cut = [...M].reverse().find(it => nS(it) > 2 && !poly(it) && !it.pyrReps) || [...M].reverse().find(it => nS(it) > 2 && !it.pyrReps);
-      if (cut) setAdd(cut, -1); else if (M.length > 2) s.items.splice(s.items.lastIndexOf(M.slice(1).filter(it => !poly(it)).at(-1) || M.at(-1)), 1); // les gros exercices restent en dernier
+      const M = main(), R = [...M].reverse().filter(it => !it.ed), cut = R.find(it => nS(it) > 2 && !poly(it) && !it.pyrReps) || R.find(it => nS(it) > 2 && !it.pyrReps), out = M.slice(1).filter(it => !poly(it) && !it.ed).at(-1) || M.slice(1).filter(it => !it.ed).at(-1); // v36.0 : ce que la personne a réglé elle-même n’est jamais raccourci
+      if (cut) setAdd(cut, -1); else if (M.length > 2 && out) s.items.splice(s.items.lastIndexOf(out), 1); // les gros exercices restent en dernier
       else { const r = s.items.filter(it => (it.rest || 0) > 30).sort((a, b) => b.rest - a.rest)[0]; if (r) r.rest = Math.max(30, r.rest - 15); else break; }
     }
     for (let g = 0; g < 90 && !opt.nofill && m() < goal - .8; g++) {

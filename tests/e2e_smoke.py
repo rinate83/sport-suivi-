@@ -40,9 +40,9 @@ with sync_playwright() as p:
     check('simulation : aucune position lue, rien enregistré', geo == [0, False] and ap == av, [geo, av, ap])
     pg.evaluate("closeSheet()")
     # v22.3 : Démarrer (4 actions + Plus), mode débutant visible tout de suite, tests en 2 touches depuis Santé, ressenti unique
-    see = lambda: pg.evaluate("(()=>{plusMenu();const d=document.querySelectorAll('#sheetBg .start4').length;const n=document.querySelectorAll('#sheetBg .startp').length;closeSheet();go('programmes',{t:'tools'});const o=/Détente/.test($('#view .sc-tiles').innerText);return [d,n,o]})()")
+    see = lambda: pg.evaluate("(()=>{plusMenu();const d=document.querySelectorAll('#sheetBg .start4').length;const n=document.querySelectorAll('#sheetBg .startp').length;closeSheet();go('programmes',{t:'tools'});const o=/Pour aller plus loin/.test($('#view').innerText);return [d,n,o]})()")
     pg.evaluate("easyTog(1)"); d1 = see(); pg.evaluate("easyTog(0);S.plusOpen=false"); d0 = see()
-    check('mode débutant : Démarrer et Outils changent', d1 == [0, 0, True] and d0 == [1, 0, False], [d1, d0])
+    check('mode débutant : Démarrer et Séances changent', d1 == [0, 0, True] and d0 == [1, 0, False], [d1, d0])
     pg.evaluate("go('home')"); lab = pg.get_attribute('#nav .plus', 'aria-label'); pg.click('#nav .plus'); pg.wait_for_timeout(200)
     check('Démarrer : 4 actions, libellé juste', pg.locator('#sheetBg .start4 button').count() == 4 and lab.startswith('Démarrer : 4 actions'), lab)
     pg.click('#sheetBg .plus-tog'); pg.wait_for_timeout(200); check('Démarrer › Plus : 10 entrées', pg.locator('#sheetBg .startp button').count() == 10)

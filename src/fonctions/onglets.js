@@ -35,7 +35,7 @@ function legalSheet() {
 const socHid = () => !!S.easy && !S.socShow && !SO().uid && !S.myCoach && !(S.coach || {}).space && !S.sessions.some(countable) && daysSince(sinceDay()) < 7;
 function easyTog(on) {
   S.easy = !!on; save(); render();
-  toast(on ? '🌱 Mode débutant : Démarrer, Outils et Suivi montrent l’essentiel' : 'Mode complet : tous les outils et tout le suivi sont affichés', 3500);
+  toast(on ? '🌱 Mode débutant : Démarrer et Séances montrent l’essentiel d’abord' : 'Mode complet : tous les outils et tout le suivi sont affichés', 3500);
 }
 
 // ---------- Démarrer : 4 actions, et « Plus » pour le reste (v22.3) ----------
@@ -58,20 +58,6 @@ function plusMenu(open, keep) {
     ${typeof redoLine === 'function' ? redoLine() : ''}${L('🎯', 'Séance en 3 questions', 'Temps, matériel, envie', 'qsSheet()')}${tp.map(t => `<button class="li" onclick="closeSheet();startLive(JSON.parse(JSON.stringify(S.templates.find(x=>x.id==='${t.id}'))))"><span class="em">${(SPORTS[t.sport] || SPORTS.autre).ic}</span><span class="t"><b>${esc(t.nom)}</b><small>Ma séance type · ${(t.items || []).length} exercices</small></span>${ic('play')}</button>`).join('')}${typeof favHtml === 'function' ? favHtml() : ''}` : ''}`);
 }
 function plusTog() { START_O = !START_O; if (!S.easy) { S.plusOpen = START_O; save(); } plusMenu(0, 1); haptic(5); }
-
-// ---------- S’entraîner › Sports : les préparations, toutes nommées ----------
-const sportsTab = () => sportsTop(); // v27.0 : voir pages.js
-// ---------- S’entraîner › Outils : l’essentiel d’abord en mode débutant, sinon tout ----------
-function toolsTab() {
-  const T = (e, n, s, a, r) => r && doorRisk(r) ? [e, n, r === 'wod' ? 'sauts à éviter' : repOn() ? 'course bloquée' : 'course déconseillée', a, 1] : [e, n, s, a];
-  const mob = "trT='prog';MNO.train='tout';OPEN.pf_mob=true;FOLDGO='pf_mob';render();foldScroll()";
-  const B = [['Séance', [T('▶️', 'Séance libre', 'chrono, séries, repos', 'startPicker()'), T('✍️', 'Créer', 'ma séance type', 'createSession()'), T('🔥', 'WOD', catCount().wod + ' classiques', "go('wods')", 'wod'), T('📹', 'Analyse vidéo', 'compte tes rép. · bêta', 'vaOpen()')]],
-    ['Vélo, triathlon et GPS', [T('🚴', 'Séance vélo', 'intervalles, Zwift', 'bkBuilder()'), T('🏊', 'Triathlon', 'préparer une course', 'triPlanForm()', 'tri'), T('🧭', 'Parcours', 'suivre, fantôme', 'rtPick()'), T('📥', 'Cartes', 'hors ligne', 'offSheet()'), T('🔊', 'Annonces', 'vocales GPS', "vocSheet('course')"), T('📊', 'Indicateurs', 'écran GPS', "gmSheet('course')")]],
-    ['Calculateurs', [T('🧮', 'Disques', 'charge sur la barre', 'plateCalc()'), T('🏋️', '1RM', 'estimé par exercice, % de charge', "go('charges')"), T('❤️', 'Zones cardio', 'FC max, allures', 'openCoach()'), T('✍️', 'Mes chiffres', 'FTP, VMA, 1RM connus', 'knownStats()')]],
-    ['Séances guidées', [T('⚡', 'Fractionné', 'guidé au GPS', 'ivSheet()', 'iv'), T('🎧', 'Cardio guidé', 'à la voix', 'guideSheet()'), T('🧘', 'Détente', 'respiration, méditation', 'zenSheet()'), T('🔥', 'Abdos 8 min', 'guidé à la voix', 'abdosSheet()'), T('🚣', 'Rameur', 'coups / min, minuteur', "startLive({sport:'ergo',nom:'Rameur',items:null,blocks:[]})"), T('🤸', 'Mobilité', 'programmes', mob)]]];
-  return careTip('Les outils marqués ⚠️ passent par la course ou les sauts. Le vélo, la mobilité et le renforcement restent possibles.')
-    + toolsTop(B, S.easy ? ['Séance libre', 'Cardio guidé', 'Abdos 8 min', 'Détente'] : ['Séance libre', 'WOD', 'Fractionné', 'Séance vélo']);
-}
 
 // ---------- Moi : une liste courte façon Réglages, chaque ligne ouvre sa page (v21.1) ----------
 const MOI_IDX = [['profil', '👤', 'Profil, niveau et matériel', 'Âge, objectif, sports, semaine, matériel, nutrition'], ['con', '⌚', 'Connexions et installation', 'Strava, Garmin, import de fichiers, écran d’accueil'],

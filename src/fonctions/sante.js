@@ -124,7 +124,7 @@ const OPT_NOTE = { glisse: 'Chaussettes sur parquet ou carrelage : ça marche au
 function matSwap(mv) { const m = mvById(mv); if (!m || matOk(m) || OPT_NOTE[mv]) return mv; const a = MAT_ALT[mv] && mvById(MAT_ALT[mv]); return a && matOk(a) ? a.id : null; }
 function matPass(s, keep) {
   if (!s || !Array.isArray(s.items)) return s; const notes = [];
-  s.items = s.items.map(it => { const m = mvById(it.mv); if (!m || matOk(m)) return it;
+  s.items = s.items.map(it => { const m = mvById(it.mv); if (!m || matOk(m) || (it.ed && it.mv !== it.ed.f)) return it;
     if (OPT_NOTE[it.mv]) return { ...it, matNote: OPT_NOTE[it.mv] };
     const a = matSwap(it.mv); if (a && a !== it.mv && !it.soin && !keep && mvRisk(a)) { notes.push(`${m.n} retiré (matériel)`); return null; }
     if (a && a !== it.mv) { notes.push(`${m.n} → ${mvById(a).n} (sans matériel)`); return { ...it, mv: a, n: undefined, matNote: `Sans matériel, à la place de « ${m.n} » (${m.mat.toLowerCase()}).` }; }

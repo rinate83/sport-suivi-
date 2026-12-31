@@ -50,7 +50,7 @@ open('index.html', 'w', encoding='utf8', newline='').write(s.replace('/*CSP*/', 
 # version du cache du téléphone = empreinte de TOUS les fichiers servis depuis ce cache : un seul fichier changé → nouvelle version préparée en arrière-plan
 v = re.search(r'APP_VERSION ?= ?["\']([\d.]+)', s).group(1); open('version.json', 'w').write('{"v":"%s"}\n' % v)
 import os
-F = sorted(f for f in os.listdir('.') if f.endswith(('.html', '.json', '.webmanifest'))) + sorted(os.path.join(d, f) for r in ('vendor', 'legal', 'fonts', 'icons', 'vitrine', 'rangs') for d, _, L in os.walk(r) for f in L if not f.startswith('.'))
+F = sorted(f for f in os.listdir('.') if f.endswith(('.html', '.json', '.webmanifest'))) + sorted(os.path.join(d, f) for r in ('vendor', 'legal', 'fonts', 'icons', 'vitrine', 'rangs', 'objets') for d, _, L in os.walk(r) for f in L if not f.startswith('.'))
 H = hashlib.sha1(open('src/sw.js', 'rb').read()); [H.update(f.encode() + open(f, 'rb').read()) for f in F]
 w = open('sw.js', encoding='utf8').read(); open('sw.js', 'w', encoding='utf8').write(re.sub(r"const CACHE = 'apexfit-[^']*'", "const CACHE = 'apexfit-" + H.hexdigest()[:10] + "'", w, count=1))
 print('EMPREINTES OK')

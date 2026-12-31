@@ -1103,10 +1103,14 @@ await t('v22.3 Démarrer : 4 actions puis Plus, aucune fonction perdue, libellé
   assert.deepEqual([...START4.map(a => a[1])], ['Séance du jour', 'Séance libre', 'GPS', 'Noter']); assert.equal(startLab(), 'Démarrer : 4 actions, et le reste dans Plus');
   assert.deepEqual([...STARTP.map(a => a[1])], ['WOD', 'Test', 'Chrono', 'Planifier', 'Programme', 'Exercice', 'Sport', 'Rééducation', 'Outils', 'Défi']);
   [...START4, ...STARTP].forEach(a => { const c = run(a); assert.ok(/^(go\(|SOCT)/.test(c) || typeof window[c.replace(/\(.*$/, '')] === 'function', a[1]); });
-  ['vSante', 'sportsTab', 'toolsTab', 'moiGo', 'legalSheet', 'pushSection', 'syncSection'].forEach(f => assert.equal(typeof window[f], 'function', f));
+  ['vSante', 'sportsTab', 'trSea', 'suTop', 'moiGo', 'legalSheet', 'pushSection', 'syncSection'].forEach(f => assert.equal(typeof window[f], 'function', f));
   assert.ok(['reh_tibia', 'reh_achille'].every(id => PROGRAMS.some(p => p.id === id)));
   try { // les outils restent tous là, dans les deux modes ; le chrono a une seule porte
-    const n = h => (h.match(/class="mnr/g) || []).length; S().easy = false; const A = toolsTab(); S().easy = true; const B = toolsTab(); assert.equal(n(A), n(B)); assert.equal(n(A), 20, 'tous les outils sont dans les menus'); assert.ok(/Détente/.test(B.split('class="mnu')[0]) && !/quickTimer/.test(A + B));
+    const rest = () => ['mes', 'calc', 'gps'].map(k => TR_SUB[k][1]()).join('') + trFam('endu') + csLib(), n = h => (h.match(/class="cs /g) || []).length; S().easy = false; const A = trSea(); S().easy = true; const B = trSea(); assert.equal(n(A), n(B)); assert.ok(/zenSheet/.test(B.split('Pour aller plus loin')[0]) && /ivSheet/.test(B.split('Pour aller plus loin')[1]) && !/quickTimer/.test(A + B));
+    for (const f of ['startPicker()', 'createSession()', "go('wods')", 'vaOpen()', 'bkBuilder()', 'triPlanForm()', 'rtPick()', 'offSheet()', 'vocSheet(', 'gmSheet(', 'plateCalc()', "go('charges')", 'openCoach()', 'knownStats()', 'ivSheet()', 'guideSheet()', 'zenSheet()', 'abdosSheet()', "sport:'ergo'", "{s:'mob'}"]) [A, B].forEach(x => assert.ok((x + rest()).includes(f), f));
+    // v36.0 : chaque programme est dans une famille, une seule fois ; chaque sport est sur la page Mon sport
+    const G = csProg(), all = Object.values(G).flatMap(g => g.L.map(p => p.id)), ids = progFamRows().flatMap(r => r[2].map(p => p.id)); assert.equal(new Set(all).size, all.length); assert.deepEqual([...all].sort(), [...ids].sort()); assert.equal(Object.values(G).flatMap(g => g[2].filter(x => x[0] === 'Créés pour toi')).flatMap(x => x[1].filter(p => !/^(pb|auto|custom)/.test(p.id)).map(p => p.id)).join(), '', 'programme sans famille');
+    const sp = sportsTab(); Object.keys(SPEC).forEach(k => assert.ok(sp.includes(`openSpec('${k}')`), k)); [trProg(), sp, A, B, rest(), suTop(true)].forEach(h => (h.match(/objets\/([a-z]+)\.webp/g) || []).forEach(o => assert.ok(fs.existsSync(new URL('../' + o, import.meta.url)), o)));
   } finally { __ctx.S = s0; }
 });
 await t('v22.3 mode débutant : amis, défis et badges attendent la première séance ou la fin de la première semaine', () => {
@@ -1334,13 +1338,29 @@ await t('v22.2 : durées : un seul calcul, échauffement affiché = échauffemen
     S().tests = [{ id: 't', date: today(), res: {}, scores: {} }]; const h = badgesSectionV2(); assert.ok(S().badges.includes('b_test')); assert.ok(h.includes(`${S().badges.length}/${BADGES.length}`));
   } finally { L = K; __ctx.S = s0; }
 });
+await t('v36.0 séance modifiée avant de commencer : appliquée après le garde-fou, jamais sur un soin ni une rééducation', () => {
+  const s0 = JSON.parse(JSON.stringify(S())), K = L, r0 = render, a0 = seanceApercu; L = null; render = seanceApercu = () => {}; try {
+    Object.assign(S(), { sessions: [], tests: [], ready: {}, reprise: null, event: null, season: null, pain: {}, swaps: {}, prog2: null, health: { done: today(), items: [], conds: {} }, prog: { id: 'fb', start: today(), done: [], v22: 1 } }); Object.assign(S().profile, { mat: ['salle'], start: 'regulier', min: 0 });
+    const it0 = nextProgSession().s.items, mv = it0.find(i => !i.soin && !i.sec).mv, dur0 = durOf(nextProgSession().s, { src: { type: 'prog' } }); edGet(mv, 0).n = 6; edGet(mv, 0).r = 5; edGet(mv, 0).kg = 42.5; edDone();
+    const a = nextProgSession().s.items.find(i => i.mv === mv); assert.deepEqual([a.sets, a.reps, a.eo], [6, 5, [mv, 0]]); assert.ok(durOf(nextProgSession().s, { src: { type: 'prog' } }) > dur0, 'la durée suit');
+    // au lancement le garde-fou repasse : le réglage reste, et le prévu est gardé pour le coach
+    const g = guardSession(nextProgSession().s, { src: { type: 'prog' } }), o = liveObj(g, { src: { type: 'prog', key: '0' } }).items.find(i => i.mv === mv), W = o.sets.filter(z => z.w !== 'E'); assert.ok(W.length === 6 && W.every(z => z.reps === 5 && z.kg === 42.5)); assert.equal(o.pm, mv); assert.equal(o.pl.length, it0.find(i => i.mv === mv).sets);
+    // une semaine allégée ne reprend pas une série réglée à la main
+    S().deload = { [mv]: today() }; const d = liveObj(nextProgSession().s, { src: { type: 'prog', key: '0' } }).items.find(i => i.mv === mv).sets.filter(z => z.w !== 'E'); assert.ok(d.length === 6 && d[0].kg === 42.5); delete S().deload;
+    // remplacement : tous les exercices de tous les programmes savent être remplacés sans mélanger durée et répétitions
+    const to = edAlts(edItem(mv, 0), new Set(it0.map(i => i.mv)))[0].id; edSwap(mv, 0, to); const b = nextProgSession().s; assert.ok(b.items.some(i => i.mv === to && i.sets === 6 && !(i.sec && i.reps))); assert.ok(!b.items.some(i => i.mv === mv)); assert.ok(/modifiée par toi$/.test(b.nom));
+    // retrait ; on ne vide jamais une séance
+    edRemove(mv, 0); assert.equal(nextProgSession().s.items.length, it0.length - 1); it0.filter(i => !i.soin).forEach(i => { edGet(i.mv, 0).x = 1; }); assert.ok(nextProgSession().s.items.length > 0); delete S().prog.ed;
+    assert.ok(!PROGRAMS.filter(p => p.reh).some(p => { S().prog = { id: p.id, start: today(), done: [], v22: 1 }; const n = nextProgSession(); return n && (n.s.items || []).some(i => i.eo); }), 'rééducation');
+  } finally { L = K; render = r0; seanceApercu = a0; __ctx.S = s0; }
+});
 const AUD = () => { const m = n => { const d = new Date(); d.setMonth(d.getMonth() - n); return ymd(d).slice(0, 7); }; Object.assign(S(), { sessions: [], tests: [], templates: [], prog: null, ready: {}, avail: {}, remind: null, easy: true, reprise: null, event: null, season: null, pain: { cheville: { lvl: 5, since: today() } }, health: { done: today(), asked: 1, conds: {}, items: [{ id: 'a', zone: 'jambe', type: 'surmenage', inj: 'periostite', status: 'gene', date: m(4) }, { id: 'b', zone: 'cheville', type: 'tendinite', inj: 'achille', status: 'gene', date: m(6) }] } }); Object.assign(S().profile, { sexe: 'f', mat: ['aucun'], start: 'debut', poids: 60, age: 30, obj: 'forme', min: 0, jours: 3, pratique: ['trail'], sports: ['course'] }); };
 await t('v22.5 portes blessure : la même alerte partout, rien de déconseillé choisi d’office', () => {
   const s0 = JSON.parse(JSON.stringify(S())); try {
     AUD(); assert.ok(['gps', 'iv', 'tri', 'wod', 'runplan', 'course', 'ski'].every(k => doorRisk(k)), 'toutes les portes'); assert.ok(!['velo', 'marche', 'natation', 'mobilite', 'muscu'].some(k => doorRisk(k)));
-    assert.ok(!sportRisk(safeSport([...practiced(), 'course']))); S().easy = false; const T = toolsTab(); assert.ok(/Triathlon ⚠️/.test(T) && /Fractionné ⚠️/.test(T) && !/Séance vélo ⚠️/.test(T)); S().easy = true;
-    const F = progFamilies(); assert.ok(/Course, vélo, natation ⚠️/.test(F) && !/Mobilité, souplesse, dos ⚠️/.test(F)); assert.ok(/sans forcer/.test(tNom(TESTS.find(x => x.id === 'pompes'))));
-    S().pain = {}; S().health.items = []; assert.ok(!doorRisk('gps') && !/⚠️/.test(toolsTab() + progFamilies())); assert.equal(tNom(TESTS.find(x => x.id === 'pompes')), 'Pompes maximum');
+    assert.ok(!sportRisk(safeSport([...practiced(), 'course']))); S().easy = false; const T = trSea() + trFam('endu'); assert.ok(/Une course datée ⚠️/.test(T) && /Fractionné ⚠️/.test(T) && /Sortie GPS ⚠️/.test(T) && !/Vélo ⚠️/.test(T)); S().easy = true;
+    const F = csProg(); assert.ok(F.endu.bad > 0 && F.mob.bad === 0 && /⚠️ \d+ sur \d+ déconseillés/.test(trProg())); assert.ok(/sans forcer/.test(tNom(TESTS.find(x => x.id === 'pompes'))));
+    S().pain = {}; S().health.items = []; assert.ok(!doorRisk('gps') && !/⚠️/.test(trSea() + trProg() + trFam('endu'))); assert.equal(tNom(TESTS.find(x => x.id === 'pompes')), 'Pompes maximum');
   } finally { __ctx.S = s0; }
 });
 await t('v22.5 durées : 15 à 60 min tenues, et le même chiffre sur la fiche, au lancement, dans la vérification et la séance enregistrée', () => {

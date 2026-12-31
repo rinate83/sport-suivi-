@@ -95,6 +95,6 @@ async function progRescue() {
   const F = pgFind(O.filter(o => o && o.v === 3)); S.progScan = 1; F.reverse().forEach(pgPut); save(); if (!F.length) return; if (route.v !== 'home') render();
   const lost = pgList().findIndex(e => S.prog && e.G.id === S.prog.id && pgDone(e.G) > pgDone(S.prog)), i = lost >= 0 ? lost : 0, e = pgList()[i], n = pgDone(e.G);
   const show = () => { if (L || document.querySelector('#sheetBg, #askBg, #ob, #land')) return setTimeout(show, 4000); sheet(`<h2>🛟 Progression retrouvée</h2><p class="small" style="line-height:1.55">« <b>${esc(e.nom)}</b> » : <b>${n} séance${n > 1 ? 's' : ''} faite${n > 1 ? 's' : ''}</b>. Changer de programme l’avait remise à zéro ; ce n’est plus le cas.</p>${e.est ? '<p class="mu tiny" style="line-height:1.5">Nombre compté d’après les séances de ton historique.</p>' : ''}
-    <button class="btn pri w" onclick="progResume(${i},1)">${ic('play')}Reprendre où j’en étais</button><button class="btn ghost w" style="margin-top:8px" onclick="closeSheet()">Garder le programme actuel</button><p class="mu tiny" style="margin:8px 2px 0">Tu la retrouves aussi dans S’entraîner › Programmes, rubrique « En pause ».</p>`); };
+    <button class="btn pri w" onclick="progResume(${i},1)">${ic('play')}Reprendre où j’en étais</button><button class="btn ghost w" style="margin-top:8px" onclick="closeSheet()">Garder le programme actuel</button><p class="mu tiny" style="margin:8px 2px 0">Tu la retrouves aussi dans S’entraîner › Mon plan, rubrique « En pause ».</p>`); };
   setTimeout(show, 1500);
 }

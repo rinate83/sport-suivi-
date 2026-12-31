@@ -115,7 +115,7 @@ function plannedDays() { return new Set(plannedMap().keys()); }
 // version courte d'une séance : 4 exercices et 20 min au maximum (soins compris), une série de moins, cardio raccourci
 function express(s) {
   const x = JSON.parse(JSON.stringify(s)); x.express = true; x.nom = x.nom + ' · express';
-  if (x.items) { const so = x.items.filter(it => it.soin); x.items = x.items.filter(it => it.soin || x.items.filter(y => !y.soin).indexOf(it) < 4).map(it => typeof it.sets === 'number' ? { ...it, sets: Math.max(2, it.sets - 1) } : it); if (x.items.length > so.length) fitDur(x, 20, { prog: 1, nofill: 1 }); }
+  if (x.items) { const so = x.items.filter(it => it.soin); x.items = x.items.filter(it => it.soin || x.items.filter(y => !y.soin).indexOf(it) < 4).map(it => typeof it.sets === 'number' && !(it.ed && it.ed.n) ? { ...it, sets: Math.max(2, it.sets - 1) } : it); if (x.items.length > so.length) fitDur(x, 20, { prog: 1, nofill: 1 }); }
   if (x.blocks) x.blocks = x.blocks.map(b => /corps/i.test(b.t) ? { ...b, d: b.d + ' — version courte : environ la moitié' } : b);
   return x;
 }

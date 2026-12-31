@@ -67,31 +67,6 @@ function dayPlanSheet(min, alt) {
     <button class="btn pri w" style="margin-top:12px" onclick="dayGo()">${ic('play')}C’est parti</button>
     <button class="btn ghost w" style="margin-top:6px" onclick="dayPlanSheet(0, 1)">🔄 Proposer autre chose</button>${DAY.alt ? `<button class="btn ghost w sm" style="margin-top:6px" onclick="DAY.alt=0;dayPlanSheet(0, 0)">↩︎ Revenir à la première proposition</button>` : ''}`);
 }
-function startGrid() {
-  const A = [['⚡', 'Séance du jour', '15 à 60 min, adaptée à ta forme et tes articulations', 'dayPlanSheet()'], // la séance du programme a sa carte « En cours » juste en dessous
-    ['🛰️', 'Sortie GPS', 'course, vélo, marche', 'gpsSheet()'], ['▶️', 'Séance libre', 'chrono, séries, repos', 'startPicker()'], ['🔥', 'WOD', catCount().wod + ' classiques', "go('wods')"]];
-  // liste sobre (une ligne par action) plutôt que 4 grosses tuiles
-  return `<div class="list-min">${A.map(([e, n, d, a]) => `<button class="li" onclick="${a}"><span class="em">${e}</span><span class="t"><b>${n}</b><small>${d}</small></span>${ic('right')}</button>`).join('')}</div>`;
-}
-function trainTools() {
-  const T = [['📚', 'Exercices', nFr(catCount().ex) + ' exercices', "go('lib')"], ['✍️', 'Créer', 'ma séance', 'createSession()'], ['📹', 'Analyse vidéo', 'compte tes rép. · bêta', 'vaOpen()'], ['🎧', 'Cardio guidé', 'à la voix', 'guideSheet()'], ['⚡', 'Fractionné', 'guidé au GPS', 'ivSheet()'],
-    ['⏱️', 'Chrono', 'de repos', 'quickTimer()'], ['🧮', 'Disques', 'calculateur', 'plateCalc()'], ['🩹', 'Rééducation', 'genou, dos, épaule…', 'rehSheet()']];
-  return `<div class="tools">${T.filter(t => typeof window[t[3].replace(/\(.*$/, '')] === 'function' || /^go\(/.test(t[3])).map(([e, n, s, a]) => `<button onclick="${a}"><span>${e}</span><b>${n}</b><small>${esc(s)}</small></button>`).join('')}</div>`;
-}
-function vProgrammes() {
-  const parts = progRaw().split(/<!--§(\w+)-->/), P = {}; for (let i = 1; i < parts.length; i += 2) P[parts[i]] = parts[i + 1];
-  if (route.t) { trT = route.t; delete route.t; } if (trT === 'go' || !['prog', 'ex', 'sports', 'tools'].includes(trT)) trT = 'prog'; // v21.0 : catalogue seulement (démarrer = Aujourd’hui ou Démarrer)
-  const T = [['prog', 'Programmes'], ['ex', 'Exercices'], ['sports', 'Sports'], ['tools', 'Outils']];
-  let h = `<h1 class="vh">S’entraîner</h1><div class="seg">${T.map(([k, l]) => `<button class="${trT === k ? 'on' : ''}" aria-pressed="${trT === k}" onclick="trT='${k}';render();window.scrollTo(0,0)">${l}</button>`).join('')}</div>`;
-  // mode débutant : « Pour toi » en tête, ouvert, 3 choix ; mode complet : après la création, replié, 6 choix
-  if (OPEN.pourtoi === undefined) OPEN.pourtoi = true; const recB = (P.rec || '').replace(/<h3 class="sec">Recommandés pour toi<\/h3>/, '');
-  const rec = !P.rec ? '' : S.easy ? fold('pourtoi', '⭐ Pour toi', 'Commence par là : 3 choix selon ton niveau, ton objectif et ta santé · touche pour replier', recB) : fold('pourtoi2', '⭐ Recommandés selon ton profil', 'Touche pour déplier', recB);
-  if (trT === 'prog') h = h.slice(h.indexOf('<div class="seg">')) + vTrainTop(P, recB);
-  else if (trT === 'ex') h += libExplorer('view');
-  else if (trT === 'sports') h += sportsTab();
-  else h += toolsTab();
-  $('#view').innerHTML = h; if (trT === 'ex' && typeof loadThumbs === 'function') loadThumbs();
-}
 function secondSession(done, nx) {
   const per = +S.profile.perDay || 1, load = dayLoad(done), worked = dayMuscles(done.flatMap(s => s.items || [])), heavy = load >= 480 || done.length >= 2;
   const nxM = nx ? dayMuscles(nx.s.items) : new Set(), same = [...nxM].filter(k => worked.has(k)), overlap = nxM.size ? same.length / nxM.size : 0;

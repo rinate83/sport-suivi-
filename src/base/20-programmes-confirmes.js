@@ -51,7 +51,7 @@ PROGRAMS.push(
     ] },
   { id: 'runav', nom: 'Course — 10 km / semi confirmé', obj: 'endurance', niv: 3, sem: 10, freq: 5, mat: 'aucun', ic: '🏃‍♂️',
     desc: 'Pour coureurs qui tiennent déjà 1 h 15 et veulent battre leur record. Deux séances de qualité par semaine, guidées au GPS.',
-    prog: 'Allures calculées sur ta VMA (S’entraîner › Sports › Course). +1 répétition de fractionné toutes les 2 semaines, sortie longue +10 min par semaine jusqu’à 1 h 45. Semaine 5 et 10 : allégement.',
+    prog: 'Allures calculées sur ta VMA (Suivi › Corps › Me tester). +1 répétition de fractionné toutes les 2 semaines, sortie longue +10 min par semaine jusqu’à 1 h 45. Semaine 5 et 10 : allégement.',
     seances: [
       { nom: 'VMA courte', sport: 'course', iv: 'r400', blocks: [B('Échauffement', '20 min de footing + gammes + 3 accélérations'), B('Corps', '10 × 400 m à 100 % VMA, 1 min 15 de récupération en trottinant — « Fractionné GPS guidé »'), B('Retour au calme', '10 min de footing lent')] },
       { nom: 'Seuil', sport: 'course', iv: 'k2000', blocks: [B('Échauffement', '20 min de footing'), B('Corps', '3 × 2 km à allure seuil (85-88 % VMA), 2 min de récupération'), B('Retour au calme', '10 min de footing')] },

@@ -46,7 +46,7 @@ try:
         if J("!!document.querySelector('#sheetBg .btn.pri')") and not J('!!L'): g.locator('#sheetBg .btn.pri').first.click(); W(1500)
         J("L.items.forEach(it => it.sets.forEach(z => { z.done = true; z.kg = z.kg || 60; })); L.start -= 30 * 6e4; void finishLive()"); W(900); J('saveLive()'); g.wait_for_selector('#rcp canvas', timeout=8000); check('fin de séance : l’écran s’ouvre tout seul', J("RC.s.nom === 'Essai'")); J('recapClose()')
         # courbes
-        for js, sel, n in [("CH.sel=['dc'];CH.mode='max';CH.per=365;go('charges')", '#liftChart', 'charges-1'), ("CH.sel=['dc','squat','rowb'];render()", '#liftChart', 'charges-3'), ("closeSheet();progT='corps';go('sports',{t:'corps'})", '#bodyChart', 'corps')]:
+        for js, sel, n in [("CH.sel=['dc'];CH.mode='max';CH.per=365;go('charges')", '#liftChart', 'charges-1'), ("CH.sel=['dc','squat','rowb'];render()", '#liftChart', 'charges-3'), ("closeSheet();go('sports',{s:'mes'})", '#bodyChart', 'corps')]:
             J(js); W(500)
             if not J("s => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0 }", sel): J("[...document.querySelectorAll('#view .mn-h')].find(x => x.closest('.mn').querySelector('#bodyChart'))?.click()"); W(500); J('bodyChart()'); W(100)
             c = g.locator(sel); c.scroll_into_view_if_needed(); check(f'{n} : décrite pour un lecteur d’écran', 'points' in (c.get_attribute('aria-label') or '')); shot('courbe-' + n); bb = c.bounding_box(); g.mouse.move(bb['x'] + bb['width'] * .4, bb['y'] + 100); g.mouse.down(); W(200); check(f'{n} : lecture d’un point', J("s => CHQ.get(document.querySelector(s)).cur != null", sel)); shot('courbe-' + n + '-doigt'); g.mouse.up(); g.mouse.move(5, 5); W(1000)

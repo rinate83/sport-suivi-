@@ -249,12 +249,6 @@ function diffAfterSave(s) {
   if (!s.prog || s.prog === CPID) return; const c = coachDiff(s.prog); if (!c.dir || S.diffNote === s.prog + c.dir + c.n) return; S.diffNote = s.prog + c.dir + c.n; save();
   setTimeout(() => toast(c.dir > 0 ? '🤖 Coach : ce programme a l’air trop facile pour toi. Touche « 🎚️ » sur l’accueil pour monter d’un cran.' : '🤖 Coach : ce programme semble trop dur en ce moment. Touche « 🎚️ » sur l’accueil pour l’alléger.', 6000), 2200);
 }
-function progFamilies() {
-  const rows = progFamRows();
-  const bad = L => careOn() ? L.filter(p => progHealthWhy(p)).length : 0;
-  return rows.map(([k, t, L]) => fold('pf_' + k, t + (bad(L) ? DOOR_BAD : ''), `${bad(L) ? `${bad(L) === L.length ? 'Déconseillé' : bad(L) + ' sur ' + L.length + ' déconseillé' + (bad(L) > 1 ? 's' : '')} pour l’instant · ` : ''}${L.length} programme${L.length > 1 ? 's' : ''} · ${[...new Set(L.map(p => NIV[p.niv]))].join(', ')}`, L.map(p => progRow(p)).join(''))).join('')
-    + `<button class="li" style="border-color:rgba(56,189,248,.45);margin-top:8px" onclick="rehSheet()"><span class="em" style="font-size:24px">🩹</span><span class="t"><b>Rééducation : se reconstruire</b><small>Après blessure ou opération, avec l’accord de ton kiné</small></span>${ic('right')}</button>`;
-}
 // ---------- % du 1RM et RIR / RPE ----------
 function bestE1(mv, slow) {
   const lim = Date.now() - 150 * 864e5; let b = 0;
@@ -663,7 +657,7 @@ function levelGuard(s) {
   const lvl = userLvl(), notes = [], used = new Set(s.items.map(it => it.mv));
   const pick = (it, m, why, f) => { const a = altsFor(it.mv, 60).find(x => x && !used.has(x.id) && matOk(x) && x.s === m.s && !mvRisk(x.id) && (!f || f(x))); if (a) { used.add(a.id); notes.push(`${m.n} → ${a.n} (${why})`); } return a; };
   s.items = s.items.map(it => {
-    let m = mvById(it.mv); if (!m) return it;
+    let m = mvById(it.mv); if (!m || it.ed) return it; // v36.0 : exercice choisi ou réglé par la personne
     if (!matOk(m)) { const fx = LG_ALT[it.mv] && mvById(LG_ALT[it.mv]), a = fx && matOk(fx) && !used.has(fx.id) ? fx : it.sec ? null : pick(it, m, 'matériel'); if (!a) { notes.push(`${m.n} retiré (matériel)`); return null; } if (a === fx) { used.add(a.id); notes.push(`${m.n} → ${a.n} (matériel)`); } it = { ...it, mv: a.id, n: undefined }; m = a; }
     if (lvl <= 1 && it.iso && !Array.isArray(it.sets)) { it = { ...it, sets: Math.min(+it.sets || 3, 3), sec: Math.min(+it.sec || 30, 30), iso: 0, note: 'Isométrie modérée (tu débutes) : effort 5-6/10, aucune douleur' }; }
     if (lvl <= 1 && (LG_BEG[it.mv] || (m.niv || 1) >= 2)) { it = begRegress(it, m, used, notes); m = mvById(it.mv) || m; }
@@ -685,7 +679,8 @@ function nextProgSession() {
   if (!S.prog) return null; progFix(); const p = PROGRAMS.find(x => x.id === S.prog.id); if (!p) return null;
   const all = progSessions(p).map((s, i) => ({ ...s, key: s.key || String(i) })); if (p.days) dayClose(all); const s = p.days ? (daySched(p, all, 1)[0] || {}).s : all.find(x => !S.prog.done.includes(x.key));
   H_SKIP = !!p.reh; const ps = !s ? null : p.coach ? JSON.parse(JSON.stringify(s)) : applyDiff(personalize(JSON.parse(JSON.stringify(s))), diffOf(p.id)); H_SKIP = false; // rééducation : exercices choisis pour la zone, validés par le kiné
-  return s ? { p, s: guardSession(p.reh ? ps : p.coach ? progAdapt(ps, p) : levelGuard(progAdapt(healthFilter(ps), p)), { src: { type: 'prog' } }), /* v22.2 : l’aperçu, l’accueil et le lancement montrent exactement la même séance */ done: S.prog.done.length, total: all.length } : null;
+  const gs = s && guardSession(p.reh ? ps : p.coach ? progAdapt(ps, p) : levelGuard(progAdapt(healthFilter(ps), p)), { src: { type: 'prog' } });
+  return s ? { p, s: p.reh ? gs : edApply(gs), /* v22.2 : l’aperçu, l’accueil et le lancement montrent exactement la même séance */ done: S.prog.done.length, total: all.length } : null;
 }
 
 // ===================== v18.1 : où j'en suis dans mon programme, et quand faire la prochaine séance =====================
