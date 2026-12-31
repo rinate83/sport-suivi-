@@ -28,6 +28,8 @@ jobs:
         run: |
           pip install playwright==1.* --quiet
           python -m playwright install --with-deps chromium
+          # Inter : la police la plus proche de celle de l’iPhone ; sans elle, les textes sont plus larges et les mesures de mise en page sont fausses
+          sudo apt-get install -y -qq fonts-inter && fc-match system-ui && fc-match sans-serif && fc-list | grep -c Inter
           python tests/e2e_smoke.py
           python tests/e2e_coach.py
           python tests/e2e_securite.py

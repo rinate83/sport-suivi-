@@ -102,7 +102,7 @@ const TR_SUB = {
 function trFam(k) {
   const G = csProg()[k]; if (!G) return ''; const [, c, T] = G;
   return (G.bad ? careTip('Les programmes marqués ⚠️ sont déconseillés pour l’instant. Les autres s’adaptent à ta zone.', carePlanBtn()) : '') + (T.length > 2 ? `<div class="cs-ch">${T.map((x, i) => `<button onclick="document.getElementById('csp${i}').scrollIntoView({block:'start'})">${x[0]}</button>`).join('')}</div>` : '')
-    + T.map(([t, L, o], i) => `${t && T.length > 1 ? `<h2 class="cs-t" id="csp${i}">${t}</h2>` : '<div style="height:13px"></div>'}${csCards(L, c, o)}${t === 'Triathlon' ? csG([csR('tri', [6, 2, 'mer', 'cible', 'Une course datée', 'ton plan jusqu’au jour J', 'triPlanForm()', 'height:132%;right:2%;top:-14%', 'g l'])]) : ''}`).join('');
+    + T.map(([t, L, o], i) => `${t && T.length > 1 ? `<h2 class="cs-t" id="csp${i}">${t}</h2>` : '<div style="height:13px"></div>'}${csCards(L, c, o)}${t === 'Triathlon' ? csG([csR('tri', [6, 2, 'mer', 'cible', 'Une course datée', 'ton plan jusqu’au jour J', 'triPlanForm()', 'height:132%;right:-6%;top:-14%', 'g l'])]) : ''}`).join('');
 }
 // une séance type : lancer, vérifier, modifier, partager, supprimer (les mêmes actions que dans la page du sport)
 function tplSheet(id) {
@@ -119,25 +119,27 @@ function vProgrammes() {
 }
 
 // ---------- Suivi › Aperçu ----------
-function suHero() {
+function suHero(tag = 'h1') {
   if (!S.sessions.length) return csH('viol', `${csIm('barres', 'width:150px;right:-20px;top:-18px')}<h1 class="nar">Ta courbe</h1><p>commence à ta première séance</p><div class="cs-act"><button class="btn pri" onclick="plusMenu()">${ic('play')}Démarrer</button></div>`);
   const W = Array.from({ length: 12 }, (_, i) => weekStats(i - 11)), mx = Math.max(60, ...W.map(w => w.min)), t = monthTrack(new Date().getFullYear(), new Date().getMonth()), d0 = parseD(today()), m = fmtDate(today(), { month: 'long' }), pd = new Date(d0.getFullYear(), d0.getMonth() - 1, 1);
   const pm = ymd(pd).slice(0, 7), dn = +today().slice(8), a = sessTot(S.sessions.filter(s => s.date.startsWith(today().slice(0, 7)))).min, b = sessTot(S.sessions.filter(s => s.date.startsWith(pm) && +s.date.slice(8) <= dn)).min, d = b >= 60 ? Math.round((a - b) / b * 100) : null, de = 'en ' + fmtDate(ymd(pd), { month: 'long' });
-  return csH('viol', `<h1 class="cs-nb"><b class="sc-big">${t.n}</b><span>séance${t.n > 1 ? 's' : ''}<br>en ${m}</span></h1><p>${hmin(a) || 'Pas encore de temps noté'}${d != null && !careSlow() ? d ? `, soit ${Math.abs(d)} % de ${d > 0 ? 'plus' : 'moins'} qu’${de} à la même date` : `, comme ${de} à la même date` : ''}</p>
+  return csH('viol', `<${tag} class="cs-nb"><b class="sc-big">${t.n}</b><span>séance${t.n > 1 ? 's' : ''}<br>en ${m}</span></${tag}><p>${hmin(a) || 'Pas encore de temps noté'}${d != null && !careSlow() ? d ? `, soit ${Math.abs(d)} % de ${d > 0 ? 'plus' : 'moins'} qu’${de} à la même date` : `, comme ${de} à la même date` : ''}</p>
     <div class="sc-bars" role="img" aria-label="Temps d’entraînement des 12 dernières semaines">${W.map((w, i) => `<span class="${i === 11 ? 'cur' : ''}${w.n >= weekGoal(i - 11) ? ' ok' : ''}"><i style="height:${Math.max(3, Math.round(w.min / mx * 100))}%"></i></span>`).join('')}</div><div class="cs-leg"><span>il y a 12 semaines</span><span>cette semaine</span></div>`, 'sc-su');
 }
 function suTop(soc) {
   const up = stuckLifts().slice(0, 2).length, w = weekStats(), R = rankOf(), G = S.goals.length, best = progList(28).filter(x => x.pc >= 2).sort((a, b) => b.pc - a.pc)[0], M = muscleRecov(), main = ['pecs', 'dorsaux', 'epaules', 'quadris', 'ischios', 'fessiers', 'abdos', 'biceps', 'triceps', 'mollets'], ok = main.filter(k => M[k] >= 75).length;
   const bn = best && mvName({ mv: best.mv });
-  return suHero() + csG([[4, 3, 'bleu', 'barres', 'Mes progrès', up ? `${csNb(up, 'charges')} à monter` : bn && bn.length < 22 ? `${esc(bn)} : +${best.pc} % en 4 semaines` : 'ce qui monte, ce qui stagne', suGo('prog'), 'width:78%;right:-10%;top:-5%', 'g'], [2, 3, 'ocre', 'trophee', 'Mes records', '', suGo('rec'), 'width:88%;right:3%;top:5%', 'p'],
-    [2, 2, 'mer', '', `<span class="cs-ng">${w.n}<em>/${weekGoal()}</em></span><br>cette semaine`, '', suGo('coup'), '', 'p'], [4, 2, 'viol', 'feuille', 'Mes bilans', 'semaine, mois, PDF', suGo('bilans'), 'height:124%;right:-1%;top:-7%', 'l']])
-    + (soc ? `<button class="cs k-g k-l cs-rg" onclick="${suGo('badges')}" style="${csK('ard')}"><span class="cs-ro" aria-hidden="true">${emblem(R.i, 128, 0, R.g)}</span><b>${esc(R.n)}</b><small>${R.nx ? `encore ${nFr(R.left)} XP avant ${esc(R.nn)}` : 'badges et série'}</small></button>` : '')
+  const O = octo(), sem = [2, 2, 'mer', '', `<span class="cs-ng">${w.n}<em>/${weekGoal()}</em></span><br>cette semaine`, '', suGo('coup'), '', 'p'], bil = L => [L, 2, 'viol', 'feuille', 'Mes bilans', 'semaine, mois, PDF', suGo('bilans'), 'height:124%;right:-1%;top:-7%', 'l'];
+  const rg = soc ? `<button class="cs k-g k-l cs-rg" onclick="${suGo('badges')}" style="${csK('ard')}"><span class="cs-ro" aria-hidden="true">${emblem(R.i, 128, 0, R.g)}</span><b>${esc(R.n)}</b><small>${R.nx ? `encore ${nFr(R.left)} XP avant ${esc(R.nn)}` : 'badges et série'}</small></button>` : '';
+  // v36.4 : dès 3 mouvements notés, l’octogone (octogone.js) prend la grande place ; les 12 semaines passent dans « cette semaine »
+  return (O ? '<h1 class="vh">Suivi</h1>' + rg + O + csG([sem, [4, 2, 'ocre', 'trophee', 'Mes records', '', suGo('rec'), 'height:100%;right:2%;top:2%', 'l'], bil(6)])
+    : suHero() + csG([[4, 3, 'bleu', 'barres', 'Mes progrès', up ? `${csNb(up, 'charges')} à monter` : bn && bn.length < 22 ? `${esc(bn)} : +${best.pc} % en 4 semaines` : 'ce qui monte, ce qui stagne', suGo('prog'), 'width:78%;right:-10%;top:-5%', 'g'], [2, 3, 'ocre', 'trophee', 'Mes records', '', suGo('rec'), 'width:88%;right:3%;top:5%', 'p'], sem, bil(4)]) + rg)
     + csG([[2, 2, 'rouge', 'cible', 'Objectifs', G || '', suGo('obj'), 'width:78%;right:-6%;top:-4%', 'p'], [4, 2, 'feu', 'disque', 'Mes charges', 'exercice par exercice', "go('charges')", 'height:112%;right:-19%;top:-6%', 'l'],
       [3, 2, 'prune', 'bouclier', 'Articulations', 'charge de la semaine', suGo('charge'), 'height:68%;right:3%;top:-20%'], [3, 2, 'vert', 'batterie', 'Muscles', `${ok} sur ${main.length} prêts`, suGo('recup'), 'width:58%;right:-8%;top:-9%']])
     + (soc ? '' : '<p class="mu small" style="margin:14px 2px 0;line-height:1.5">Badges, amis et défis arrivent après ta première séance. <button class="lnk" onclick="S.socShow=1;save();render()">Les afficher maintenant</button></p>');
 }
 const SU_SUB = {
-  coup: ['En un coup d’œil', () => homeKpis() + homeGlance() || '<div class="card empty">Pas encore de séance.</div>'], charge: ['Charge de la semaine', () => chargeCard()], prog: ['Mes progrès et records', () => stuckCard() + progHtml() + projCard() + vaProgressCard()],
+  coup: ['En un coup d’œil', () => (octo() ? suHero('div') : '') + homeKpis() + homeGlance() || '<div class="card empty">Pas encore de séance.</div>'], charge: ['Charge de la semaine', () => chargeCard()], prog: ['Mes progrès et records', () => stuckCard() + progHtml() + projCard() + vaProgressCard()],
   recup: ['Récupération et muscles', () => recovHtml() + '<h3 class="sec">🫀 Muscles travaillés cette semaine</h3>' + muscleMapCard()], badges: ['Badges, rangs et série', P => rankCard() + P.succes], obj: ['Objectifs', P => goalsCard() + P.goals + (S.event && S.event.type && S.event.type !== 'compet' && phase() ? objCard() : '')],
   rec: ['Records par sport', () => vSports()], bilans: ['Mes bilans', () => csG([[4, 3, 'viol', 'feuille', 'Bilan de la semaine', '', 'bilanSheet()', 'width:52%;right:-3%;top:-10%', 'g'], [2, 3, 'rouge', 'bloc', 'Rapport du mois', '', 'monthReport()', 'width:92%;right:1%;top:4%', 'p'], [3, 2, 'feu', 'flamme', 'Carte de chaleur', '', 'heatSheet()', 'width:40%;right:0;top:-11%'], [3, 2, 'ard', '', 'Bilan en PDF', '', 'pdfSheet()'], [6, 2, 'bleu', 'etoile', 'Partager', 'ma semaine en image', 'weekRecapImage(0)', 'height:118%;right:-2%;top:-9%', 'g l']])] };
 // ---------- Suivi › Historique : le calendrier (inchangé), puis les séances ; la hauteur d’une case suit la durée ----------
@@ -175,5 +177,5 @@ function vProgres() {
     const T = [['apercu', 'Aperçu'], ['histo', 'Historique'], ['corps', 'Corps'], ...(soc || progT === 'amis' ? [['amis', 'Amis']] : [])], sg = `<div class="seg">${T.map(([x, l]) => `<button class="${progT === x ? 'on' : ''}" aria-pressed="${progT === x}" onclick="progT='${x}';render();window.scrollTo(0,0)">${l}</button>`).join('')}</div>`, vh = '<h1 class="vh">Suivi</h1>';
     $('#view').innerHTML = progT === 'apercu' ? sg + suTop(soc) : progT === 'histo' ? vh + sg + suHist() : progT === 'corps' ? sg + suCorps(P) : vh + sg + suAmis();
   }
-  if (k === 'mes') bodyChart(); if (k === 'tests') drawTestEvo(); if (!k && progT === 'histo') hcarInit(); if (k === 'coup') hhInit(); loadThumbs();
+  if (k === 'mes') bodyChart(); if (k === 'tests') drawTestEvo(); if (!k && progT === 'histo') hcarInit(); if (k === 'coup') hhInit(); if (!k && progT === 'apercu') ocInit(); loadThumbs();
 }

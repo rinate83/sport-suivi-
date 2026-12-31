@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '36.3', APP_DATE = '2026-12-31';
+const APP_VERSION = '36.4', APP_DATE = '2026-12-31';
 const CHANGELOG = [
+  ['36.4', '31/12/2026', 'Suivi : tes 8 mouvements principaux sur un seul dessin, un octogone, avec ton niveau pour chacun et le chemin parcouru depuis 12 semaines. Il apparaît dès que tu as noté 3 mouvements. Les 12 dernières semaines sont maintenant dans « cette semaine ».'],
   ['36.3', '31/12/2026', 'S’entraîner : un petit bonhomme fait le sport de ton programme (musculation, course, vélo, natation, rameur, boxe…), debout sur la barre d’avancement, là où tu en es. Il avance à chaque séance faite.'],
   ['36.2', '31/12/2026', 'Calendrier d’Aujourd’hui : un fond très léger derrière les jours, pour mieux les lire.'],
   ['36.1', '31/12/2026', 'Fond en courbes de niveau : une carte topographique très discrète dérive lentement derrière toutes les pages, dans la couleur de la page (thème sombre). Elle s’arrête pendant une séance et quand tu ne touches plus l’écran, pour ménager la batterie.'],

@@ -1354,6 +1354,25 @@ await t('v36.0 séance modifiée avant de commencer : appliquée après le garde
     assert.ok(!PROGRAMS.filter(p => p.reh).some(p => { S().prog = { id: p.id, start: today(), done: [], v22: 1 }; const n = nextProgSession(); return n && (n.s.items || []).some(i => i.eo); }), 'rééducation');
   } finally { L = K; render = r0; seanceApercu = a0; __ctx.S = s0; }
 });
+await t('v36.4 octogone : 8 mouvements, vrais chiffres, barèmes des tests, tempo à part, rien d’inventé', () => {
+  const S = __ctx.S, k0 = [S.sessions, S.tests, S.tmods, S.profile, S.body, S.goals], st = (j, mv, sets, x = {}) => ({ id: mv + j, date: ymdAdd(today(), -j), sport: 'muscu', nom: 'x', items: [{ mv, sets: sets.map(z => ({ done: 1, ...z })), ...x }] });
+  S.profile = { sexe: 'h', age: 30, poids: 80 }; S.tests = []; S.tmods = []; S.body = []; S.goals = S.goals || [];
+  // chaque mouvement existe et a un barème croissant
+  Object.entries(OC_F).forEach(([k, [, M]]) => M.forEach(mv => { assert.ok(mvById(mv), mv); const t = ocTh(mv, OC_BAS.includes(k)); assert.ok(t.length === 3 && t[0] < t[1] && t[1] < t[2], mv + t); }));
+  assert.equal(ocLv(80, [80, 100, 120]).toFixed(3), '0.333'); assert.equal(ocLv(100, [80, 100, 120]).toFixed(3), '0.667'); assert.equal(ocLv(500, [80, 100, 120]), 1); assert.ok(ocLv(20, [80, 100, 120]) < .1);
+  S.sessions = [st(1, 'dc', [{ kg: 60, reps: 8 }]), st(1, 'squat', [{ kg: 80, reps: 8 }])]; assert.equal(octo(), ''); // deux mouvements : la page ne change pas
+  S.sessions.push(st(2, 'rowb', [{ kg: 50, reps: 10 }]), st(100, 'dc', [{ kg: 50, reps: 8 }]), st(3, 'dc', [{ kg: 200, reps: 1, w: 'E' }, { kg: 190, reps: 3, done: 0 }]));
+  let { A, per } = ocAxes(), a = k => A.find(x => x.k === k); assert.equal(A.length, 8); assert.equal(per, 84); assert.equal(A.filter(x => x.v).length, 3); assert.equal(Math.round(a('couche').v), 76); assert.equal(Math.round(a('couche').a), 63); assert.equal(a('squat').a, 0); assert.equal(a('terre').lv, null);
+  let h = octo(); assert.equal((h.match(/class="oc-l /g) || []).length, 8); assert.equal((h.match(/pas encore<\/span>/g) || []).length, 5); assert.equal((h.match(/class="oc-p"/g) || []).length, 3); assert.equal((h.match(/class="oc-a"/g) || []).length, 1); assert.ok(h.includes('Couché : +20 % en 12 semaines') && h.includes('<span>76 kg</span>') && !/NaN|undefined|Infinity/.test(h));
+  // en tempo : à part, sauf s’il n’y a que ça (ramené à la charge sans tempo)
+  S.sessions.push(st(1, 'dm', [{ kg: 40, reps: 5 }]), st(1, 'dm', [{ kg: 60, reps: 5 }], { tempo: '6-0-1-0' })); A = ocAxes().A; assert.equal(Math.round(a('epaules').v), 47); S.sessions = S.sessions.filter(s => s.items[0].tempo || s.items[0].mv !== 'dm'); A = ocAxes().A; assert.equal(Math.round(a('epaules').v), Math.round(70 / tpFac('6-0-1-0')));
+  // poids du corps, tractions lestées, tests ; ce qui date de plus de 5 mois ne compte plus
+  S.sessions.push(st(1, 'tractions', [{ reps: 5, kg: 20 }]), st(160, 'sdt', [{ kg: 150, reps: 5 }])); S.tests = [{ date: today(), res: { pompes: 40, gainage: 95 }, scores: {} }]; A = ocAxes().A; assert.equal(Math.floor(a('tractions').v), 13); assert.equal(a('pompes').lv, 1); assert.equal(a('gainage') ? ocTx(a('gainage')) : '1 min 35 s', '1 min 35 s'); assert.ok(!a('terre') || !a('terre').v);
+  // les plus faits d’abord, toujours 8, ordre du tour stable ; sans poids : les charges restent affichées, sans niveau
+  S.sessions = ['dm', 'dc', 'pompe', 'curl', 'squat', 'presse', 'fentes', 'hipthrust', 'sdt', 'rowb', 'tractions'].flatMap((mv, i) => Array.from({ length: i + 1 }, (_, j) => st(j + 1, mv, [{ kg: mv === 'pompe' || mv === 'tractions' ? 0 : 40, reps: 8 }]))); S.tests = []; A = ocAxes().A; assert.deepEqual(A.map(x => x.k), ['curl', 'squat', 'presse', 'fentes', 'hip', 'terre', 'rowing', 'tractions']);
+  S.profile.poids = 0; h = octo(); assert.ok(h.includes('Noter mon poids') && h.includes('kg</span>') && !/NaN|undefined/.test(h)); S.profile.sexe = 'f'; S.profile.poids = 60; assert.ok(ocTh('dc', false)[1] < RM_BW.dc[1] * 60 && !/NaN|undefined/.test(octo()));
+  [S.sessions, S.tests, S.tmods, S.profile, S.body, S.goals] = k0;
+});
 await t('v36.3 bonhomme : un geste pour chaque programme, membres jamais étirés, boucle sans à-coup, avancement exact', () => {
   const num = d => (String(d).match(/-?[\d.]+/g) || []).map(Number), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   for (const k of Object.keys(BH_M)) {
