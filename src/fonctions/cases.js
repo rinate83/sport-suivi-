@@ -29,9 +29,9 @@ function csProg() {
 }
 function trHero() {
   const nx = nextProgSession(), pp = nx && progPlan(nx), rec = !nx && recommend()[0], paused = pgList().length; if (!nx && !rec) return '';
-  const rest = pp && (pp.st === 'repos' || pp.st === 'fait'), late = nx ? progBehind(pp) : 0, nom = esc((nx ? nx.p.nom : rec.nom).split(' — ')[0]);
+  const rest = pp && (pp.st === 'repos' || pp.st === 'fait'), late = nx ? progBehind(pp) : 0, nom = esc(csNom((nx ? nx.p : rec).nom)[0]);
   return csH('feu', `${csIm('barre', 'width:184px;right:-26px;top:-14px;rotate:-6deg')}<h1 class="nar${nom.length > 18 ? ' s2' : ''}">${nom}</h1><p>${nx ? `Prochaine : ${esc(heroTx(nx.s.nom)[0])}${rest ? ', après un jour de repos' : ''}` : `Conseillé pour toi, ${rec.sem} semaines`}</p>
-    ${pp ? `<div class="cs-dots" role="img" aria-label="Semaine ${pp.wk + 1} sur ${pp.nWk}">${Array.from({ length: pp.nWk }, (_, i) => `<i class="${i < pp.wk ? 'ok' : i === pp.wk ? 'cur' : ''}"></i>`).join('')}<span>semaine ${pp.wk + 1} sur ${pp.nWk}${late ? `, ${late} de retard` : ''}</span></div>` : ''}
+    ${pp ? `${bhBar(nx, pp)}<span>semaine ${pp.wk + 1} sur ${pp.nWk}${late ? `, ${late} de retard` : ''}</span></div>` : ''}
     <div class="cs-act">${nx ? `<button class="btn pri" onclick="startProgSession()">${ic('play')}${rest ? 'Faire quand même' : 'Démarrer'}</button><button class="btn cs-2" onclick="${trGo('mien')}">${duoOn() || paused ? 'Mes programmes' : 'Mon plan'}</button>` : `<button class="btn pri" onclick="openProg('${rec.id}')">Voir ce programme</button>${paused || S.prog ? `<button class="btn cs-2" onclick="${trGo('mien')}">Mes programmes</button>` : ''}`}</div>`);
 }
 const recN = () => S.easy ? 3 : 6; // mode débutant : 3 conseils
@@ -115,7 +115,7 @@ function vProgrammes() {
   const k = route.s, sub = TR_SUB[k], G = !sub && k && csProg()[k], back = ['mes', 'calc', 'gps'].includes(k) ? 'Séances' : trT === 'sea' && k === 'mob' ? 'Séances' : 'Programmes'; if (back === 'Séances') trT = 'sea'; else if (sub || G) trT = 'prog';
   if (sub || G) { $('#view').innerHTML = subHead('programmes', back, sub ? sub[0] : G[0]) + (sub ? sub[1]() : trFam(k)); loadThumbs(); return; }
   const T = [['prog', 'Programmes'], ['sea', 'Séances'], ['ex', 'Exercices']], sg = `<div class="seg">${T.map(([x, l]) => `<button class="${trT === x ? 'on' : ''}" aria-pressed="${trT === x}" onclick="trT='${x}';render();window.scrollTo(0,0)">${l}</button>`).join('')}</div>`;
-  $('#view').innerHTML = trT === 'ex' ? `<h1 class="vh">S’entraîner</h1>${sg}${libExplorer('view')}` : sg + (trT === 'prog' ? trProg() : trSea()); if (trT === 'ex') loadThumbs();
+  $('#view').innerHTML = trT === 'ex' ? `<h1 class="vh">S’entraîner</h1>${sg}${libExplorer('view')}` : sg + (trT === 'prog' ? trProg() : trSea()); if (trT === 'ex') loadThumbs(); if (trT === 'prog') bhInit();
 }
 
 // ---------- Suivi › Aperçu ----------

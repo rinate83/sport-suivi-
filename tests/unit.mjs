@@ -1354,6 +1354,20 @@ await t('v36.0 séance modifiée avant de commencer : appliquée après le garde
     assert.ok(!PROGRAMS.filter(p => p.reh).some(p => { S().prog = { id: p.id, start: today(), done: [], v22: 1 }; const n = nextProgSession(); return n && (n.s.items || []).some(i => i.eo); }), 'rééducation');
   } finally { L = K; render = r0; seanceApercu = a0; __ctx.S = s0; }
 });
+await t('v36.3 bonhomme : un geste pour chaque programme, membres jamais étirés, boucle sans à-coup, avancement exact', () => {
+  const num = d => (String(d).match(/-?[\d.]+/g) || []).map(Number), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  for (const k of Object.keys(BH_M)) {
+    const f = BH_M[k][1], len = {}; assert.ok(BH_M[k][0] >= .6 && BH_M[k][0] <= 8, k);
+    for (let i = 0; i < 60; i++) { const p = f(i / 60), q = f(((i + 1) % 60) / 60), P = bhPose(k, i / 60); assert.ok(P.hd.every(Number.isFinite) && !/NaN|undefined|Infinity/.test(P.d.join()), k + ' ' + i);
+      assert.ok(dist(p.head, q.head) < 4 && dist(p.tr[0], q.tr[0]) < 4, k + ' : à-coup à ' + i); const L = p.tr && dist(...p.tr); assert.ok(L > 12 && L < 19, k + ' : buste ' + L);
+      if (p.an) { const m = q.an; assert.ok(dist(p.an.at(-1), m.at(-1)) < 9, k + ' : bras saute à ' + i); [0, 1].forEach(j => { const l = dist(p.an[j], p.an[j + 1]); len[j] = len[j] || l; assert.ok(Math.abs(l - len[j]) < .05, k + ' : bras étiré'); }); }
+      p.ln.concat(p.lf).flat().forEach(z => assert.ok(z[1] < 61.5 && z[0] > -6 && z[0] < 70, k + ' : hors du cadre ' + z)); }
+  }
+  // chaque programme (préparations, rééducation, vélo, triathlon compris) a un geste qui existe ; les sports d’endurance sont le bon
+  const all = [...new Set(PROGRAMS.concat(progFamRows().flatMap(r => r[2])))], K = {}; all.forEach(p => (progSessions(p) || []).forEach(s => { const k = bhKind(p, s); assert.ok(BH_M[k], p.id + ' ' + k); (K[p.id] = K[p.id] || new Set()).add(k); }));
+  assert.deepEqual([...K['5k']], ['course']); assert.deepEqual([...K.nage], ['nage']); assert.deepEqual([...K.veloP], ['velo']); assert.deepEqual([...K.rame1], ['rame']); assert.deepEqual([...K.ski3], ['ski']); assert.deepEqual([...K.fb], ['barre']); assert.deepEqual([...K.tri_M].sort(), ['course', 'nage', 'velo']); assert.deepEqual([...K.sp_boxe], ['boxe']); all.filter(p => p.reh).forEach(p => K[p.id].forEach(k => assert.ok(['mob', 'velo', 'course', 'marche'].includes(k), p.id)));
+  const h = bhBar({ p: { id: 'fb' }, s: { sport: 'muscu', items: [{ mv: 'squat' }] } }, { wk: 2, nWk: 8, doneWk: 1, inWk: [1, 2, 3] }); assert.ok(h.includes('data-x="29.17"') && h.includes('--f:33%') && (h.match(/class="ok"/g) || []).length === 2 && /Semaine 3 sur 8, 1 séance sur 3 cette semaine/.test(h) && /data-bh="barre"/.test(h));
+});
 const AUD = () => { const m = n => { const d = new Date(); d.setMonth(d.getMonth() - n); return ymd(d).slice(0, 7); }; Object.assign(S(), { sessions: [], tests: [], templates: [], prog: null, ready: {}, avail: {}, remind: null, easy: true, reprise: null, event: null, season: null, pain: { cheville: { lvl: 5, since: today() } }, health: { done: today(), asked: 1, conds: {}, items: [{ id: 'a', zone: 'jambe', type: 'surmenage', inj: 'periostite', status: 'gene', date: m(4) }, { id: 'b', zone: 'cheville', type: 'tendinite', inj: 'achille', status: 'gene', date: m(6) }] } }); Object.assign(S().profile, { sexe: 'f', mat: ['aucun'], start: 'debut', poids: 60, age: 30, obj: 'forme', min: 0, jours: 3, pratique: ['trail'], sports: ['course'] }); };
 await t('v22.5 portes blessure : la même alerte partout, rien de déconseillé choisi d’office', () => {
   const s0 = JSON.parse(JSON.stringify(S())); try {

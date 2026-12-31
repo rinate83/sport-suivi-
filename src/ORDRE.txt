@@ -88,6 +88,7 @@ fonctions/analyse.js
 fonctions/articulations.js
 fonctions/onglets.js
 fonctions/pages.js
+fonctions/bonhomme.js
 fonctions/cases.js
 fonctions/ma-seance.js
 fonctions/echauffement.js
