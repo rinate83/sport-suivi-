@@ -215,7 +215,7 @@ function monde(extra = {}) { // serveur neuf avec un vrai objet Garde à part, e
   const go = (path, b, ip, o = {}) => W.fetch(new Request('https://x.workers.dev/api' + path, { method: o.m || (b ? 'POST' : 'GET'), headers: { 'Content-Type': 'application/json', ...(ip ? { 'CF-Connecting-IP': ip } : {}), ...(o.h || {}) }, body: b ? JSON.stringify(b) : undefined }), env);
   return { env, D, vus, st, g, go, etat: () => g.faire({ op: 'etat' }) };
 }
-const P = (n, x = {}) => ({ uid: ('zz' + n).padEnd(20, 'q'), key: 'k'.repeat(24) + n, pseudo: 'Sportif ' + n, ...x }), sansMinute = async f => { const R = Date.now; let d = 0; Date.now = () => R() + d; try { await f(() => { d += 61000; }); } finally { Date.now = R; } };
+const P = (n, x = {}) => ({ uid: ('zz' + n).padEnd(20, 'q'), key: 'k'.repeat(24) + n, pseudo: 'Sportif ' + n, ...x }), sansMinute = async f => { const R = Date.now; let d = new Date(R()).setUTCHours(10, 30, 0, 0) - R(); /* toujours 10 h 30 : sinon le test passait minuit après 23 h et échouait */ Date.now = () => R() + d; try { await f(() => { d += 61000; }); } finally { Date.now = R; } };
 await t('v5.4 garde : un robot sur une connexion est arrêté, les inscrits et les autres continuent', async () => {
   const M = monde(); await sansMinute(async minute => {
     assert.equal((await M.go('/me', P('ami'), '9.9.9.9')).status, 200); let bon = 0, last;

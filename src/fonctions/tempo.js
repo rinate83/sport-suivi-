@@ -1,12 +1,14 @@
 // ===================== v22.1 : EN TEMPO OU SANS, DEUX TRAVAUX DIFFÉRENTS =====================
 // it.tempo = tempo prévu ; it.tpo === 0 = exercice fait sans tempo aujourd’hui ; z.tp = série faite en tempo (1) ou sans (0), absent = comme prévu (anciennes séances).
 // Une série « lente » (4 s par répétition ou plus) n’est comparée qu’à d’autres séries lentes : charges conseillées, records, courbes, stagnation.
-// Repère : développé couché, 1RM −6 % avec 4 s de descente et −9 % avec 6 s, par rapport à 2 s (Wilk et al. 2020, 21 femmes entraînées). D’où −5 % puis −10 %.
+// Repère : développé couché, 1RM −6 % avec 4 s de descente et −9 % avec 6 s, par rapport à 2 s (Wilk et al. 2020, 21 femmes entraînées). Sur une série, l’écart grandit avec les répétitions :
+// à 70 % du 1RM, 7 répétitions en 2-0-2-0 contre 4 en 5-0-3-0 ou 6-0-4-0 (Wilk et al. 2018, 42 hommes). v36.5 : la baisse dépend donc de la durée d’une répétition et de leur nombre
+// (4 répétitions lentes valent 7 rapides : 10 répétitions à 8 s par répétition se font à environ 83 % de la charge habituelle, à 6 s environ 87 %, à 4 s environ 93 %).
 const TP_SLOW = 4;
 const tpOn = it => !!it.tempo && it.tpo !== 0;
 const setSlow = (it, z) => z.tp !== 0 && z.sec == null && tempoCycle(it.tempo) >= TP_SLOW;
 const planSlow = it => tpOn(it) && tempoCycle(it.tempo) >= TP_SLOW;
-const tpFac = t => { const c = tempoCycle(t); return c >= 6 ? .9 : c >= TP_SLOW ? .95 : 1; };
+const tpFac = (t, r = 8) => { const c = tempoCycle(t); if (c < TP_SLOW) return 1; const [a, b] = c >= 8 ? [.9, .83] : c >= 6 ? [.91, .87] : [.95, .93]; return a + (b - a) * clamp((r - 1) / 9, 0, 1); };
 const tpW = z => z.done && z.w !== 'E';
 function itSlow(it) { const W = (it.sets || []).filter(tpW); return W.length > 0 && W.filter(z => setSlow(it, z)).length * 2 > W.length; }
 // mode de la dernière séance sur cet exercice : sert de référence aux courbes et aux projections
@@ -17,8 +19,8 @@ const tpKeep = (it, slow) => it.sets.filter(z => setSlow(it, z) === slow);
 function tpHist(h, slow) { const sets = h.it.sets.filter(z => !z.done || setSlow(h.it, z) === slow); return sets.some(tpW) ? { s: h.s, it: { ...h.it, sets } } : null; }
 // première charge quand on change de mode : on repart de la dernière séance, corrigée du tempo
 function tpSwitch(mv, h, tg, slow, tempo) {
-  const done = workSets(h.it.sets), kg = Math.max(0, ...done.map(z => +z.kg || 0)), f = tpFac(slow ? tempo : h.it.tempo), gap = daysSince(h.s.date), g = gap >= 90 ? .7 : gap >= 42 ? .8 : gap >= 21 ? .9 : 1, late = g < 1 ? ` Et −${Math.round((1 - g) * 100)} % de reprise après ${Math.round(gap / 7)} semaines.` : '';
-  if (!kg) { const r = Math.max(1, ...done.map(z => +z.reps || 0)); return slow ? { reps: Math.max(1, Math.round(r * .85 * g)), why: `🎵 En tempo cette fois : moins de répétitions que sans tempo (${r}), c’est normal. Ta progression en tempo part d’ici.${late}`, tpn: 1 } : { reps: Math.max(1, Math.round(r * g)), why: `Sans tempo cette fois : ta progression « sans tempo » est suivie à part.${late}`, tpn: 1 }; }
+  const done = workSets(h.it.sets), kg = Math.max(0, ...done.map(z => +z.kg || 0)), tr = slow ? tempo : h.it.tempo, f = tpFac(tr, tg || Math.max(1, ...done.map(z => +z.reps || 0))), gap = daysSince(h.s.date), g = pauseF(mv, gap), late = g < 1 ? ` Et −${pausePc(g)} % de reprise après ${Math.round(gap / 7)} semaines.` : '';
+  if (!kg) { const r = Math.max(1, ...done.map(z => +z.reps || 0)); return slow ? { reps: Math.max(1, Math.round(r * (tempoCycle(tr) >= 8 ? .6 : tempoCycle(tr) >= 6 ? .7 : .85) * g)), why: `🎵 En tempo cette fois : moins de répétitions que sans tempo (${r}), c’est normal. Ta progression en tempo part d’ici.${late}`, tpn: 1 } : { reps: Math.max(1, Math.round(r * g)), why: `Sans tempo cette fois : ta progression « sans tempo » est suivie à part.${late}`, tpn: 1 }; }
   const st = loadStep(mv, kg);
   if (slow) { let n = roundStep(mv, kg * f * g); if (n >= kg) n = Math.max(st, kg - st); return { kg: n, reps: tg || undefined, why: `🎵 En tempo cette fois : ${kgTxt(n)} kg au lieu de ${kgTxt(kg)} kg sans tempo. À charge égale c’est plus dur ; ta progression en tempo part d’ici.${late}`, tpn: 1 }; }
   const n = success(h) ? Math.max(kg * g >= kg ? kg : 0, roundStep(mv, Math.min(kg / f, kg + 2 * st) * g)) : roundStep(mv, kg * g);

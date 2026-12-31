@@ -4,12 +4,12 @@
 // Rien d’inventé : meilleure série des 60 derniers jours (sinon des 150), test de force et test de capacités compris. Jamais fait = pas de point. Séries en tempo et sans tempo jamais mélangées.
 // [nom, exercices du même geste], dans l’ordre du tour : épaules en haut à droite, jambes en bas, dos à gauche
 const OC_F = { epaules: ['Épaules', ['dm', 'dmassis', 'dmh']], couche: ['Couché', ['dc', 'dcincl', 'dch', 'dih']], pompes: ['Pompes', ['pompe']], curl: ['Curl', ['curl']], squat: ['Squat', ['squat', 'squatfront', 'goblet', 'squath']], presse: ['Presse', ['presse']], fentes: ['Fentes', ['fentes']], hip: ['Hip thrust', ['hipthrust', 'pontbarre']], terre: ['Terre', ['sdt', 'sdtr']], gainage: ['Gainage', ['gainage']], rowing: ['Rowing', ['rowb', 'rowh']], tractions: ['Tractions', ['tractions', 'tracsup']] };
-const OC_D = ['squat', 'couche', 'terre', 'tractions', 'epaules', 'rowing', 'hip', 'pompes'], OC_BAS = ['squat', 'presse', 'fentes', 'hip', 'terre']; // complètent quand il manque des mouvements ; bas du corps (barème femme)
+const OC_D = ['squat', 'couche', 'terre', 'tractions', 'epaules', 'rowing', 'hip', 'pompes']; // complètent quand il manque des mouvements
 const OC_T = { pompe: 'pompes', tractions: 'tractions', tracsup: 'tractions', gainage: 'gainage' }; // au poids du corps : barème du test de capacités
 // ce que vaut une série : maximum estimé en kg, répétitions (tractions lestées ramenées au poids du corps) ou secondes
 function ocVal(it, z, bw) {
   const t = OC_T[it.mv], r = +z.reps || 0; if (t === 'gainage') return +z.sec || 0; if (t === 'tractions' && r && +z.kg > 0) return bw ? 30 * ((bw + +z.kg) / bw * (1 + r / 30) - 1) : r;
-  return t ? r : +z.kg && r ? e1rm(+z.kg, r) / (setSlow(it, z) ? tpFac(it.tempo) : 1) : 0;
+  return t ? r : +z.kg && r ? e1rm(+z.kg, r) / (setSlow(it, z) ? tpFac(it.tempo, r) : 1) : 0;
 }
 // tout ce qui a été fait : { exercice: [[jours, valeur, en tempo]] }
 function ocData() {
@@ -18,16 +18,16 @@ function ocData() {
   (S.tmods || []).filter(m => m.k === 'force').forEach(m => Object.entries(m.res || {}).forEach(([mv, x]) => ok.has(mv) && put(mv, m.date, x.e1, 0))); (S.tests || []).forEach(t => [['pompes', 'pompe'], ['tractions', 'tractions'], ['gainage', 'gainage']].forEach(([k, mv]) => t.res && put(mv, t.date, +t.res[k], 0)));
   return H;
 }
-function ocTh(mv, bas) {
-  const f = S.profile.sexe === 'f', a = TM_AGE(), t = OC_T[mv], bw = bodyKg(); if (t) return TESTS.find(x => x.id === t)[f ? 'f' : 'h'].slice(1).map(v => t === 'tractions' ? v : v * (1 - .08 * a));
-  return bw ? RM_BW[mv].map(v => v * bw * (f ? bas ? .75 : .6 : 1) * (1 - .06 * a)) : null;
+function ocTh(mv) {
+  const t = OC_T[mv]; if (!t) return strTh(mv); if (t === 'pompes') return ageTh(POMP_H, POMP_F).slice(1);
+  const T = TESTS.find(x => x.id === t); return sxMix(T.h, T.f).slice(1).map(v => t === 'tractions' ? v : v * (1 - .08 * TM_AGE()));
 }
 // place sur la pointe : un tiers par niveau
 const ocLv = (v, [d, i, c]) => v < d ? v / d / 3 : v < i ? (1 + (v - d) / (i - d)) / 3 : Math.min(1, (2 + (v - i) / (c - i)) / 3);
 function ocAxes() {
   const H = ocData(), old = Math.max(0, ...Object.values(H).flat().map(p => p[0])), per = old >= 84 ? 84 : 28, mx = (P, a, b) => Math.max(0, ...P.filter(p => p[0] >= a && p[0] <= b).map(p => p[1]));
   const A = Object.entries(OC_F).map(([k, [nom, M]], o) => {
-    const L = M.filter(mv => H[mv]).map(mv => { const n = H[mv].length, th = ocTh(mv, OC_BAS.includes(k)), P0 = H[mv].filter(p => !p[2]), P = P0.length ? P0 : H[mv], v = mx(P, 0, 60) || mx(P, 0, 150), a = mx(P, per, per + 60); return { mv, n, v, a, lv: th ? ocLv(v, th) : null, la: th && a ? ocLv(a, th) : null }; });
+    const L = M.filter(mv => H[mv]).map(mv => { const n = H[mv].length, th = ocTh(mv), P0 = H[mv].filter(p => !p[2]), P = P0.length ? P0 : H[mv], v = mx(P, 0, 60) || mx(P, 0, 150), a = mx(P, per, per + 60); return { mv, n, v, a, lv: th ? ocLv(v, th) : null, la: th && a ? ocLv(a, th) : null }; });
     const b = L.sort((x, y) => (y.lv ?? 0) - (x.lv ?? 0) || y.n - x.n)[0]; return { k, o, nom, mv: M[0], v: 0, n: 0, lv: null, la: null, ...b, tot: L.reduce((s, x) => s + x.n, 0) };
   });
   const T = A.filter(a => a.v).sort((x, y) => y.tot - x.tot || x.o - y.o).slice(0, 8); for (const k of OC_D) { const a = A.find(x => x.k === k); if (T.length < 8 && !T.includes(a)) T.push(a); }

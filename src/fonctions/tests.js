@@ -8,8 +8,8 @@ function testRestSkip(ti) { (TS.restOk = TS.restOk || {})[ti] = 1; clearTimeout(
 // étape facultative ou cardio : on peut la passer, le bilan sera partiel
 function testPass(ti) { const t = TESTS[ti]; delete TS.res[t.id]; if (t.cardio) { delete TS.res.cooper; delete TS.res.ruffier; delete TS.res.ct; } TS.step++; renderTest(); }
 function testRestHTML(t, ti) {
-  const r = TEST_REST[t.id]; if (!ti || !r) return '';
-  return `<div class="card" style="border-color:rgba(56,189,248,.45);margin-bottom:12px"><b>⏸ Ne pas enchaîner : ${restTxt(r[0])} de récupération</b><div class="mu small" style="margin:4px 0 8px;line-height:1.45">${r[1]} ${careOn() ? 'Sans repos, les résultats suivants seraient faussés.' : 'Chaque test est un effort maximal : sans repos, les résultats suivants seraient faussés.'}</div>
+  const r = t.cardio && !TC_DOUX.includes(TS.cardio) ? [600, 'Juste après les autres tests, un cardio à fond donne un résultat trop bas. Le mieux : passe cette étape et fais-le un autre jour (Santé › Me tester › Tests complémentaires). Sinon, 10 min de repos.'] : t.cardio && TS.cardio === 'marche' ? [180, 'Attends que ton souffle et ton cœur soient redescendus, sinon le pouls à l’arrivée sera trop haut et ta forme sous-estimée.'] : TEST_REST[t.id]; if (!ti || !r) return '';
+  return `<div class="card" style="border-color:rgba(56,189,248,.45);margin-bottom:12px"><b>⏸ Ne pas enchaîner : ${restTxt(r[0])} de récupération</b><div class="mu small" style="margin:4px 0 8px;line-height:1.45">${r[1]} ${t.cardio ? '' : careOn() ? 'Sans repos, les résultats suivants seraient faussés.' : 'Chaque test est un effort maximal : sans repos, les résultats suivants seraient faussés.'}</div>
     <div class="row" style="gap:10px;flex-wrap:wrap"><span class="bigclock" id="tR" style="font-size:30px;margin:0">${mmss(r[0])}</span>${(TS.restOk || {})[ti] ? '<b style="color:var(--acT2)">✅ Récupéré</b>' : `<button class="btn sm" onclick="testRestGo(${ti},${r[0]})">${ic('play')}Lancer la récupération</button><button class="btn sm ghost" onclick="testRestSkip(${ti})">J’ai déjà récupéré</button>`}</div>${(TS.restOk || {})[ti] ? '' : '<div class="mu tiny" style="margin-top:6px">La saisie du résultat se débloque à la fin de la récupération.</div>'}</div>`;
 }
 // ---------- test : 5 s de préparation avant tout chrono ----------
@@ -45,7 +45,9 @@ function ruffierGuide() {
 }
 // ---------- barèmes : recalcul des tests enregistrés avec les nouveaux repères ----------
 function rescoreTests() {
-  (S.tests || []).forEach(t => { if (t.v57 || !t.res) return; const r = scoreTest(t.res); Object.assign(t, { scores: r.scores, avg: r.avg, level: r.level, levelTxt: r.levelTxt, info: r.info, warn: r.warn, elite: r.elite, v51: 1, v57: 1 }); });
+  const p0 = JSON.stringify(S.perf || {}); // les allures et la FTP d’aujourd’hui ne sont pas remplacées par celles d’un vieux test
+  (S.tests || []).forEach(t => { if (t.v65 || !t.res || t.src === 'saisie') return; const r = scoreTest(t.res); Object.assign(t, { scores: r.scores, avg: r.avg, level: r.level, levelTxt: r.levelTxt, info: r.info, warn: r.warn, elite: r.elite, v51: 1, v57: 1, v65: 1 }); });
+  S.perf = JSON.parse(p0);
 }
 function isPoly(m) { if (!m || ISO.test(m.n)) return false; return (m.pk || []).some(k => ['quadris', 'ischios', 'fessiers', 'dorsaux', 'milieudos', 'pecs', 'lombaires'].includes(k)) || /développé|squat|soulevé|rowing|traction|dips|fente|presse|tirage|pompe|hip thrust|épaulé|arraché/i.test(m.n); }
 function bwMax(mv) {
@@ -70,10 +72,9 @@ function userLvl() {
 function noKgOf(m) { return !m || /^aucun|tapis|mur|chaise|barre fixe|barres parallèles|élastique|mini-bande|sol\b/i.test(m.mat || ''); }
 // 1RM estimé : ton historique (séries de 12 rép. max, 5 derniers mois, test de force) ; sinon une estimation selon ton poids, ton niveau et ton sexe
 function estE1(mv) {
-  const b = typeof bestE1 === 'function' ? bestE1(mv) : 0; if (b) return { e1: b, src: 'hist' };
-  const m = mvById(mv), bw = bodyKg(); if (!m || !RM_BW[mv] || !bw) return { e1: 0, src: '' };
-  const lvl = userLvl(), up = (m.pk || []).some(k => ['pecs', 'epaules', 'biceps', 'triceps', 'dorsaux', 'milieudos'].includes(k)), fem = (S.profile || {}).sexe === 'f';
-  return { e1: bw * RM_BW[mv][Math.min(lvl, 3) - 1] * (lvl >= 4 ? 1.2 : 1) * (fem ? (up ? .6 : .75) : 1), src: 'estim' };
+  const b = workE1m({ mv }); if (b) return { e1: b, src: 'hist' };
+  const m = mvById(mv), t = m && strTh(mv); if (!t) return { e1: 0, src: '' };
+  const lvl = userLvl(); return { e1: t[Math.min(lvl, 3) - 1] * (lvl >= 4 ? 1.2 : 1), src: 'estim' };
 }
 // charge pour un nombre de répétitions en gardant « rir » répétitions en réserve (formule d'Epley inversée)
 function kgFor(mv, e1, reps, rir) { return e1 && reps ? Math.max(1, roundStep(mv, e1 / (1 + (reps + (rir ?? 2)) / 30))) : 0; }
@@ -96,7 +97,7 @@ function prescribe(mv) {
     // charge : d’abord ton historique, sinon une estimation selon le poids de corps et le niveau (même calcul partout : estE1)
     const E = estE1(mv), best = E.e1;
     if (E.src === 'estim') src = ' (charge estimée d’après ton poids et ton niveau : fais une 1re série prudente et ajuste)'; else if (best) src = ` (d’après ta meilleure série : 1RM ≈ ${Math.round(best)} kg)`;
-    if (best) { const step = /haltère|kettlebell/i.test(m.mat) ? 1 : 2.5; kg = rnd(best / (1 + (reps + O.rir) / 30), step); }
+    if (best) { const step = /haltère|kettlebell/i.test(m.mat) ? 1 : 2.5; kg = rnd(best / (1 + (reps + O.rir) / 30), step); src += barNote(mv, kg); }
   }
   const pz = prudZones().filter(z => mvZones(mv).includes(z)); if (pz.length) { if (kg) kg = rnd(kg * .85, /haltère|kettlebell/i.test(m.mat) ? 1 : 2.5); reps = Math.max(reps, poly ? 8 : 12); src += ` (charge réduite : ${pz.map(z => zNom(z).toLowerCase()).join(', ')} à ménager)`; }
   if (S.easy) { sets = Math.min(sets, S.sessions.length < 9 ? 2 : 3); rest = Math.max(rest, 75); if (kg) kg = rnd(kg * .9, /haltère|kettlebell/i.test(m.mat) ? 1 : 2.5); }
@@ -129,20 +130,20 @@ async function awakeApply() {
 }
 function testPersist() { if (!TS) return; try { localStorage.setItem(TESTKEY, JSON.stringify({ step: TS.step, res: TS.res, cardio: TS.cardio, cardioSet: TS.cardioSet, at: Date.now() })); } catch (e) {} }
 function testClear() { try { localStorage.removeItem(TESTKEY); } catch (e) {} }
-function testResume() { let t = null; try { t = JSON.parse(localStorage.getItem(TESTKEY)); } catch (e) {} closeSheet(); if (!t) return; startTest(); Object.assign(TS, { step: t.step, res: t.res || {}, cardio: t.cardio || 'cooper', cardioSet: t.cardioSet }); renderTest(); }
+function testResume() { let t = null; try { t = JSON.parse(localStorage.getItem(TESTKEY)); } catch (e) {} closeSheet(); if (!t) return; startTest(); Object.assign(TS, { step: t.step, res: t.res || {}, cardio: t.cardio || testCardioFor(), cardioSet: t.cardioSet }); renderTest(); }
 // ---------- test de capacités adapté ----------
 function testSkip(t) {
   if (t.id === 'tractions' && !(S.profile.mat || []).some(k => ['barre', 'salle'].includes(k))) return 'pas de barre de traction dans ton matériel';
   const Z = careZones(), C = (S.health || {}).conds || {}, st = z => (Z[z] || 0) >= 3, pr = z => (Z[z] || 0) >= 2;
   const r = { pompes: st('epaule') || st('coude') || st('poignet') ? 'épaule, coude ou poignet à protéger' : null, squats: st('genou') || st('hanche') || st('cheville') ? 'genou, hanche ou cheville à protéger' : null,
     gainage: st('dos') || st('epaule') || st('ventre') ? 'dos, épaule ou ventre à protéger' : null, tractions: pr('epaule') || pr('coude') ? 'épaule ou coude à ménager' : null, souplesse: st('dos') ? 'dos à protéger' : null,
-    cardio: C.cardiaque || C.vertiges ? 'test d’effort maximal déconseillé sans avis médical' : st('genou') || st('cheville') || st('hanche') || st('jambe') ? 'course et flexions répétées déconseillées pour l’instant (le test Ruffier impose 30 flexions)' : null }[t.id];
+    cardio: C.cardiaque || C.vertiges ? 'test d’effort déconseillé sans avis médical' : st('genou') || st('cheville') || st('hanche') || st('jambe') ? 'marche rapide, course et flexions répétées déconseillées pour l’instant' : null }[t.id];
   return r;
 }
 function testNote(t) {
   const Z = careZones(), pr = z => (Z[z] || 0) >= 2, C = (S.health || {}).conds || {};
   const n = { pompes: pr('epaule') || pr('poignet') || pr('coude') ? 'Fais-les sur les genoux ou mains sur un banc, et arrête à la première gêne.' : '', squats: pr('genou') || pr('hanche') || pr('cheville') || pr('jambe') ? 'Descends seulement jusqu’à une chaise (assis-debout), sans sauter, et arrête à la moindre douleur.' : '',
-    gainage: pr('dos') || pr('ventre') ? 'Version genoux au sol, bassin neutre, arrêt dès que le dos tire.' : '', cardio: C.hypertension || C.asthme || C.diabete || pr('genou') || pr('cheville') || pr('jambe') ? `Préfère le test Ruffier (sans course, flexions seulement jusqu’à mi-hauteur si le genou est sensible)${C.asthme ? ', inhalateur à portée de main' : ''}${C.diabete ? ', collation disponible' : ''}.` : '' }[t.id];
+    gainage: pr('dos') || pr('ventre') ? 'Version genoux au sol, bassin neutre, arrêt dès que le dos tire.' : '', cardio: C.hypertension || C.enceinte || C.asthme || C.diabete || pr('genou') || pr('cheville') || pr('jambe') ? `Préfère la marche rapide (sans course ni flexion), à une allure où tu peux encore parler si besoin${C.asthme ? ', inhalateur à portée de main' : ''}${C.diabete ? ', collation disponible' : ''}.` : '' }[t.id];
   return n ? `<div class="tip" style="border-color:rgba(56,189,248,.5);margin-bottom:10px">🩺 Adapté à ton profil : ${n}</div>` : '';
 }
 // échauffement du test sans impact ni flexion profonde si une zone est à protéger
@@ -231,7 +232,7 @@ function tmFLive(mv) {
   o.innerHTML = `Échauffement : ${db ? '' : '10 × barre (20 kg) · '}${w.join(' · ')} · puis la série test.${r ? `<br>➡️ 1RM estimé : <b>${Math.round(e1rm(kg, Math.min(r, 12)))} kg</b>${r > 8 ? ' <span style="color:#fbbf24">(au-delà de 8 répétitions, l’estimation est moins précise)</span>' : ''}` : ''}`;
 }
 function strScore(mv, e1, bw) {
-  const std = RM_BW[mv]; if (!std || !bw) return 3; const up = ['dc', 'dm', 'dch', 'rowh'].includes(mv), k = (S.profile.sexe === 'f' ? (up ? .6 : .75) : 1) * (1 - .06 * TM_AGE()), r = e1 / bw, [d, i, c] = std.map(v => v * k);
+  const t = strTh(mv, bw); if (!t) return 3; const r = e1, [d, i, c] = t;
   return r >= c ? 5 : r >= i ? 4 : r >= d ? 3 : r >= d * .7 ? 2 : 1;
 }
 function tmForceSave() {
@@ -244,13 +245,13 @@ function tmForceSave() {
 // 1RM issu du test (valable 6 mois) : utilisé pour les % du 1RM et les charges au RIR
 function tmodE1(mv) { const f = tmList('force').filter(m => daysSince(m.date) <= 180 && m.res[mv]).at(-1); return f ? f.res[mv].e1 : 0; }
 function tmCardio(t) {
-  if (!t) { const pr = practiced(); t = TMC || (pr.includes('ergo') ? 'row2k' : pr.includes('velo') && !pr.includes('course') ? 'ftp20' : pr.includes('natation') && !pr.includes('course') ? 'nage400' : 'vma6'); }
+  if (!t) { const pr = practiced(); t = TMC || (pr.includes('ergo') ? 'row2k' : pr.includes('velo') && !pr.includes('course') ? 'ftp20' : pr.includes('natation') && !pr.includes('course') ? 'nage400' : pr.includes('course') && testCardioFor() !== 'marche' ? 'vma6' : 'marche'); }
   TMC = t; const T = CARDIO_T[t], g = typeof guideRisk === 'function' && t === 'vma6' ? guideRisk({ sp: 'course' }) : '';
   sheet(`<h2>❤️ Test cardio</h2><div class="chips" style="margin:8px 0;flex-wrap:wrap">${Object.entries(CARDIO_T).map(([k, x]) => `<button class="chip ${k === t ? 'on' : ''}" onclick="tmCardio('${k}')">${x.ic} ${x.n}</button>`).join('')}</div>
     ${g ? `<div class="tip" style="border-color:rgba(244,63,94,.5)">⚠️ ${esc(g)}</div>` : ''}${medHigh && medHigh() ? '<div class="tip" style="border-color:rgba(244,63,94,.5)">⚠️ Effort maximal : demande d’abord l’avis de ton médecin.</div>' : ''}
     <p class="small" style="line-height:1.55">${esc(T.how)}</p>
     ${T.timer ? `<div class="bigclock" id="tmC">${mmss(T.timer)}</div><button class="btn w" onclick="tmTimer(${T.timer},'tmC')">${ic('play')}Lancer ${T.timer / 60} min</button>` : ''}
-    <label class="f">${T.lab}<input class="in" id="tmV" inputmode="decimal" placeholder="ex. ${T.ph}"></label>
+    <label class="f">${T.lab}<input class="in" id="tmV" inputmode="decimal" placeholder="ex. ${T.ph}"></label>${T.fc ? fcRow('tmF') : ''}
     ${T.w && !(bodyKg && bodyKg()) ? '<label class="f">Ton poids (kg)<input class="in" id="tmBw" type="number" inputmode="decimal"></label>' : ''}
     <button class="btn pri w" style="margin-top:12px" onclick="tmCardioSave()">${ic('check')}Enregistrer</button>`);
 }
@@ -259,8 +260,9 @@ function tmCardioSave() {
   if (!v) return toast(T.time ? 'Indique le temps, par ex. 7:45' : 'Indique ton résultat');
   if ($('#tmBw') && +$('#tmBw').value) S.profile.poids = +$('#tmBw').value;
   const a = TM_AGE(), sx = S.profile.sexe === 'f' ? 'f' : 'h', info = {}; let sc;
-  if (t === 'ftp20') { const bw = bodyKg ? bodyKg() : +S.profile.poids; if (!bw) return toast('Indique ton poids'); info.ftp = Math.round(v * .95); info.wkg = Math.round(info.ftp / bw * 100) / 100; sc = bandHi(info.wkg, T[sx].map(x => x * (1 - .07 * a))); S.perf = S.perf || {}; S.perf.ftp = info.ftp; }
-  else if (T.hi) { sc = bandHi(v, T[sx].map(x => x * (1 - .07 * a))); info.vma = Math.round(v / 10) / 10; S.perf = S.perf || {}; S.perf.vma = info.vma; }
+  if (t === 'marche') { const fc = fcRead('tmF', v); if (!fc) return; info.fc = fc; info.vo2 = Math.round(rockport(v, fc) * 10) / 10; sc = coopScore(vo2ToCoop(info.vo2)); }
+  else if (t === 'ftp20') { const bw = bodyKg ? bodyKg() : +S.profile.poids; if (!bw) return toast('Indique ton poids'); info.ftp = Math.round(v * .95); info.wkg = Math.round(info.ftp / bw * 100) / 100; sc = bandHi(info.wkg, T[sx].map(x => x * (1 - .07 * a))); S.perf = S.perf || {}; S.perf.ftp = info.ftp; }
+  else if (T.hi) { sc = coopScore(vmaToCoop(v / 100)); info.vma = Math.round(v / 10) / 10; S.perf = S.perf || {}; S.perf.vma = info.vma; }
   else { sc = bandLo(v, T[sx].map(x => x * (1 + .07 * a))); const d = t === 'row2k' ? 2000 : 400; info.p = t === 'row2k' ? `${fmtMS(v / 4)} /500 m` : `${fmtMS(v / 4)} /100 m`;
     S.sessions.push({ id: uid(), date: today(), sport: T.sp, nom: t === 'row2k' ? 'Rameur — test 2 000 m' : 'Natation — test 400 m', dur: Math.max(1, Math.round(v / 60)), sec: v, dist: d, rpe: 10, notes: 'Test cardio' }); if (!S.profile.sports.includes(T.sp)) S.profile.sports.push(T.sp); }
   tmSave({ k: 'cardio', t, res: { v, ...info }, sc });
@@ -314,10 +316,11 @@ function tmodShow(id, fresh) {
     h += `<div class="card">${Object.entries(m.res).map(([mv, x]) => { const p = prev && prev.res[mv]; return `<div class="row" style="justify-content:space-between;padding:6px 0"><span><b>${esc(mvName({ mv }))}</b><br><small class="mu">${x.reps} × ${String(x.kg).replace('.', ',')} kg${m.bw ? ` · ${fr(x.e1 / m.bw, 2)} × poids du corps` : ''}</small></span><span style="text-align:right"><b>1RM ≈ ${Math.round(x.e1)} kg</b>${p ? `<br><small style="color:${x.e1 >= p.e1 ? 'var(--acT2)' : '#fbbf24'}">${x.e1 >= p.e1 ? '+' : ''}${Math.round(x.e1 - p.e1)} kg</small>` : ''}<br><small class="mu">${SC_WORD[x.s]}</small></span></div>`; }).join('')}</div>
       <div class="tip">✅ Les charges de tes programmes sont maintenant calculées sur ces valeurs (séries en % du 1RM et au RIR). Max d’entraînement pour le 5/3/1 (90 %) : ${Object.entries(m.res).map(([mv, x]) => `${TM_LIFT_N[mv] || mv} ${String(r25(x.e1 * .9)).replace('.', ',')} kg`).join(' · ')}.</div>`;
   } else if (m.k === 'cardio') {
-    const T = CARDIO_T[m.t], r = m.res, p = prev && prev.res.v;
+    const T = CARDIO_T[m.t], r = m.res, p = prev && !T.fc && prev.res.v;
     h += `<div class="card"><b>${T.ic} ${T.n} : ${T.fmt(r.v)}</b>${p ? ` <small style="color:${(T.hi ? r.v >= p : r.v <= p) ? 'var(--acT2)' : '#fbbf24'}">(avant : ${T.fmt(p)})</small>` : ''}<div class="mu small" style="margin-top:6px;line-height:1.8">
       ${r.vma ? `VMA ≈ <b>${String(r.vma).replace('.', ',')} km/h</b><br>Endurance (70 %) : <b>${pace(60 / (r.vma * .7))}/km</b> · Seuil (85 %) : <b>${pace(60 / (r.vma * .85))}/km</b> · VMA : <b>${pace(60 / r.vma)}/km</b>` : ''}
       ${r.ftp ? `FTP ≈ <b>${r.ftp} W</b> (${String(r.wkg).replace('.', ',')} W/kg)<br>Endurance : <b>${Math.round(r.ftp * .6)}–${Math.round(r.ftp * .75)} W</b> · Seuil : <b>${Math.round(r.ftp * .9)}–${Math.round(r.ftp * 1.05)} W</b>` : ''}
+      ${r.vo2 ? `VO₂max estimée : <b>${fr(r.vo2, 0)}</b> ml/kg/min, à 4 ou 5 points près (pouls à l’arrivée : ${r.fc})${prev && prev.res.vo2 ? `, avant : ${fr(prev.res.vo2, 0)}` : ''}` : ''}
       ${r.p ? `Allure : <b>${r.p}</b> — enregistrée dans tes séances et tes records.` : ''}</div></div>
       ${r.vma ? '<div class="tip">✅ VMA enregistrée : le fractionné GPS guidé et tes programmes de course utilisent ces allures.</div>' : ''}`;
   } else if (m.k === 'mob') {
@@ -335,30 +338,37 @@ function tmodDueCard() {
   return `<div class="card row" onclick="tmodHub()" style="cursor:pointer"><div class="em" style="font-size:26px">🔬</div><div style="flex:1"><b>8 semaines depuis ton test ${d.map(k => TMOD[k].n.toLowerCase()).join(', ')}</b><div class="mu small">Refais-le pour mesurer tes progrès.</div></div>${ic('right')}</div>`;
 }
 /* ---------------------- TEST INITIAL : cardio adapté au sport pratiqué ---------------------- */
-/* cycliste → 20 min en watts, nageur → 400 m, rameur → 2 000 m, coureur → Cooper ; les autres gardent Cooper ou Ruffier (maison) */
+/* v36.5 : la marche rapide par défaut (« beaucoup trop dur », Nat 31/12/2026) ; un test à fond seulement dans le sport d’endurance déclaré, et jamais pour débuter, en reprise ou avec une douleur */
 function testCardioFor() {
-  if (typeof runBlock === 'function' && runBlock()) return (S.profile.sports || []).includes('velo') ? 'ftp20' : 'ruffier'; // v20.0 : jambe à ménager → jamais la course en test recommandé
-  const e = S.profile.endu; if (e) return { course: 'cooper', velo: 'ftp20', natation: 'nage400', ergo: 'row2k', tri: 'cooper' }[e] || 'cooper';
+  if (runBlock() || careLow().length || repOn() || medHigh() || S.easy || userLvl() < 2) return 'marche';
+  const e = S.profile.endu; if (e) return { course: 'cooper', velo: 'ftp20', natation: 'nage400', ergo: 'row2k', tri: 'cooper' }[e] || 'marche';
   const pr = (S.profile.pratique || []).concat(S.profile.sports || []), has = k => pr.includes(k);
-  if (has('ergo') || has('aviron')) return 'row2k'; if (has('velo') && !has('course')) return 'ftp20'; if (has('natation') && !has('course') && !has('velo')) return 'nage400';
-  return 'cooper';
+  if (has('ergo') || has('aviron')) return 'row2k'; if (has('course')) return 'cooper'; if (has('velo')) return 'ftp20'; if (has('natation')) return 'nage400';
+  return 'marche';
 }
 function testCardioChips() {
   const rec = testCardioFor(), sp = { cooper: 'course', vma6: 'course', ftp20: 'vélo', nage400: 'natation', row2k: 'rameur' }[rec];
-  return `${S.profile.endu || (S.profile.pratique || []).length || (S.profile.sports || []).length ? `<div class="tip" style="margin-top:12px">🎯 Test choisi pour ton sport${sp ? ` (${sp})` : ''} : il mesure ta forme là où tu t’entraînes. Tu peux en prendre un autre.</div>` : ''}
+  return `<div class="tip" style="margin-top:12px">${sp ? `🎯 Test choisi pour ton sport (${sp}) : un effort à fond, qui mesure ta forme là où tu t’entraînes. Trop dur aujourd’hui ? Prends la marche rapide.` : '🚶 Marche rapide conseillée : sans courir et sans aller au maximum. Les autres, sauf Ruffier, sont des efforts à fond, pour ceux qui s’entraînent déjà dans ce sport.'}</div>
     <div class="chips" style="margin-top:10px;flex-wrap:wrap">${TC_OPTS.filter(([k]) => !(runBlock() && ['cooper', 'vma6'].includes(k))).map(([k, l]) => `<button class="chip ${TS.cardio === k ? 'on' : ''}" onclick="TS.cardio='${k}';renderTest()">${l}${k === rec ? ' ⭐' : ''}</button>`).join('')}</div>`;
+}
+/* marche rapide : le pouls à l’arrivée, et le poids s’il manque */
+const fcRow = (id, v) => `<label class="f">Pouls à l’arrivée (battements par minute)<input class="in" id="${id}" type="number" inputmode="numeric" placeholder="ex. 132" value="${v || ''}"></label><p class="mu tiny" style="margin:6px 0 8px;line-height:1.45">Sans attendre : lis ta montre, ou compte 15 secondes et multiplie par 4.</p>${bodyKg() ? '' : '<label class="f">Ton poids (kg)<input class="in" id="tmBw" type="number" inputmode="decimal" placeholder="75"></label>'}`;
+function fcRead(id, v) {
+  if ($('#tmBw') && +$('#tmBw').value) S.profile.poids = +$('#tmBw').value; const f = +$('#' + id).value;
+  if (v < 480 || v > 2400) return toast('Indique un temps entre 8 et 40 minutes, par ex. 15:30'); if (!(f >= 60 && f <= 220)) return toast('Indique ton pouls à l’arrivée'); if (!bodyKg()) return toast('Indique ton poids'); return f;
 }
 function testSportCardio(t) {
   const T = CARDIO_T[t], v = TS.res.ct && TS.res.ct.t === t ? TS.res.ct.v : '';
-  return `<p class="mu small" style="margin-top:10px">${esc(T.how)}</p>${t === 'ftp20' ? '<p class="mu tiny">Pas de capteur de puissance ni de vélo qui affiche les watts ? Choisis plutôt Cooper ou Ruffier.</p>' : ''}
-    ${T.timer ? `<div class="bigclock" id="tC">${bkClk(T.timer)}</div><button class="btn w" onclick="testTimer(${T.timer},'tC')">${ic('play')}Lancer ${T.timer / 60} min</button>` : ''}
-    <label class="f">${T.lab}<input class="in" id="tV" inputmode="${T.time ? 'text' : 'decimal'}" placeholder="ex. ${T.ph}" value="${v ? (T.time ? fmtMS(v) : v) : ''}"></label>`;
+  return `<p class="mu small" style="margin-top:10px">${esc(T.how)}</p>${t === 'ftp20' ? '<p class="mu tiny">Pas de capteur de puissance ni de vélo qui affiche les watts ? Choisis plutôt la marche rapide.</p>' : ''}
+    ${T.fc ? `<div class="bigclock" id="tC">00:00</div><div class="grid2"><button class="btn" onclick="testWatch('tC')">${ic('play')}Départ</button><button class="btn" onclick="testWatchStop()">${ic('check')}Arrivée</button></div>` : ''}${T.timer ? `<div class="bigclock" id="tC">${bkClk(T.timer)}</div><button class="btn w" onclick="testTimer(${T.timer},'tC')">${ic('play')}Lancer ${T.timer / 60} min</button>` : ''}
+    <label class="f">${T.lab}<input class="in" id="tV" inputmode="${T.time ? 'text' : 'decimal'}" placeholder="ex. ${T.ph}" value="${v ? (T.time ? fmtMS(v) : v) : ''}"></label>${T.fc ? fcRow('tF', (TS.res.ct || {}).fc) : ''}`;
 }
 /* note de 1 à 5 avec les mêmes repères (selon le sexe et l’âge) que les tests cardio du suivi */
 function testSportScore(ct, sc, sx) {
   const T = CARDIO_T[ct.t], a = TM_AGE(), info = {};
+  if (ct.t === 'marche') { info.vo2 = rockport(ct.v, ct.fc); sc.cardio = coopScore(vo2ToCoop(info.vo2)); return info; }
   if (ct.t === 'ftp20') { const bw = bodyKg() || +S.profile.poids || 70; info.ftp = Math.round(ct.v * .95); info.wkg = Math.round(info.ftp / bw * 100) / 100; sc.cardio = bandHi(info.wkg, T[sx].map(x => x * (1 - .07 * a))); S.perf = S.perf || {}; S.perf.ftp = info.ftp; }
-  else if (T.hi) { sc.cardio = bandHi(ct.v, T[sx].map(x => x * (1 - .07 * a))); info.vma = ct.v / 100; S.perf = S.perf || {}; S.perf.vma = Math.round(info.vma * 10) / 10; }
+  else if (T.hi) { sc.cardio = coopScore(vmaToCoop(ct.v / 100)); info.vma = ct.v / 100; S.perf = S.perf || {}; S.perf.vma = Math.round(info.vma * 10) / 10; }
   else { sc.cardio = bandLo(ct.v, T[sx].map(x => x * (1 + .07 * a))); info.p = ct.t === 'row2k' ? `${fmtMS(ct.v / 4)} /500 m` : `${fmtMS(ct.v / 4)} /100 m`; }
   return info;
 }
@@ -408,7 +418,7 @@ function testEvo() {
   return `<div class="card"><b>📈 Évolution de tes capacités</b><canvas class="ch" id="testEvo" height="170" style="margin-top:8px"></canvas><div class="legend">${Object.entries(QUAL).map(([k, n], i) => `<span><i style="background:${QCOL[i]}"></i>${n}</span>`).join('')}</div></div>`;
 }
 function startTest() {
-  closeSheet(); TS = { step: 0, res: {}, cardio: careLow().length || repOn() || medHigh() ? 'ruffier' : 'cooper' }; awakeOn();
+  closeSheet(); TS = { step: 0, res: {}, cardio: testCardioFor() }; awakeOn();
   const el = document.createElement('div'); el.id = 'live'; el.className = 'live'; document.body.appendChild(el); document.body.style.overflow = 'hidden'; renderTest();
 }
 // une douleur ou une reprise : on ne demande jamais un maximum
@@ -444,11 +454,11 @@ function renderTest() {
   if (ti < TESTS.length) {
     const t = TESTS[ti], m = mvById(t.mv), v = TS.res[t.id], skip = testSkip(t);
     if (skip) return testShell(tNom(t), `${/matériel/.test(skip) ? `<div class="card" style="text-align:center"><div style="font-size:40px">⏭️</div><b>Étape sautée</b><p class="mu small">${esc(skip[0].toUpperCase() + skip.slice(1))} : ce test n’est pas nécessaire. Le reste du bilan reste valable.</p></div>` : `<div class="card" style="text-align:center"><div style="font-size:40px">🛡️</div><b>Test non réalisé pour te protéger</b><p class="mu small">${esc(skip[0].toUpperCase() + skip.slice(1))}. Ce point sera évalué plus tard, quand ton état le permettra. Le reste du test reste valable.</p></div>`}`, `${back}<button class="btn pri" onclick="delete TS.res['${t.id}'];TS.step++;renderTest()">${ti === TESTS.length - 1 ? 'Voir mes résultats' : 'Test suivant'}</button>`);
-    if (t.cardio && !TS.cardioSet) { TS.cardioSet = 1; if (TS.cardio !== 'ruffier') TS.cardio = testCardioFor(); }
+    if (t.cardio && !TS.cardioSet) { TS.cardioSet = 1; TS.cardio = testCardioFor(); }
     let body = `${care}${testRestHTML(t, ti)}${testNote(t)}${t.cardio && TS.cardio !== 'cooper' ? '' : mvImg(t.img || t.mv, 'big')}<p>${esc(t.how)}</p>${m && !t.img && !(t.cardio && TS.cardio !== 'cooper') ? `<button class="btn sm" onclick="openMv('${m.id}',1)">${ic('info')}Technique : ${esc(m.n)}</button>` : ''}${t.f_note && P.sexe === 'f' ? `<p class="mu small">${t.f_note}</p>` : ''}`;
     if (t.choices) body += `<div class="choice">${t.choices.map((c, i) => `<button class="btn ${v === i ? 'on' : ''}" onclick="TS.res.${t.id}=${i};renderTest()">${c}</button>`).join('')}</div>`;
     else if (t.cardio) {
-      if (!TS.cardioSet) { TS.cardioSet = 1; if (TS.cardio !== 'ruffier') TS.cardio = testCardioFor(); }
+      if (!TS.cardioSet) { TS.cardioSet = 1; TS.cardio = testCardioFor(); }
       body += testCardioChips();
       body += CARDIO_T[TS.cardio] ? testSportCardio(TS.cardio) : TS.cardio === 'cooper' ? `<p class="mu small">Sur une piste ou un parcours mesuré (montre GPS), cours à allure régulière le plus loin possible en 12 minutes. Marcher est autorisé.</p><div class="bigclock" id="tC">12:00</div><button class="btn w" onclick="testTimer(720,'tC')">${ic('play')}Lancer 12 min</button>
           <label class="f">Distance parcourue (mètres)<input class="in" type="number" inputmode="numeric" id="tV" value="${TS.res.cooper || ''}" placeholder="2300"></label>`
@@ -472,31 +482,31 @@ function renderTest() {
   return testShell('Tes résultats', testResultHTML(r, true), `${back}<button class="btn pri" onclick="saveTest()">${ic('check')}Enregistrer</button>`), drawRadar(r.scores);
 }
 function testTimer(sec, id, noPrep) { clearInterval(TS.t); if (!noPrep) return testPrep(id, () => testTimer(sec, id, 1)); let r = sec; beep(880, 150); TS.t = setInterval(() => { r--; const e = $('#' + id); if (!e) return clearInterval(TS.t); e.textContent = mmss(Math.max(0, r)); if (r <= 3 && r > 0) beep(660, 100); if (r <= 0) { clearInterval(TS.t); beep(990, 500); } }, 1000); }
-function testWatch(id, go) { clearInterval(TS.t); if (!go) return testPrep(id, () => testWatch(id, 1)); const t0 = Date.now(); beep(880, 150); TS.t = setInterval(() => { const e = $('#' + id); if (!e) return clearInterval(TS.t); e.textContent = mmss((Date.now() - t0) / 1000); TS.w = Math.round((Date.now() - t0) / 1000); }, 250); }
-function testWatchStop() { clearInterval(TS.t); beep(990, 300); if (TS.w) $('#tV').value = TS.w; }
+function testWatch(id, go) { clearInterval(TS.t); if (!go) return testPrep(id, () => testWatch(id, 1)); const t0 = TS.t0 = Date.now(); beep(880, 150); TS.t = setInterval(() => { const e = $('#' + id); if (!e) return clearInterval(TS.t); e.textContent = mmss((Date.now() - t0) / 1000); TS.w = Math.round((Date.now() - t0) / 1000); }, 250); }
+function testWatchStop() { clearInterval(TS.t); beep(990, 300); if (TS.t0) { TS.w = Math.round((Date.now() - TS.t0) / 1000); TS.t0 = 0; } if (TS.w) $('#tV').value = $('#tF') ? fmtMS(TS.w) : TS.w; }
 // barèmes : seuils [faible, moyen, bon, très bon] -> score 1..5, ajustés avec l'âge
 function band(v, th) { let s = 1; th.forEach(t => { if (v >= t) s++; }); return s; }
 function scoreTest(res) {
   const P = S.profile, age = +P.age || 30, f = 1 - 0.08 * Math.max(0, (age - 30) / 10), sx = P.sexe === 'f' ? 'f' : 'h', sc = {}, info = {};
   const T = id => TESTS.find(t => t.id === id), adj = th => th.map(v => Math.round(v * f));
-  if (res.pompes != null) sc.force_haut = band(res.pompes, adj(T('pompes')[sx]));
+  if (res.pompes != null) sc.force_haut = band(res.pompes, ageTh(POMP_H, POMP_F));
   if (res.tractions != null) { const s2 = band(res.tractions, T('tractions')[sx]); sc.force_haut = sc.force_haut ? Math.round((sc.force_haut + s2) / 2) : s2; }
   if (res.squats != null) sc.force_bas = band(res.squats, adj(T('squats')[sx]));
   if (res.gainage != null) sc.gainage = band(res.gainage, adj(T('gainage')[sx]));
   if (res.souplesse != null) sc.souplesse = res.souplesse + 1;
-  if (res.cooper) { sc.cardio = band(res.cooper, COOPER[sx].map(v => v - Math.round(100 * Math.max(0, (age - 30) / 10)))); info.vo2 = Math.max(10, (res.cooper - 504.9) / 44.73); info.vma = res.cooper / 200 * 1.05; }
+  if (res.cooper) { sc.cardio = coopScore(res.cooper); info.vo2 = Math.max(10, (res.cooper - 504.9) / 44.73); info.vma = res.cooper / 200 * 1.05; }
   if (res.ct && CARDIO_T[res.ct.t]) Object.assign(info, testSportScore(res.ct, sc, sx));
   const warn = [];
   if (res.ruffier) {
     const [a, b, c] = res.ruffier, ix = (a + b + c - 200) / 10, dk = ((b - 70) + 2 * (c - a)) / 10; info.ruffier = ix; info.dickson = dk;
-    const s1 = ix <= 0 ? 5 : ix <= 5 ? 4 : ix <= 10 ? 3 : ix <= 15 ? 2 : 1, s2 = dk <= 0 ? 5 : dk <= 2 ? 4 : dk <= 4 ? 3 : dk <= 6 ? 2 : 1; sc.cardio = s2 < s1 - 1 ? s1 - 1 : s1; // Ruffier, corrigé si Dickson (moins sensible au pouls de repos) est nettement moins bon
+    const s1 = ix <= 0 ? 5 : ix <= 5 ? 4 : ix <= 10 ? 3 : ix <= 15 ? 2 : 1, s2 = dk <= 2 ? 5 : dk <= 4 ? 4 : dk <= 6 ? 3 : dk <= 8 ? 2 : 1; sc.cardio = s2 < s1 - 1 ? s1 - 1 : s1; // Ruffier, corrigé si Dickson (moins sensible au pouls de repos) est nettement moins bon
     if (b - a < 25) { sc.cardio = Math.min(sc.cardio, 3); warn.push(`Pouls après les squats (P1 = ${b}) seulement ${b - a} au-dessus du repos : c’est inhabituellement bas. Squats complets et cadence respectée ? Pouls pris tout de suite ?${res.montre ? ' Avec une montre, la valeur est souvent en retard.' : ''} Score cardio limité à « Moyen » par prudence.`); }
     else if (res.montre) { sc.cardio = Math.min(sc.cardio, 4); warn.push('P1 et P2 pris avec une montre : souvent trop bas juste après l’effort, donc un indice trop flatteur. Score cardio limité à « Bon » ; refais le test en comptant toi-même pour un résultat sûr.'); }
   }
   const vals = Object.values(sc), avg = vals.reduce((a, b) => a + b, 0) / (vals.length || 1);
   const mn = Math.min(...vals), elite = eliteOf(res); Object.keys(elite).forEach(k => { if ((sc[k] || 0) < 5) delete elite[k]; }); const ne = Object.keys(elite).length; /* « Élite » seulement si la qualité est déjà au maximum */ let level = avg >= 3.9 && mn >= 3 && vals.length >= 4 ? 3 : avg >= 2.8 ? 2 : 1; if (level === 3 && avg >= 4.6 && ne >= 2) level = 4;
   if (P.poids && P.taille) info.imc = P.poids / (P.taille / 100) ** 2;
-  return { scores: sc, avg, level, levelTxt: NIV[level], info, warn, elite, res: { ...res }, v51: 1, v57: 1 };
+  return { scores: sc, avg, level, levelTxt: NIV[level], info, warn, elite, res: { ...res }, v51: 1, v57: 1, v65: 1 };
 }
 function testResultHTML(r, fresh) {
   if (!r.scores || !Object.keys(r.scores).length) return `<div class="card" style="text-align:center"><div style="font-size:34px">🛡️</div><b>Aucun test réalisé</b><p class="mu small">Tous les tests ont été sautés pour te protéger. Le bilan est reporté : refais le test quand tes zones sensibles iront mieux, ou demande l’avis de ton kiné.</p></div>`;
@@ -505,9 +515,9 @@ function testResultHTML(r, fresh) {
     <div class="card"><canvas id="radar" class="ch" height="300"></canvas><div class="mu tiny" style="margin:0 0 8px;line-height:1.45">Échelle (comparée aux personnes de ton âge et de ton sexe) : <b>Insuffisant</b> · <b>Faible</b> (sous la moyenne) · <b>Moyen</b> · <b>Bon</b> · <b>Très bon</b>. Chaque barre = 1 à 5.</div>${Object.entries(QUAL).filter(([k]) => sc[k]).map(([k, v]) => `<div class="score"><span>${v}</span><div class="pbar"><i style="width:${sc[k] * 20}%"></i></div><b style="width:78px;text-align:right;font-size:13px">${r.elite && r.elite[k] && sc[k] >= 5 ? 'Élite 🏅' : word[sc[k]]}</b></div><div class="mu tiny" style="margin:-4px 0 6px">${r.elite && r.elite[k] && sc[k] >= 5 ? 'au niveau des sportifs très entraînés' : PCTL[sc[k]]}</div>`).join('')}</div>${(r.warn || []).map(w => `<div class="tip" style="border-color:rgba(245,158,11,.5)">⚠️ ${w}</div>`).join('')}`;
   const I = r.info, R = r.res;
   h += `<div class="card"><b>Tes mesures</b><div class="mu small" style="margin-top:6px;line-height:1.7">${R.pompes != null ? `Pompes : <b>${R.pompes}</b> · ` : ''}${R.squats != null ? `Squats/min : <b>${R.squats}</b> · ` : ''}${R.gainage != null ? `Gainage : <b>${R.gainage} s</b> · ` : ''}${R.tractions != null ? `Tractions : <b>${R.tractions}</b> · ` : ''}${R.souplesse != null ? `Souplesse : <b>${TESTS.find(t => t.id === 'souplesse').choices[R.souplesse]}</b>` : ''}
-    ${R.ct && CARDIO_T[R.ct.t] ? `<br>${CARDIO_T[R.ct.t].ic} ${esc(CARDIO_T[R.ct.t].n)} : <b>${CARDIO_T[R.ct.t].fmt(R.ct.v)}</b>${I.ftp ? ` → FTP ≈ <b>${I.ftp} W</b> (${String(I.wkg).replace('.', ',')} W/kg)` : I.vma ? ` → VMA ≈ <b>${fr(I.vma, 1)} km/h</b>` : I.p ? ` → <b>${I.p}</b>` : ''}` : ''}${R.cooper ? `<br>Cooper : <b>${R.cooper} m</b> → VO₂max estimée <b>${I.vo2.toFixed(0)}</b> ml/kg/min · VMA ≈ <b>${fr(I.vma, 1)} km/h</b>` : ''}${I.ruffier != null ? `<br>Indice de Ruffier : <b>${fr(I.ruffier, 1)}</b> (repère : 0 à 5 bon, 5 à 10 moyen, plus de 10 faible)${I.dickson != null ? ` · Dickson : <b>${fr(I.dickson, 1)}</b>` : ''} — pouls ${R.ruffier.join(' / ')}${R.montre ? ' (montre)' : ''}` : ''}${I.imc ? `<br>IMC : <b>${fr(I.imc, 1)}</b>` : ''}</div></div>`;
+    ${R.ct && CARDIO_T[R.ct.t] ? `<br>${CARDIO_T[R.ct.t].ic} ${esc(CARDIO_T[R.ct.t].n)} : <b>${CARDIO_T[R.ct.t].fmt(R.ct.v)}</b>${I.ftp ? ` → FTP ≈ <b>${I.ftp} W</b> (${String(I.wkg).replace('.', ',')} W/kg)` : I.vma ? ` → VMA ≈ <b>${fr(I.vma, 1)} km/h</b>` : I.p ? ` → <b>${I.p}</b>` : R.ct.fc ? ` (pouls ${R.ct.fc}) → VO₂max estimée <b>${I.vo2.toFixed(0)}</b> ml/kg/min, à 4 ou 5 points près` : ''}` : ''}${R.cooper ? `<br>Cooper : <b>${R.cooper} m</b> → VO₂max estimée <b>${I.vo2.toFixed(0)}</b> ml/kg/min · VMA ≈ <b>${fr(I.vma, 1)} km/h</b>` : ''}${I.ruffier != null ? `<br>Indice de Ruffier : <b>${fr(I.ruffier, 1)}</b> (repère : 0 à 5 bon, 5 à 10 moyen, plus de 10 faible)${I.dickson != null ? ` · Dickson : <b>${fr(I.dickson, 1)}</b>` : ''} — pouls ${R.ruffier.join(' / ')}${R.montre ? ' (montre)' : ''}` : ''}${I.imc ? `<br>IMC : <b>${fr(I.imc, 1)}</b>` : ''}</div></div>`;
   if (I.vma) h += `<div class="card"><b>🏃 Tes allures d’entraînement</b><div class="mu small" style="margin-top:6px;line-height:1.8">Endurance fondamentale (70 % VMA) : <b>${pace(60 / (I.vma * .7))}/km</b><br>Seuil (85 %) : <b>${pace(60 / (I.vma * .85))}/km</b><br>Fractionné court (100 %) : <b>${pace(60 / I.vma)}/km</b> · 400 m en <b>${mmss(400 / (I.vma / 3.6))}</b></div></div>`;
-  h += `<div class="card"><b>💡 Analyse</b><p class="small" style="line-height:1.55">Point fort : <b>${QUAL[strong[0]]}</b>. À améliorer en priorité : <b>${QUAL[weak[0]]}</b>.
+  h += `<div class="card"><b>💡 Analyse</b><p class="small" style="line-height:1.55">${weak[0] === strong[0] ? `Une seule qualité mesurée pour l’instant : <b>${QUAL[weak[0]]}</b>.` : `Point fort : <b>${QUAL[strong[0]]}</b>. À améliorer en priorité : <b>${QUAL[weak[0]]}</b>.`}
     ${weak[0] === 'cardio' ? 'Ajoute 2 séances d’endurance fondamentale par semaine.' : weak[0] === 'souplesse' ? 'Ajoute 10 min de mobilité après chaque séance (programme Mobilité).' : weak[0] === 'gainage' ? 'Termine chaque séance par 3 séries de gainage.' : 'Les séances de renforcement de ton programme cibleront ce point.'}</p></div>`;
   if (fresh) h += tmodInvite();
   const IR = injRecs().slice(0, 2), rec = IR.map(x => x.p).concat(recommend(r).filter(p => !IR.some(x => x.p.id === p.id))).slice(0, 3);
@@ -523,7 +533,7 @@ function drawRadar(sc) {
   x.fillStyle = '#c7d2e3'; x.font = '600 24px -apple-system,system-ui'; x.textAlign = 'center'; K.forEach((k, i) => { const [a, b] = P(i, R + 44); x.fillText(QUAL[k], a, b + 8); });
 }
 function showTest(i) { const t = S.tests[i]; sheet(`<h2>Test du ${fmtDate(t.date, { day: 'numeric', month: 'long', year: 'numeric' })}</h2>${testResultHTML(t)}${i > 0 ? compareTests(S.tests[i - 1], t) : ''}`); setTimeout(() => drawRadar(t.scores), 30); }
-function compareTests(a, b) { const R = ['pompes', 'squats', 'gainage', 'tractions', 'cooper']; const rows = R.filter(k => a.res[k] != null && b.res[k] != null).map(k => { const d = b.res[k] - a.res[k]; return `<div class="row" style="justify-content:space-between;padding:4px 0"><span class="mu small">${TESTS.find(t => t.id === k)?.nom || 'Cooper (m)'}</span><b>${a.res[k]} → ${b.res[k]} <span style="color:${d >= 0 ? 'var(--acT2)' : '#fb7185'}">${d >= 0 ? '+' : ''}${d}</span></b></div>`; }); return rows.length ? `<h3 class="sec">Évolution depuis le test précédent</h3><div class="card">${rows.join('')}</div>` : ''; }
+function compareTests(a, b) { const R = ['pompes', 'squats', 'gainage', 'tractions', 'cooper']; const rows = R.filter(k => a.res[k] != null && b.res[k] != null).map(k => { const d = b.res[k] - a.res[k]; return `<div class="row" style="justify-content:space-between;padding:4px 0"><span class="mu small">${TESTS.find(t => t.id === k)?.nom || 'Cooper (m)'}</span><b>${a.res[k]} → ${b.res[k]} <span style="color:${d >= 0 ? 'var(--acT2)' : '#fb7185'}">${d >= 0 ? '+' : ''}${d}</span></b></div>`; }); const x = a.info || {}, y = b.info || {}, ca = a.res.ct, cb = b.res.ct; if (ca && cb && ca.t === cb.t && ca.t === 'marche') rows.push(`<div class="row" style="justify-content:space-between;padding:4px 0"><span class="mu small">Marche rapide (VO₂max estimée)</span><b>${fr(x.vo2, 0)} → ${fr(y.vo2, 0)}</b></div>`); return rows.length ? `<h3 class="sec">Évolution depuis le test précédent</h3><div class="card">${rows.join('')}</div>` : ''; }
 // recommandation : objectif, niveau, matériel et disponibilité
 function recommend(r) {
   const t = r || S.tests.at(-1), P = S.profile, lvl = r ? r.level || 1 : userLvl(), mat = P.mat || ['aucun'];

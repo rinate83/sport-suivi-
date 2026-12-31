@@ -257,7 +257,7 @@ function bestE1(mv, slow) {
   return Math.max(b, typeof tmodE1 === 'function' ? tmodE1(mv) : 0);
 }
 // 1RM utile pour cet exercice : celui du mode du jour, sinon celui sans tempo corrigé
-function bestE1m(it) { if (!planSlow(it)) return bestE1(it.mv); return bestE1(it.mv, true) || bestE1(it.mv) * tpFac(it.tempo); }
+function bestE1m(it) { if (!planSlow(it)) return bestE1(it.mv); return bestE1(it.mv, true) || bestE1(it.mv) * tpFac(it.tempo, it.target || it.reps); }
 function rirPill(it) {
   return (it.rir != null ? `<span class="pill" title="Répétitions en réserve">🎯 ${rirTxt(it.rir)} : garde ${it.rir} rép. en réserve</span>` : '') +
     (it.amrap ? '<span class="pill warn">🔥 Dernière série : maximum de répétitions propres</span>' : '');

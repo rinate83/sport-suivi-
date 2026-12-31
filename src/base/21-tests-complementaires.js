@@ -27,7 +27,9 @@ let TMF = 'salle';
 // ---------- 2. Cardio ----------
 const fmtMS = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 const CARDIO_T = {
-  vma6: { n: 'Course 6 min (VMA)', ic: '🏃', sp: 'course', hi: 1, h: [1000, 1200, 1400, 1600], f: [900, 1050, 1250, 1450], lab: 'Distance parcourue (m)', ph: '1350', timer: 360, fmt: v => `${v} m`,
+  marche: { n: 'Marche rapide 1,6 km', ic: '🚶', sp: 'marche', hi: 0, fc: 1, lab: 'Temps (min:s)', ph: '15:30', time: 1, fmt: fmtMS,
+    how: 'Sur du plat, marche 1,6 km le plus vite possible sans jamais courir (4 tours de piste, ou 1,61 km au GPS). Prends ton pouls dès l’arrivée. C’est validé pour estimer la forme cardio sans aller au maximum.' },
+  vma6: { n: 'Course 6 min (VMA)', ic: '🏃', sp: 'course', hi: 1, lab: 'Distance parcourue (m)', ph: '1350', timer: 360, fmt: v => `${v} m`,
     how: 'Sur une piste ou avec une montre GPS : après 10 min de footing, cours le plus loin possible en 6 min, à allure la plus régulière possible. Ta VMA = distance ÷ 100 (km/h).' },
   row2k: { n: '2 000 m rameur', ic: '🚣', sp: 'ergo', hi: 0, h: [570, 510, 465, 425], f: [660, 590, 535, 490], lab: 'Temps (min:s)', ph: '7:45', time: 1, fmt: fmtMS,
     how: '10 min d’échauffement progressif, puis 2 000 m le plus vite possible. Pars régulier, sprint sur les 250 derniers mètres. Résistance (damper) entre 4 et 6.' },

@@ -46,7 +46,7 @@ const TRI_LR = { S: 60, M: 75, H: 105, IM: 150 }; /* plafond de la sortie longue
 const triSec = t => { const m = String(t || '').trim().match(/^(?:(\d+)[:h])?(\d{1,2})[:'m](\d{1,2})"?s?$/) || String(t || '').trim().match(/^(\d+)$/); if (!m) return 0; return m.length === 4 ? (+m[1] || 0) * 3600 + +m[2] * 60 + +m[3] : +m[1] * 60; };
 const tPace = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
-const TC_OPTS = [['cooper', '🏃 Cooper 12 min'], ['vma6', '🏃 Course 6 min'], ['ftp20', '🚴 Vélo 20 min'], ['nage400', '🏊 400 m nage'], ['row2k', '🚣 2 000 m rameur'], ['ruffier', '❤️ Ruffier (maison)']];
+const TC_OPTS = [['marche', '🚶 Marche rapide 1,6 km'], ['cooper', '🏃 Cooper 12 min'], ['vma6', '🏃 Course 6 min'], ['ftp20', '🚴 Vélo 20 min'], ['nage400', '🏊 400 m nage'], ['row2k', '🚣 2 000 m rameur'], ['ruffier', '❤️ Ruffier (maison)']];
 
 /* ---------------------- « Je connais déjà mes chiffres » : saisie directe pour les sportifs ----------------------
    FTP, VMA ou chronos de course, natation, rameur, VO2max de la montre, FC max / repos, 1RM et tractions / pompes max.

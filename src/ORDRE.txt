@@ -82,6 +82,7 @@ fonctions/molette.js
 fonctions/series.js
 fonctions/objets.js
 fonctions/succes.js
+fonctions/justesse.js
 fonctions/tests.js
 fonctions/wod.js
 fonctions/analyse.js

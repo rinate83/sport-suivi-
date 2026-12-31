@@ -235,9 +235,9 @@ function liveResume(finish) {
 function rmApply(items) {
   (items || []).forEach(it => {
     if (!it.rm) { // séries au RIR sans historique : charge calculée sur le 1RM connu
-      if (it.rir == null || it.sug || it.sets.some(z => z.sec != null)) return; const b = bestE1m(it), reps = it.target || +it.sets[0].reps || 0; if (!b || !reps) return;
-      const kg = Math.max(1, roundStep(it.mv, b / (1 + (reps + it.rir) / 30))); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; }); it.sug = { kg, why: `🎯 ${reps} répétitions en gardant ${it.rir} en réserve ≈ ${String(kg).replace('.', ',')} kg (1RM estimé ${Math.round(b)} kg)` }; return; }
-    const b = bestE1m(it);
+      if (it.rir == null || it.sug || it.sets.some(z => z.sec != null)) return; const reps = it.target || +it.sets[0].reps || 0, b = workE1m(it, reps); if (!b || !reps) return;
+      const kg = Math.max(1, roundStep(it.mv, b / (1 + (reps + it.rir) / 30))); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; }); it.sug = { kg, why: `🎯 ${reps} répétitions en gardant ${it.rir} en réserve ≈ ${String(kg).replace('.', ',')} kg (1RM estimé ${Math.round(b)} kg).${barNote(it.mv, kg)}` }; return; }
+    const b = workE1m(it, it.target || +it.sets[0].reps || 5);
     if (!b) { const E = estE1(it.mv); if (E.e1) { const kg = Math.max(1, roundStep(it.mv, E.e1 * it.rm)); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; }); it.sug = { kg, why: `📊 ${Math.round(it.rm * 100)} % d’un 1RM estimé (${Math.round(E.e1)} kg, d’après ton poids et ton niveau) = ${kgTxt(kg)} kg. Pas encore de record : sois prudent, le test de force affinera.` }; return; }
       it.sug = { why: `📊 ${Math.round(it.rm * 100)} % du 1RM : pas encore de record : fais le test de force (Suivi › Corps) ou choisis une charge où il te reste 2 répétitions` }; return; }
     const kg = Math.max(loadEq(it.mv, 20) === 'bar' ? 20 : 1, roundStep(it.mv, b * it.rm)); it.sets.forEach(z => { if (z.w !== 'E') z.kg = kg; });
@@ -606,11 +606,14 @@ function suggest(mv, targetReps, isTimed, tempo) {
   // v22.1 : en tempo et sans tempo ne se comparent pas ; on progresse dans le mode du jour (absent : celui de la dernière séance)
   const slow = !isTimed && (tempo == null ? itSlow(H[0].it) : tempoCycle(tempo) >= TP_SLOW);
   if (!isTimed) { const A = H.map(h => tpHist(h, slow)).filter(Boolean); if (!A.length || (A[0].s !== H[0].s && daysSince(A[0].s.date) - daysSince(H[0].s.date) > 28)) return tpSwitch(mv, H[0], +targetReps || 0, slow, tempo); H = A; }
-  H = H.slice(0, 3);
-  const last = H[0].it, done = workSets(last.sets), kg = Math.max(0, ...done.map(z => +z.kg || 0)), gap = daysSince(H[0].s.date);
+  // v36.5 : programme qui alterne séries longues et courtes (12 puis 8, 5 puis 10…) → on compare à la dernière séance du même genre, sinon la charge ne montait jamais
+  const gap = daysSince(H[0].s.date), tgOf = h => +h.it.target || Math.max(0, ...workSets(h.it.sets).map(z => +z.reps || 0)), G = !isTimed && +targetReps && Math.abs(tgOf(H[0]) - targetReps) >= 3 ? H.filter(h => Math.abs(tgOf(h) - targetReps) <= 2 && daysSince(h.s.date) <= 28) : [];
+  if (G.length) H = G;
+  const rate = Math.min(1e9, ...H.filter(h => daysSince(h.s.date) <= 28 && !success(h)).map(h => Math.max(0, ...workSets(h.it.sets).map(z => +z.kg || 0)) || 1e9)); H = H.slice(0, 3); // rate = charge ratée ces 4 dernières semaines
+  const last = H[0].it, done = workSets(last.sets), kg = Math.max(0, ...done.map(z => +z.kg || 0));
   // reprise après une pause : on repart plus bas pour les muscles et les tendons, puis on remonte vite
   if (gap >= 21 && done.length) {
-    const f = gap >= 90 ? .7 : gap >= 42 ? .8 : .9, pc = Math.round((1 - f) * 100), why = `🔄 Reprise après ${Math.round(gap / 7)} semaines sans cet exercice : −${pc} % pour réhabituer muscles et tendons. On remonte vers ton niveau dès les prochaines séances.`;
+    const f = pauseF(mv, gap), why = `🔄 Reprise après ${Math.round(gap / 7)} semaines sans cet exercice : −${pausePc(f)} % pour réhabituer muscles et tendons. On remonte vers ton niveau dès les prochaines séances.`;
     if (isTimed) return { sec: Math.max(10, Math.round(Math.max(...done.map(z => +z.sec || 0)) * f / 5) * 5), why, down: 1 };
     if (!kg) return { reps: Math.max(1, Math.round(Math.max(...done.map(z => +z.reps || 0)) * f)), why, down: 1 };
     return { kg: roundStep(mv, kg * f), why, down: 1 };
@@ -621,7 +624,7 @@ function suggest(mv, targetReps, isTimed, tempo) {
   // le nombre de répétitions demandé change (nouvelle phase) : charge recalculée sur le 1RM estimé
   const prevTg = +last.target || med;
   if (tg && Math.abs(prevTg - tg) >= 3) {
-    const e1 = Math.max(...done.map(z => e1rm(+z.kg || 0, Math.min(12, +z.reps || 0)))), rirO = (RX_OBJ[S.profile.obj] || RX_OBJ.forme).rir, nk = roundStep(mv, e1 / (1 + (tg + (ok ? rirO : rirO + 1)) / 30));
+    const e1 = Math.max(...done.map(serE1)), rirO = (RX_OBJ[S.profile.obj] || RX_OBJ.forme).rir, n0 = roundStep(mv, e1 / (1 + (tg + (ok ? rirO : rirO + 1)) / 30)), nk = tg > prevTg ? Math.min(kg, n0) : ok ? Math.max(kg, n0) : n0; // moins de répétitions après une réussite : jamais plus léger
     return { kg: nk, reps: tg, why: `↻ ${tg} répétitions au lieu de ${prevTg} : charge recalculée sur ton 1RM estimé (${Math.round(e1)} kg) = ${kgTxt(nk)} kg`, up: nk > kg ? 1 : 0, down: nk < kg ? 1 : 0 };
   }
   const step = loadStep(mv, kg);
@@ -629,7 +632,7 @@ function suggest(mv, targetReps, isTimed, tempo) {
   const atTop = done.filter(z => +z.kg === kg), rated = atTop.filter(z => z.feel || z.rir != null), easyN = rated.filter(z => z.feel === 'f' || +z.rir >= 4).length, hardN = rated.filter(z => z.feel === 'd' || z.w === 'F' || (z.rir != null && +z.rir <= 0)).length;
   const easy = rated.length && easyN / rated.length >= .5 && !hardN, hard = rated.length && hardN / rated.length >= .5;
   if (ok && easy) {
-    const nk = Math.min(roundStep(mv, kg * 1.1), roundStep(mv, kg + 2 * step)), big = nk > roundStep(mv, kg + step);
+    const n1 = roundStep(mv, kg + step), n2 = roundStep(mv, kg + 2 * step), nk = n2 <= kg * 1.1 + .01 && !(rate > kg && n2 >= rate) ? n2 : n1, big = nk > n1; // deux crans seulement si cela reste sous +10 % et sous une charge ratée récemment
     return { kg: Math.max(nk, roundStep(mv, kg + step)), reps: tg || undefined, why: `↑↑ +${kgTxt(+(Math.max(nk, roundStep(mv, kg + step)) - kg).toFixed(2))} kg : séance réussie et notée facile${big ? ', on monte d’un cran de plus' : ''}`, up: 1 };
   }
   if (ok && hard) {
@@ -664,8 +667,8 @@ function applySuggestions(items) {
     it.target = tg || it.target; let sg = suggest(it.mv, tg, timed, tpOn(it) ? it.tempo : '');
     // v17.7 : jamais fait cet exercice → charge de départ estimée (1RM de l'historique ou d'après ton test, ton poids et ton niveau)
     if (!sg && !timed && tg && !it.soin && !noKgOf(mvById(it.mv)) && it.rir == null && !it.rm && it.sets.every(z => z.kg === '' || z.kg == null)) {
-      const E = estE1(it.mv), rir = (RX_OBJ[S.profile.obj] || RX_OBJ.forme).rir, kg = kgFor(it.mv, E.e1 * (planSlow(it) ? tpFac(it.tempo) : 1), tg, rir);
-      if (kg) sg = { kg, why: E.src === 'hist' ? `🎯 ${tg} répétitions en gardant ${rir} en réserve, d’après ton 1RM estimé (${Math.round(E.e1)} kg) : ${kgTxt(kg)} kg` : `🎯 1re fois : ${kgTxt(kg)} kg estimés d’après ton poids, ton niveau (${NIV[userLvl()].toLowerCase()}) et ton objectif. Fais la 1re série prudemment et ajuste : la suite progressera toute seule.`, first: 1 };
+      const E = estE1(it.mv), rir = (RX_OBJ[S.profile.obj] || RX_OBJ.forme).rir, kg = kgFor(it.mv, E.e1 * (planSlow(it) ? tpFac(it.tempo, tg) : 1), tg, rir);
+      if (kg) sg = { kg, why: E.src === 'hist' ? `🎯 ${tg} répétitions en gardant ${rir} en réserve, d’après ton 1RM estimé (${Math.round(E.e1)} kg) : ${kgTxt(kg)} kg` : `🎯 1re fois : ${kgTxt(kg)} kg estimés d’après ton poids, ta taille, ton âge, ton niveau (${NIV[userLvl()].toLowerCase()}) et ton objectif. Fais la 1re série prudemment et ajuste : la suite progressera toute seule.${barNote(it.mv, kg)}`, first: 1 };
     }
     if (!sg) return; it.sug = sg;
     it.sets.forEach(z => { if (z.w === 'E') return; if (sg.kg != null) z.kg = sg.kg; if (sg.sec != null && z.sec != null) z.sec = sg.sec; if (sg.reps != null && !timed && !it.co) z.reps = sg.kg != null ? sg.reps : Math.max(+z.reps || 0, sg.reps); });

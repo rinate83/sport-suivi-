@@ -133,7 +133,7 @@ await t('défis : le classement voyage dans le lien compressé', async () => {
 });
 await t('v5.1 : Ruffier pris à la montre ou P1 trop bas = score limité ; Confirmé exigeant', () => {
   Object.assign(S().profile, { age: 30, sexe: 'h' });
-  const fit = scoreTest({ ruffier: [60, 110, 70] }); assert.equal(fit.scores.cardio, 3); assert.equal(scoreTest({ ruffier: [48, 80, 50] }).scores.cardio, 5);
+  const fit = scoreTest({ ruffier: [60, 110, 70] }); assert.equal(fit.scores.cardio, 4, 'Ruffier 4 = très bon, Dickson 6 = moyen'); assert.equal(scoreTest({ ruffier: [48, 80, 50] }).scores.cardio, 5);
   assert.equal(scoreTest({ ruffier: [48, 80, 50], montre: true }).scores.cardio, 4);
   const bad = scoreTest({ ruffier: [70, 85, 72], montre: true }); assert.equal(bad.scores.cardio, 3); assert.ok(bad.warn.length);
   const r = scoreTest({ pompes: 40, squats: 40, gainage: 60, souplesse: 2, ruffier: [60, 100, 62] }); assert.equal(r.level, 2, 'un point moyen empêche « Confirmé »');
@@ -526,15 +526,16 @@ await t('triathlon : niveau d’après les temps, point faible, allures, progres
   const im = buildTriPlan({ dist: 'IM', r10: triSec('40:00'), weeks: 20, sess: 9 }); assert.ok(/course vers 4:4\d|course vers 4:5\d/.test(im.race), im.race);
 });
 await t('test initial : cardio adapté au sport pratiqué et noté avec les mêmes repères', () => {
-  const P = S().profile, keep = { pratique: P.pratique, sports: P.sports, sexe: P.sexe, age: P.age };
+  const P = S().profile, keep = { pratique: P.pratique, sports: P.sports, sexe: P.sexe, age: P.age, start: P.start }, kt = S().tests; S().tests = []; P.start = 'regulier';
   P.pratique = []; P.sports = ['velo']; assert.equal(testCardioFor(), 'ftp20'); P.sports = ['natation']; assert.equal(testCardioFor(), 'nage400');
-  P.sports = []; P.pratique = ['aviron']; assert.equal(testCardioFor(), 'row2k'); P.pratique = []; P.sports = ['velo', 'course']; assert.equal(testCardioFor(), 'cooper'); P.sports = []; assert.equal(testCardioFor(), 'cooper');
+  P.sports = []; P.pratique = ['aviron']; assert.equal(testCardioFor(), 'row2k'); P.pratique = []; P.sports = ['velo', 'course']; assert.equal(testCardioFor(), 'cooper'); P.sports = []; assert.equal(testCardioFor(), 'marche', 'v36.5 : sans sport d’endurance, pas de test à fond');
+  P.sports = ['course']; P.start = 'debut'; assert.equal(testCardioFor(), 'marche', 'débutant : jamais un test à fond'); P.start = 'regulier'; P.sports = [];
   P.endu = 'velo'; assert.equal(testCardioFor(), 'ftp20'); P.endu = 'natation'; assert.equal(testCardioFor(), 'nage400'); P.endu = 'tri'; enduAddSport(); assert.ok(['natation', 'velo', 'course'].every(k => P.sports.includes(k))); delete P.endu;
   P.sexe = 'h'; P.age = 30; P.poids = 70; S().body = [];
   let sc = {}, i = testSportScore({ t: 'ftp20', v: 300 }, sc, 'h'); assert.equal(i.ftp, 285); assert.equal(sc.cardio, 5); assert.equal(S().perf.ftp, 285);
   sc = {}; testSportScore({ t: 'nage400', v: 540 }, sc, 'h'); assert.equal(sc.cardio, 3);
   sc = {}; testSportScore({ t: 'row2k', v: 500 }, sc, 'h'); assert.equal(sc.cardio, 3);
-  Object.assign(P, keep);
+  Object.assign(P, keep); S().tests = kt;
 });
 await t('chiffres connus : saisie directe → zones, résultats de test, 1RM et niveau', () => {
   const keep = { tests: S().tests.slice(), tmods: (S().tmods || []).slice(), perf: { ...(S().perf || {}) } };
@@ -606,9 +607,9 @@ await t('progression des charges : règles verrouillées (pas réels, double pro
   r = sg([mk('dc', 60, 5, 3, 8), mk('dc', 60, 6, 6, 8)], 'dc', 8); assert.equal(r.kg, 55); assert.ok(r.down);
   // retour vers le niveau d’avant après une baisse : plus vite que +2,5
   r = sg([mk('dc', 52.5, 8, 3, 8), mk('dc', 60, 8, 30, 8)], 'dc', 8); assert.ok(r.kg > 52.5 && r.kg <= 60); assert.ok(/niveau d’avant/.test(r.why));
-  // reprise après une pause : −10 % (3 sem.), −20 % (6 sem.), −30 % (3 mois), aussi sans charge
-  assert.equal(sg([mk('squat', 100, 5, 25, 5)], 'squat', 5).kg, 90); assert.equal(sg([mk('squat', 100, 5, 50, 5)], 'squat', 5).kg, 80); assert.equal(sg([mk('squat', 100, 5, 100, 5)], 'squat', 5).kg, 70);
-  S().sessions = [{ id: 'bw', date: D(50), sport: 'muscu', rpe: 7, items: [{ mv: 'pompe', target: 20, sets: [20, 20, 20].map(x => ({ reps: x, done: true })) }] }]; assert.equal(suggest('pompe', 20, false).reps, 16);
+  // reprise après une pause (v36.5, d’après les études) : −5 % (3 sem.), −10 % (4 sem.), −15 % (6 sem.), −25 % (3 mois), −30 % (6 mois), aussi sans charge
+  assert.equal(sg([mk('squat', 100, 5, 25, 5)], 'squat', 5).kg, 95); assert.equal(sg([mk('squat', 100, 5, 35, 5)], 'squat', 5).kg, 90); assert.equal(sg([mk('squat', 100, 5, 50, 5)], 'squat', 5).kg, 85); assert.equal(sg([mk('squat', 100, 5, 200, 5)], 'squat', 5).kg, 70); assert.equal(sg([mk('squat', 100, 5, 100, 5)], 'squat', 5).kg, 75);
+  S().sessions = [{ id: 'bw', date: D(50), sport: 'muscu', rpe: 7, items: [{ mv: 'pompe', target: 20, sets: [20, 20, 20].map(x => ({ reps: x, done: true })) }] }]; assert.equal(suggest('pompe', 20, false).reps, 17);
   // séance « à fond » (RPE 10) : pas de hausse
   r = sg([mk('dc', 60, 8, 3, 8, 3, 10)], 'dc', 8); assert.equal(r.kg, 60);
   // même charge 3 semaines en réussissant tout : rappel d’augmenter, et pas de « stagnation » (ce n’est pas un plateau)
@@ -800,11 +801,11 @@ await t('cohérence v17.4 : tempo gardé, sports collectifs comptés, niveau qui
 });
 await t('toile test → niveau → 1RM → charges → progression', () => {
   const st = S(), sv = { s: st.sessions, t: st.tests, p: { ...st.profile }, ll: st.lvlLog };
-  st.sessions = []; st.lvlLog = []; Object.assign(st.profile, { poids: 80, sexe: 'h', obj: 'muscle', mat: ['salle'], start: 'regulier' }); st.tests = [{ date: today(), res: { pompes: 25 }, level: 3 }]; save();
+  st.sessions = []; st.lvlLog = []; Object.assign(st.profile, { poids: 80, taille: 185, age: 30, sexe: 'h', obj: 'muscle', mat: ['salle'], start: 'regulier' }); st.tests = [{ date: today(), res: { pompes: 25 }, level: 3 }]; save();
   assert.equal(userLvl(), 3, 'test récent : son niveau compte'); st.tests = [{ date: '2025-01-01', res: {}, level: 3 }]; assert.equal(userLvl(), 2, 'test trop ancien : niveau déclaré');
   st.tests = [{ date: today(), res: {}, level: 2 }]; save();
   assert.equal(e1rm(100, 1), 100); assert.equal(Math.round(e1rm(40, 30)), Math.round(e1rm(40, 12)), '1RM plafonné à 12 répétitions');
-  const E = estE1('squat'); assert.equal(E.src, 'estim'); assert.equal(Math.round(E.e1), 100, '80 kg × 1,25 (intermédiaire)');
+  const E = estE1('squat'); assert.equal(E.src, 'estim'); assert.equal(Math.round(E.e1), 100, '80 kg × 1,25 (intermédiaire), poids ordinaire pour 1,85 m et 30 ans : rien à corriger');
   const it = { mv: 'squat', target: 8, sets: [{ reps: 8, kg: '' }, { reps: 8, kg: '' }] }; applySuggestions([it]); assert.equal(it.sets[0].kg, 75, '1re séance de programme : 100 / (1 + (8 + 2) / 30) = 75 kg'); assert.ok(it.sug.first);
   st.sessions.push({ id: 'h1', date: today(), sport: 'muscu', items: [{ mv: 'squat', target: 8, sets: [1, 2, 3].map(() => ({ reps: 8, kg: 75, done: true })) }] }); save();
   assert.equal(Math.round(estE1('squat').e1), 95, 'ensuite le 1RM vient de l’historique'); const nx = suggest('squat', 8); assert.ok(nx.up, 'séance réussie : on progresse');
@@ -1047,7 +1048,7 @@ await t('v20.0 vague 1 : débutant 20 min sûr, matériel, durées honnêtes, co
     const flash = miniTag({ sport: 'muscu', dur: exactDur(16), secR: 16, items: [{ mv: 'pompe', sets: [{ reps: 10, done: false }] }] }); assert.ok(flash.mini && !countable(flash));
     assert.ok(!countable(miniTag({ sport: 'muscu', dur: 1, secR: 60, items: [{ mv: 'pompe', sets: [{ reps: 10, done: true }] }] })), 'v22.2 : moins de 2 min ne compte jamais, comme affiché'); assert.ok(countable(miniTag({ sport: 'muscu', dur: 0, items: [{ mv: 'pompe', sets: [{ reps: 10, done: true }] }] })), 'durée inconnue mais travail fait : comptée');
     // 5. jambe en rééducation : pas de course par défaut, test sans impact, échauffement sans fentes ni pointes
-    S().pain = { jambe: { lvl: 5, since: today() } }; assert.ok(runBlock()); assert.ok(['ruffier', 'ftp20'].includes(testCardioFor()));
+    S().pain = { jambe: { lvl: 5, since: today() } }; assert.ok(runBlock()); assert.ok(testCardioFor() === 'marche' && /marche rapide/.test(testSkip(TESTS.find(t => t.cardio))), 'jambe à 5/10 : épreuve à passer');
     ['quadris', 'mollets'].forEach(k => assert.ok(!/fente|pointe/i.test(warmTxt(k)), warmTxt(k)));
     S().pain = {}; assert.ok(!runBlock());
     // 6. reprise du profil à la première étape non validée, consentement daté
@@ -1358,14 +1359,14 @@ await t('v36.4 octogone : 8 mouvements, vrais chiffres, barèmes des tests, temp
   const S = __ctx.S, k0 = [S.sessions, S.tests, S.tmods, S.profile, S.body, S.goals], st = (j, mv, sets, x = {}) => ({ id: mv + j, date: ymdAdd(today(), -j), sport: 'muscu', nom: 'x', items: [{ mv, sets: sets.map(z => ({ done: 1, ...z })), ...x }] });
   S.profile = { sexe: 'h', age: 30, poids: 80 }; S.tests = []; S.tmods = []; S.body = []; S.goals = S.goals || [];
   // chaque mouvement existe et a un barème croissant
-  Object.entries(OC_F).forEach(([k, [, M]]) => M.forEach(mv => { assert.ok(mvById(mv), mv); const t = ocTh(mv, OC_BAS.includes(k)); assert.ok(t.length === 3 && t[0] < t[1] && t[1] < t[2], mv + t); }));
+  Object.entries(OC_F).forEach(([k, [, M]]) => M.forEach(mv => { assert.ok(mvById(mv), mv); const t = ocTh(mv); assert.ok(t.length === 3 && t[0] < t[1] && t[1] < t[2], mv + t); }));
   assert.equal(ocLv(80, [80, 100, 120]).toFixed(3), '0.333'); assert.equal(ocLv(100, [80, 100, 120]).toFixed(3), '0.667'); assert.equal(ocLv(500, [80, 100, 120]), 1); assert.ok(ocLv(20, [80, 100, 120]) < .1);
   S.sessions = [st(1, 'dc', [{ kg: 60, reps: 8 }]), st(1, 'squat', [{ kg: 80, reps: 8 }])]; assert.equal(octo(), ''); // deux mouvements : la page ne change pas
   S.sessions.push(st(2, 'rowb', [{ kg: 50, reps: 10 }]), st(100, 'dc', [{ kg: 50, reps: 8 }]), st(3, 'dc', [{ kg: 200, reps: 1, w: 'E' }, { kg: 190, reps: 3, done: 0 }]));
   let { A, per } = ocAxes(), a = k => A.find(x => x.k === k); assert.equal(A.length, 8); assert.equal(per, 84); assert.equal(A.filter(x => x.v).length, 3); assert.equal(Math.round(a('couche').v), 76); assert.equal(Math.round(a('couche').a), 63); assert.equal(a('squat').a, 0); assert.equal(a('terre').lv, null);
   let h = octo(); assert.equal((h.match(/class="oc-l /g) || []).length, 8); assert.equal((h.match(/pas encore<\/span>/g) || []).length, 5); assert.equal((h.match(/class="oc-p"/g) || []).length, 3); assert.equal((h.match(/class="oc-a"/g) || []).length, 1); assert.ok(h.includes('Couché : +20 % en 12 semaines') && h.includes('<span>76 kg</span>') && !/NaN|undefined|Infinity/.test(h));
   // en tempo : à part, sauf s’il n’y a que ça (ramené à la charge sans tempo)
-  S.sessions.push(st(1, 'dm', [{ kg: 40, reps: 5 }]), st(1, 'dm', [{ kg: 60, reps: 5 }], { tempo: '6-0-1-0' })); A = ocAxes().A; assert.equal(Math.round(a('epaules').v), 47); S.sessions = S.sessions.filter(s => s.items[0].tempo || s.items[0].mv !== 'dm'); A = ocAxes().A; assert.equal(Math.round(a('epaules').v), Math.round(70 / tpFac('6-0-1-0')));
+  S.sessions.push(st(1, 'dm', [{ kg: 40, reps: 5 }]), st(1, 'dm', [{ kg: 60, reps: 5 }], { tempo: '6-0-1-0' })); A = ocAxes().A; assert.equal(Math.round(a('epaules').v), 47); S.sessions = S.sessions.filter(s => s.items[0].tempo || s.items[0].mv !== 'dm'); A = ocAxes().A; assert.equal(Math.round(a('epaules').v), Math.round(70 / tpFac('6-0-1-0', 5)));
   // poids du corps, tractions lestées, tests ; ce qui date de plus de 5 mois ne compte plus
   S.sessions.push(st(1, 'tractions', [{ reps: 5, kg: 20 }]), st(160, 'sdt', [{ kg: 150, reps: 5 }])); S.tests = [{ date: today(), res: { pompes: 40, gainage: 95 }, scores: {} }]; A = ocAxes().A; assert.equal(Math.floor(a('tractions').v), 13); assert.equal(a('pompes').lv, 1); assert.equal(a('gainage') ? ocTx(a('gainage')) : '1 min 35 s', '1 min 35 s'); assert.ok(!a('terre') || !a('terre').v);
   // les plus faits d’abord, toujours 8, ordre du tour stable ; sans poids : les charges restent affichées, sans niveau
@@ -1576,5 +1577,56 @@ await t('v26.0 icônes : chaque emoji des textes a son icône ; attributs, liste
   Object.values(EMO).forEach(v => assert.ok(EMO_IC[v.split('|')[0]], v)); assert.ok(!/fill="(?!none)/.test(Object.values(EMO_IC).join('')), 'jamais d’icône pleine');
   const h = emoHtml('<button aria-label="Ami 💪" onclick="toast(\'✅ ok\')">🔥 Go</button><select><option>🏃 Course</option></select><input placeholder="🔎 Chercher"><span class="em">⏱️</span>'); assert.ok(h.includes('aria-label="Ami 💪"') && h.includes("toast('✅ ok')") && h.includes('<option>Course</option>') && h.includes('placeholder="Chercher"')); assert.ok(/<svg class="i ei s g"/.test(h) && /<span class="em"><svg class="i ei"/.test(h));
   assert.equal(emoHtml(`<b>${emo('👏')} ${emo(emo('💪'))}</b>`), '<b>👏 💪</b>'); assert.equal(emoHtml('a < b 5 €'), 'a < b 5 €');
+});
+await t('v36.5 charges justes : poids, taille, âge, sexe, ressenti, pause, tempo', () => {
+  const S = __ctx.S, k0 = [S.sessions, S.tests, S.tmods, S.profile, S.body, S.lvlLog]; let n = 0;
+  const P = o => { S.profile = { sexe: 'h', age: 30, poids: 78, taille: 178, obj: 'muscle', start: 'regulier', mat: ['salle'], sports: [], ...o }; S.tests = []; S.tmods = []; S.body = []; S.sessions = []; S.lvlLog = []; };
+  const ses = (j, mv, kg, reps, z = {}, it = {}) => S.sessions.push({ id: 'v' + n++, date: ymdAdd(today(), -j), sport: 'muscu', nom: 'x', rpe: 7, items: [{ mv, target: reps, sets: [1, 2, 3].map(() => ({ kg, reps, done: true, ...z })), ...it }] });
+  try {
+    // une seule échelle de force : croît avec le poids, mais moins vite ; baisse avec l’âge ; plus grand au même poids = pas moins fort ; « non précisé » entre les deux
+    const e = o => { P(o); return estE1('squat').e1; };
+    for (const sexe of ['h', 'f', 'n']) for (const taille of [0, 150, 165, 180, 200]) { let a = 0; for (let w = 45; w <= 180; w += 5) { const b = e({ sexe, taille, poids: w }); assert.ok(b > a && b < 400, `${sexe} ${taille} ${w}`); a = b; } assert.ok(e({ sexe, taille, poids: 130 }) < 1.9 * e({ sexe, taille, poids: 65 })); }
+    let a = 1e9; for (let age = 15; age <= 90; age += 5) { const b = e({ age }); assert.ok(b <= a && b > 40); a = b; } assert.equal(e({ age: 20 }), e({ age: 35 })); assert.ok(e({ taille: 195, poids: 100 }) > e({ taille: 165, poids: 100 }));
+    assert.ok(e({ sexe: 'f' }) < e({ sexe: 'n' }) && e({ sexe: 'n' }) < e({ sexe: 'h' })); assert.equal(e({ poids: 0 }), 0); assert.ok(Number.isFinite(e({ age: '', taille: '', sexe: '' })));
+    P(); const T = strTh('dc'); assert.equal(ocTh('dc')[1], T[1]); assert.equal(strScore('dc', T[2] + 1, 78), 5); assert.ok(strScore('dc', T[0] - 1, 78) <= 2);
+    // moins que la barre : c’est dit
+    P({ sexe: 'f', poids: 60, taille: 165, start: 'debut' }); const it = { mv: 'dc', target: 12, sets: [{ reps: 12, kg: '' }] }; applySuggestions([it]); assert.ok(it.sets[0].kg < 20 && /barre olympique/.test(it.sug.why), JSON.stringify(it.sug)); assert.equal(barNote('dc', 40), ''); assert.equal(barNote('curlincl', 8), '');
+    // le ressenti compte quand on change de répétitions ; les records n’en tiennent pas compte
+    const chg = (z, tg) => { P(); ses(3, 'dc', 60, 10, z); return suggest('dc', tg).kg; };
+    for (const tg of [5, 6, 15]) assert.ok(chg({ feel: 'f' }, tg) >= chg({ feel: 'j' }, tg) && chg({ feel: 'j' }, tg) >= chg({ feel: 'd' }, tg), 'reps ' + tg); assert.ok(chg({ rir: 4 }, 5) > chg({ rir: 0 }, 5)); assert.ok(chg({ feel: 'd' }, 5) >= 60 && chg({ feel: 'f' }, 15) < 60);
+    P(); ses(3, 'dc', 60, 10, { rir: 4 }); assert.equal(Math.round(bestE1('dc')), 80); assert.ok(workE1('dc', false) > 80); P(); ses(3, 'dc', 60, 10); assert.equal(Math.round(workE1('dc', false)), 80); assert.equal(rirVu({ feel: 'f', w: 'F' }), 0);
+    for (let r = 4, p = 1e9; r <= 15; r++) { P(); ses(3, 'dc', 60, 10, { feel: 'j' }); const k = suggest('dc', r).kg; assert.ok(k <= p, 'plus de répétitions = jamais plus lourd (' + r + ')'); p = k; }
+    // réussite facile : deux crans au plus, et jamais plus de +10 % (sauf si un seul cran dépasse déjà)
+    for (const mv of ['dc', 'dm', 'squat', 'rowb', 'presse']) for (let kg = 20; kg <= 200; kg += loadStep(mv, kg)) { P(); ses(3, mv, kg, 6, { feel: 'f' }); const k = suggest(mv, 6).kg, un = roundStep(mv, kg + loadStep(mv, kg)); assert.ok(k <= Math.max(kg * 1.1 + .01, un), `${mv} ${kg} → ${k}`); }
+    // pause : jamais plus de force après une pause plus longue ; perte moindre si le muscle a travaillé autrement ; davantage après 65 ans
+    P(); for (let j = 0, p = 1; j <= 400; j++) { const f = pauseF('squat', j); assert.ok(f <= p && f >= .65); p = f; } const sec = pauseF('squat', 45); [2, 6, 9].forEach(j => ses(j, 'presse', 150, 10)); assert.ok(pauseF('squat', 45) > sec); assert.equal(pauseF('dc', 45), sec); P({ age: 70 }); assert.ok(pauseF('squat', 45) < sec);
+    // programme qui alterne 12 et 8 répétitions : chaque genre de séance progresse sur le sien (avant : 17,5 kg pour toujours)
+    P({ sexe: 'f', poids: 65, taille: 164, start: 'debut' }); let k = 17.5; for (let i = 0; i < 12; i++) { S.sessions.forEach(x => x.date = ymdAdd(x.date, -4)); ses(4, 'squat', k, i % 2 ? 8 : 12, { feel: 'f' }); k = suggest('squat', i % 2 ? 12 : 8).kg; } assert.ok(k >= 30, 'alternance : ' + k);
+    P(); ses(9, 'dc', 60, 8); ses(4, 'dc', 75, 4, { feel: 'd' }); assert.equal(suggest('dc', 8).kg, 62.5, 'comparé à la dernière séance de 8'); P(); ses(40, 'dc', 60, 8); ses(4, 'dc', 75, 4); assert.ok(suggest('dc', 8).kg > 60, 'trop ancienne : recalculé');
+    // facile après une charge ratée : on repasse par le cran juste en dessous
+    P(); ses(9, 'dc', 60, 8, {}, { sets: [8, 7, 6].map(r => ({ kg: 60, reps: r, done: true })) }); ses(4, 'dc', 55, 8, { feel: 'f' }); assert.equal(suggest('dc', 8).kg, 57.5); P(); ses(4, 'dc', 55, 8, { feel: 'f' }); assert.equal(suggest('dc', 8).kg, 60);
+    // vieille meilleure série : ne commande plus la charge
+    P(); ses(300, 'dc', 120, 5); ses(3, 'dc', 60, 8); assert.ok(workE1('dc', false) < 90);
+    // tempo : baisse avec la durée d’une répétition et leur nombre, dans la fourchette mesurée
+    assert.equal(tpFac(''), 1); assert.equal(tpFac('2-0-1-0', 10), 1); for (const r of [1, 5, 8, 12]) assert.ok(tpFac('4-0-1-0', r) > tpFac('6-0-1-0', r) && tpFac('6-0-1-0', r) > tpFac('6-0-4-0', r)); assert.ok(tpFac('4-0-1-0', 1) > tpFac('4-0-1-0', 10)); assert.equal(tpFac('4-0-1-0', 10).toFixed(2), '0.93'); assert.equal(tpFac('5-0-3-0', 10).toFixed(2), '0.83'); const lent = 1 / (1 + 7 * 7 / 4 / 30) * (1 + 7 / 30); assert.ok(Math.abs(tpFac('5-0-3-0', 7) - lent) < .03, 'Wilk 2018 : ' + lent);
+  } finally { [S.sessions, S.tests, S.tmods, S.profile, S.body, S.lvlLog] = k0; }
+});
+await t('v36.5 test cardio : marche rapide par défaut, barème par âge, anciens tests renotés', () => {
+  const S = __ctx.S, k0 = [S.tests, S.profile, S.perf, S.body, S.pain, S.easy, S.lvlLog, S.health, S.reprise]; try {
+    Object.assign(S, { tests: [], body: [], pain: {}, lvlLog: [], easy: 0, reprise: { on: 0 }, health: { items: [], conds: {} } }); const P = o => S.profile = { sexe: 'h', age: 30, poids: 78, taille: 178, start: 'regulier', sports: [], pratique: [], ...o };
+    // jamais un effort à fond proposé d’office à qui ne le pratique pas
+    for (const o of [{}, { start: 'debut', sports: ['course'] }, { start: 'peu', endu: 'course' }, { sports: ['muscu', 'foot'] }]) { P(o); assert.equal(testCardioFor(), 'marche', JSON.stringify(o)); } P({ sports: ['course'] }); assert.equal(testCardioFor(), 'cooper'); S.easy = 1; assert.equal(testCardioFor(), 'marche'); S.easy = 0;
+    S.health.conds = { hypertension: 1 }; assert.equal(testCardioFor(), 'marche'); S.health.conds = { cardiaque: 1 }; assert.ok(testSkip(TESTS.find(x => x.cardio))); S.health.conds = {};
+    // à fond juste après les autres épreuves : l’appli conseille un autre jour
+    P(); const ti = TESTS.findIndex(x => x.cardio); TS = { step: 6, res: {}, cardio: 'cooper' }; assert.ok(/un autre jour/.test(testRestHTML(TESTS[ti], ti))); TS.cardio = 'marche'; assert.ok(!/un autre jour/.test(testRestHTML(TESTS[ti], ti))); TS = null;
+    // barème par âge : même distance, jamais moins bien noté en vieillissant
+    const sc = (age, m, sexe = 'h') => { P({ age, sexe }); return scoreTest({ cooper: m }).scores.cardio; }; assert.equal(sc(25, 2300), 3); assert.equal(sc(45, 1800), 3); assert.equal(sc(35, 1450, 'f'), 2); assert.equal(sc(45, 1600, 'f'), 3);
+    for (const sx of ['h', 'f', 'n']) for (let m = 900; m <= 3000; m += 100) for (let g = 18, p = 0; g <= 85; g += 3) { const s = sc(g, m, sx); assert.ok(s >= p, `${sx} ${g} ${m}`); p = s; }
+    // marche de Rockport : 45 ans, 80 kg, 15 min, 130 → 38,8 (formule publiée) ; plus lent ou pouls plus haut = moins bien
+    P({ age: 45, poids: 80 }); assert.equal(rockport(900, 130).toFixed(1), '38.8'); assert.ok(rockport(1000, 130) < rockport(900, 130) && rockport(900, 150) < rockport(900, 130)); let r = scoreTest({ ct: { t: 'marche', v: 900, fc: 130 } }); assert.equal(r.scores.cardio, 4); assert.ok(!r.info.vma && testResultHTML({ date: today(), ...r }).includes('à 4 ou 5 points près'));
+    // renotés une seule fois, sans toucher aux allures ni aux chiffres saisis à la main
+    S.perf = { ftp: 260 }; S.tests = [{ date: today(), res: { cooper: 1800 }, scores: { cardio: 2 }, level: 1, v51: 1, v57: 1 }, { date: today(), src: 'saisie', res: { cooper: 1800 }, scores: { cardio: 2 }, level: 1 }]; rescoreTests(); assert.equal(S.tests[0].scores.cardio, 3); assert.equal(S.tests[1].scores.cardio, 2); assert.equal(JSON.stringify(S.perf), '{"ftp":260}');
+    assert.equal(TC_OPTS[0][0], 'marche'); assert.equal(TC_OPTS.length, 7);
+  } finally { [S.tests, S.profile, S.perf, S.body, S.pain, S.easy, S.lvlLog, S.health, S.reprise] = k0; }
 });
 console.log(`\n${ok} tests réussis`);
