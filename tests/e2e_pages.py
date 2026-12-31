@@ -40,10 +40,11 @@ try:
         check(f'{len(seen)} lignes de menu : chacune mène quelque part', not bad, str(bad)); J("closeSheet()"); check('aucune erreur', not E, str(E))
         # petits et grands téléphones, tablette : rien de coupé, aucun titre caché
         CUT = "[...document.querySelectorAll('#view .cs, #view .cs-h')].filter(c => { const r = c.getBoundingClientRect(); return [...c.querySelectorAll('b:not(.cs-nb b), small, h1:not(.cs-nb), p, .cs-du, .btn')].some(t => { const g = document.createRange(); g.selectNodeContents(t); return [...g.getClientRects()].some(q => q.width > 1 && (q.top < r.top + 2 || q.bottom > r.bottom - 1 || q.right > r.right - 2 || q.left < r.left + 2)); }); }).map(c => c.innerText.slice(0, 40))"
-        for w, hh in [(320, 640), (360, 740), (430, 932), (1024, 768)]:
+        MOT = "[...document.querySelectorAll('#view .cs b, #view .cs-h h1')].flatMap(b => { const w = document.createTreeWalker(b, 4), out = []; while (w.nextNode()) { const t = w.currentNode; for (const m of t.data.matchAll(/[^ -]+/g)) { const g = document.createRange(); g.setStart(t, m.index); g.setEnd(t, m.index + m[0].length); if (new Set([...g.getClientRects()].map(r => Math.round(r.top))).size > 1) out.push('mot coupé : ' + m[0]); } } return out; })"
+        for w, hh in [(320, 640), (390, 844), (360, 740), (430, 932), (1024, 768)]:
             g.set_viewport_size({'width': w, 'height': hh}); bad = []
             for n in ['programmes', 'seances', 'exercices', 'sport', 'endurance', 'muscle', 'suivi', 'historique', 'corps', 'amis', 'bilans']:
-                J('closeSheet();' + PAGES[n]); W(320); bad += [(n, x) for x in J(OVER) + J(CUT)] + ([(n, 'déborde')] if J('document.documentElement.scrollWidth') > w + 1 else [])
+                J('closeSheet();' + PAGES[n]); W(320); bad += [(n, x) for x in J(OVER) + J(CUT) + J(MOT)] + ([(n, 'déborde')] if J('document.documentElement.scrollWidth') > w + 1 else [])
                 if OUT and w in (320, 1024): g.screenshot(path=f'{OUT}/{w}-{n}.png', full_page=True)
             check(f'{w} px : aucune case coupée ni titre caché', not bad, str(bad))
         g.set_viewport_size({'width': 390, 'height': 844})
