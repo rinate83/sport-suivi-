@@ -1,3 +1,4 @@
+# Insignes des rangs (v35.0) : python rangs3d.py 0,0_1,0_2 640 72 (rang_grade, taille, qualité) avec bpy ; images dans /tmp/b3/o, puis WebP 384 dans rangs/
 import bpy, math, sys, random
 from math import sin,cos,pi,radians as rad,hypot
 from mathutils import Vector
@@ -156,14 +157,12 @@ def lz(n,x,y,m,z,r=.12):
     for a,b in {1:[(0,0)],2:[(-.135,0),(.135,0)],3:[(-.135,-.07),(.135,-.07),(0,.09)]}[n]: gem(x+a*r/.12,y+b*r/.12*1.15,r,r,m,z,.10)
 def rank(i,g=0):
     if i==0:
-        chevron(.52 if not g else .80,1.1,.86,.50,'fer','ferF'); 
-        if g: lz(g,0,-.26,'fer',.02,.19)
+        chevron(.62,1.1,.86,.50,'fer','ferF'); 
     if i==1: chevron(.82,.95,.74,.38,'bronze','bronzeF'); plate([ngon(0,-.42,.44,72),ngon(0,-.42,.345,72)],'bronze',0,.2,.035); plate(ngon(0,-.42,.37,72),'bronzeF',0,.09,.004); plate([ngon(0,-.42,.25,64),ngon(0,-.42,.205,64)],'bronze',.05,.08,.015); plate([ngon(0,-.42,.15,48),ngon(0,-.42,.07,32)],'bronze',.02,.17,.03)
     if i==2: chevron(.50,.95,.72,.31,'bronze','bronzeF'); chevron(.08,.95,.72,.31,'bronze','bronzeF'); sword(pi/2,'acier','bronze',1.30,.19,.11,0,-.18)
     if i==3:
         frame(kite(),.13,'acier','acierF',0,.24)
-        if g: lz(g,0,.16,'platine',.09,.19)
-        else:
+        if 1:
             ridge([(-.07,.88),(-.02,-.92)],[(.07,.88),(.02,-.92)],'acier',.10,.035); ridge([(-.57,.29),(.57,.29)],[(-.57,.15),(.57,.15)],'acier',.10,.035)
             plate([ngon(0,.22,.36,72),ngon(0,.22,.25,72)],'acier',.08,.16,.035); dome(0,.22,.26,'platine',.10,.24)
             for k in range(8): dome(.305*cos(k*pi/4+pi/8),.22+.305*sin(k*pi/4+pi/8),.026,'platine',.23,.03)
@@ -189,12 +188,16 @@ def rank(i,g=0):
         for k in range(17): leaf(.38*cos(rad(-6+k*12)),.08+.38*sin(rad(-6+k*12)),rad(-6+k*12),(1.0 if k%2 else .82),.085,'platine' if k%2 else 'or',-.36+(k%2)*.03,.09)
         wings(.36,-.10,[(52,1.12,.21,.26),(36,1.16,.21,.12),(20,1.06,.20,-.03),(4,.86,.19,-.17)],'or',-.12)
         laurel(.98,-86,-8,7,'or',.02,.29,.085,-.14); helm(-.02,1.02,'or','platine',.06,'emailV',.36); star(0,-1.12,.20,'or',.08,.13)
+GY=[-.72,-1.18,-1.42,-1.44,-1.42,-1.42,-1.42,-1.44,-1.44]
+GM=['fer','bronze','bronze','acier','acier','or','or','or','or']
+def grade(i,g): # un, deux ou trois losanges sous l’insigne
+    for k in range(g): gem((k-(g-1)/2)*.40,GY[i],.17,.17,GM[i],.02,.13)
 def scene(res,sp):
     S=bpy.context.scene; S.render.engine='CYCLES'; S.cycles.samples=sp; S.cycles.use_denoising=True; S.render.film_transparent=True; S.render.resolution_x=S.render.resolution_y=res; S.render.image_settings.file_format='PNG'; S.render.image_settings.color_mode='RGBA'; S.view_settings.view_transform='Filmic'
     try: S.view_settings.look='Very High Contrast'
     except Exception as e: print(e)
     S.view_settings.exposure=.62
-    c=bpy.data.cameras.new('c'); c.lens=85; c.sensor_width=36; o=bpy.data.objects.new('c',c); o.location=(0,-.0,7.6); S.collection.objects.link(o); S.camera=o
+    c=bpy.data.cameras.new('c'); c.lens=85; c.sensor_width=36; o=bpy.data.objects.new('c',c); o.location=(0,0,8.2); S.collection.objects.link(o); S.camera=o
     def L(loc,sz,e,col=(1,1,1),sy=None):
         l=bpy.data.lights.new('l','AREA'); l.energy=e; l.size=sz; l.color=col
         if sy: l.shape='RECTANGLE'; l.size_y=sy
@@ -205,4 +208,4 @@ def scene(res,sp):
     K.new(cr.outputs[0],bg.inputs[0]); bg.inputs[1].default_value=.8
 if __name__=='__main__':
     ids=sys.argv[1].split(','); res=int(sys.argv[2]); sp=int(sys.argv[3])
-    for i in ids: reset(); scene(res,sp); rank(*[int(q) for q in i.split('_')]); bpy.context.scene.render.filepath=f'/tmp/b3/o/{i}.png'; bpy.ops.render.render(write_still=True)
+    for i in ids: reset(); scene(res,sp); r,g=(i.split('_')+['0'])[:2]; rank(int(r)); grade(int(r),int(g)); bpy.context.scene.render.filepath=f'/tmp/b3/o/{i}.png'; bpy.ops.render.render(write_still=True)

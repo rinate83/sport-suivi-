@@ -48,21 +48,17 @@ function xpTotal() {
   return x + (S.badges || []).length * 60 + (S.tests || []).length * 80 + (S.progFinished || 0) * 400;
 }
 // emblème : bouclier hexagonal dégradé, étoiles selon le rang, reflet animé
-function emblem(i, size = 84, anim) {
-  const r = RANKS[i], id = 'rg' + i + Math.random().toString(36).slice(2, 6), stars = Math.min(5, Math.ceil((i + 1) / 2));
-  return `<svg class="emb ${anim ? 'anim' : ''}" width="${size}" height="${size * 1.12}" viewBox="0 0 100 112" aria-label="Rang ${r.n}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${r.c[1]}"/><stop offset="1" stop-color="${r.c[0]}"/></linearGradient>
-    <linearGradient id="${id}s" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="${id}c"><path d="M50 4 92 26v42c0 20-18 34-42 40C26 102 8 88 8 68V26z"/></clipPath></defs>
-    ${i >= 7 ? `<path d="M50 0 98 24v44c0 24-22 38-48 44C24 106 2 92 2 68V24z" fill="${r.c[1]}" opacity=".35" class="aura"/>` : ''}
-    <path d="M50 4 92 26v42c0 20-18 34-42 40C26 102 8 88 8 68V26z" fill="url(#${id})" stroke="rgba(255,255,255,.7)" stroke-width="2.5"/>
-    <path d="M50 14 82 31v35c0 15-13 26-32 31C31 92 18 81 18 66V31z" fill="rgba(0,0,0,.22)" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/>
-    <text x="50" y="66" text-anchor="middle" font-size="34">${emo(r.ic)}</text>
-    <g fill="#fde68a" stroke="#92400e" stroke-width=".6">${Array.from({ length: stars }, (_, k) => { const x = 50 + (k - (stars - 1) / 2) * 11; return `<path transform="translate(${x} 88) scale(.42)" d="M0-10 3 -3 10-3 4 2 6 10 0 5-6 10-4 2-10-3-3-3z"/>`; }).join('')}</g>
-    <g clip-path="url(#${id}c)"><rect class="shine" x="-60" y="0" width="40" height="112" fill="url(#${id}s)" transform="skewX(-20)"/></g></svg>`;
+// v35.0 : insigne en métal (rendu 3D, outils/blasons/rangs3d.py) ; g = grade, de 0 à 3 losanges
+const rankImg = (i, g) => `rangs/${i}${g ? '-' + g : ''}.webp`;
+function emblem(i, size = 84, anim, g = 0) {
+  const u = rankImg(i, g); return `<span class="emb ${anim ? 'anim' : ''}" style="width:${size}px;height:${size}px"><img src="${u}" width="${size}" height="${size}" alt="Insigne ${rankName(i, g)}" decoding="async">${anim ? `<i style="-webkit-mask-image:url(${u});mask-image:url(${u})"><b></b></i>` : ''}</span>`;
 }
-// passage de rang : animation plein écran
+// passage de rang ou de grade : animation plein écran pour un rang, message pour un grade
 function checkRank() {
-  const R = rankOf(); if (S.rank == null) { S.rank = R.i; save(); return; }
-  if (R.i > S.rank) { S.rank = R.i; save(); setTimeout(() => rankUp(R.i), 1400); }
+  const R = rankOf(), k = R.i * 4 + R.g, k0 = S.rankK == null ? (S.rank == null ? k : S.rank < R.i ? S.rank * 4 : k) : S.rankK;
+  if (S.rankK == null) { S.rank = R.i; S.rankK = k; save(); }
+  if (k <= k0) return;
+  S.rank = R.i; S.rankK = k; save(); Math.floor(k0 / 4) < R.i ? setTimeout(() => rankUp(R.i), 1400) : gradeUp(R);
 }
 function checkBadges(quiet) {
   S.badges = S.badges || []; const got = [], all = S.sessions;

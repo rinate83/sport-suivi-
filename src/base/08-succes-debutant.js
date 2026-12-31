@@ -91,15 +91,16 @@ const BADGES2 = [
 ];
 
 // ---------- RANGS (comme dans un jeu) : l’expérience (XP) vient de chaque séance, série, record et succès ----------
+// v35.0 : c = couleurs du métal de l’insigne (rangs/{rang}.webp, puis -1, -2, -3 pour les grades)
 const RANKS = [
-  { n: 'Recrue', xp: 0, ic: '🥾', c: ['#6b7280', '#9ca3af'], q: 'Tout commence ici.' },
-  { n: 'Apprenti', xp: 400, ic: '🔨', c: ['#92400e', '#d97706'], q: 'Les bases sont posées.' },
-  { n: 'Combattant', xp: 1200, ic: '🗡️', c: ['#64748b', '#e2e8f0'], q: 'La régularité devient une arme.' },
-  { n: 'Guerrier', xp: 2600, ic: '🛡️', c: ['#a16207', '#fde047'], q: 'Rien ne t’arrête.' },
-  { n: 'Vétéran', xp: 5000, ic: '⚔️', c: ['#047857', '#34d399'], q: 'L’expérience parle pour toi.' },
-  { n: 'Champion', xp: 8500, ic: '🏆', c: ['#1d4ed8', '#60a5fa'], q: 'Une référence à la salle.' },
-  { n: 'Élite', xp: 13500, ic: '💠', c: ['#6d28d9', '#c084fc'], q: 'Le haut du panier.' },
-  { n: 'Maître', xp: 20000, ic: '🔥', c: ['#b91c1c', '#fb7185'], q: 'Discipline de fer.' },
-  { n: 'Grand Maître', xp: 29000, ic: '🐉', c: ['#111827', '#f97316'], q: 'Une force rare.' },
-  { n: 'Légende', xp: 42000, ic: '👑', c: ['#db2777', '#22d3ee'], q: 'On parlera de toi.' }
+  { n: 'Recrue', xp: 0, c: ['#4b5158', '#b9c0c8'], q: 'Tout commence ici.' },
+  { n: 'Apprenti', xp: 400, c: ['#7a3d12', '#e09a5a'], q: 'Les bases sont posées.' },
+  { n: 'Combattant', xp: 1200, c: ['#7a3d12', '#e09a5a'], q: 'La régularité devient une arme.' },
+  { n: 'Guerrier', xp: 2600, c: ['#3f5468', '#b4cce0'], q: 'Rien ne t’arrête.' },
+  { n: 'Vétéran', xp: 5000, c: ['#3f5468', '#b4cce0'], q: 'L’expérience parle pour toi.' },
+  { n: 'Champion', xp: 8500, c: ['#8a5a08', '#fcd34d'], q: 'Une référence à la salle.' },
+  { n: 'Élite', xp: 13500, c: ['#8a5a08', '#fcd34d'], q: 'Le haut du panier.' },
+  { n: 'Maître', xp: 20000, c: ['#5a4a20', '#fcd34d'], q: 'Discipline de fer.' },
+  { n: 'Grand Maître', xp: 29000, c: ['#5a4a20', '#fcd34d'], q: 'Une force rare.' },
+  { n: 'Légende', xp: 42000, c: ['#8a6a18', '#fff0b0'], q: 'On parlera de toi.' }
 ];

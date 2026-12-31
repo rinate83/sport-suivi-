@@ -72,20 +72,29 @@ function vCharges() {
   const lim = Date.now() - CH.per * 864e5, ser = CH.sel.map((m, i) => ({ n: mvName({ mv: m }), pts: liftSeries(m, CH.mode).filter(p => p[0] >= lim), col: PAL[i] }));
   setTimeout(() => { multiLine($('#liftChart'), ser, { u: 'kg', rec: 1, sens: 1, lab: ser.length === 1 ? ser[0].n : '' }); const l = $('#liftLeg'); if (l) l.innerHTML = ser.length > 1 ? legend(ser) : ''; }, 30);
 }
-function rankOf(xp = xpTotal()) { let i = 0; RANKS.forEach((r, k) => { if (xp >= r.xp) i = k; }); const nx = RANKS[i + 1]; return { i, r: RANKS[i], nx, xp, pct: nx ? (xp - RANKS[i].xp) / (nx.xp - RANKS[i].xp) : 1 }; }
+function rankOf(xp = xpTotal()) { let i = 0; RANKS.forEach((r, k) => { if (xp >= r.xp) i = k; }); const nx = RANKS[i + 1]; const pct = nx ? (xp - RANKS[i].xp) / (nx.xp - RANKS[i].xp) : 1, g = nx ? Math.min(3, Math.floor(pct * 4 + 1e-9)) : 0; return { i, g, r: RANKS[i], nx, xp, pct, n: rankName(i, g), nn: nx ? (g < 3 ? rankName(i, g + 1) : nx.n) : '', left: nx ? gradeXp(i, g + 1) - xp : 0, gp: nx ? pct * 4 - g : 1 }; }
+// v35.0 : trois grades entre deux rangs, à un quart, la moitié et trois quarts du chemin ; les XP des rangs ne changent pas
+const rankName = (i, g) => RANKS[i].n + (g ? ' ' + 'I'.repeat(g) : ''), gradeXp = (i, g) => RANKS[i + 1] ? Math.ceil(RANKS[i].xp + (RANKS[i + 1].xp - RANKS[i].xp) * g / 4) : RANKS[i].xp;
+const gradeBar = R => R.nx ? `<div class="gbar" role="img" aria-label="Grade ${R.g} sur 3, ${Math.round(R.pct * 100)} % du chemin vers ${R.nx.n}">${[0, 1, 2, 3].map(k => `<i><b style="width:${k < R.g ? 100 : k === R.g ? Math.round(R.gp * 100) : 0}%"></b></i>`).join('')}</div>` : '';
 function rankCard() {
   const R = rankOf();
-  return `<div class="card rankc" style="--a:${R.r.c[0]};--b:${R.r.c[1]}" onclick="ranksSheet()">${emblem(R.i, 70)}<div style="flex:1;min-width:0"><div class="mu tiny" style="text-transform:uppercase;letter-spacing:.1em;font-weight:800">Rang ${R.i + 1} / ${RANKS.length}</div><div class="rname">${R.r.n}</div>
-    <div class="xpbar"><i style="width:${Math.round(R.pct * 100)}%"></i></div><div class="mu tiny">${R.nx ? `${R.xp.toLocaleString('fr-FR')} XP · encore ${(R.nx.xp - R.xp).toLocaleString('fr-FR')} XP pour ${R.nx.ic} ${R.nx.n}` : `${R.xp.toLocaleString('fr-FR')} XP · rang maximum atteint 👑`}</div></div></div>`;
+  return `<div class="card rankc" style="--a:${R.r.c[0]};--b:${R.r.c[1]}" onclick="ranksSheet()">${emblem(R.i, 88, 0, R.g)}<div style="flex:1;min-width:0"><div class="mu tiny" style="text-transform:uppercase;letter-spacing:.1em;font-weight:800">Rang ${R.i + 1} / ${RANKS.length}</div><div class="rname">${R.n}</div>
+    ${gradeBar(R)}<div class="mu tiny">${nFr(R.xp)} XP · ${R.nx ? `encore ${nFr(R.left)} XP pour ${R.nn}` : 'rang maximum atteint'}</div></div></div>`;
 }
 function ranksSheet() {
   const R = rankOf();
   sheet(`<h2>🎖️ Les rangs</h2><p class="mu small">Chaque séance rapporte de l’XP : 40 XP + 1 par minute (jusqu’à 120), 3 par série, 30 par record, 4 par km, 60 par succès, 80 par test, 400 par programme terminé.</p>
-    ${RANKS.map((r, k) => `<div class="rrow ${k <= R.i ? 'got' : ''} ${k === R.i ? 'cur' : ''}">${emblem(k, 46)}<div style="flex:1"><b>${r.n}</b><div class="mu tiny">${r.xp.toLocaleString('fr-FR')} XP · ${r.q}</div></div>${k < R.i ? '✅' : k === R.i ? '<span class="pill ok">Actuel</span>' : '🔒'}</div>`).join('')}`);
+    ${RANKS.map((r, k) => `<div class="rrow ${k <= R.i ? 'got' : ''} ${k === R.i ? 'cur' : ''}">${emblem(k, 68, 0, k === R.i ? R.g : 0)}<div style="flex:1;min-width:0"><b>${k === R.i ? R.n : r.n}</b><div class="mu tiny">${nFr(r.xp)} XP · ${r.q}</div></div>${k < R.i ? '✅' : k === R.i ? '<span class="pill ok">Actuel</span>' : '🔒'}</div>${k === R.i && R.nx ? `<div class="rgr">${[0, 1, 2, 3].map(g => `<div class="${g <= R.g ? 'got' : ''}">${emblem(k, 72, 0, g)}<small>${g ? 'I'.repeat(g) : r.n}</small><small class="mu">${nFr(gradeXp(k, g))} XP</small></div>`).join('')}</div>` : ''}`).join('')}`);
+}
+// nouveau grade : un message court avec l’insigne, qui n’arrête rien
+function gradeUp(R) {
+  document.querySelector('.gup')?.remove(); const el = document.createElement('button'); el.className = 'gup'; el.style.setProperty('--b', R.r.c[1]); el.setAttribute('aria-label', `Nouveau grade : ${R.n}. Voir les rangs`);
+  el.innerHTML = `${emblem(R.i, 64, 0, R.g)}<span><small>Nouveau grade</small><b>${R.n}</b></span>`; el.onclick = () => { el.remove(); if (!document.querySelector('#rcp,#live')) ranksSheet(); };
+  setTimeout(() => { document.body.appendChild(el); haptic([30, 40, 30]); setTimeout(() => el.remove(), 4500); }, 900);
 }
 function rankUp(i) {
   const r = RANKS[i], el = document.createElement('div'); el.className = 'rankup'; el.style.setProperty('--a', r.c[0]); el.style.setProperty('--b', r.c[1]);
-  el.innerHTML = `<div class="rays"></div><div class="ru-in"><div class="ru-t">NOUVEAU RANG</div>${emblem(i, 170, 1)}<div class="ru-n">${r.n}</div><div class="ru-q">${r.q}</div><button class="btn pri" onclick="this.closest('.rankup').remove()">Continuer</button></div>`;
+  el.innerHTML = `<div class="rays"></div><div class="ru-in"><div class="ru-t">NOUVEAU RANG</div>${emblem(i, 260, 1)}<div class="ru-n">${r.n}</div><div class="ru-q">${r.q}</div><button class="btn pri" onclick="this.closest('.rankup').remove()">Continuer</button></div>`;
   document.body.appendChild(el); confetti(160); haptic([40, 60, 40, 60, 80]); beep(660, 120); setTimeout(() => beep(880, 120), 140); setTimeout(() => beep(1175, 260), 280); say(`Nouveau rang : ${r.n} !`);
 }
 function vProgres() {

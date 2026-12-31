@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '34.0', APP_DATE = '2026-12-30';
+const APP_VERSION = '35.0', APP_DATE = '2026-12-31';
 const CHANGELOG = [
+  ['35.0', '31/12/2026', 'Rangs : vrais insignes en métal (fer, bronze, acier, or, or et platine) et trois grades entre deux rangs, avec un losange de plus à chaque étape. Ton rang et tes XP ne changent pas.'],
   ['34.0', '30/12/2026', 'Images de fin de séance entièrement redessinées : disque de fonte, affiche de record, affiche de concert, montagnes, caméra thermique, ticket, parcours en relief, bandes d’allure, paysage découpé, onde de la séance, bassin, route et durée géante. Ta photo prend les couleurs du modèle choisi.'],
   ['33.2', '29/12/2026', 'Chrono partagé avec la montre : une tenue lancée d’un côté défile de l’autre, avec la même fin (appli de la montre à mettre à jour). L’échauffement se ferme tout seul dès la première série validée. Images de fin de séance : à revoir et partager depuis la séance, quand tu veux. Analyse vidéo : image entière à l’écran, caméra avant ou arrière, zoom au choix.'],
   ['33.1', '29/12/2026', 'Montre : « Continuer sur ma montre » dans la séance en cours. Marche pour la séance libre et pour une séance déjà commencée ; un exercice ajouté sur le téléphone arrive sur la montre.'],

@@ -2,7 +2,7 @@
 // Les photos vont dans un cache permanent (gardé d'une version à l'autre) ; seules les photos de base sont préchargées,
 // (préchargement des ~5 Mo d’images de base seulement en Wi-Fi) les 1 400 photos de la bibliothèque complète s'enregistrent à la consultation ou via « Télécharger toutes les photos ».
 const CACHE = 'apexfit-/*HASH*/', IMGC = 'apexfit-img-v1', MPC = 'apexfit-mp-0.10.35-lite1', VOXC = 'apexfit-voix', OCRC = 'apexfit-ocr-7.0.0'; // MPC : moteur d'analyse vidéo (téléchargé à la première utilisation seulement)
-const CORE = ['./', 'manifest.webmanifest', 'icons/icon.svg?v=bog4', 'icons/icon-192.png?v=bog4', 'icons/apple-touch-icon.png?v=bog4', 'fonts/RussoOne.ttf', 'fonts/Anton.woff2', 'fonts/BarlowCondensed.woff2', 'confidentialite.html', 'mentions-legales.html', 'cgu.html', 'legal/style.css', 'libx-consignes.json'];
+const CORE = ['./', 'manifest.webmanifest', 'icons/icon.svg?v=bog4', 'icons/icon-192.png?v=bog4', 'icons/apple-touch-icon.png?v=bog4', 'fonts/RussoOne.ttf', 'fonts/Anton.woff2', 'fonts/BarlowCondensed.woff2', ...[...Array(9)].flatMap((_, i) => ['', '-1', '-2', '-3'].map(g => `rangs/${i}${g}.webp`)), 'rangs/9.webp', 'confidentialite.html', 'mentions-legales.html', 'cgu.html', 'legal/style.css', 'libx-consignes.json'];
 const IMGS = /*IMGS*/;
 // v25.3 : une page « redirigée » (l’hébergeur renvoie index.html vers /) est refusée par les téléphones quand elle sort du cache → on en garde une copie simple
 const plain = async r => { if (!r.redirected) return r; const h = new Headers(r.headers); h.delete('content-encoding'); h.delete('content-length'); return new Response(await r.blob(), { status: r.status, statusText: r.statusText, headers: h }); };

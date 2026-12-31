@@ -69,13 +69,13 @@ function vSuiviTop(SB, soc) {
     ['prog', ic('trend'), 'Mes progrès', up ? `${up} charge${up > 1 ? 's' : ''} à monter` : '', (up ? `<div class="mn-raw">${stuckCard()}</div>` : '') + mnGo('sports', 'prog', 'Progrès et records', '') + mnr('Mes charges', '', "go('charges')") + mnGo('sports', 'obj', 'Objectifs', G || ''), up],
     ['sem', '📅', 'Ma semaine', `${w.n}/${weekGoal()}`, mnGo('sports', 'coup', 'En un coup d’œil', '') + mnGo('sports', 'charge', 'Charge par articulation', '') + mnGo('sports', 'recup', 'Récupération et muscles', '')],
     ['bil', '📄', 'Bilans', '', mnr('Bilan de la semaine', '', 'bilanSheet()') + mnr('Rapport du mois', '', 'monthReport()') + mnr('Carte de chaleur', '', 'heatSheet()') + mnr('Bilan en PDF', '', 'pdfSheet()') + mnr('Partager ma semaine', '', 'weekRecapImage(0)')],
-    soc && ['soc', ic('users'), 'Badges et amis', esc(R.r.n), mnGo('sports', 'badges', 'Badges, rangs et série', '') + mnr('Défis et classement', '', "progT='amis';render();window.scrollTo(0,0)")]]) + (soc ? '' : '<p class="mu small" style="margin:14px 2px 0;line-height:1.5">Badges, amis et défis arrivent après ta première séance. <button class="lnk" onclick="S.socShow=1;save();render()">Les afficher maintenant</button></p>');
+    soc && ['soc', ic('users'), 'Badges et amis', esc(R.n), mnGo('sports', 'badges', 'Badges, rangs et série', '') + mnr('Défis et classement', '', "progT='amis';render();window.scrollTo(0,0)")]]) + (soc ? '' : '<p class="mu small" style="margin:14px 2px 0;line-height:1.5">Badges, amis et défis arrivent après ta première séance. <button class="lnk" onclick="S.socShow=1;save();render()">Les afficher maintenant</button></p>');
 }
 
 // ---------- Moi : ton rang ----------
 function moiScene() {
   const P = S.profile, R = rankOf(), T = sessTot(S.sessions);
-  return `<div class="sc sc-moi" style="--ra:${R.r.c[0]};--rb:${R.r.c[1]}">${P.photo ? `<button class="moi-em ph" onclick="photoSheet()" aria-label="Changer ma photo">${avatarHtml(104)}</button>` : `<button class="moi-em" onclick="ranksSheet()" aria-label="Voir les rangs">${emblem(R.i, 104)}</button>`}<div class="sc-t"><h1>${esc(P.prenom || 'Toi')}</h1><p>${esc(R.r.n)}${R.nx ? `, encore ${nFr(R.nx.xp - R.xp)} XP avant ${esc(R.nx.n)}` : ''}</p><div class="xpbar"><i style="width:${Math.round(R.pct * 100)}%"></i></div></div>
+  return `<div class="sc sc-moi" style="--ra:${R.r.c[0]};--rb:${R.r.c[1]}">${P.photo ? `<button class="moi-em ph" onclick="photoSheet()" aria-label="Changer ma photo">${avatarHtml(104)}</button>` : `<button class="moi-em" onclick="ranksSheet()" aria-label="Voir les rangs">${emblem(R.i, 128, 0, R.g)}</button>`}<div class="sc-t"><h1>${esc(P.prenom || 'Toi')}</h1><p>${esc(R.n)}${R.nx ? `, encore ${nFr(R.left)} XP avant ${esc(R.nn)}` : ''}</p>${gradeBar(R)}</div>
     <div class="moi-n"><div><b>${T.n}</b><small>séance${T.n > 1 ? 's' : ''}</small></div><div><b>${hmin(T.min) || '0'}</b><small>au total</small></div><div><b>${weeksOk()}</b><small>semaine${weeksOk() > 1 ? 's' : ''} tenue${weeksOk() > 1 ? 's' : ''}</small></div></div></div>`;
 }
 function vMoiTop() {

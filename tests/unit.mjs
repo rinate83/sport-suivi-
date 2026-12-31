@@ -182,6 +182,8 @@ await t('v5.7 : course (zones, prédictions, plan), vélo (plan en watts), nivea
 await t('v5.8 : 70 succès sans erreur, rangs, débutant, programmes féminins, cycle', () => {
   addBadges(); assert.ok(BADGES.length >= 70, BADGES.length); BADGES.forEach(b => { const [c, t] = b[4](); assert.ok(Number.isFinite(c) && t > 0, b[0]); assert.ok(BADGE_OF[b[0]], 'famille ' + b[0]); });
   assert.equal(RANKS.length, 10); assert.equal(rankOf(0).r.n, 'Recrue'); assert.equal(rankOf(1300).r.n, 'Combattant'); assert.equal(rankOf(99999).r.n, 'Légende');
+  for (let i = 0; i < 9; i++) for (let g = 0; g < 4; g++) { const x = gradeXp(i, g), R = rankOf(x); assert.deepEqual([R.i, R.g], [i, g], `grade ${i}.${g}`); if (x) assert.notEqual(rankOf(x - 1).n, R.n); assert.equal(rankOf(x + R.left).n, R.nn); assert.ok(fs.existsSync(rankImg(i, g))); }
+  assert.equal(rankOf(99999).g, 0); assert.ok(fs.existsSync(rankImg(9, 0)));
   assert.equal(easierOf('pompe'), 'demipompe'); ['premiers', 'courir30', 'feminin', 'postpartum'].forEach(id => { const p = PROGRAMS.find(x => x.id === id); assert.ok(p && p.weeks.length === p.sem, id); });
   assert.ok(!PROGRAMS.find(x => x.id === 'postpartum').weeks.flat().some(s => (s.items || []).some(it => /crunch|saut|jump|burpee/i.test(it.mv))), 'pas de crunch ni de saut après bébé');
   const d = new Date(); d.setDate(d.getDate() - 2); S().cycle = { start: ymd(d), len: 28 }; assert.equal(cyclePhase().n, 'Règles'); delete S().cycle;
