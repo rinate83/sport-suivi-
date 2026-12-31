@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '36.0', APP_DATE = '2026-12-31';
+const APP_VERSION = '36.1', APP_DATE = '2026-12-31';
 const CHANGELOG = [
+  ['36.1', '31/12/2026', 'Fond en courbes de niveau : une carte topographique très discrète dérive lentement derrière toutes les pages, dans la couleur de la page (thème sombre). Elle s’arrête pendant une séance et quand tu ne touches plus l’écran, pour ménager la batterie.'],
   ['36.0', '31/12/2026', 'S’entraîner et Suivi en cases, avec des objets en métal : Programmes, Séances et Exercices d’un côté ; Aperçu, Historique, Corps et Amis de l’autre. « Sports » s’appelle Mon sport, « Outils » est dans Séances. Nouveau dans « Détail » : le crayon change un exercice, ses séries, ses répétitions, sa charge ou son repos avant de commencer.'],
   ['35.0', '31/12/2026', 'Rangs : vrais insignes en métal (fer, bronze, acier, or, or et platine) et trois grades entre deux rangs, avec un losange de plus à chaque étape. Ton rang et tes XP ne changent pas.'],
   ['34.0', '30/12/2026', 'Images de fin de séance entièrement redessinées : disque de fonte, affiche de record, affiche de concert, montagnes, caméra thermique, ticket, parcours en relief, bandes d’allure, paysage découpé, onde de la séance, bassin, route et durée géante. Ta photo prend les couleurs du modèle choisi.'],

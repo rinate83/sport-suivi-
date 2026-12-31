@@ -432,7 +432,7 @@ function helmIcon(sz) { return `<svg class="helm-ic" width="${sz}" height="${sz}
 function lookOf() { if (!S.lk155) { if (!S.look || S.look === 'verre') { S.look = 'sombre'; S.light = false; } S.lk155 = 1; } return S.look; }
 function lightApply() {
   try {
-    const lk = lookOf(), b = document.body; b.classList.toggle('light', lk !== 'sombre'); b.classList.toggle('verre', lk === 'verre'); b.classList.toggle('noblur', !!S.noBlur);
+    const lk = lookOf(), b = document.body; b.classList.toggle('light', lk !== 'sombre'); b.classList.toggle('verre', lk === 'verre'); b.classList.toggle('noblur', !!S.noBlur); if (FD.ok) fdSync(true);
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', lk === 'verre' ? '#E2E6DA' : lk === 'clair' ? '#f4f6fa' : '#070b14');
   } catch (e) {}
 }

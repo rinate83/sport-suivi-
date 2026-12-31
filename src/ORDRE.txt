@@ -92,6 +92,7 @@ fonctions/cases.js
 fonctions/ma-seance.js
 fonctions/echauffement.js
 fonctions/mouvement.js
+fonctions/fond.js
 fonctions/courbes.js
 fonctions/bilan-image.js
 fonctions/capture.js

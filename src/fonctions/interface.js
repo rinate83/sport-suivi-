@@ -127,7 +127,7 @@ const wideNav = () => { const n = document.getElementById('nav'), r = n && n.get
 function render() {
   duoTurn(); rtKeep(); navDraw();
   if (route.v === 'lib') { route = { v: 'programmes' }; trT = 'ex'; } /* v21.0 : la bibliothèque est l’onglet Exercices de S’entraîner */
-  const v = route.v; document.body.classList.toggle('calm', !!S.calm); document.body.classList.toggle('orig', !!S.imgOrig); document.body.dataset.pg = { sante: 'sante', sports: 'suivi', sport: 'suivi', charges: 'suivi', programmes: 'train', wods: 'train', profil: 'moi', coach: 'moi', moncoach: 'moi' }[v] || 'jour'; ageSync();
+  const v = route.v; document.body.classList.toggle('calm', !!S.calm); document.body.classList.toggle('orig', !!S.imgOrig); document.body.dataset.pg = { sante: 'sante', sports: 'suivi', sport: 'suivi', charges: 'suivi', programmes: 'train', wods: 'train', profil: 'moi', coach: 'moi', moncoach: 'moi' }[v] || 'jour'; if (FD.ok) fdSync(); ageSync();
   $$('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || ((v === 'sport' || v === 'charges') && b.dataset.v === 'sports') || ((v === 'lib' || v === 'wods') && b.dataset.v === 'programmes') || (v === 'defis' && b.dataset.v === 'sports')));
   const back = ['sport', 'lib', 'defis', 'charges'].includes(v), bT = v === 'lib' ? '📚 Exercices' : v === 'defis' ? '🏆 Défis' : v === 'charges' ? '📈 Charges' : '';
   $('#top').innerHTML = `${back ? `<button class="back" aria-label="Retour" onclick="route.v === 'defis' ? go('sports', { t: 'amis' }) : go(route.v === 'sport' || route.v === 'charges' ? 'sports' : route.v === 'lib' || route.v === 'wods' ? 'programmes' : 'home')">${ic('left')}</button>` : helmIcon(40)}
