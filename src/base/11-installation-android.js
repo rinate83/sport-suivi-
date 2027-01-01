@@ -17,7 +17,7 @@ let igNext = null;
 // premier lancement sur téléphone, hors appli installée : on propose l’installation avant tout
 const needInstall = () => !STANDALONE() && (IOS || ANDROID) && !S.installAsked;
 // ---------- bouton retour (Android) ----------
-const OVERLAY = '.rankup, #guide, #sheetBg, #live, #ced';
+const OVERLAY = '.rankup, #guide, #sheetBg, #live, #ced, #anp';
 const NAVB = { ign: 0, open: false };
 if (typeof MutationObserver !== 'undefined' && document.body) new MutationObserver(navSync).observe(document.body, { childList: true });
 window.addEventListener('popstate', e => {
@@ -29,6 +29,7 @@ window.addEventListener('popstate', e => {
     if (sel === '.rankup') o.remove();
     else if (sel === '#sheetBg') closeSheet();
     else if (sel === '#ced') ceClose();
+    else if (sel === '#anp') anClose();
     else if (sel === '#guide') { ask('Arrêter la séance guidée ?', { ok: 'Arrêter' }).then(o => { if (o) guideEnd(); }); }
     else if (sel === '#live') { if (TS) { ask('Quitter le test ?', { ok: 'Quitter' }).then(o => { if (o) endTest(); }); } else quitLive(); }
     NAVB.open = false; if (document.querySelector(OVERLAY)) { history.pushState({ m: 1 }, ''); NAVB.open = true; }
@@ -38,4 +39,4 @@ window.addEventListener('popstate', e => {
   else if (route.v !== 'home') go('home', { _back: 1 });
 });
 // Échap : ferme la feuille ouverte (au lieu de seulement vider la recherche)
-document.addEventListener('keydown', e => { if (e.key !== 'Escape' || document.getElementById('askBg')) return; if (document.getElementById('sheetBg')) { e.preventDefault(); e.stopPropagation(); closeSheet(); } else if (document.getElementById('ced')) { e.preventDefault(); if (DG) dgStop(); else ceClose(); } }, true);
+document.addEventListener('keydown', e => { if (e.key !== 'Escape' || document.getElementById('askBg')) return; if (document.getElementById('sheetBg')) { e.preventDefault(); e.stopPropagation(); closeSheet(); } else if (document.getElementById('anp')) { e.preventDefault(); anClose(); } else if (document.getElementById('ced')) { e.preventDefault(); if (DG) dgStop(); else ceClose(); } }, true);

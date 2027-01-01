@@ -36,6 +36,7 @@ jobs:
           python tests/e2e_ouverture.py
           python tests/e2e_capture.py
           python tests/e2e_cardio.py
+          python tests/e2e_annee.py
           python tests/e2e_programmes.py
           python tests/e2e_reprise.py
           python tests/e2e_pages.py

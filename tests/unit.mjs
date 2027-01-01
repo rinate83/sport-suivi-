@@ -1629,4 +1629,25 @@ await t('v36.5 test cardio : marche rapide par défaut, barème par âge, ancien
     assert.equal(TC_OPTS[0][0], 'marche'); assert.equal(TC_OPTS.length, 7);
   } finally { [S.tests, S.profile, S.perf, S.body, S.pain, S.easy, S.lvlLog, S.health, S.reprise] = k0; }
 });
+await t('v36.6 ton année : semaines, totaux, moments forts vrais, ouverture et invitation', () => {
+  const S = __ctx.S, k0 = [S.sessions, S.anVu, S.profile]; let n = 0; const se = (date, o = {}) => S.sessions.push({ id: 'y' + n++, date, sport: 'muscu', nom: 'x', dur: 60, rpe: 6, ...o }), mu = (mv, kg) => ({ items: [{ mv, target: 5, sets: [{ reps: 5, kg, done: true }, { reps: 5, kg: 500, done: false }] }] }), J = (y, m, d) => new Date(y, m - 1, d, 12);
+  try {
+    S.sessions = []; S.anVu = 0; assert.equal(anCalc(2026, J(2027, 1, 1)), null); assert.deepEqual([...anYears(J(2027, 1, 1))], []); assert.equal(anInvite(J(2027, 1, 1)), ''); assert.ok(/encore 8 semaines/.test(anCase(J(2027, 1, 1))));
+    // de la première séance (mercredi 18 novembre) au 31 décembre : 7 semaines, aucun jour perdu ni compté deux fois
+    for (let i = 0; i < 7; i++) se(ymdAdd('2026-11-18', i * 7), { dur: 40 + i * 10, ...mu('squat', 60 + i * 5) }); se('2027-01-01', { dur: 600 }); let D = anCalc(2026, J(2027, 1, 1));
+    assert.equal(D.w0, '2026-11-16'); assert.equal(D.N, 7); assert.equal(D.wk, 7); assert.equal(D.tot.n, 7); assert.equal(D.tot.min, 490); assert.equal(Math.round(D.tot.t * 1000), 7 * 5 * 75, 'séries non faites ignorées'); assert.ok(D.neuf);
+    const T = D.F.map(f => f.t + ' | ' + f.s); assert.ok(T.some(x => x.startsWith('Ton plus haut sommet | 1 h 40, semaine du 28 décembre')), T.join()); assert.ok(T.includes('Squat : 90 kg | 30 décembre') || !T.some(x => /Squat/.test(x)), T.join()); assert.ok(T.includes('Ta première séance | 18 novembre')); assert.ok(!T.some(x => /pause/.test(x)));
+    // année finie : 4 semaines suffisent ; année en cours : 8
+    assert.deepEqual([...anYears(J(2027, 1, 1))].map(x => x.y), [2026]); assert.ok(!anOk(anCalc(2026, J(2026, 12, 31)), J(2026, 12, 31)), '7 semaines : encore une'); assert.ok(/encore 1 semaine d/.test(anCase(J(2026, 12, 31)))); assert.ok(/Ton année 2026/.test(anCase(J(2027, 1, 1))));
+    // invitation : du 26 décembre au 15 janvier, puis plus jamais une fois vue
+    assert.ok(/Ton année 2026 est prête/.test(anInvite(J(2027, 1, 1)))); assert.ok(anInvite(J(2027, 1, 15))); assert.equal(anInvite(J(2027, 1, 16)), ''); assert.equal(anInvite(J(2026, 12, 27)), '', 'pas assez de semaines'); S.anVu = 2026; assert.equal(anInvite(J(2027, 1, 1)), ''); S.anVu = 0;
+    // une année complète, avec une coupure de 3 semaines et un changement d’heure
+    S.sessions = []; se('2025-12-30', mu('dc', 80)); for (let i = 0; i < 52; i++) if (i < 30 || i > 32) { const d = ymdAdd('2026-01-05', i * 7); se(d, mu('dc', i === 20 ? 75 : 50)); se(ymdAdd(d, 2), { sport: 'course', dist: i === 40 ? 21.1 : 8, dur: i === 40 ? 112 : 45 }); } D = anCalc(2026, J(2027, 3, 1));
+    assert.equal(D.w0, '2025-12-29'); assert.equal(D.N, 53); assert.ok(!D.neuf); assert.equal(D.L.length, 98, 'le 30 décembre 2025 n’en fait pas partie'); assert.equal(D.C.reduce((a, c) => a + c.min, 0), D.tot.min); const F = D.F.map(f => f.t + ' | ' + f.s);
+    assert.ok(F.includes('Ta plus longue course | 21,1 km, 14 octobre') || F.some(x => /sommet/.test(x)), F.join()); assert.ok(F.some(x => x.startsWith('3 semaines de pause | ')), F.join()); assert.ok(!F.some(x => /Couché/.test(x)), 'déjà mieux avant : pas un record'); assert.ok(!F.some(x => /première/.test(x)));
+    // jamais deux panneaux l’un sur l’autre, toujours dans l’année ; courbe toujours entre 0 et 1,1, même sans durée
+    for (const N of [4, 9, 30, 53]) { const c = anCrete(Array.from({ length: N }, (_, i) => i % 3 * 2)); for (let t = -1; t <= N + 1; t += .1) assert.ok(c(t) > 0 && c(t) < 1.25, `${N} ${t}`); } D.F.forEach((f, i) => { assert.ok(f.x >= 0 && f.x <= D.N); if (i) assert.ok(f.x > D.F[i - 1].x); }); assert.ok(D.F.length <= 8);
+    S.sessions = []; for (let i = 0; i < 10; i++) se(ymdAdd('2026-03-02', i * 7), { dur: 0 }); D = anCalc(2026, J(2027, 1, 1)); assert.ok(D.F.every(f => !/NaN|undefined|null/.test(f.t + f.s)) && !/NaN/.test(anRidge(D))); S.sessions.push({ id: 'sansdate' }); assert.ok(anYears(J(2027, 1, 1)).length <= 1);
+  } finally { [S.sessions, S.anVu, S.profile] = k0; }
+});
 console.log(`\n${ok} tests réussis`);

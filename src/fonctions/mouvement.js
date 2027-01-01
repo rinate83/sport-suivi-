@@ -6,7 +6,7 @@ const MV = { r: null, an: null, skip: 0, seen: new Map(), done: new Set() }, MV_
 // la même courbe que --ease, pour ce qui se dessine image par image (chiffres, anneaux, graphiques)
 function mvEase(x) { if (x <= 0) return 0; if (x >= 1) return 1; let a = 0, b = 1, t = x; for (let i = 0; i < 18; i++) { t = (a + b) / 2; const u = 1 - t; if (3 * u * u * t * .25 + 3 * u * t * t * .25 + t * t * t < x) a = t; else b = t; } const u = 1 - t; return 3 * u * u * t * .8 + 3 * u * t * t + t * t * t; }
 // un écran recouvert n’est pas animé : le mouvement attend d’être vu
-const mvHid = el => document.hidden || [...document.querySelectorAll('#land,#onb,#igate,#live,#guide,#gps,#rcp,#ced,.rankup,#sheetBg')].some(o => !el || !o.contains(el));
+const mvHid = el => document.hidden || [...document.querySelectorAll('#land,#onb,#igate,#live,#guide,#gps,#rcp,#anp,#ced,.rankup,#sheetBg')].some(o => !el || !o.contains(el));
 // valeur de départ : 0 la première fois, l’ancienne valeur si la donnée a changé, null s’il n’y a rien à montrer
 function mvFrom(key, v, el) { if (mvHid(el)) return null; const o = MV.seen.get(key); MV.seen.set(key, v); return reduced() || o === v ? null : o === undefined ? 0 : o; }
 function mvRun(ms, fn, el) {

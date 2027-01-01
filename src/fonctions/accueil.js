@@ -240,7 +240,7 @@ function vHome() {
   const meta = !doneToday.length && nx ? `${SPORTS[nx.s.sport].ic} ${esc(sessDesc(nx.s))}` : '';
   // v23.0 (maquette validée par Nat) : la séance à faire est le seul grand bloc plein de l’écran ; une fois faite, la carte redevient calme
   h += doneToday.length ? `<div class="card today min">${decoArt(null)}<div class="t-k">${title}</div><div class="t-n">${sub}</div>${duoOn() && duoToday() || secondSession(doneToday, nx)}</div>` : homeHero(nx, PPH, title, sub, meta, r, ph);
-  h += homeState();
+  h += anInvite() + homeState();
   // ---- la semaine en une ligne
   h += helmGauge(); // v30.0 : l’arc du casque remplace l’anneau de la semaine
   const hA = h; h = homeCal(1); /* v21.3 : le calendrier du mois sur Aujourd’hui, à la demande de Nat (confirmé en v22.3) ; les analyses du carrousel restent dans Suivi › Historique */

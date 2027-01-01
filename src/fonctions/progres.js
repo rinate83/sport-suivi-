@@ -89,7 +89,7 @@ function ranksSheet() {
 // nouveau grade : un message court avec l’insigne, qui n’arrête rien
 function gradeUp(R) {
   document.querySelector('.gup')?.remove(); const el = document.createElement('button'); el.className = 'gup'; el.style.setProperty('--b', R.r.c[1]); el.setAttribute('aria-label', `Nouveau grade : ${R.n}. Voir les rangs`);
-  el.innerHTML = `${emblem(R.i, 64, 0, R.g)}<span><small>Nouveau grade</small><b>${R.n}</b></span>`; el.onclick = () => { el.remove(); if (!document.querySelector('#rcp,#live')) ranksSheet(); };
+  el.innerHTML = `${emblem(R.i, 64, 0, R.g)}<span><small>Nouveau grade</small><b>${R.n}</b></span>`; el.onclick = () => { el.remove(); if (!document.querySelector('#rcp,#anp,#live')) ranksSheet(); };
   setTimeout(() => { document.body.appendChild(el); haptic([30, 40, 30]); setTimeout(() => el.remove(), 4500); }, 900);
 }
 function rankUp(i) {

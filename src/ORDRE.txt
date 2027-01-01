@@ -98,6 +98,7 @@ fonctions/mouvement.js
 fonctions/fond.js
 fonctions/courbes.js
 fonctions/bilan-image.js
+fonctions/annee.js
 fonctions/capture.js
 fonctions/mes-programmes.js
 fonctions/deux-programmes.js

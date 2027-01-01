@@ -89,7 +89,7 @@ function toastFree(box) { box.classList.remove('in-top'); ['top', 'bottom', 'lef
 function toastPlace(box, d) {
   try {
     toastFree(box); if ($('#sheetBg') || $('#askBg')) return;
-    const H = innerHeight, full = document.querySelector('#rcp,#live,#ced,#onb,#guide,#gps,#bkL,#wodT,#vid,#vrp,#land,#igate'), nav = $('#nav'), navT = !full && nav && !wideNav() ? nav.getBoundingClientRect().top - 24 : H - 6;
+    const H = innerHeight, full = document.querySelector('#rcp,#anp,#live,#ced,#onb,#guide,#gps,#bkL,#wodT,#vid,#vrp,#land,#igate'), nav = $('#nav'), navT = !full && nav && !wideNav() ? nav.getBoundingClientRect().top - 24 : H - 6;
     // écran normal : dans l’en-tête, à gauche de la loupe, donc ni sur le contenu ni en bas ; trop long ou avec bouton : juste au-dessus de la barre
     const sb = !full && !d.classList.contains('act') && $('#top .srch'), bk = $('#top .back');
     if (sb) {

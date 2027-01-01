@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '36.5', APP_DATE = '2026-12-31';
+const APP_VERSION = '36.6', APP_DATE = '2026-12-31';
 const CHANGELOG = [
+  ['36.6', '01/01/2027', 'Ton année en relief, dans Suivi › Mes bilans : chaque semaine devient un morceau de montagne, plus haut si elle était chargée. Survole-la avec ton bonhomme et retrouve tes records, ta plus longue sortie et tes pauses. Une invitation apparaît sur Aujourd’hui autour du Nouvel An.'],
   ['36.5', '31/12/2026', 'Test cardio plus juste : une marche rapide de 1,6 km est proposée par défaut, la course de 12 minutes reste pour ceux qui courent, et la note tient compte de l’âge. Charges conseillées plus justes : poids, taille, âge, séries notées faciles, tempo et pause sont mieux pris en compte. Les programmes qui alternent séries longues et courtes progressent enfin sur les deux.'],
   ['36.4', '31/12/2026', 'Suivi : tes 8 mouvements principaux sur un seul dessin, un octogone, avec ton niveau pour chacun et le chemin parcouru depuis 12 semaines. Il apparaît dès que tu as noté 3 mouvements. Les 12 dernières semaines sont maintenant dans « cette semaine ».'],
   ['36.3', '31/12/2026', 'S’entraîner : un petit bonhomme fait le sport de ton programme (musculation, course, vélo, natation, rameur, boxe…), debout sur la barre d’avancement, là où tu en es. Il avance à chaque séance faite.'],

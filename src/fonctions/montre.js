@@ -104,7 +104,7 @@ async function wtPull(manual) {
 function wtTick(now) { clearTimeout(WT_T); if (!wtOn()) return; WT_T = setTimeout(() => { if (document.visibilityState === 'visible') wtPull().finally(() => wtTick()); }, now ? 800 : Date.now() - (S.watch.sentAt || 0) < 4 * 36e5 ? 15000 : 60000); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wtTick(1); });
 window.addEventListener('online', () => wtTick(1));
-const wtFree = () => !L && !(typeof G !== 'undefined' && G) && !document.querySelector('#sheetBg,#askBg,#zen,#live,#guide,#gps,#wodT,#rcp,.rankup') && !localStorage.getItem(LIVEKEY);
+const wtFree = () => !L && !(typeof G !== 'undefined' && G) && !document.querySelector('#sheetBg,#askBg,#zen,#live,#guide,#gps,#wodT,#rcp,#anp,.rankup') && !localStorage.getItem(LIVEKEY);
 function wtShow(n = 0) {
   clearTimeout(wtShow.t); const Q = (S.watch || {}).inb || []; if (!Q.length) return; const ici = L && L.wk && !L.wx && !document.querySelector('#askBg') && Q.find(x => { const R = wtParse(x.t); return R && R.type === 'S' && R.plan === L.wk; }); if (ici) return wtSeance(ici.k, wtParse(ici.t)); if (!wtFree()) { if (n < 900) wtShow.t = setTimeout(() => wtShow(n + 1), 1000); return; }
   const x = Q[0], R = wtParse(x.t); if (!R) { wtDone(x.k); errLog('montre : résultat incomplet', 'wtShow'); return; }
