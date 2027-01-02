@@ -3,8 +3,10 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '36.6', APP_DATE = '2026-12-31';
+const APP_VERSION = '36.8', APP_DATE = '2026-12-31';
 const CHANGELOG = [
+  ['36.8', '02/01/2027', 'Bilan du mois en PDF entièrement refait : une première page pour l’essentiel (calendrier, ce qui avance, quoi faire ensuite), puis les charges, les séries par muscle et le journal de tes séances. Les zones à protéger, qui n’apparaissaient jamais même en cochant la case, sont corrigées.'],
+  ['36.7', '02/01/2027', 'Aujourd’hui : la séance du jour ressort enfin, avec sa propre couleur et ton bonhomme qui fait le geste du jour. Le programme est écrit en haut, l’avancée est découpée par semaine, et le reste de la page se fait plus discret.'],
   ['36.6', '01/01/2027', 'Ton année en relief, dans Suivi › Mes bilans : chaque semaine devient un morceau de montagne, plus haut si elle était chargée. Survole-la avec ton bonhomme et retrouve tes records, ta plus longue sortie et tes pauses. Une invitation apparaît sur Aujourd’hui autour du Nouvel An.'],
   ['36.5', '31/12/2026', 'Test cardio plus juste : une marche rapide de 1,6 km est proposée par défaut, la course de 12 minutes reste pour ceux qui courent, et la note tient compte de l’âge. Charges conseillées plus justes : poids, taille, âge, séries notées faciles, tempo et pause sont mieux pris en compte. Les programmes qui alternent séries longues et courtes progressent enfin sur les deux.'],
   ['36.4', '31/12/2026', 'Suivi : tes 8 mouvements principaux sur un seul dessin, un octogone, avec ton niveau pour chacun et le chemin parcouru depuis 12 semaines. Il apparaît dès que tu as noté 3 mouvements. Les 12 dernières semaines sont maintenant dans « cette semaine ».'],

@@ -99,6 +99,7 @@ fonctions/fond.js
 fonctions/courbes.js
 fonctions/bilan-image.js
 fonctions/annee.js
+fonctions/bilan-pdf.js
 fonctions/capture.js
 fonctions/mes-programmes.js
 fonctions/deux-programmes.js

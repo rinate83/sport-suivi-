@@ -113,8 +113,8 @@ function duoSet(first) {
 function duoPick(u) { if (duoOn() && S.prog.u !== u) pgSwap(); S.duoPick = { d: today(), u }; save(); render(); }
 // accueil : à quel programme appartient la séance, et quand vient l’autre
 function duoLine() {
-  if (!duoOn()) return ''; const p = PROGRAMS.find(x => x.id === S.prog.id), o = duoItems().find(i => i.u === S.prog2.G.u); if (!p) return '';
-  return `<div class="today-al plan" onclick="duoSheet()">${esc(p.ic)} <b>${esc(p.nom)}</b> · ensuite ${esc(S.prog2.nom)}${o ? ' ' + ppJour(o.date, today()) : ''}</div>`;
+  if (!duoOn()) return ''; const o = duoItems().find(i => i.u === S.prog2.G.u), j = o ? ppJour(o.date, today()) : '', q = !j || o.date === today() ? 'Ensuite' : j[0].toUpperCase() + j.slice(1);
+  return `<button class="hm-nx" onclick="duoSheet()" aria-label="${q} : ${esc(S.prog2.nom)}, voir mes deux programmes"><span><b>${esc(q)}</b> ${esc(S.prog2.nom.replace(' — ', ', '))}</span>${ic('right')}</button>`;
 }
 // séance faite, mais l’autre programme en prévoyait une aussi aujourd’hui (rééducation)
 function duoToday() { const o = duoItems().find(i => i.date === today()); return o && o.u === S.prog.u ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><b>Encore prévue aujourd’hui</b><div class="mu small" style="margin:4px 0 8px">${esc(o.s.nom)} · ${esc(o.nom)}</div><button class="btn pri w" onclick="startProgSession()">${ic('play')}Démarrer</button></div>` : ''; }

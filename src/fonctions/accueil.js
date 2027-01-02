@@ -188,7 +188,7 @@ function todayAlert(nx) {
   const R = muscleRecov();
   if (nx && nx.s && nx.s.items) {
     const Z = [...new Set(nx.s.items.filter(it => { const m = mvById(it.mv); return m && m.cat === 'force' && !(typeof isWarm === 'function' && isWarm(it)); }).flatMap(it => (mvById(it.mv) || {}).pk || []))].filter(k => R[k] < 50).sort((a, b) => R[a] - R[b]);
-    if (Z.length) return `<div class="today-al" onclick="recovSheet()">🔋 ${Z.slice(0, 2).map(k => `${ZN[k]} ${R[k]} %`).join(' · ')} : pas encore récupéré${Z.length > 1 ? 's' : ''}, allège ou prends « Autre séance »</div>`;
+    if (Z.length) return `<div class="today-al" onclick="recovSheet()">🔋 ${Z.slice(0, 2).map(k => `${ZN[k]} ${R[k]} %`).join(' · ')} : pas encore récupéré${Z.length > 1 ? 's' : ''}, allège ou touche « Changer »</div>`;
   }
   const tired = Object.entries(R).filter(([k, v]) => v < 40 && ['quadris', 'pecs', 'dorsaux', 'ischios', 'fessiers', 'epaules'].includes(k));
   if (!nx && tired.length) return `<div class="today-al" onclick="recovSheet()">🔋 ${tired.slice(0, 2).map(([k, v]) => `${ZN[k]} ${v} %`).join(' · ')} : la séance du jour les épargnera</div>`;
@@ -249,20 +249,27 @@ function vHome() {
   const N = homeNotices();
   h += homeTodo(N); // v27.0 : l’important reste visible, le reste attend dans un menu
   if (!S.sessions.length) h += `<div class="mu small" style="text-align:center;margin-top:14px">Première fois ? Touche <b>Ma séance du jour</b> : elle est déjà prête.</div>`;
-  $('#view').innerHTML = `<div class="hm"><div class="hm-a">${hA}</div><div class="hm-b">${h}</div></div>`; hhInit(); hcarInit();
+  $('#view').innerHTML = `<div class="hm"><div class="hm-a">${hA}</div><div class="hm-b">${h}</div></div>`; hhInit(); hcarInit(); bhInit();
 }
 // grand bloc de la séance : « Sem. 1 · 5 × 5 A · squat, rowing » → titre court en grand, le reste en dessous
 function heroTx(nom) { const [a, ...b] = String(nom || '').replace(/^Sem\. \d+ · /, '').split(' · '), t = b.join(' · '); return [a, t ? t[0].toUpperCase() + t.slice(1) : '']; }
+// v36.7 : ce qu’on va faire en une ligne, sans échauffement : « Pompes, mains serrées, pieds surélevés »
+function heroEx(s) {
+  const N = [...new Set((s.items || []).filter(it => !isSoin(it) && !isWarm(it) && !/cardio|mobi/i.test((mvById(it.mv) || {}).cat || '') && it.mv !== 'jj').map(mvName))].slice(0, 3); if (!N.length) return sessDesc(s);
+  return N.map((n, k) => { const r = k && n.startsWith(N[0] + ' ') ? n.slice(N[0].length + 1) : n; return k ? r[0].toLowerCase() + r.slice(1) : r; }).join(', ');
+}
+// v36.7 (maquette « bonhomme » validée par Nat le 02/01/2027 : la séance du jour « se fondait dans la masse ») : carte de couleur pleine et profonde, le bonhomme fait le geste du jour, posé sur la barre des semaines
 function homeHero(nx, P, title, sub, meta, r, ph) {
-  const [big, rest] = nx ? heroTx(nx.s.nom) : ['Ma séance du jour', sub], see = nx ? ' onclick="seanceApercu()" style="cursor:pointer"' : '';
-  const dur = nx ? durLab(nx.s, { src: { type: 'prog' } }) : '', w = P ? P.inWk.length || P.perWk : 0;
-  return `<div class="hbl"><div class="hero-r"><span>${title}${P && P.st === 'go' && !P.wait && title === 'Prochaine séance' ? ', c’est le bon jour' : ''}</span><b>${dur}</b></div>
-    <div class="hero-r"><b class="hero-n${big.length > 22 ? ' s3' : big.length > 11 ? ' s2' : ''}"${see}>${esc(big)}</b>${nx ? `<button class="hero-d" onclick="seanceApercu()" aria-label="Voir le détail de la séance">Détail${ic('right')}</button>` : ''}</div>
-    <div class="hero-t"${see}>${esc(rest) || meta.replace(/^\S+ /, '')}</div>
-    ${nx ? `<button class="hero-p" onclick="${P ? 'progPlanSheet()' : 'seanceApercu()'}" aria-label="${P ? 'Voir mon planning' : 'Avancement'}"><span class="pbar"><i style="width:${Math.max(2, Math.round(nx.done / nx.total * 100))}%"></i></span><span>${P ? `Semaine ${P.wk + 1}/${P.nWk}, séance ${Math.min(P.doneWk + 1, w)}${careSlow() && P.rate < w ? '' : '/' + w}` : `${nx.done}/${nx.total}`}${ph ? ', ' + PH[ph.k][1] : ''}</span></button>` : ''}
+  const [big, rest] = nx ? heroTx(nx.s.nom) : ['Ma séance du jour', sub], see = nx ? ' onclick="seanceApercu()" style="cursor:pointer"' : '', w = P ? P.inWk.length || P.perWk : 0, pn = nx && nx.p && nx.p.nom && /^(Prévue aujourd|Prochaine)/.test(title) ? nx.p.nom.replace(' — ', ', ') : title;
+  const f = P ? w ? P.doneWk / w : 0 : nx ? nx.done / nx.total : 0, bar = P ? Array.from({ length: P.nWk }, (_, i) => `<i><b style="width:${i < P.wk ? 100 : i === P.wk ? Math.round(f * 100) : 0}%"></b></i>`).join('') : `<i><b style="width:${Math.round(f * 100)}%"></b></i>`;
+  return `<div class="hbl"><div class="hero-r"><span>${esc(pn)}</span><b>${nx ? durLab(nx.s, { src: { type: 'prog' } }) : ''}</b></div>
+    <div class="hero-n${big.length > 26 ? ' s4' : big.length > 18 ? ' s3' : big.length > 11 ? ' s2' : ''}"${see}>${esc(big)}</div>
+    <div class="hero-t"${see}>${esc(rest) || (nx ? esc(heroEx(nx.s)) : meta.replace(/^\S+ /, ''))}</div>
+    ${nx ? `<div class="hero-s" aria-hidden="true">${bhSvg(bhKind(nx.p || {}, nx.s))}</div><div class="hero-w${P && P.nWk > 16 ? ' fin' : ''}" aria-hidden="true">${bar}</div>
+    <div class="hero-l"><button class="hero-p" onclick="${P ? 'progPlanSheet()' : 'seanceApercu()'}" aria-label="${P ? 'Voir mon planning' : 'Avancement'}">${P ? `Semaine ${P.wk + 1} sur ${P.nWk}, séance ${Math.min(P.doneWk + 1, w)}${careSlow() && P.rate < w ? '' : ' sur ' + w}` : `Séance ${Math.min(nx.done + 1, nx.total)} sur ${nx.total}`}${ph ? ', ' + PH[ph.k][1] : ''}</button><button class="hero-d" onclick="seanceApercu()" aria-label="Voir le détail de la séance">Détail${ic('right')}</button></div>` : ''}
     <button class="hero-go today-go" onclick="${nx ? 'startAdapted()' : 'dayPlanSheet()'}">${ic('play')}${nx ? (r && r.mode !== 'go' ? 'Démarrer (adaptée)' : 'Démarrer') : 'C’est parti'}</button></div>
-    ${P && (P.st !== 'go' || P.wait) ? `<div class="today-al plan" onclick="progPlanSheet()">${progPlanLine(P)}${P.st === 'repos' ? ' · touche pour ton planning' : ''}</div>` : ''}${duoLine()}${typeof seasonLine === 'function' ? seasonLine() : ''}${todayAlert(nx)}
-    <div class="t-l">${nx ? `<button onclick="dayPlanSheet()">Autre</button><button onclick="startProgSession(1)">Express</button>` : `<button onclick="go('programmes')">Programmes</button>`}<button onclick="expressLog()">Déjà faite</button></div>`;
+    ${P && (P.st !== 'go' || P.wait) ? `<div class="today-al plan" onclick="progPlanSheet()">${progPlanLine(P)}${P.st === 'repos' ? ' · touche pour ton planning' : ''}</div>` : ''}${typeof seasonLine === 'function' ? seasonLine() : ''}${todayAlert(nx)}
+    <div class="t-l">${nx ? `<button onclick="dayPlanSheet()">Changer</button><button onclick="startProgSession(1)">Plus courte</button>` : `<button onclick="go('programmes')">Programmes</button>`}<button onclick="expressLog()">Déjà faite</button></div>${duoLine()}`;
 }
 // v22.3 : l’état du jour en deux touches (forme, douleur) ; récupération, articulations et série sont dans Suivi › En un coup d’œil
 function homeState() {

@@ -1650,4 +1650,14 @@ await t('v36.6 ton année : semaines, totaux, moments forts vrais, ouverture et 
     S.sessions = []; for (let i = 0; i < 10; i++) se(ymdAdd('2026-03-02', i * 7), { dur: 0 }); D = anCalc(2026, J(2027, 1, 1)); assert.ok(D.F.every(f => !/NaN|undefined|null/.test(f.t + f.s)) && !/NaN/.test(anRidge(D))); S.sessions.push({ id: 'sansdate' }); assert.ok(anYears(J(2027, 1, 1)).length <= 1);
   } finally { [S.sessions, S.anVu, S.profile] = k0; }
 });
+await t('v36.8 bilan PDF : chiffres du mois, comparaison à la même date, santé seulement sur accord, mois vide', () => {
+  const S = __ctx.S, k0 = [S.sessions, S.body, S.ready, S.tests, S.tmods, S.health, S.goalLog]; let n = 0; const se = (date, o = {}) => S.sessions.push({ id: 'p' + n++, date, sport: 'muscu', nom: 'Haut', dur: 60, rpe: 7, ...o }), sq = kg => ({ items: [{ mv: 'squat', target: 5, sets: [1, 2, 3].map(() => ({ reps: 5, kg, done: true })) }] });
+  try {
+    S.sessions = []; S.body = []; S.ready = {}; S.tests = []; S.tmods = []; S.health = { items: [], conds: { osteoporose: 1 } };
+    let D = pdData('2026-10', {}, '2026-12-20'); assert.equal(D.t.n, 0); assert.ok(/Aucune séance/.test(D.phrase)); assert.equal(D.next[0][0], 'Relancer en douceur'); assert.equal(D.sante.length, 0);
+    se('2026-10-05', sq(80)); se('2026-10-28', sq(80)); se('2026-11-03', { ...sq(90), pain: 3 }); se('2026-11-10', { sport: 'course', dist: 8, dur: 48, nom: 'Footing' });
+    D = pdData('2026-11', {}, '2026-11-15'); assert.ok(D.cur); assert.equal(D.t.n, 2); assert.equal(D.p.n, 1, 'octobre compté jusqu’au 15'); assert.equal(D.jours.length, 30); assert.equal(D.sem.reduce((a, s) => a + s.n, 0), 2); assert.equal(D.ch[0].s, '5 × 90 kg'); assert.ok(D.ch[0].d > 0 && D.plus.some(x => /maximum/.test(x[1])));
+    assert.ok(!/ouleur/.test(JSON.stringify(D.jour))); D = pdData('2026-11', { sante: 1 }, '2026-12-20'); assert.equal(D.p.n, 2, 'mois fini : octobre entier'); assert.ok(/Douleur 3/.test(JSON.stringify(D.jour)) && D.sante.length === 1); assert.ok(D.next.length <= 3 && !/NaN|undefined|null/.test(JSON.stringify([D.next, D.plus, D.jour, D.phrase]))); assert.equal(pdU('≈ 3 🏃 cœur…'), 'env. 3 cœur…');
+  } finally { [S.sessions, S.body, S.ready, S.tests, S.tmods, S.health, S.goalLog] = k0; }
+});
 console.log(`\n${ok} tests réussis`);

@@ -413,6 +413,9 @@ function themeApply(k) {
   const hb = heroBg(t.ac, blk); r.setProperty('--hb', hb); r.setProperty('--ink', blk ? '#03140a' : '#ffffff'); r.setProperty('--inkB', blk ? '#ffffff' : hb);
   // v25.7 : bouton du bloc en verre = la couleur choisie, foncée juste assez pour un texte blanc (4,6:1)
   const mul = f => '#' + [1, 3, 5].map(i => Math.round(parseInt(t.ac.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join(''); let f = 1; while (f > .2 && 1.05 / (lum(mul(f)) + .05) < 4.6) f -= .02; r.setProperty('--go1', mul(f)); r.setProperty('--go2', mul(f * .8));
+  // v36.7 : carte du jour, pleine et profonde (texte blanc ≥ 6,5:1), bouton clair à encre foncée
+  const mx = [1, 3, 5].map(i => parseInt(t.ac.slice(i, i + 2), 16) * .7 + parseInt(t.g2.slice(i, i + 2), 16) * .3), dk = f => '#' + mx.map(v => Math.round(v * f).toString(16).padStart(2, '0')).join(''); let u = 1; while (u > .1 && 1.05 / (lum(dk(u)) + .05) < 6.5) u -= .02;
+  [['--jr1', dk(u)], ['--jr2', dk(u * .6)], ['--jrG', dk(Math.min(1, u * 1.5))], ['--jrB', t.ac3], ['--jrK', dk(.16)]].forEach(([n, v]) => r.setProperty(n, v));
   r.setProperty('--acTd', okD(t.ac) ? t.ac : t.ac2);
 }
 function themeSet(k) { S.theme = k; save(); themeApply(k); haptic(10); render(); toast('🎨 Couleur : ' + THEMES[k].nom); }

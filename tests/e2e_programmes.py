@@ -38,8 +38,8 @@ try:
         n0 = J('duoX().reduce((a, x) => a + x.n, 0)'); g.click("#sheetBg .stepper button:has-text('−')"); W(300); check('Une séance de moins par semaine', J('duoX().reduce((a, x) => a + x.n, 0)') == n0 - 1 and J('S.profile.jours') == n0 - 1)
         for _ in range(9): J("(() => { const x = duoX().find(x => x.n < x.f); if (x) duoN(x.G.u, 1); })()")
         W(300); check('Jamais plus de 6 par semaine', J('duoX().reduce((a, x) => a + x.n, 0)') <= 6); btn('Terminé')
-        J("go('home')"); W(700); b1 = g.inner_text('#view'); check('Aujourd’hui dit à quel programme est la séance, et l’autre ensuite', A[1] in b1 and B[1] in b1 and 'ensuite' in b1, b1[:400]); shot('accueil')
-        g.click('.today-al.plan >> text=ensuite'); W(400); check('Détail des deux, avec le choix de l’ordre', 'Faire cette séance d’abord' in txt()); shot('detail'); o0 = J('S.prog.id'); btn('Faire cette séance'); W(300); check('L’autre passe d’abord', J('S.prog.id') != o0 and J('nextProgSession().p.id') == J('S.prog.id'))
+        J("go('home')"); W(700); b1 = g.inner_text('#view'); check('Aujourd’hui dit à quel programme est la séance, et l’autre ensuite', A[1] in b1 and B[1] in b1 and ('Demain' in b1 or 'Ensuite' in b1), b1[:400]); shot('accueil')
+        g.click('.hm-nx'); W(400); check('Détail des deux, avec le choix de l’ordre', 'Faire cette séance d’abord' in txt()); shot('detail'); o0 = J('S.prog.id'); btn('Faire cette séance'); W(300); check('L’autre passe d’abord', J('S.prog.id') != o0 and J('nextProgSession().p.id') == J('S.prog.id'))
         # vraie séance, enregistrée dans le bon programme, puis le tour change
         G0 = J('({ id: S.prog.id, u: S.prog.u, n: S.prog.done.length, o: S.prog2.G.done.length })'); J("S.prepSheet = false; startLive(nextProgSession().s, { src: { type: 'prog', key: nextProgSession().s.key } })"); W(900)
         J("render()"); check('Le tour ne change pas pendant la séance', J('!!L && S.prog.u') == G0['u']); J("pgSwap()"); g.reload(); W(2600); J("void (window.ask = async () => true)"); J("liveResume()"); W(700); check('Reprise après rechargement : le bon programme', J('S.prog.u') == G0['u'])

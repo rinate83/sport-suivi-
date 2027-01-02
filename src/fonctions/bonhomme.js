@@ -79,7 +79,7 @@ function bhBar(nx, pp) {
 }
 const BHR = { raf: 0, t: 0, last: 0 };
 function bhInit() {
-  cancelAnimationFrame(BHR.raf); BHR.raf = 0; const el = $('#view .bh'); if (!el) return; const w = el.closest('.bh-w'), x = +w.dataset.x, o = mvFrom('bh', x, w);
+  cancelAnimationFrame(BHR.raf); BHR.raf = 0; const el = $('#view .bh'); if (!el) return; const w = el.closest('.bh-w'), x = w ? +w.dataset.x : 0, o = w && mvFrom('bh', x, w); // sans .bh-w : la carte d’Aujourd’hui
   if (o && x > o) mvAnim(el.parentNode, [{ transform: `translateX(${((o - x) / 100 * w.clientWidth).toFixed(1)}px)` }, { transform: 'none' }], 900); // une séance de plus : il avance
   if (reduced()) return; const P = [...el.querySelectorAll('path')], h = el.querySelector('circle'), k = el.dataset.bh, T = BH_M[k][0] * 1000; let n = 0; BHR.last = 0;
   const go = now => { if (!el.isConnected) { BHR.raf = 0; return; } BHR.raf = requestAnimationFrame(go); if (n++ % 20 === 0) BHR.off = mvHid(el); const dt = Math.min(60, now - (BHR.last || now)); BHR.last = now; if (BHR.off) return; BHR.t += dt; const p = bhPose(k, BHR.t / T % 1); p.d.forEach((d, i) => { if (p.d[i] || P[i].getAttribute('d')) P[i].setAttribute('d', d); }); h.setAttribute('cx', p.hd[0].toFixed(1)); h.setAttribute('cy', p.hd[1].toFixed(1)); };
