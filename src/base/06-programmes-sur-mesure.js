@@ -3,8 +3,9 @@
 // alerte de surcharge, sommeil, records et pourcentages, vidéos de technique, cardio guidé à la voix,
 // transfert par QR code, lien Mon Garde-Manger, courbes de progression des charges, version visible
 // =====================================================================
-const APP_VERSION = '36.9', APP_DATE = '2026-12-31';
+const APP_VERSION = '36.10', APP_DATE = '2026-12-31';
 const CHANGELOG = [
+  ['36.10', '02/01/2027', 'Bilan en PDF : la phrase du mois, les quatre chiffres, les titres et les conseils sont écrits plus gros.'],
   ['36.9', '02/01/2027', 'Le bilan en PDF prend l’ambiance de Bogatyr : le casque en ouverture, sa frise de losanges, ses soleils, et des couleurs crème, vert sapin et vieil or.'],
   ['36.8', '02/01/2027', 'Bilan du mois en PDF entièrement refait : une première page pour l’essentiel (calendrier, ce qui avance, quoi faire ensuite), puis les charges, les séries par muscle et le journal de tes séances. Les zones à protéger, qui n’apparaissaient jamais même en cochant la case, sont corrigées.'],
   ['36.7', '02/01/2027', 'Aujourd’hui : la séance du jour ressort enfin, avec sa propre couleur et ton bonhomme qui fait le geste du jour. Le programme est écrit en haut, l’avancée est découpée par semaine, et le reste de la page se fait plus discret.'],
